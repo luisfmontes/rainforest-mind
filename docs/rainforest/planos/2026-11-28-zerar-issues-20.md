@@ -97,7 +97,7 @@ O que fazer:
   - `gate "743-wt1: subagente, cd -P <principal> && touch f barra" 2 "$(b "cd -P $R && touch f" "$WT")"`;
   - 743-wt2: `cd -L -- $R && touch f`, esperado 2;
   - 743-wt3: `pushd -- $R && touch f`, esperado 2;
-  - 743-wt4: `cd -@ $R && touch f` (incerto), esperado 2;
+  - 743-wt4: `cd -@ $R && git commit -m x` (incerto), esperado 2. Emenda da integração: a primeira versão usava `touch f` e saiu 0, porque o `gate-worktree` só barra cwd incerto em `git` e CLI que escreve; escrita genérica depois de `cd` incerto passa desde antes (`cd $V && touch f` sai 0 no `main`);
   - 743-wt5 (controle): `cd -P $WT && touch f`, esperado 0;
   - 743-wt6: `gate "743-wt6: ..." 2 "$(bp "cd -L $R; New-Item f" "$WT")"`.
 mutacao:

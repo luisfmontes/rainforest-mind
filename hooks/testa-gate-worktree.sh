@@ -2408,5 +2408,14 @@ gate "submodulo dentro de worktree linkado passa" 0 "$(j Write file_path "$W2/sm
 gate "submodulo no checkout principal barra" 2 "$(j Write file_path "$R2/sm/n.txt" "$R2")"
 gate "cwd inexistente dentro de repositorio nao vira git quebrado" 0 "$(b "$G13 echo x" "$R/nao-existe")"
 
+echo "== #743: cd/pushd com opcao =="
+gate "743-wt1: subagente, cd -P <principal> && touch f barra" 2 "$(b "cd -P $R && touch f" "$WT")"
+gate "743-wt2: subagente, cd -L -- <principal> && touch f barra" 2 "$(b "cd -L -- $R && touch f" "$WT")"
+gate "743-wt3: subagente, pushd -- <principal> && touch f barra" 2 "$(b "pushd -- $R && touch f" "$WT")"
+# Incerto barra o git; escrita generica depois de cd incerto passa, como `cd $V && touch f` (anterior).
+gate "743-wt4: subagente, cd -@ <principal> && git commit (incerto) barra" 2 "$(b "cd -@ $R && git commit -m x" "$WT")"
+gate "743-wt5: controle, cd -P <worktree> && touch f passa" 0 "$(b "cd -P $WT && touch f" "$WT")"
+gate "743-wt6: PowerShell, cd -L <principal>; New-Item f barra" 2 "$(bp "cd -L $R; New-Item f" "$WT")"
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
