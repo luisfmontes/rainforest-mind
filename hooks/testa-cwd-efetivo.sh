@@ -811,6 +811,10 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
     igual(comLeituraAntiga(() => mapa(`pushd -- '${testA}'\nx`)), comLeituraAntiga(() => mapa(`pushd '${testA}'\nx`)), "pushd -- (leitura antiga)");
     eq(mapa(`cd -P '${testA}'\nx`)[1][0], testA, "o x roda em A");
   });
+  test("(743b) opcao que o shell nao segue igual da o destino com incerto", () => {
+    for (const f of ["cd -@", "cd -x", "pushd -n", "pushd -P"]) eq(mapa(`${f} '${testA}'\nx`)[1][1], true, f);
+    for (const f of ["cd -P", "cd -Pa", "cd -e", "Set-Location -PassThru"]) eq(mapa(`${f} '${testA}'\nx`, true)[1][1], true, f);
+  });
 }
 
 console.log();
