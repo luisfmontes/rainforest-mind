@@ -219,8 +219,8 @@ O que fazer:
 - `hooks/testa-cwd-efetivo.sh`: caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza", parte do `--`.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `      if (seguinte !== null && seguinte.startsWith("-")) return { seg, incerto: false };`
-  para: `      if (false) return { seg, incerto: false };`
+  de: `        if (temOutra) return { seg, incerto: false };`
+  para: `        if (false) return { seg, incerto: false };`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
 prova-na-base: verde — caso novo; no head `7430ffda`, do principal, `cd -- -- <worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base 2), e o bash real sai rc 1 e fica (revisor do fluxo, segunda volta, 2026-11-28)

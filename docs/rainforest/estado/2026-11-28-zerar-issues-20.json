@@ -23,8 +23,8 @@
   "executar": {
     "status": "ok",
     "catraca_mutacao": "2026-11-28",
-    "tarefas_ok": 12,
-    "tarefas": 12,
+    "tarefas_ok": 13,
+    "tarefas": 13,
     "carimbos": [
       {
         "tarefa": 1,
@@ -64,7 +64,7 @@
     ],
     "em": "2026-11-28",
     "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-staging-total.sh; node scripts/conferir-mutacao.cjs (tarefas 1-5)",
-    "saida": "117 ok, 0 falha (743a, 743b, 743c ok) / 923 ok, 0 falha (743-wt1 a wt6 ok) / 389 ok, 0 falha (743-st1 a st4 ok; propriedade 360 comandos, violacoes 0) / catracas 1-5 vermelhas (T4 rodada sozinha: baseline 923 s, mutacao 766 s; timeout da tarefa 4 subiu para 1800000 no plano) / volta 1 do revisor: 118 ok, 0 falha (743d ok); catracas 7-9 vermelhas / volta 2 do revisor: 119 ok, 0 falha (743e ok); catracas 10-12 vermelhas; fuzz contra bash real 6454 formas, 0 regressoes",
+    "saida": "117 ok, 0 falha (743a, 743b, 743c ok) / 923 ok, 0 falha (743-wt1 a wt6 ok) / 389 ok, 0 falha (743-st1 a st4 ok; propriedade 360 comandos, violacoes 0) / catracas 1-5 vermelhas (T4 rodada sozinha: baseline 923 s, mutacao 766 s; timeout da tarefa 4 subiu para 1800000 no plano) / volta 1 do revisor: 118 ok, 0 falha (743d ok); catracas 7-9 vermelhas / volta 2 do revisor: 119 ok, 0 falha (743e ok); catracas 10-12 vermelhas; fuzz contra bash real 6454 formas, 0 regressoes / revisao de seguranca de ea10bfd0: 119 ok; catraca 13 vermelha; fuzz 0 regressoes",
     "tempo_staging": {
       "sem_mutacao_s": 371,
       "com_mutacao_s": 659,
@@ -129,6 +129,11 @@
       },
       {
         "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+      },
+      {
+        "tarefa": 13,
         "resultado": "vermelho",
         "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
       }
