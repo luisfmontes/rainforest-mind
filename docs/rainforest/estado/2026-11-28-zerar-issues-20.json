@@ -146,42 +146,22 @@
     "reaberturas": 3
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
-      "head": "7effd0c69d5ebab4811d36be9c9c0a05b19d37a1",
+      "head": "6d244e9e717e632ae2d5c4c91f6d5c698595fc84",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a7323549dd21f3849",
-        "veredito": "reprovado",
+        "agente_id": "ab1d3f43684ff5004",
+        "veredito": "ok",
         "em": "2026-11-28",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-a7323549dd21f3849.jsonl"
-      }
-    ],
-    "em_voo": [
-      {
-        "agente": "revisor",
-        "tarefa": "volta 3, diff 41165e1e...ea10bfd0",
-        "desde": "2026-11-28T13:46:24-03:00",
-        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ab1d3f43684ff5004.jsonl"
       }
     ],
     "em": "2026-11-28",
-    "achados": 4,
-    "pendentes": [
-      "[media] cd -P # c: comentario vira destino e perde o incerto da base",
-      "[media] bash: NBSP/FF separam palavra de opcao; cd -P<NBSP>M passa a mover",
-      "[baixa] 743b/743c sem leitura antiga; 743b nao prende o cwd no destino",
-      "[baixa][preexistente] travessao como prefixo de parametro no PowerShell",
-      "[media] cd -- -- M e -L -L M (PowerShell) movem com certeza",
-      "[baixa] cd<NBSP>-P M no bash move com certeza",
-      "[media] volta 3: branco Unicode do bash fora das palavras de opcao (antes do nome, depois do destino, entre opcoes) reduz cd -P M a cd M e move com certeza; 692/1280 regressoes; staging 2->0",
-      "[baixa][preexistente] volta 3: cd -P M | cat e cd -P M & movem com certeza (subshell), como cd M na base",
-      "[baixa] volta 3: opcao entre aspas e destino com - depois de parametro de caminho seguem o cwd de antes, igual a base"
-    ],
-    "tentativas": 3,
+    "achados": 1,
     "voltas": [
       {
         "volta": 1,
@@ -206,15 +186,75 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ace2443065f45da37.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7323549dd21f3849",
+            "veredito": "reprovado",
+            "em": "2026-11-28",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-a7323549dd21f3849.jsonl"
+          }
+        ]
       }
     ],
-    "liberado_em": "2026-11-28",
     "rodadas_extra": [
       {
         "texto": "Luis 2026-11-28 ('recomendado' a Q1 A): 4a volta so sobre a tarefa 14; familia cd em pipeline/segundo plano/barra-espaco declarada residuo (a base ja erra cd M | cat) e plantada como Issue para todos os movedores",
         "em": "2026-11-28"
       }
-    ]
+    ],
+    "destinos": [
+      {
+        "pendente": "[media] cd -P # c: comentario vira destino e perde o incerto da base",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[media] bash: NBSP/FF separam palavra de opcao; cd -P<NBSP>M passa a mover",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa] 743b/743c sem leitura antiga; 743b nao prende o cwd no destino",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa][preexistente] travessao como prefixo de parametro no PowerShell",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[media] cd -- -- M e -L -L M (PowerShell) movem com certeza",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa] cd<NBSP>-P M no bash move com certeza",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[media] volta 3: branco Unicode do bash fora das palavras de opcao (antes do nome, depois do destino, entre opcoes) reduz cd -P M a cd M e move com certeza; 692/1280 regressoes; staging 2->0",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa][preexistente] volta 3: cd -P M | cat e cd -P M & movem com certeza (subshell), como cd M na base",
+        "destino": "plantada",
+        "ref": "#746"
+      },
+      {
+        "pendente": "[baixa] volta 3: opcao entre aspas e destino com - depois de parametro de caminho seguem o cwd de antes, igual a base",
+        "destino": "descartada",
+        "motivo": "igual a base 41165e1e; declarado no design como residuo (Fica fora)"
+      }
+    ],
+    "base": "41165e1e",
+    "head": "6d244e9e"
   },
   "verificar": {
     "status": "pendente"
