@@ -860,6 +860,14 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
       eq(mapa(`cd${b}-P '${testA}'\nx`)[1][0], testDir, `cd + ${JSON.stringify(b)} + -P`);
       eq(mapa(`pushd${b}-- '${testA}'\nx`)[1][0], testDir, `pushd + ${JSON.stringify(b)} + --`);
     }
+    // Terceira volta do revisor: o mesmo branco em qualquer outro ponto do segmento.
+    for (const b of [" ", "\f", " ", "\r"]) {
+      for (const f of [`${b}cd -P '${testA}'`, `command${b}cd -P '${testA}'`, `A=1${b}cd -P '${testA}'`,
+        `cd -P '${testA}'${b}`, `cd -P -L ${b}'${testA}'`, `cd -P -- ${b}'${testA}'`, `cd -P '${testA}'${b} 2>&1`]) {
+        eq(mapa(`${f}\nx`)[1][0], testDir, JSON.stringify(f));
+        eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][0], testDir, `${JSON.stringify(f)} (leitura antiga)`);
+      }
+    }
   });
   test("(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao", () => {
     for (const f of ["cd -L", "cd -Li", "cd -LiteralPath", "cd -Pat", "cd -Path", "cd --", "Set-Location -L"]) {

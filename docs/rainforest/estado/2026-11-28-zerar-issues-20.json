@@ -21,7 +21,7 @@
     "em": "2026-11-28"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-11-28",
     "tarefas_ok": 13,
     "tarefas": 13,
@@ -138,15 +138,27 @@
         "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
       }
     ],
-    "reaberturas": 2
+    "reaberturas": 3,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-11-28"
+    }
   },
   "revisar": {
-    "status": "parcial",
+    "status": "reprovado",
     "snapshot": {
-      "head": "ea10bfd002f26b34fac26f4b125a35e1a89cb284",
+      "head": "7effd0c69d5ebab4811d36be9c9c0a05b19d37a1",
       "caminhos_sujos": []
     },
-    "vereditos": [],
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a7323549dd21f3849",
+        "veredito": "reprovado",
+        "em": "2026-11-28",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-a7323549dd21f3849.jsonl"
+      }
+    ],
     "em_voo": [
       {
         "agente": "revisor",
@@ -156,16 +168,19 @@
       }
     ],
     "em": "2026-11-28",
-    "achados": 2,
+    "achados": 4,
     "pendentes": [
       "[media] cd -P # c: comentario vira destino e perde o incerto da base",
       "[media] bash: NBSP/FF separam palavra de opcao; cd -P<NBSP>M passa a mover",
       "[baixa] 743b/743c sem leitura antiga; 743b nao prende o cwd no destino",
       "[baixa][preexistente] travessao como prefixo de parametro no PowerShell",
       "[media] cd -- -- M e -L -L M (PowerShell) movem com certeza",
-      "[baixa] cd<NBSP>-P M no bash move com certeza"
+      "[baixa] cd<NBSP>-P M no bash move com certeza",
+      "[media] volta 3: branco Unicode do bash fora das palavras de opcao (antes do nome, depois do destino, entre opcoes) reduz cd -P M a cd M e move com certeza; 692/1280 regressoes; staging 2->0",
+      "[baixa][preexistente] volta 3: cd -P M | cat e cd -P M & movem com certeza (subshell), como cd M na base",
+      "[baixa] volta 3: opcao entre aspas e destino com - depois de parametro de caminho seguem o cwd de antes, igual a base"
     ],
-    "tentativas": 2,
+    "tentativas": 3,
     "voltas": [
       {
         "volta": 1,

@@ -285,3 +285,23 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
 prova-na-base: verde — caso novo; no head `ea10bfd0`, `cwdPorSegmento("cd -P -- -x\nx", W)` dá o cwd de antes sem incerto, e o bash move para `-x` (revisão de segurança automática do commit, 2026-11-28)
 pronto quando: com `cd -P -- -x` + quebra + `x` mandado pela ferramenta Bash, o mapa do `x` sai incerto — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.
+
+### 14. Branco que o bash não conta em qualquer ponto deixa o segmento como a base o lia (terceira volta do revisor do fluxo) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 13
+busca:
+- repo | grep -n "const segMovedor = " hooks/lib/cwd-efetivo.cjs | ponto em que o segmento sem opções chega às regex `\s` de antes da entrega
+- catalogo | pulado: uma constante e uma escolha em `resolverMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: no dialeto bash, se o segmento CRU (antes de prefixo, chave e redirecionamento) tem branco que não é espaço, tab ou quebra (`BRANCO_QUE_O_BASH_NAO_CONTA`), as regex de movedor recebem o segmento normalizado sem tirar as opções, como na base.
+- `hooks/testa-cwd-efetivo.sh`: no (743e), NBSP, FF, U+2003 e CR antes do nome, entre prefixo e nome, entre opções, entre `--` e destino e depois do destino deixam o cwd em `testDir`, nas duas leituras.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `  const segMovedor = brancoDoBash ? normalizado.seg : op.seg;`
+  para: `  const segMovedor = op.seg;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+prova-na-base: verde — caso novo; no head `7effd0c6`, do principal, `<NBSP>cd -P <worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base 2); 692 regressões em 1280 formas (`sweepcmp.cjs` da terceira volta do revisor do fluxo)
+pronto quando: com `<NBSP>cd -P <worktree>` + quebra + `git add -A` mandado do checkout principal pela ferramenta Bash, o mapa do `git add` fica no principal, como na base — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.

@@ -759,6 +759,7 @@ const PALAVRA_PS = /^\S+/;
 const BRANCO_PS = /^\s+/;
 const TRAVESSAO_PS = /^[–—―]/;
 const SO_ESPACO_TAB = /^[ \t]+$/;
+const BRANCO_QUE_O_BASH_NAO_CONTA = /[^\S \t\n]/;
 /**
  * Tira as palavras de opcao entre o nome do movedor e o destino. Devolve `{ seg, incerto }`:
  * `seg` e o movedor sem opcao, e `incerto` marca opcao que o shell nao segue como a
@@ -873,8 +874,13 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // e depois (`cd X 2>/dev/null`), porque o bash o le fora do comando.
   const normalizado = normalizarComando(semPrefixoSintaticoDeBuiltin(semRedirecionamentos(seg)));
   if (normalizado.estouro) estado.estouro = true;
+  // Terceira volta do revisor do fluxo: no bash, branco que nao e espaco, tab ou quebra
+  // (NBSP, FF, VT, CR, U+2003...) em QUALQUER ponto do segmento cru faz o shell ler outra
+  // coisa, e as regex de movedor (`\s`) o aceitam. Sem tirar as opcoes, o segmento fica
+  // como a base o lia: a entrega nao piora a base por construcao nessa familia.
+  const brancoDoBash = !ehPowerShell && BRANCO_QUE_O_BASH_NAO_CONTA.test(segCru);
   const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);
-  const segMovedor = op.seg;
+  const segMovedor = brancoDoBash ? normalizado.seg : op.seg;
   // #736 (zerar-issues-19, terceira volta do revisor do fluxo): linha so de comentario
   // nao e codigo. Na leitura nova o segmentador sabe onde o comentario comeca, entao o
   // segmento que abre com `#` e a linha inteira: `# nota (x)` nao marca subshell. Na
