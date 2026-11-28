@@ -740,6 +740,52 @@ function normalizarMsys(caminho, plataforma = process.platform) {
   return `${m[1]}:${m[2] || "/"}`;
 }
 
+// #743 (zerar-issues-20, D1/D2): `cd`/`pushd` com opcao antes do destino. O shell segue
+// algumas opcoes com certeza (o destino e o mesmo de `cd M`, e o mapa sai igual) e outras
+// nao: o resultado depende da plataforma ou do parametro, e o movedor fica INCERTO.
+// Medido no main 41165e1e (tabela do design). So o PowerShell le `-L`/`-Pat` como prefixo
+// de `-LiteralPath`/`-Path`; no bash o `cd` aceita so `-L`, `-P`, `-e` e `--`.
+const OPCAO_CD_BASH = /^-[LPe]+$/;
+const ehParametroDeCaminho = (n) => (n.length >= 1 && "literalpath".startsWith(n)) || (n.length >= 3 && "path".startsWith(n));
+const NOME_COM_OPCAO = /^(\s*)(cd|pushd|Set-Location|sl|chdir|Push-Location)(\s+)/i;
+const NOME_SO_POWERSHELL = /^(Set-Location|sl|chdir|Push-Location)$/i;
+const PALAVRA = /^\S+/;
+/**
+ * Tira as palavras de opcao entre o nome do movedor e o destino. Devolve `{ seg, incerto }`:
+ * `seg` e o movedor sem opcao, e `incerto` marca opcao que o shell nao segue como a
+ * versao sem ela. Sem destino, devolve o `seg` original intacto (`cd -P`, `pushd --`).
+ */
+function semOpcoesDoMovedor(seg, ehPowerShell) {
+  const m = seg.match(NOME_COM_OPCAO);
+  if (!m) return { seg, incerto: false };
+  const nome = m[2];
+  const ehPs = ehPowerShell || NOME_SO_POWERSHELL.test(nome);
+  // No bash, `CD` e `Pushd` nao sao o `cd`/`pushd`: ficam como estao.
+  if (!ehPs && nome !== nome.toLowerCase()) return { seg, incerto: false };
+  const minusc = nome.toLowerCase();
+  let resto = seg.slice(m[0].length);
+  let incerto = false;
+  let valorDoParametro = null;
+  for (;;) {
+    const p = resto.match(PALAVRA);
+    if (!p || !p[0].startsWith("-")) break;
+    const palavra = p[0];
+    const depois = resto.slice(palavra.length);
+    if (palavra === "--") { resto = depois.replace(/^\s+/, ""); break; }
+    if (ehPs) {
+      const q = palavra.match(/^-([^:]*)(?::([\s\S]*))?$/);
+      if (!ehParametroDeCaminho(q[1].toLowerCase())) incerto = true;
+      else if (q[2]) { valorDoParametro = q[2] + depois; resto = ""; break; }
+    } else if (minusc !== "cd" || !OPCAO_CD_BASH.test(palavra)) {
+      incerto = true;
+    }
+    resto = depois.replace(/^\s+/, "");
+  }
+  const destino = valorDoParametro !== null ? valorDoParametro : resto;
+  if (destino === "") return { seg, incerto: false };
+  return { seg: m[1] + nome + " " + destino, incerto };
+}
+
 /**
  * Reconhece `cd`, `pushd`, `popd` e `env -C`/`--chdir=` num ÚNICO segmento, e
  * aplica o efeito ao `estado` da travessia (mutado in-place).
@@ -786,7 +832,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // e depois (`cd X 2>/dev/null`), porque o bash o le fora do comando.
   const normalizado = normalizarComando(semPrefixoSintaticoDeBuiltin(semRedirecionamentos(seg)));
   if (normalizado.estouro) estado.estouro = true;
-  const segMovedor = normalizado.seg;
+  const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);
+  const segMovedor = op.seg;
   // #736 (zerar-issues-19, terceira volta do revisor do fluxo): linha so de comentario
   // nao e codigo. Na leitura nova o segmentador sabe onde o comentario comeca, entao o
   // segmento que abre com `#` e a linha inteira: `# nota (x)` nao marca subshell. Na
@@ -815,6 +862,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // para os comandos dentro — a unica leitura segura e marcar INCERTO,
   // sem tentar decidir o resto deste segmento por ele.
   if (contemSubshellOuGrupo(segSemComentario)) estado.incerto = true;
+  if (op.incerto) estado.incerto = true;
   const { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION } = MOV;
   // #736 (zerar-issues-19, segunda volta do revisor do fluxo): a leitura antiga nao sabe
   // de comentario e corta no `;` de dentro dele (`pushd b #! ; popd` vira dois movedores,

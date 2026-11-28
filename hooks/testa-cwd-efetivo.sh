@@ -797,6 +797,23 @@ console.log("== #736 (zerar-issues-19, D1): comentario no fim do movedor ==");
 }
 
 console.log();
+console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
+{
+  const { comLeituraAntiga } = require(process.argv[2]);
+  const mapa = (cmd, ps = false) => cwdPorSegmento(cmd, testDir, ps).map((e) => [e.cwd, e.incerto]);
+  const igual = (a, b, msg) => eq(JSON.stringify(a), JSON.stringify(b), msg);
+  test("(743a) cd e pushd com opcao aceita pelo bash dao o mapa de sem opcao, nas duas leituras", () => {
+    for (const f of ["cd -P", "cd -L", "cd -e", "cd -LP", "cd -Pe", "cd -P -L", "cd -P --"]) {
+      igual(mapa(`${f} '${testA}'\nx`), mapa(`cd '${testA}'\nx`), f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`)), comLeituraAntiga(() => mapa(`cd '${testA}'\nx`)), `${f} (leitura antiga)`);
+    }
+    igual(mapa(`pushd -- '${testA}'\nx`), mapa(`pushd '${testA}'\nx`), "pushd --");
+    igual(comLeituraAntiga(() => mapa(`pushd -- '${testA}'\nx`)), comLeituraAntiga(() => mapa(`pushd '${testA}'\nx`)), "pushd -- (leitura antiga)");
+    eq(mapa(`cd -P '${testA}'\nx`)[1][0], testA, "o x roda em A");
+  });
+}
+
+console.log();
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);
 process.exit(falhou);
 NODESCRIPT
