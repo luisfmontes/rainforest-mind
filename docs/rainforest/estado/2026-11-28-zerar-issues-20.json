@@ -21,7 +21,42 @@
     "em": "2026-11-28"
   },
   "executar": {
-    "status": "pendente"
+    "status": "parcial",
+    "catraca_mutacao": "2026-11-28",
+    "tarefas_ok": 0,
+    "tarefas": 6,
+    "em_voo": [
+      {
+        "agente": "executor",
+        "tarefa": "1-3 semOpcoesDoMovedor",
+        "desde": "2026-11-28T11:26:56-03:00",
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
+      }
+    ],
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "097cf8ef86691c5a378fe504fd5a76f006f76352",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:26:56.360Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "097cf8ef86691c5a378fe504fd5a76f006f76352",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:26:56.360Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "097cf8ef86691c5a378fe504fd5a76f006f76352",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:26:56.360Z"
+      }
+    ],
+    "em": "2026-11-28"
   },
   "revisar": {
     "status": "pendente"
