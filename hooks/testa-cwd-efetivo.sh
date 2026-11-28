@@ -815,6 +815,14 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
     for (const f of ["cd -@", "cd -x", "pushd -n", "pushd -P"]) eq(mapa(`${f} '${testA}'\nx`)[1][1], true, f);
     for (const f of ["cd -P", "cd -Pa", "cd -e", "Set-Location -PassThru"]) eq(mapa(`${f} '${testA}'\nx`, true)[1][1], true, f);
   });
+  test("(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao", () => {
+    for (const f of ["cd -L", "cd -Li", "cd -LiteralPath", "cd -Pat", "cd -Path", "cd --", "Set-Location -L"]) {
+      igual(mapa(`${f} '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), f);
+    }
+    igual(mapa(`cd -L:'${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "-L:valor");
+    igual(mapa(`pushd -- '${testA}'\nx`, true), mapa(`pushd '${testA}'\nx`, true), "pushd --");
+    igual(mapa(`Push-Location -Li '${testA}'\nx`, true), mapa(`pushd '${testA}'\nx`, true), "Push-Location -Li");
+  });
 }
 
 console.log();
