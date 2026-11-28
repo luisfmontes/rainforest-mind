@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.17.6 — 2026-11-28
+
+Os gates seguem o `cd` e o `pushd` que levam opção antes do destino.
+
+- **`cd -P`, `cd -L`, `cd -e` e `pushd --` movem o diretório nos gates (#743).** Com uma opção antes do destino, o gate não reconhecia o `cd` e julgava o comando de baixo no diretório de antes. Um subagente com `cd -P <checkout principal> && touch f` escrevia no principal, e o gate de worktree deixava passar. Agora o gate segue essas formas como o bash segue. No PowerShell, segue as formas que o PowerShell aceita: `-L`, `-Li` e demais abreviações de `-LiteralPath`, `-Pat` e demais abreviações de `-Path`, a forma `-L:<destino>` e `--`.
+- **Mão dupla.** Partindo do principal, `cd -P <worktree> && git add -A` deixa de barrar no gate de staging em massa, porque o shell está no worktree.
+- **Opção que o shell não segue igual deixa o diretório incerto.** Entram aqui `cd -@` e `cd -x` (o bash do Windows recusa), `pushd -n` (empilha sem mover) e, no PowerShell, `-P`, `-Pa` e `-e` (parâmetro ambíguo). Com uma dessas, o gate não conclui o diretório. O gate de worktree barra `git` e CLI que escreve; escrita comum e o gate de staging seguem a regra que já valia para `cd $VAR`.
+- **Limite conhecido.** Os gates de fechar Issue e de `gh` em subagente não recebem o dialeto. Pela ferramenta PowerShell, eles leem `cd -P B` como bash e seguem até B, mas o PowerShell recusa o parâmetro e fica no diretório de antes.
+
 ## 2.17.5 — 2026-11-26
 
 O resto da #736: um comentário no fim do `cd` e o gate de bateria sem timeout.
