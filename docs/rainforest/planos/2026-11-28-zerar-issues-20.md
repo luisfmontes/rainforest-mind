@@ -106,7 +106,7 @@ mutacao:
   para: `  const op = { seg: normalizado.seg, incerto: false };`
   bateria: `bash hooks/testa-gate-worktree.sh`
   fixture: testa-gate-worktree.sh, caso "743-wt1"
-  timeout: `1200000`
+  timeout: `1800000`
 prova-na-base: verde — caso novo; evidência da #743 (lib na base `b76d80f8`) e sonda de 2026-11-28 no `main` `41165e1e`: o mapa de `cd -P <principal>\ntouch f` a partir do worktree dá o worktree sem incerto, que o gate julga como escrita no worktree
 pronto quando: com o payload `PreToolUse` que o harness manda para um subagente (`agent_id` presente, cwd no worktree) e o comando `cd -P <principal> && touch f`, o `gate-worktree` sai 2 — provado por `bash hooks/testa-gate-worktree.sh` imprimindo `  ok   743-wt1` a `  ok   743-wt6` (cada linha terminando em `(exit N)` com o N esperado) e terminando com 0 falhas.
 

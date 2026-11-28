@@ -21,24 +21,10 @@
     "em": "2026-11-28"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-11-28",
-    "tarefas_ok": 3,
+    "tarefas_ok": 6,
     "tarefas": 6,
-    "em_voo": [
-      {
-        "agente": "executor",
-        "tarefa": "4 gate-worktree",
-        "desde": "2026-11-28T11:33:59-03:00",
-        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "5 gate-staging",
-        "desde": "2026-11-28T11:33:59-03:00",
-        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
-      }
-    ],
     "carimbos": [
       {
         "tarefa": 1,
@@ -76,7 +62,47 @@
         "ts": "2026-11-28T14:33:59.201Z"
       }
     ],
-    "em": "2026-11-28"
+    "em": "2026-11-28",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-staging-total.sh; node scripts/conferir-mutacao.cjs (tarefas 1-5)",
+    "saida": "117 ok, 0 falha (743a, 743b, 743c ok) / 923 ok, 0 falha (743-wt1 a wt6 ok) / 389 ok, 0 falha (743-st1 a st4 ok; propriedade 360 comandos, violacoes 0) / catracas 1-5 vermelhas (T4 rodada sozinha: baseline 923 s, mutacao 766 s; timeout da tarefa 4 subiu para 1800000 no plano)",
+    "tempo_staging": {
+      "sem_mutacao_s": 371,
+      "com_mutacao_s": 659,
+      "teto_s": 1200,
+      "nota": "medido com a bateria do gate-worktree em paralelo; 55% do teto, abaixo dos 60% da D3"
+    },
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "(743a) cd e pushd com opcao aceita pelo bash dao o mapa de sem opcao, nas duas leituras"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "(743b) opcao que o shell nao segue igual da o destino com incerto"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "743-wt1"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "743-st1"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "troca de versao e changelog"
+      }
+    ]
   },
   "revisar": {
     "status": "pendente"
