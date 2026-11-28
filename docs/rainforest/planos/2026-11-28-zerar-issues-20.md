@@ -265,3 +265,23 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
 prova-na-base: verde — caso novo; no head `7430ffda`, do principal, `cd<NBSP>-P <worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base 2), revisor do fluxo, segunda volta
 pronto quando: com `cd<NBSP>-P <worktree>` + quebra + `git add -A` mandado do checkout principal pela ferramenta Bash, o mapa do `git add` fica no principal, como na base — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.
+
+### 13. Uma palavra só depois do `--` é o destino, e fica incerto (revisão de segurança automática do commit ea10bfd0) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 12
+busca:
+- repo | grep -n "const seguinte = lerPalavra(resto);" hooks/lib/cwd-efetivo.cjs | o retorno antecipado da tarefa 10 valia também para destino único começando com `-`
+- catalogo | pulado: ramo dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: depois do `--`, palavra que começa com `-` só devolve o `seg` intacto quando há outra palavra depois dela (argumento a mais); sozinha, ela é o destino (`cd -P -- -x` move para o diretório `-x`), e o movedor segue com ela e `incerto: true`.
+- `hooks/testa-cwd-efetivo.sh`: no (743e), `cd -P -- -x`, `cd -P -- -x #c` e `pushd -- -x` deixam o segmento seguinte incerto, nas duas leituras.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `        return { seg: m[1] + nome + " " + resto, incerto: true };`
+  para: `        return { seg, incerto: false };`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+prova-na-base: verde — caso novo; no head `ea10bfd0`, `cwdPorSegmento("cd -P -- -x\nx", W)` dá o cwd de antes sem incerto, e o bash move para `-x` (revisão de segurança automática do commit, 2026-11-28)
+pronto quando: com `cd -P -- -x` + quebra + `x` mandado pela ferramenta Bash, o mapa do `x` sai incerto — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.

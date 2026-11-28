@@ -844,6 +844,12 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
       eq(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`))[1][0], testDir, `${f} (leitura antiga)`);
     }
     eq(mapa(`cd -- -- '${testA}'\nx`, true)[1][0], testDir, "PowerShell cd -- --");
+    // Uma palavra so depois do `--` e o destino, mesmo comecando com `-` (o bash move para
+    // o diretorio `-x`): incerto, nunca o cwd de antes com certeza.
+    for (const f of ["cd -P -- -x", "cd -P -- -x #c", "pushd -- -x"]) {
+      eq(mapa(`${f}\nx`)[1][1], true, f);
+      eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][1], true, `${f} (leitura antiga)`);
+    }
     // PowerShell: parametro de caminho repetido ou combinado e recusado; nunca A com certeza.
     for (const f of ["cd -L -L", "cd -L -Pat", "cd -Pat -L", "cd -L -Li", "cd -L --", "Set-Location -L -L", "Push-Location -L -L"]) {
       const s = mapa(`${f} '${testA}'\nx`, true)[1];

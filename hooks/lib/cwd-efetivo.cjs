@@ -792,8 +792,15 @@ function semOpcoesDoMovedor(seg, ehPowerShell) {
       resto = depois.replace(BRANCO, "");
       // Segunda volta do revisor do fluxo: `cd -- -- M` e `cd -P -- -x M` sao argumento
       // a mais (o bash e o PowerShell recusam e ficam). O segmento volta intacto, como na base.
+      // Revisao de seguranca automatica do commit ea10bfd0: com UMA palavra so depois do
+      // `--` (`cd -P -- -x`), ela e o destino (`-x` e um diretorio, e o bash move): o
+      // movedor segue com esse destino e fica INCERTO, nunca o cwd de antes com certeza.
       const seguinte = lerPalavra(resto);
-      if (seguinte !== null && seguinte.startsWith("-")) return { seg, incerto: false };
+      if (seguinte !== null && seguinte.startsWith("-")) {
+        const temOutra = /\S/.test(resto.slice(seguinte.length).replace(/^\s+#[\s\S]*$/, ""));
+        if (temOutra) return { seg, incerto: false };
+        return { seg: m[1] + nome + " " + resto, incerto: true };
+      }
       if (caminhos > 0) incerto = true;
       break;
     }
