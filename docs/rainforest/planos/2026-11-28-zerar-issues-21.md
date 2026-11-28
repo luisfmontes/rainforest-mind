@@ -38,7 +38,7 @@ function recenciaPeloGit(gitTop, agora) {
 }
 ```
 
-2. **`gateAbreFluxo(dados, { branch, recente })`**: com `branch` string no JSON, `return dados.branch === branch;`; sem, `return recente();`. O comentário acima dela troca "mtime de menos de 24 h" por "recência pelo git (`recenciaPeloGit`)".
+2. **`gateAbreFluxo(dados, { branch, recente })`**: com `branch` string no JSON, `return dados.branch === branch;`; sem, `return recente();`. O comentário acima dela troca "mtime de menos de 24 h" por "recência pelo git (`recenciaPeloGit`)". No docblock de `protheusAberto`, "pelo `gateAbreFluxo`" ganha "(recência pelo git)"; o resto dele só muda na tarefa 2.
 3. **`protheusAberto`**: na tarefa 1 a assinatura fica como está. Ao lado do `lerDiff`, um cache igual para a recência:
    `  let recenciaCache;` e `  const lerRecencia = () => (recenciaCache === undefined ? (recenciaCache = recenciaPeloGit(gitTop, agora)) : recenciaCache);`.
    No laço, o bloco `const abrePeloArquivo = exigeVinculo ? ... : gateAbreFluxo(...)` e o `if (abrePeloArquivo) return true;` viram:
@@ -76,7 +76,7 @@ busca:
 desfecho: construir
 O que fazer:
 - `hooks/lib/caminho-leve.cjs`: itens 1 a 3 da "Forma da peça", na versão da tarefa 1 (o `exigeVinculo` fica, para o `O5` atual seguir 2 até a tarefa 2).
-- `hooks/testa-portaria-fluxo-pulado.cjs`: a convenção dos testes (helper `git` com `env`, `commitVelho`, `comDiff` com `commitVelho`). Depois da linha do `O16`, casos novos, todos com `repo = novoRepo()`, `despachar(repo, repo.main, "rainforest-mind:executor")` e `descartar(repo)`, sem trilho rainforest:
+- `hooks/testa-portaria-fluxo-pulado.cjs`: a convenção dos testes (helper `git` com `env`, `commitVelho`, `comDiff` com `commitVelho`). Depois do bloco do `O17`, ainda dentro da seção O, casos novos, todos com `repo = novoRepo()`, `despachar(repo, repo.main, "rainforest-mind:executor")` e `descartar(repo)`, sem trilho rainforest:
   - "O20 .gates.json da raiz commitado ha 2 dias com mtime de agora (worktree novo) nao abre: exit 2": grava `docs/plans/x.gates.json` com `{}`, `git add`, `commitVelho`, depois `fs.utimesSync(arq, new Date(), new Date())`.
   - "O21 .gates.json da raiz commitado agora com mtime de 2 dias abre: exit 0": grava, `git add`, `git commit` normal, depois `envelhecer(arq)`.
 mutacao:
@@ -94,6 +94,7 @@ arquivos: `hooks/portaria.cjs`, `hooks/lib/caminho-leve.cjs`, `hooks/testa-porta
 depende de: 1
 busca:
 - repo | grep -n "exigeVinculo" hooks/portaria.cjs | única chamada que passa o parâmetro
+- catalogo | pulado: tira um parâmetro de uma chamada existente; não há peça nova a procurar
 desfecho: estender
 O que fazer:
 - `hooks/lib/caminho-leve.cjs`: a parte da tarefa 2 do item 3 da "Forma da peça" (sai o `exigeVinculo`).
@@ -105,7 +106,7 @@ O que fazer:
     1. `novoRepo`, depois `docs/rainforest/estado`.
     2. Grava `Cliente/docs/plans/x.gates.json` com `{}`, faz `git add Cliente` e `git commit` normal.
     3. `update-ref refs/remotes/origin/main HEAD` e `symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main`.
-    4. `checkout -q -b fix/cliente-x`, grava `Cliente/outro.txt` e commita.
+    4. `checkout -q -b fix/cliente-x`, grava `Cliente/outro.txt`, `git add Cliente` e `git commit` normal.
     5. `envelhecer` no `.gates.json`, para provar que quem decide é a data do commit e não o mtime.
 mutacao:
   arquivo: `hooks/portaria.cjs`
@@ -124,7 +125,7 @@ O que fazer:
 - Só acrescenta teste e roda a mutação. Se o caso falhar, a correção vai na `recenciaPeloGit`, nesta mesma tarefa, sem mudar a "Forma da peça".
 - `hooks/testa-portaria-fluxo-pulado.cjs`, depois do O21, sem trilho rainforest:
   - "O22 .gates.json da raiz commitado ha 2 dias e modificado agora abre: exit 0": grava, `git add`, `commitVelho`, depois regrava com `{"x":1}`.
-  - "O23 .gates.json da raiz ignorado pelo .gitignore e recente abre: exit 0": grava `.gitignore` com `docs/plans/x.gates.json` e commita só o `.gitignore`. Depois grava o `.gates.json`.
+  - "O23 .gates.json da raiz ignorado pelo .gitignore e recente abre: exit 0": grava `.gitignore` com `docs/plans/x.gates.json`, faz `git add .gitignore` e `git commit` normal. Depois grava o `.gates.json`.
   - "O24 .gates.json da raiz ignorado e de 2 dias nao abre: exit 2": igual ao O23, mais `envelhecer`.
 mutacao:
   arquivo: `hooks/lib/caminho-leve.cjs`
@@ -141,10 +142,11 @@ arquivos: `hooks/lib/aviso-fluxo-comum.cjs`, `hooks/testa-aviso-fluxo.cjs`
 depende de: 3
 busca:
 - repo | grep -n "function fluXoAberto\|require('./caminho-leve.cjs')" hooks/lib/aviso-fluxo-comum.cjs | ponto único da decisão do aviso
+- catalogo | pulado: reusa `protheusAberto` e `temPastaDePlans`, já exportadas por `hooks/lib/caminho-leve.cjs`
 desfecho: estender
 O que fazer:
 - `hooks/lib/aviso-fluxo-comum.cjs`: o `require` de `./caminho-leve.cjs` passa a trazer também `temPastaDePlans`. No ramo `trilho === 'rainforest'` de `fluXoAberto`, a decisão vira duas linhas: `if (resolver({ cwd: gitTop }) !== null) return true;` e `return temPastaDePlans(gitTop) && protheusAberto({ gitTop, branch: branchAtual(gitTop) });`. Acima delas, um comentário de uma linha: repositório misto, o trilho protheus aberto na branch também conta, como na portaria (zerar-issues-21 D3).
-- `hooks/testa-aviso-fluxo.cjs`: helper `commitarGatesCliente(sandbox, velho)`. Ele grava `Cliente/docs/plans/x.gates.json` com `{ gates: [] }`, faz `git add Cliente` e commita com `execSync`. Com `velho`, passa `env: { ...process.env, GIT_COMMITTER_DATE: <iso de 2 dias>, GIT_AUTHOR_DATE: <o mesmo> }`. Dois casos, cada um com `criarSandbox`, `criarDirEstadoVazio`, o helper, `criarBranch(sandbox, 'fix/x')`, um `scripts/x.cjs` e o payload `Edit` do caso `protheus: bloqueia` com um `session_id` próprio:
+- `hooks/testa-aviso-fluxo.cjs`: helper `commitarGatesCliente(sandbox, velho)`. Ele grava `Cliente/docs/plans/x.gates.json` com `{ gates: [] }`, faz `git add Cliente` e commita com `execSync`. Com `velho`, passa `env: { ...process.env, GIT_COMMITTER_DATE: <iso de 2 dias>, GIT_AUTHOR_DATE: <o mesmo> }`. Dois casos, registrados como `casos['<nome>'] = function () { const sandbox = criarSandbox(); try { ... } finally { limparSandbox(sandbox); } }`, copiando o caso `protheus: bloqueia`. `passou` e `bloqueou` devolvem texto de erro ou `null`: com texto, o caso lança `new Error(...)`. Cada um com `criarSandbox`, `criarDirEstadoVazio`, o helper, `criarBranch(sandbox, 'fix/x')`, um `scripts/x.cjs` e o payload `Edit` do caso `protheus: bloqueia` com um `session_id` próprio:
   - "misto: gates do cliente commitado ha pouco abre, edicao passa": `passou(...)`.
   - "misto: gates do cliente commitado ha 2 dias com mtime de agora, edicao bloqueia": `bloqueou(...)`.
 mutacao:
@@ -162,7 +164,7 @@ arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.
 depende de: 2, 3, 4
 O que fazer:
 - `"version": "2.18.0"` nos dois `plugin.json`. No `README.md`, linha 7, os dois pontos do selo (`vers%C3%A3o-<atual>-` e `alt="versão <atual>"`) passam a 2.18.0.
-- Entrada `## 2.18.0 — 2026-11-28` no topo das versões do `CHANGELOG.md`:
+- Entrada `## 2.18.0 — 2026-11-28` no topo das versões do `CHANGELOG.md`, no formato da `## 2.17.5` (linha de resumo e bullets que abrem com `**título (#732).**`), cobrindo:
   - a recência de um `.gates.json` sem `branch` vem do git: data do último commit se o arquivo está limpo, mtime se está modificado, não rastreado ou ignorado;
   - por isso a recência vale também sob o trilho rainforest (repositório misto, #732), e um worktree novo não abre mais o trilho protheus pelo mtime;
   - o aviso de fluxo segue a portaria no repositório misto.
