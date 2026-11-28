@@ -145,3 +145,63 @@ mutacao: n/a
   motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
 prova: `grep -q '"version": "2.17.6"' .claude-plugin/plugin.json`
 pronto quando: com os manifestos que o cache lê para instalar, provado por `grep -c '"version": "2.17.6"' .claude-plugin/plugin.json .codex-plugin/plugin.json` imprimindo 1 em cada, `grep -c '2.17.6' README.md` imprimindo 1 (a linha do selo) e `grep -c '^## 2.17.6 — 2026-11-28' CHANGELOG.md` imprimindo 1.
+
+### 7. Comentário depois das opções não é destino (primeira volta do revisor do fluxo) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 3
+busca:
+- repo | grep -n "const destino = valorDoParametro" hooks/lib/cwd-efetivo.cjs | ponto em que o resto vira destino; o comentário sai antes dele
+- catalogo | pulado: uma linha dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: em `semOpcoesDoMovedor`, sem `-<n>:<valor>` e com o resto começando por `#`, devolve o `seg` original intacto. `cd -P # c` volta a ser lido como na base (destino `-P`, incerto).
+- `hooks/testa-cwd-efetivo.sh`: caso "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino", parte do comentário: `cd -P # c`, `cd -L # c`, `cd -- # c`, `pushd -- # c` deixam o segmento seguinte incerto, nas duas leituras.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `  if (valorDoParametro === null && resto.startsWith("#")) return { seg, incerto: false };`
+  para: `  if (false) return { seg, incerto: false };`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+prova-na-base: verde — caso novo; no head `ca5e945e` da primeira volta, `cwdPorSegmento("cd -P # c\nx", W)` dá `W|W` sem incerto (base `41165e1e`: `W?|W?`), e do worktree `cd -P # c` + quebra + `git commit -m x` de subagente sai 0 no `gate-worktree` (base 2), medido pelo revisor do fluxo em 2026-11-28
+pronto quando: com `cd -P # c` + quebra + `git commit -m x` mandado por um subagente com cwd no worktree, o mapa do `git commit` sai incerto e o `gate-worktree` barra, como na base — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743d) e terminando com 0 falhas.
+
+### 8. No bash, só espaço e tab separam a palavra de opção (primeira volta do revisor do fluxo) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 7
+busca:
+- repo | grep -n "(736w2)" hooks/testa-cwd-efetivo.sh | precedente da rodada 19: só espaço e tab contam como branco no bash; NBSP, FF e VT colam na palavra
+- catalogo | pulado: troca das constantes de palavra e branco dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: `PALAVRA_BASH`/`BRANCO_BASH` (`[ \t]`) no dialeto bash e `PALAVRA_PS`/`BRANCO_PS` (`\s`) no PowerShell. `cd -P<NBSP>M` no bash vira uma opção inválida sem destino, e o segmento volta intacto, como na base.
+- `hooks/testa-cwd-efetivo.sh`: no (743d), `cd -P` e `pushd --` seguidos de NBSP ou FF e do destino deixam o cwd em `testDir`; no PowerShell, `cd -L<NBSP>` move como `cd`.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `const PALAVRA_BASH = /^[^ \t]+/;`
+  para: `const PALAVRA_BASH = /^\S+/;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+prova-na-base: verde — caso novo; no head `ca5e945e`, do principal, `cd -P<NBSP><worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base `41165e1e`: 2), sonda `x6` do revisor do fluxo em 2026-11-28
+pronto quando: com `cd -P<NBSP><worktree>` + quebra + `git add -A` mandado do checkout principal pela ferramenta Bash, o `gate-staging-total` barra, como na base (o bash falha no `cd` e fica no principal) — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743d) e terminando com 0 falhas.
+
+### 9. Travessão abre parâmetro no PowerShell (primeira volta do revisor do fluxo) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 8
+busca:
+- repo | grep -n "\[-–—―\]" hooks/gate-worktree.cjs | o gate de worktree já trata o travessão como prefixo de parâmetro do PowerShell; mesmo conjunto
+- catalogo | pulado: uma constante dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: no dialeto PowerShell, palavra que começa com `–`, `—` ou `―` é lida como se começasse com `-` (`TRAVESSAO_PS`). Achado `[baixa]` preexistente da primeira volta; cabe no PR (regra 6).
+- `hooks/testa-cwd-efetivo.sh`: no (743d), `cd –L <M>` no PowerShell move como `cd <M>`.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `const TRAVESSAO_PS = /^[–—―]/;`
+  para: `const TRAVESSAO_PS = /^$/;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+prova-na-base: verde — caso novo; no `main` `41165e1e` e no head `ca5e945e`, com `ehPowerShell` verdadeiro, `cd –L <M>` dá o cwd de antes sem incerto, e o PowerShell 5.1 real move (revisor do fluxo, 2026-11-28)
+pronto quando: com `cd –L <M>` + quebra + `New-Item f` mandado pela ferramenta PowerShell, o mapa do `New-Item` é `<M>` sem incerto — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743d) e terminando com 0 falhas.

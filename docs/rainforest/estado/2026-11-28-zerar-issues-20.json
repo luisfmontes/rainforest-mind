@@ -21,7 +21,7 @@
     "em": "2026-11-28"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-11-28",
     "tarefas_ok": 6,
     "tarefas": 6,
@@ -102,10 +102,45 @@
         "resultado": "n/a",
         "motivo": "troca de versao e changelog"
       }
-    ]
+    ],
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-11-28"
+    },
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "ca5e945e9cf2b1febb015c8c12c04ed6e3b871f1",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ac3fe73ff744d69de",
+        "veredito": "reprovado",
+        "em": "2026-11-28",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ac3fe73ff744d69de.jsonl"
+      }
+    ],
+    "em_voo": [
+      {
+        "agente": "revisor",
+        "tarefa": "revisao do diff 41165e1e...ca5e945e",
+        "desde": "2026-11-28T13:05:36-03:00",
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
+      }
+    ],
+    "em": "2026-11-28",
+    "achados": 4,
+    "pendentes": [
+      "[media] cd -P # c: comentario vira destino e perde o incerto da base",
+      "[media] bash: NBSP/FF separam palavra de opcao; cd -P<NBSP>M passa a mover",
+      "[baixa] 743b/743c sem leitura antiga; 743b nao prende o cwd no destino",
+      "[baixa][preexistente] travessao como prefixo de parametro no PowerShell"
+    ],
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"

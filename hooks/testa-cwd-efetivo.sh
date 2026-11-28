@@ -812,12 +812,35 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
     eq(mapa(`cd -P '${testA}'\nx`)[1][0], testA, "o x roda em A");
   });
   test("(743b) opcao que o shell nao segue igual da o destino com incerto", () => {
-    for (const f of ["cd -@", "cd -x", "pushd -n", "pushd -P"]) eq(mapa(`${f} '${testA}'\nx`)[1][1], true, f);
-    for (const f of ["cd -P", "cd -Pa", "cd -e", "Set-Location -PassThru"]) eq(mapa(`${f} '${testA}'\nx`, true)[1][1], true, f);
+    // O cwd vai para o destino resolvido e fica incerto (D2), nas duas leituras.
+    for (const f of ["cd -@", "cd -x", "pushd -n", "pushd -P"]) {
+      igual(mapa(`${f} '${testA}'\nx`)[1], [testA, true], f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`))[1], [testA, true], `${f} (leitura antiga)`);
+    }
+    for (const f of ["cd -P", "cd -Pa", "cd -e", "Set-Location -PassThru"]) {
+      igual(mapa(`${f} '${testA}'\nx`, true)[1], [testA, true], f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`, true))[1], [testA, true], `${f} (leitura antiga)`);
+    }
+  });
+  test("(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino", () => {
+    // `cd -P # c` vai para o home: segue incerto, como na base.
+    for (const f of ["cd -P # c", "cd -L # c", "cd -- # c", "pushd -- # c"]) {
+      eq(mapa(`${f}\nx`)[1][1], true, f);
+      eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][1], true, `${f} (leitura antiga)`);
+    }
+    // No bash, NBSP e FF colam na palavra: `cd -P<NBSP>M` falha (rc 2) e o shell fica.
+    for (const b of [" ", "\f"]) {
+      eq(mapa(`cd -P${b}'${testA}'\nx`)[1][0], testDir, `cd -P + ${JSON.stringify(b)}`);
+      eq(mapa(`pushd --${b}'${testA}'\nx`)[1][0], testDir, `pushd -- + ${JSON.stringify(b)}`);
+    }
+    // No PowerShell o NBSP e branco e o travessao abre parametro: os dois movem.
+    igual(mapa(`cd -L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd -L + NBSP");
+    igual(mapa(`cd –L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd com travessao");
   });
   test("(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao", () => {
     for (const f of ["cd -L", "cd -Li", "cd -LiteralPath", "cd -Pat", "cd -Path", "cd --", "Set-Location -L"]) {
       igual(mapa(`${f} '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`, true)), comLeituraAntiga(() => mapa(`cd '${testA}'\nx`, true)), `${f} (leitura antiga)`);
     }
     igual(mapa(`cd -L:'${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "-L:valor");
     igual(mapa(`pushd -- '${testA}'\nx`, true), mapa(`pushd '${testA}'\nx`, true), "pushd --");

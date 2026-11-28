@@ -749,7 +749,15 @@ const OPCAO_CD_BASH = /^-[LPe]+$/;
 const ehParametroDeCaminho = (n) => (n.length >= 1 && "literalpath".startsWith(n)) || (n.length >= 3 && "path".startsWith(n));
 const NOME_COM_OPCAO = /^(\s*)(cd|pushd|Set-Location|sl|chdir|Push-Location)(\s+)/i;
 const NOME_SO_POWERSHELL = /^(Set-Location|sl|chdir|Push-Location)$/i;
-const PALAVRA = /^\S+/;
+// Primeira volta do revisor do fluxo: o bash so separa palavra com espaco e tab (NBSP, FF e
+// VT colam na palavra, e `cd -P<NBSP>M` falha com rc 2); o PowerShell separa com qualquer
+// branco. E no PowerShell o travessao tambem abre parametro (`cd –L M` move), como em
+// `gate-worktree.cjs`.
+const PALAVRA_BASH = /^[^ \t]+/;
+const BRANCO_BASH = /^[ \t]+/;
+const PALAVRA_PS = /^\S+/;
+const BRANCO_PS = /^\s+/;
+const TRAVESSAO_PS = /^[–—―]/;
 /**
  * Tira as palavras de opcao entre o nome do movedor e o destino. Devolve `{ seg, incerto }`:
  * `seg` e o movedor sem opcao, e `incerto` marca opcao que o shell nao segue como a
@@ -763,15 +771,18 @@ function semOpcoesDoMovedor(seg, ehPowerShell) {
   // No bash, `CD` e `Pushd` nao sao o `cd`/`pushd`: ficam como estao.
   if (!ehPs && nome !== nome.toLowerCase()) return { seg, incerto: false };
   const minusc = nome.toLowerCase();
+  const PALAVRA = ehPs ? PALAVRA_PS : PALAVRA_BASH;
+  const BRANCO = ehPs ? BRANCO_PS : BRANCO_BASH;
   let resto = seg.slice(m[0].length);
   let incerto = false;
   let valorDoParametro = null;
   for (;;) {
     const p = resto.match(PALAVRA);
-    if (!p || !p[0].startsWith("-")) break;
-    const palavra = p[0];
-    const depois = resto.slice(palavra.length);
-    if (palavra === "--") { resto = depois.replace(/^\s+/, ""); break; }
+    if (!p) break;
+    const palavra = ehPs ? p[0].replace(TRAVESSAO_PS, "-") : p[0];
+    if (!palavra.startsWith("-")) break;
+    const depois = resto.slice(p[0].length);
+    if (palavra === "--") { resto = depois.replace(BRANCO, ""); break; }
     if (ehPs) {
       const q = palavra.match(/^-([^:]*)(?::([\s\S]*))?$/);
       if (!ehParametroDeCaminho(q[1].toLowerCase())) incerto = true;
@@ -779,8 +790,11 @@ function semOpcoesDoMovedor(seg, ehPowerShell) {
     } else if (minusc !== "cd" || !OPCAO_CD_BASH.test(palavra)) {
       incerto = true;
     }
-    resto = depois.replace(/^\s+/, "");
+    resto = depois.replace(BRANCO, "");
   }
+  // Primeira volta do revisor do fluxo: comentario depois das opcoes nao e destino
+  // (`cd -P # c` vai para o home). O segmento volta intacto, com o incerto da base.
+  if (valorDoParametro === null && resto.startsWith("#")) return { seg, incerto: false };
   const destino = valorDoParametro !== null ? valorDoParametro : resto;
   if (destino === "") return { seg, incerto: false };
   return { seg: m[1] + nome + " " + destino, incerto };
