@@ -30,7 +30,8 @@ Pedido do Luís em 2026-11-28 ("recomendado, faz no automatico"). Modo autônomo
     - o `gate-staging-total` e os gates que tratam incerto como cwd do evento, nas formas da D2: mesma política de `cd $VAR`, anterior e inalterada;
     - os gates que chamam `cwdPorSegmento` sem dialeto (`gate-fechar-issue`, `gate-subagente-sem-gh`) e recebem comando da ferramenta PowerShell: `cd -P B` é lido como bash e segue B, e o PowerShell fica (erro de parâmetro ambíguo). É a classe do "dialeto desconhecido" da rodada 19;
     - `cd` sem destino depois das opções (`cd -P`, vai para o home): segue como hoje, destino `-P` incerto.
-- **D3 — Carona da ideia `catraca-staging-perto-do-teto`:** a tarefa do plano que roda `hooks/testa-gate-staging-total.sh` mede o tempo dela com e sem a mutação e grava os dois números no estado. Se passar de 60% do teto de 900000 ms, a tarefa leva `timeout:` próprio, como a do `gate-worktree` (1200000).
+- **D3 — Carona da ideia `catraca-staging-perto-do-teto`:** a tarefa do plano que roda `hooks/testa-gate-staging-total.sh` mede o tempo dela com e sem a mutação e grava os dois números no estado. A tarefa leva `timeout: 1200000`, como as tarefas de staging da rodada 19. Se o tempo com mutação passar de 60% desse teto, a medida vira ideia de cortar a propriedade da bateria.
+  - **Emenda do plano (leitor cego, 2026-11-28):** a primeira versão punha o `timeout:` só se o tempo passasse de 60% de 900000 ms, mas a rodada 19 já usou 1200000 nas tarefas de staging, e decidir o teto depois da catraca rodar não tem efeito nela.
   - **Porquê:** é o gancho da ideia ("próximo fluxo que mexer na testa-gate-staging-total.sh"), e esta rodada mexe nela.
 - **D4 — Versão 2.17.6 (PATCH).** Conserto de trava que já existia, sem contrato novo (`CONTRIBUTING.md`).
 

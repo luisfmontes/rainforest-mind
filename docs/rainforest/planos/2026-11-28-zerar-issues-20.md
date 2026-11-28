@@ -7,26 +7,33 @@ Design: docs/rainforest/design/2026-11-28-zerar-issues-20.md
 - Todo caso existente de `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-worktree.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-mensagem-commit.sh`, `hooks/testa-gate-fechar-issue.sh`, `hooks/testa-gate-subagente-sem-gh.cjs` e `hooks/testa-gate-publicacao-destino.sh` mantém o exit esperado. Nenhum caso é apagado.
 - A propriedade D4 da rodada 18 (seção "D4: propriedade" de `hooks/testa-gate-staging-total.sh`) segue com `violacoes 0`: o gerador dela não tem `cd` nem `pushd`.
 - Movedor sem opção (`cd M`, `pushd M`, `Set-Location -Path M`, `cd M #c`) dá o mesmo mapa de hoje: as seis regex de movedor não mudam.
-- `cd -P` sem destino segue com destino `-P` e incerto, como hoje.
+- `cd -P` e `cd -P --` sem destino seguem como hoje (o segmento volta intacto da função nova).
 
-## Forma da peça (vale para as tarefas 1 a 3)
+## Forma da peça (a tarefa 1 escreve a peça inteira; as tarefas 2 e 3 só acrescentam teste)
 
 Em `hooks/lib/cwd-efetivo.cjs`, uma função nova `semOpcoesDoMovedor(seg, ehPowerShell)` que devolve `{ seg, incerto }`:
-- Só age quando a primeira palavra de `seg` é `cd`, `pushd`, `Set-Location`, `sl`, `chdir` ou `Push-Location` (as quatro últimas sem diferenciar caixa), seguida de uma ou mais palavras que começam com `-` e, depois delas, de mais texto (o destino). Sem isso, devolve `{ seg, incerto: false }` sem mexer.
-- Tira as palavras de opção e devolve o segmento como `<nome> <resto>`. `--` encerra as opções e sai junto.
-- Regras de cada palavra de opção (fora o `--`):
-  - nome PowerShell (`Set-Location`, `sl`, `chdir`, `Push-Location`) ou `ehPowerShell` verdadeiro: a palavra `-<n>` ou `-<n>:<valor>` vale quando `ehParametroDeCaminho(n.toLowerCase())`; com `:<valor>`, o valor passa a ser o destino;
-  - bash, `cd`: vale quando casa `OPCAO_CD_BASH`;
-  - bash, `pushd`: nenhuma vale (só o `--`);
-  - palavra que não vale: sai do segmento do mesmo jeito, e `incerto` fica verdadeiro.
-- As duas constantes ficam no módulo, cada uma em uma linha: `const OPCAO_CD_BASH = /^-[LPe]+$/;` e `const ehParametroDeCaminho = (n) => (n.length >= 1 && "literalpath".startsWith(n)) || (n.length >= 3 && "path".startsWith(n));`.
-- Em `resolverMovedor`, a linha `const segMovedor = normalizado.seg;` vira duas: `const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);` e `const segMovedor = op.seg;`. Logo depois da linha `if (contemSubshellOuGrupo(segSemComentario)) estado.incerto = true;` entra `if (op.incerto) estado.incerto = true;`.
-- Nenhum caso de teste afirma sobre o texto do fonte: só sobre o mapa de `cwdPorSegmento` e o exit dos gates.
+
+1. **Nome.** Casa o início de `seg` com `^(\s*)(cd|pushd|Set-Location|sl|chdir|Push-Location)(\s+)`. `Set-Location`, `sl`, `chdir` e `Push-Location` sem diferenciar caixa sempre; `cd` e `pushd` sem diferenciar caixa só com `ehPowerShell` verdadeiro. Sem casar, devolve `{ seg, incerto: false }`.
+2. **Palavras de opção.** Do texto depois do nome, tira palavras separadas por espaço em branco, uma de cada vez, enquanto a próxima palavra começar com `-`. Só essas palavras iniciais são separadas; o resto do texto fica como está (aspas, espaços e comentário dentro dele não são tocados). `--` encerra: sai junto e nada depois dele é lido como opção.
+3. **Dialeto da opção.** Regras PowerShell quando o nome é `Set-Location`, `sl`, `chdir` ou `Push-Location`, ou quando `ehPowerShell` é verdadeiro; regras bash nos outros casos (`cd`/`pushd` com `ehPowerShell` falso).
+4. **Cada palavra de opção (fora o `--`):**
+   - PowerShell: a palavra é `-<n>` ou `-<n>:<valor>`, dividida na **primeira** `:` depois do `-`. Vale quando `ehParametroDeCaminho(n.toLowerCase())`. Com `:<valor>` não vazio, o valor (cru, com as aspas que tiver) passa a ser o destino e encerra as opções.
+   - bash, `cd`: vale quando casa `OPCAO_CD_BASH`.
+   - bash, `pushd`: nenhuma vale.
+   - palavra que não vale: sai do segmento do mesmo jeito, e `incerto` fica verdadeiro.
+5. **Destino.** O destino é o valor de `-<n>:<valor>`, se houve; senão, o resto do texto depois das opções. **Sem destino (resto vazio), devolve o `seg` original intacto e `incerto: false`** — vale para `cd -P`, `cd -P --` e `pushd --`.
+6. **Saída.** `{ seg: <espaços iniciais> + <nome> + " " + <destino>, incerto }`.
+7. **Constantes**, cada uma numa linha só, no nível do módulo: `const OPCAO_CD_BASH = /^-[LPe]+$/;` e `const ehParametroDeCaminho = (n) => (n.length >= 1 && "literalpath".startsWith(n)) || (n.length >= 3 && "path".startsWith(n));`.
+8. **Chamada.** Em `resolverMovedor`, a linha `const segMovedor = normalizado.seg;` vira duas: `const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);` e `const segMovedor = op.seg;`. Logo depois da linha `if (contemSubshellOuGrupo(segSemComentario)) estado.incerto = true;` entra a linha `  if (op.incerto) estado.incerto = true;` (dois espaços de recuo).
+
+Nenhum caso de teste afirma sobre o texto do fonte: só sobre o mapa de `cwdPorSegmento` e o exit dos gates.
+
+**Convenção dos testes em `hooks/testa-cwd-efetivo.sh`** (as tarefas 1 a 3): `<W>` é `testDir` e `<M>` é `testA`, que já existem no arquivo. Use os helpers `mapa(cmd, ps)` e `igual(a, b, msg)` definidos no bloco do caso (736x) (linhas 724-725), copiando-os para o bloco novo se ficarem fora do escopo. O comando se monta como no (736x): ``mapa(`cd -P '${testA}'\nx`)``, com o destino entre aspas simples, e se compara com ``mapa(`cd '${testA}'\nx`)`` no mesmo dialeto. Leitura antiga: `comLeituraAntiga(() => mapa(...))`, como no (736x).
 
 ## Tarefas
 
-### 1. Opção de `cd`/`pushd` no bash seguida com certeza [tipo: implementar]
-atende: D1
+### 1. Função `semOpcoesDoMovedor` e opção de `cd`/`pushd` no bash seguida com certeza [tipo: implementar]
+atende: D1, D2
 arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
 depende de: nenhuma
 busca:
@@ -35,8 +42,8 @@ busca:
 - catalogo | pulado: `semPrefixoSintaticoDeBuiltin` e `semRedirecionamentos` tiram o que vem ANTES do nome; nenhuma peça tira o que vem depois dele
 desfecho: construir
 O que fazer:
-- `hooks/lib/cwd-efetivo.cjs`: `semOpcoesDoMovedor`, `OPCAO_CD_BASH` e `ehParametroDeCaminho` na forma acima; a chamada em `resolverMovedor`.
-- `hooks/testa-cwd-efetivo.sh`: caso "(743a) cd e pushd com opcao aceita pelo bash dao o mapa de sem opcao, nas duas leituras". Para cada forma `cd -P`, `cd -L`, `cd -e`, `cd -LP`, `cd -Pe`, `cd -P -L`, `cd -P --` e `pushd --`, `cwdPorSegmento("<forma> <M>\ntouch f", <W>, false)` dá ao segundo segmento o mesmo `cwd` e `incerto` de `cd <M>` (ou `pushd <M>`), com `<M>` e `<W>` diretórios que existem; também na leitura antiga (`comLeituraAntiga`, como no caso 736x).
+- `hooks/lib/cwd-efetivo.cjs`: a peça inteira da "Forma da peça" (itens 1 a 8), incluindo as regras PowerShell e a linha `if (op.incerto) ...`.
+- `hooks/testa-cwd-efetivo.sh`: caso "(743a) cd e pushd com opcao aceita pelo bash dao o mapa de sem opcao, nas duas leituras". Com `ps` falso, para cada forma `cd -P`, `cd -L`, `cd -e`, `cd -LP`, `cd -Pe`, `cd -P -L` e `cd -P --`, ``igual(mapa(`<forma> '${testA}'\nx`), mapa(`cd '${testA}'\nx`), "<forma>")``; e ``igual(mapa(`pushd -- '${testA}'\nx`), mapa(`pushd '${testA}'\nx`), "pushd --")``. O mesmo dentro de `comLeituraAntiga`. Mais um `eq(mapa(`cd -P '${testA}'\nx`)[1][0], testA, "o x roda em A")`.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
   de: `const OPCAO_CD_BASH = /^-[LPe]+$/;`
@@ -46,17 +53,13 @@ mutacao:
 prova-na-base: verde — caso novo; no `main` `41165e1e`, `cwdPorSegmento("cd -P <M>\ntouch f", <W>, false)` dá ao `touch` o cwd `<W>` sem incerto (sonda `sonda-cwd.cjs` de 2026-11-28, tabela do design)
 pronto quando: com o comando `cd -P <M>` + quebra + `touch f` que um subagente manda pela ferramenta Bash, o mapa de cwd do `touch` é `<M>` sem incerto, igual ao de `cd <M>` — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743a) e terminando com 0 falhas.
 
-### 2. Opção que o shell não segue igual vira movedor incerto [tipo: implementar]
+### 2. Casos: opção que o shell não segue igual vira movedor incerto [tipo: teste]
 atende: D2
-arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+arquivos: `hooks/testa-cwd-efetivo.sh`, `hooks/lib/cwd-efetivo.cjs`
 depende de: 1
-busca:
-- repo | grep -n "if (!fs.existsSync(alvo)) estado.incerto = true;" hooks/lib/cwd-efetivo.cjs | precedente: destino resolvido e incerto quando não dá para ter certeza; a opção duvidosa segue o mesmo padrão
-- catalogo | pulado: uma linha sobre o `op.incerto` da tarefa 1
-desfecho: estender
 O que fazer:
-- `hooks/lib/cwd-efetivo.cjs`: a linha `if (op.incerto) estado.incerto = true;` da forma acima, se a tarefa 1 não a trouxe.
-- `hooks/testa-cwd-efetivo.sh`: caso "(743b) opcao que o shell nao segue igual da o destino com incerto". Bash (`ehPowerShell` falso): `cd -@ <M>`, `cd -x <M>`, `pushd -n <M>`, `pushd -P <M>`. PowerShell (`ehPowerShell` verdadeiro): `cd -P <M>`, `cd -Pa <M>`, `cd -e <M>`, `Set-Location -PassThru <M>`. Em todas, o segundo segmento de `"<forma>\ntouch f"` tem `incerto: true`; nenhuma dá `<W>` com `incerto: false`.
+- Só acrescenta teste e roda a mutação. Se o caso falhar, a correção vai na função da tarefa 1, nesta mesma tarefa, sem mudar a "Forma da peça".
+- `hooks/testa-cwd-efetivo.sh`: caso "(743b) opcao que o shell nao segue igual da o destino com incerto". Com `ps` falso: `cd -@`, `cd -x`, `pushd -n`, `pushd -P`. Com `ps` verdadeiro: `cd -P`, `cd -Pa`, `cd -e`, `Set-Location -PassThru`. Para cada forma, ``eq(mapa(`<forma> '${testA}'\nx`, <ps>)[1][1], true, "<forma>")`` (o segundo segmento é incerto).
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
   de: `  if (op.incerto) estado.incerto = true;`
@@ -66,17 +69,13 @@ mutacao:
 prova-na-base: verde — caso novo; no `main` `41165e1e`, `cd -@ <M>`, `pushd -n <M>` e `cd -Pa <M>` dão ao `touch` o cwd `<W>` sem incerto (sonda `sonda-cwd.cjs` de 2026-11-28)
 pronto quando: com `pushd -n <M>` + quebra + `touch f` (o shell empilha sem mover) e `cd -P <M>` pela ferramenta PowerShell (o PowerShell recusa o parâmetro ambíguo), o mapa do `touch` sai incerto, nunca `<W>` com certeza — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743b) e terminando com 0 falhas.
 
-### 3. Parâmetro de caminho do PowerShell abreviado e `--` [tipo: implementar]
-atende: D1, D2
-arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+### 3. Casos: parâmetro de caminho do PowerShell abreviado e `--` [tipo: teste]
+atende: D1
+arquivos: `hooks/testa-cwd-efetivo.sh`, `hooks/lib/cwd-efetivo.cjs`
 depende de: 2
-busca:
-- repo | grep -n "const SET_LOCATION =" hooks/lib/cwd-efetivo.cjs | aceita `-Path`/`-LiteralPath` por extenso; abreviação e `--` não casam, e o `cd -LiteralPath` (alias) também não
-- catalogo | pulado: a regra mora em `ehParametroDeCaminho`, da forma da tarefa 1
-desfecho: estender
 O que fazer:
-- `hooks/lib/cwd-efetivo.cjs`: confirmar que `semOpcoesDoMovedor` aplica `ehParametroDeCaminho` com `ehPowerShell` verdadeiro e nos nomes PowerShell, inclusive `-<n>:<valor>`.
-- `hooks/testa-cwd-efetivo.sh`: caso "(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao". Com `ehPowerShell` verdadeiro: `cd -L <M>`, `cd -Li <M>`, `cd -LiteralPath <M>`, `cd -Pat <M>`, `cd -Path <M>`, `cd -- <M>`, `cd -L:<M>`, `pushd -- <M>`, `Set-Location -L <M>`, `Push-Location -Li <M>` dão o mapa de `cd <M>` (ou `pushd <M>`), sem incerto.
+- Só acrescenta teste e roda a mutação. Se o caso falhar, a correção vai na função da tarefa 1, nesta mesma tarefa.
+- `hooks/testa-cwd-efetivo.sh`: caso "(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao". Com `ps` verdadeiro, para cada forma `cd -L`, `cd -Li`, `cd -LiteralPath`, `cd -Pat`, `cd -Path`, `cd --`, `Set-Location -L`: ``igual(mapa(`<forma> '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "<forma>")``. Também ``igual(mapa(`cd -L:'${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "-L:valor")`` e, para `pushd -- ` e `Push-Location -Li `, a comparação com ``mapa(`pushd '${testA}'\nx`, true)``.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
   de: `const ehParametroDeCaminho = (n) => (n.length >= 1 && "literalpath".startsWith(n)) || (n.length >= 3 && "path".startsWith(n));`
@@ -91,10 +90,16 @@ atende: D1, D2
 arquivos: `hooks/testa-gate-worktree.sh`
 depende de: 3
 busca:
-- repo | grep -n 'gate "subagente roda git stash no principal' hooks/testa-gate-worktree.sh | helper `gate` + `pj agent_id ...` com `$R` (principal) e `$WT` (worktree); reuso
+- repo | grep -n "^bp()" hooks/testa-gate-worktree.sh | `bp "<cmd>" "<cwd>"` monta payload de subagente pela ferramenta PowerShell; `b "<cmd>" "<cwd>"` (linha 537) pela ferramenta Bash; reuso dos dois
 desfecho: estender
 O que fazer:
-- `hooks/testa-gate-worktree.sh`, seção "#743: cd/pushd com opcao": subagente com cwd `$WT`, ferramenta Bash: `cd -P $R && touch f` (743-wt1), `cd -L -- $R && touch f` (743-wt2) e `pushd -- $R && touch f` (743-wt3) saem 2; `cd -@ $R && touch f` (743-wt4, incerto) sai 2; controle `cd -P $WT && touch f` com cwd `$WT` (743-wt5) sai 0. Ferramenta PowerShell, cwd `$WT`: `cd -L $R; New-Item f` (743-wt6) sai 2.
+- `hooks/testa-gate-worktree.sh`: seção nova `echo "== #743: cd/pushd com opcao =="`, logo antes do bloco final que imprime o placar (depois da definição de `bp`, para os dois helpers existirem). `$R` é o principal e `$WT` o worktree. Casos, todos com cwd `$WT`:
+  - `gate "743-wt1: subagente, cd -P <principal> && touch f barra" 2 "$(b "cd -P $R && touch f" "$WT")"`;
+  - 743-wt2: `cd -L -- $R && touch f`, esperado 2;
+  - 743-wt3: `pushd -- $R && touch f`, esperado 2;
+  - 743-wt4: `cd -@ $R && touch f` (incerto), esperado 2;
+  - 743-wt5 (controle): `cd -P $WT && touch f`, esperado 0;
+  - 743-wt6: `gate "743-wt6: ..." 2 "$(bp "cd -L $R; New-Item f" "$WT")"`.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
   de: `  const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);`
@@ -103,18 +108,22 @@ mutacao:
   fixture: testa-gate-worktree.sh, caso "743-wt1"
   timeout: `1200000`
 prova-na-base: verde — caso novo; evidência da #743 (lib na base `b76d80f8`) e sonda de 2026-11-28 no `main` `41165e1e`: o mapa de `cd -P <principal>\ntouch f` a partir do worktree dá o worktree sem incerto, que o gate julga como escrita no worktree
-pronto quando: com o payload `PreToolUse` que o harness manda para um subagente (`agent_id` presente, cwd no worktree) e o comando `cd -P <principal> && touch f`, o `gate-worktree` sai 2 — provado por `bash hooks/testa-gate-worktree.sh` imprimindo `ok` em 743-wt1 a 743-wt6 e terminando com 0 falhas.
+pronto quando: com o payload `PreToolUse` que o harness manda para um subagente (`agent_id` presente, cwd no worktree) e o comando `cd -P <principal> && touch f`, o `gate-worktree` sai 2 — provado por `bash hooks/testa-gate-worktree.sh` imprimindo `  ok   743-wt1` a `  ok   743-wt6` (cada linha terminando em `(exit N)` com o N esperado) e terminando com 0 falhas.
 
-### 5. Gate de staging segue `cd -P`, e o tempo da bateria medido [tipo: implementar]
+### 5. Gate de staging segue `cd -P` [tipo: implementar]
 atende: D1, D3
 arquivos: `hooks/testa-gate-staging-total.sh`
 depende de: 3
 busca:
-- repo | grep -n "736-cd1" hooks/testa-gate-staging-total.sh | helper `bml` (payload multilinha) com `$R` e o worktree linkado; reuso
+- repo | grep -n "736-cd1\|^bml()\|^pml()" hooks/testa-gate-staging-total.sh | `bml "<cmd>" "<cwd>"` (ferramenta Bash) e `pml` (PowerShell), com `$R` principal e `$WT` worktree; reuso
 desfecho: estender
 O que fazer:
-- `hooks/testa-gate-staging-total.sh`, seção "#743": do worktree, `cd -P $R && git add -A` (743-st1) e `pushd -- $R && git add -A` (743-st2) saem 2; do principal, `cd -P <worktree> && git add -A` (743-st3) sai 0, como `cd <worktree> && git add -A` (mão dupla da D1); pela ferramenta PowerShell, do worktree, `cd -L $R; git add -A` (743-st4) sai 2.
-- D3: medir o tempo de `bash hooks/testa-gate-staging-total.sh` inteiro, sem mutação e com a mutação abaixo aplicada à mão numa cópia descartável, e colar os dois números (segundos) no relatório. A integração grava os dois no estado (`executar`, campo `tempo_staging`).
+- `hooks/testa-gate-staging-total.sh`: seção `echo "== #743: cd/pushd com opcao =="` logo depois do último caso `736-cd`:
+  - `gate "743-st1: do worktree, cd -P <principal> && git add -A barra" 2 "$(bml "cd -P $R && git add -A" "$WT")"`;
+  - 743-st2: `pushd -- $R && git add -A`, cwd `$WT`, esperado 2;
+  - 743-st3: `cd -P $WT && git add -A`, cwd `$R`, esperado 0 (mão dupla da D1: o shell está no worktree);
+  - 743-st4: `pml "cd -L $R; git add -A" "$WT"`, esperado 2.
+- O tempo da bateria (D3) a integração mede; a tarefa não mede.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
   de: `  const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);`
@@ -123,16 +132,16 @@ mutacao:
   fixture: testa-gate-staging-total.sh, caso "743-st1"
   timeout: `1200000`
 prova-na-base: verde — caso novo; no `main` `41165e1e` o mapa de `cd -P <principal>` a partir do worktree dá o worktree sem incerto, e o staging julga o `git add -A` no worktree (mesma sonda da tarefa 1)
-pronto quando: com o payload `PreToolUse` da ferramenta Bash, cwd no worktree, e o comando `cd -P <principal> && git add -A`, o `gate-staging-total` sai 2 — provado por `bash hooks/testa-gate-staging-total.sh` imprimindo `ok` em 743-st1 a 743-st4, a linha `propriedade: ... violacoes 0` e 0 falhas.
+pronto quando: com o payload `PreToolUse` da ferramenta Bash, cwd no worktree, e o comando `cd -P <principal> && git add -A`, o `gate-staging-total` sai 2 — provado por `bash hooks/testa-gate-staging-total.sh` imprimindo `  ok   743-st1` a `  ok   743-st4`, a linha `propriedade: ... violacoes 0` e 0 falhas. D3: a integração roda `time bash hooks/testa-gate-staging-total.sh` (sem mutação) e cronometra a catraca da tarefa 5 (com mutação), e grava os dois em segundos inteiros no `--json` do `marcar executar` como `"tempo_staging":{"sem_mutacao_s":N,"com_mutacao_s":M,"teto_s":1200}`.
 
 ### 6. Versão 2.17.6 [tipo: docs]
 atende: D4
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
 depende de: 4, 5
 O que fazer:
-- Versão 2.17.6 nos dois `plugin.json` e no selo do `README.md`.
-- Entrada 2.17.6 no `CHANGELOG.md`: os gates seguem `cd -P`, `cd -L`, `cd -e`, `pushd --` e, no PowerShell, `-L`/`-Li`/`-Pat` abreviados e `--` (mão dupla: do principal, `cd -P <worktree> && git add -A` passa a passar); opção que o shell não segue igual deixa o diretório incerto; limite conhecido dos gates sem dialeto pela ferramenta PowerShell (`cd -P B`).
+- `"version": "2.17.6"` nos dois `plugin.json`. No `README.md`, linha 7, os dois pontos do selo: `vers%C3%A3o-2.17.5-` → `vers%C3%A3o-2.17.6-` e `alt="versão 2.17.5"` → `alt="versão 2.17.6"`.
+- Entrada `## 2.17.6 — 2026-11-28` no topo das versões do `CHANGELOG.md`: os gates seguem `cd -P`, `cd -L`, `cd -e`, `pushd --` e, no PowerShell, `-L`/`-Li`/`-Pat` abreviados e `--` (mão dupla: do principal, `cd -P <worktree> && git add -A` passa a passar); opção que o shell não segue igual deixa o diretório incerto; limite conhecido: os gates que não recebem o dialeto (fechar Issue, `gh` em subagente) leem `cd -P B` pela ferramenta PowerShell como bash.
 mutacao: n/a
   motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
 prova: `grep -q '"version": "2.17.6"' .claude-plugin/plugin.json`
-pronto quando: com os manifestos que o cache lê para instalar, provado por `grep -c '"version": "2.17.6"' .claude-plugin/plugin.json .codex-plugin/plugin.json` imprimindo 1 em cada, e `grep -c '^## 2.17.6' CHANGELOG.md` imprimindo 1.
+pronto quando: com os manifestos que o cache lê para instalar, provado por `grep -c '"version": "2.17.6"' .claude-plugin/plugin.json .codex-plugin/plugin.json` imprimindo 1 em cada, `grep -c '2.17.6' README.md` imprimindo 1 (a linha do selo) e `grep -c '^## 2.17.6 — 2026-11-28' CHANGELOG.md` imprimindo 1.
