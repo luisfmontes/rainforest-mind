@@ -23,13 +23,19 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-11-28",
-    "tarefas_ok": 0,
+    "tarefas_ok": 3,
     "tarefas": 6,
     "em_voo": [
       {
         "agente": "executor",
-        "tarefa": "1-3 semOpcoesDoMovedor",
-        "desde": "2026-11-28T11:26:56-03:00",
+        "tarefa": "4 gate-worktree",
+        "desde": "2026-11-28T11:33:59-03:00",
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
+      },
+      {
+        "agente": "executor",
+        "tarefa": "5 gate-staging",
+        "desde": "2026-11-28T11:33:59-03:00",
         "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
       }
     ],
@@ -54,6 +60,20 @@
         "iteracao": 1,
         "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
         "ts": "2026-11-28T14:26:56.360Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "108ddf4d3fc82d4786499a714f94f4e01d05b006",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:33:59.201Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "108ddf4d3fc82d4786499a714f94f4e01d05b006",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:33:59.201Z"
       }
     ],
     "em": "2026-11-28"
