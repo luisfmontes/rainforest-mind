@@ -1,0 +1,131 @@
+Data: 2026-11-28
+Termos: gates.json, mtime, protheusAberto, gateAbreFluxo, detectarTrilho, trilho protheus, exigeVinculo
+
+$ gh issue list --state all --search "gates.json" --limit 200 --json number,title,state
+[{"number":732,"state":"OPEN","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":632,"state":"CLOSED","title":"testa-rodar-longo.sh intermitente no CI Windows: filho do vigia morto sobrevive ao caso final"},{"number":396,"state":"CLOSED","title":"Aviso de fluxo no primeiro Write/Edit de código da sessão"}]
+
+
+$ gh issue list --state all --search "mtime" --limit 200 --json number,title,state
+[{"number":732,"state":"OPEN","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":232,"state":"CLOSED","title":"conferir-mutacao.cjs restaura o fonte e deixa o .pyc mutado: o Python nunca invalida, e a bateria seguinte mede outro codigo"},{"number":294,"state":"CLOSED","title":"Achados menores do revisar zerar-issues-5 (catraca em copia, pyc, MSYS)"},{"number":86,"state":"CLOSED","title":"observar.cjs sem argumento processa TODAS as marcas pendentes, mas o cabeçalho diz que processa só a mais recente"},{"number":230,"state":"CLOSED","title":"conferir-mutacao.cjs entrega a --bateria ao cmd.exe no Windows: 'rm ...; python ...' apagou o venv e o arquivo de teste, e o baseline saiu VERDE"},{"number":194,"state":"CLOSED","title":"atualizar-cli.sh sem o lock por mkdir que os dois refreshers ja tem — e nenhuma bateria exercita esse lock"},{"number":378,"state":"CLOSED","title":"conferir-mutacao.cjs sai 1 sem veredito no Windows quando a raiz tem node_modules como junction"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"}]
+
+
+$ gh issue list --state all --search "protheusAberto" --limit 200 --json number,title,state
+[{"number":732,"state":"OPEN","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"}]
+
+
+$ gh issue list --state all --search "gateAbreFluxo" --limit 200 --json number,title,state
+[{"number":732,"state":"OPEN","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"}]
+
+
+$ gh issue list --state all --search "detectarTrilho" --limit 200 --json number,title,state
+[{"number":732,"state":"OPEN","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"}]
+
+
+$ gh issue list --state all --search "trilho protheus" --limit 200 --json number,title,state
+[{"number":732,"state":"OPEN","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"}]
+
+
+$ gh issue list --state all --search "exigeVinculo" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "gates.json" --limit 200 --json number,title,state
+[{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"}]
+
+
+$ gh pr list --state all --search "mtime" --limit 200 --json number,title,state
+[{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"},{"number":229,"state":"MERGED","title":"fix(statusline): barra sumiu dos dois perfis — cwd faltando no segmento da escada"},{"number":96,"state":"MERGED","title":"Fecha #86: cabecalho de observar.cjs alinhado ao codigo, mais --help e --seco"},{"number":11,"state":"MERGED","title":"Tres ajustes pos-merge: a regra que convidava o erro, a trava de versao, e o teste que herdava dado quebrado"}]
+
+
+$ gh pr list --state all --search "protheusAberto" --limit 200 --json number,title,state
+[{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"}]
+
+
+$ gh pr list --state all --search "gateAbreFluxo" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "detectarTrilho" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "trilho protheus" --limit 200 --json number,title,state
+[{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"}]
+
+
+$ gh pr list --state all --search "exigeVinculo" --limit 200 --json number,title,state
+[]
+
+
+$ git ls-remote --heads origin | grep -F "gates.json"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "mtime"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "protheusAberto"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "gateAbreFluxo"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "detectarTrilho"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "trilho protheus"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "exigeVinculo"
+(vazio)
+
+$ git log --all --grep="gates.json" --oneline
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+55c2e990 Protheus: fluxo aberto pelo campo branch do .gates.json (#430, D10)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+42da4f49 O estado vira versionado, e o prazo de sexta volta a chegar na abertura
+e1fd7004 O estado vira versionado, e o prazo de sexta volta a chegar na abertura
+7a0369d5 A esteira de sete estagios, e o /grill vira /brainstorm
+60252094 A esteira de sete estagios, e o /grill vira /brainstorm
+cfd62bfc A esteira ganha maquina de estados que RECUSA, em vez de pedir por favor
+deb1411b A esteira ganha maquina de estados que RECUSA, em vez de pedir por favor
+
+$ git log --all --grep="mtime" --oneline
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+55c2e990 Protheus: fluxo aberto pelo campo branch do .gates.json (#430, D10)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+ab822798 jornada: ler so transcript tocado no dia (14-18 s para ~2 s)
+a6a7bd68 plano: relogio do mod em 8 tarefas; design emenda D3, D4 e D8
+ba2a5b84 Plano: RFM_ROOT sai de antes do cano nos criterios das tarefas 3, 5 e 6
+7d074d45 fluxo zerar-issues-6, tarefa 6: varredura de orfaos conferir-mutacao-* > 24h
+13b552c6 Titulo da sessao marca se o fluxo fechou ou onde parou (#274)
+2a164e16 fix(statusline): passar cwd para o segmento da escada, e bateria do main()
+839b414a Fecha #86: cabecalho de observar.cjs alinhado ao codigo, mais --help e --seco (#96)
+a79e116d Fecha #86: cabecalho de observar.cjs alinhado ao codigo, mais --help e --seco (#96)
+c3d775c0 Atualizar a CLI por script, e a barra avisar quando a sessao esta atrasada (#44)
+3e615363 Atualizar a CLI por script, e a barra avisar quando a sessao esta atrasada (#44)
+081c97cd Tres ajustes pos-merge: a regra que convidava o erro, a trava de versao, e o teste que herdava dado quebrado (#11)
+aab67107 Tres ajustes pos-merge: a regra que convidava o erro, a trava de versao, e o teste que herdava dado quebrado (#11)
+c8654b2e v0.42.0: regra 8 mede jornada no transcript, nunca em carimbo de commit
+3edac49e v0.42.0: regra 8 mede jornada no transcript, nunca em carimbo de commit
+
+$ git log --all --grep="protheusAberto" --oneline
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+
+$ git log --all --grep="gateAbreFluxo" --oneline
+(vazio)
+
+$ git log --all --grep="detectarTrilho" --oneline
+(vazio)
+
+$ git log --all --grep="trilho protheus" --oneline
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+
+$ git log --all --grep="exigeVinculo" --oneline
+(vazio)
+
+$ cat <dados>/ideias.jsonl
+{"id":"obs-2026-09-29-demanda-fora-do-trilho","titulo":"Demanda nova escrita a mao, fora do trilho protheus"}
+{"id":"rf-desacoplar-protheus","titulo":"Tirar o conhecimento do trilho protheus de dentro do rainforest"}
+{"id":"obs-gates-nao-e-fonte-de-teste","titulo":"gates.json nao e fonte de verdade de teste"}
+
+
