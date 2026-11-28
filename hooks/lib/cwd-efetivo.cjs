@@ -758,6 +758,7 @@ const BRANCO_BASH = /^[ \t]+/;
 const PALAVRA_PS = /^\S+/;
 const BRANCO_PS = /^\s+/;
 const TRAVESSAO_PS = /^[–—―]/;
+const SO_ESPACO_TAB = /^[ \t]+$/;
 /**
  * Tira as palavras de opcao entre o nome do movedor e o destino. Devolve `{ seg, incerto }`:
  * `seg` e o movedor sem opcao, e `incerto` marca opcao que o shell nao segue como a
@@ -770,23 +771,42 @@ function semOpcoesDoMovedor(seg, ehPowerShell) {
   const ehPs = ehPowerShell || NOME_SO_POWERSHELL.test(nome);
   // No bash, `CD` e `Pushd` nao sao o `cd`/`pushd`: ficam como estao.
   if (!ehPs && nome !== nome.toLowerCase()) return { seg, incerto: false };
+  // Segunda volta do revisor do fluxo: no bash so espaco e tab separam o nome da opcao
+  // (`cd<NBSP>-P M` e comando inexistente, rc 127, e o shell fica).
+  if (!ehPs && !SO_ESPACO_TAB.test(m[3])) return { seg, incerto: false };
   const minusc = nome.toLowerCase();
   const PALAVRA = ehPs ? PALAVRA_PS : PALAVRA_BASH;
   const BRANCO = ehPs ? BRANCO_PS : BRANCO_BASH;
+  const lerPalavra = (r) => { const w = r.match(PALAVRA); return w ? (ehPs ? w[0].replace(TRAVESSAO_PS, "-") : w[0]) : null; };
   let resto = seg.slice(m[0].length);
   let incerto = false;
   let valorDoParametro = null;
+  let caminhos = 0;
   for (;;) {
     const p = resto.match(PALAVRA);
     if (!p) break;
-    const palavra = ehPs ? p[0].replace(TRAVESSAO_PS, "-") : p[0];
+    const palavra = lerPalavra(resto);
     if (!palavra.startsWith("-")) break;
     const depois = resto.slice(p[0].length);
-    if (palavra === "--") { resto = depois.replace(BRANCO, ""); break; }
+    if (palavra === "--") {
+      resto = depois.replace(BRANCO, "");
+      // Segunda volta do revisor do fluxo: `cd -- -- M` e `cd -P -- -x M` sao argumento
+      // a mais (o bash e o PowerShell recusam e ficam). O segmento volta intacto, como na base.
+      const seguinte = lerPalavra(resto);
+      if (seguinte !== null && seguinte.startsWith("-")) return { seg, incerto: false };
+      if (caminhos > 0) incerto = true;
+      break;
+    }
     if (ehPs) {
       const q = palavra.match(/^-([^:]*)(?::([\s\S]*))?$/);
       if (!ehParametroDeCaminho(q[1].toLowerCase())) incerto = true;
-      else if (q[2]) { valorDoParametro = q[2] + depois; resto = ""; break; }
+      else {
+        // Segunda volta do revisor do fluxo: o PowerShell recusa o parametro de caminho
+        // repetido ou combinado (`cd -L -L M`, `cd -L -Pat M`) e fica onde estava.
+        caminhos += 1;
+        if (caminhos > 1) incerto = true;
+        if (q[2]) { valorDoParametro = q[2] + depois; resto = ""; break; }
+      }
     } else if (minusc !== "cd" || !OPCAO_CD_BASH.test(palavra)) {
       incerto = true;
     }

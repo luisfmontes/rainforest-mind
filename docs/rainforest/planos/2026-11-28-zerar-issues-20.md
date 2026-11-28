@@ -205,3 +205,63 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
 prova-na-base: verde — caso novo; no `main` `41165e1e` e no head `ca5e945e`, com `ehPowerShell` verdadeiro, `cd –L <M>` dá o cwd de antes sem incerto, e o PowerShell 5.1 real move (revisor do fluxo, 2026-11-28)
 pronto quando: com `cd –L <M>` + quebra + `New-Item f` mandado pela ferramenta PowerShell, o mapa do `New-Item` é `<M>` sem incerto — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743d) e terminando com 0 falhas.
+
+### 10. Opção depois do `--` é argumento a mais (segunda volta do revisor do fluxo) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 9
+busca:
+- repo | grep -n 'if (palavra === "--")' hooks/lib/cwd-efetivo.cjs | o `--` encerra as opções; a palavra seguinte com `-` é argumento a mais
+- catalogo | pulado: duas linhas dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: depois do `--`, se a palavra seguinte começa com `-`, devolve o `seg` original intacto (`cd -- -- M` e `cd -P -- -x M` são argumento a mais; o shell recusa e fica, e a base já dava o cwd de antes).
+- `hooks/testa-cwd-efetivo.sh`: caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza", parte do `--`.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `      if (seguinte !== null && seguinte.startsWith("-")) return { seg, incerto: false };`
+  para: `      if (false) return { seg, incerto: false };`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+prova-na-base: verde — caso novo; no head `7430ffda`, do principal, `cd -- -- <worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base 2), e o bash real sai rc 1 e fica (revisor do fluxo, segunda volta, 2026-11-28)
+pronto quando: com `cd -- -- <worktree>` + quebra + `git add -A` mandado do checkout principal, o mapa do `git add` fica no principal e o staging barra, como na base — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.
+
+### 11. Parâmetro de caminho repetido no PowerShell é incerto (segunda volta do revisor do fluxo) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 10
+busca:
+- repo | grep -n "ehParametroDeCaminho(q\[1\]" hooks/lib/cwd-efetivo.cjs | aceitava qualquer quantidade; passa a contar
+- catalogo | pulado: um contador dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: contar os parâmetros de caminho do PowerShell; o segundo (ou `--` depois de um) deixa o movedor incerto.
+- `hooks/testa-cwd-efetivo.sh`: no (743e), `cd -L -L`, `cd -L -Pat`, `cd -Pat -L`, `cd -L -Li`, `cd -L --`, `Set-Location -L -L` e `Push-Location -L -L` nunca dão `<M>` com certeza.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `        if (caminhos > 1) incerto = true;`
+  para: `        if (false) incerto = true;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+prova-na-base: verde — caso novo; no head `7430ffda`, do principal, `cd -L -L <worktree>; git add -A` pela ferramenta PowerShell sai 0 no `gate-staging-total` (base 2), e o PowerShell 5.1 real recusa e fica (revisor do fluxo, segunda volta)
+pronto quando: com `cd -L -L <worktree>; git add -A` mandado do checkout principal pela ferramenta PowerShell, o mapa do `git add` não é o worktree com certeza — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.
+
+### 12. No bash, só espaço e tab separam o nome da opção (segunda volta do revisor do fluxo) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 11
+busca:
+- repo | grep -n "const NOME_COM_OPCAO" hooks/lib/cwd-efetivo.cjs | o `(\s+)` depois do nome aceitava NBSP no bash
+- catalogo | pulado: uma linha dentro de `semOpcoesDoMovedor`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: no bash, branco entre o nome e a opção que não seja só espaço e tab devolve o `seg` intacto (`cd<NBSP>-P M` é comando inexistente, rc 127).
+- `hooks/testa-cwd-efetivo.sh`: no (743e), `cd` e `pushd` seguidos de NBSP, FF ou VT e da opção deixam o cwd em `testDir`.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `  if (!ehPs && !SO_ESPACO_TAB.test(m[3])) return { seg, incerto: false };`
+  para: `  if (false) return { seg, incerto: false };`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+prova-na-base: verde — caso novo; no head `7430ffda`, do principal, `cd<NBSP>-P <worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base 2), revisor do fluxo, segunda volta
+pronto quando: com `cd<NBSP>-P <worktree>` + quebra + `git add -A` mandado do checkout principal pela ferramenta Bash, o mapa do `git add` fica no principal, como na base — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.

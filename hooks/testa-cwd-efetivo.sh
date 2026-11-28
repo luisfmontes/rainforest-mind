@@ -837,6 +837,24 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
     igual(mapa(`cd -L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd -L + NBSP");
     igual(mapa(`cd –L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd com travessao");
   });
+  test("(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza", () => {
+    // `cd -- -- M`: argumento a mais, o shell recusa e fica (bash e PowerShell).
+    for (const f of ["cd -- --", "cd -P -- --", "pushd -- --", "cd -P -- -x"]) {
+      eq(mapa(`${f} '${testA}'\nx`)[1][0], testDir, f);
+      eq(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`))[1][0], testDir, `${f} (leitura antiga)`);
+    }
+    eq(mapa(`cd -- -- '${testA}'\nx`, true)[1][0], testDir, "PowerShell cd -- --");
+    // PowerShell: parametro de caminho repetido ou combinado e recusado; nunca A com certeza.
+    for (const f of ["cd -L -L", "cd -L -Pat", "cd -Pat -L", "cd -L -Li", "cd -L --", "Set-Location -L -L", "Push-Location -L -L"]) {
+      const s = mapa(`${f} '${testA}'\nx`, true)[1];
+      eq(s[0] === testA && s[1] === false, false, f);
+    }
+    // bash: NBSP, FF ou VT entre o nome e a opcao fazem o comando nao existir (rc 127).
+    for (const b of [" ", "\f", "\v"]) {
+      eq(mapa(`cd${b}-P '${testA}'\nx`)[1][0], testDir, `cd + ${JSON.stringify(b)} + -P`);
+      eq(mapa(`pushd${b}-- '${testA}'\nx`)[1][0], testDir, `pushd + ${JSON.stringify(b)} + --`);
+    }
+  });
   test("(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao", () => {
     for (const f of ["cd -L", "cd -Li", "cd -LiteralPath", "cd -Pat", "cd -Path", "cd --", "Set-Location -L"]) {
       igual(mapa(`${f} '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), f);

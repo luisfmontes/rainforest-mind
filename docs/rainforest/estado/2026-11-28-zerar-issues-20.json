@@ -121,25 +121,25 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "parcial",
     "snapshot": {
-      "head": "ca5e945e9cf2b1febb015c8c12c04ed6e3b871f1",
+      "head": "7430ffda983f7e7146a99c2920a4d957c9a20d2a",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ac3fe73ff744d69de",
+        "agente_id": "ace2443065f45da37",
         "veredito": "reprovado",
         "em": "2026-11-28",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ac3fe73ff744d69de.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ace2443065f45da37.jsonl"
       }
     ],
     "em_voo": [
       {
         "agente": "revisor",
-        "tarefa": "revisao do diff 41165e1e...ca5e945e",
-        "desde": "2026-11-28T13:05:36-03:00",
+        "tarefa": "volta 2, diff 41165e1e...7430ffda",
+        "desde": "2026-11-28T13:25:11-03:00",
         "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b"
       }
     ],
@@ -151,7 +151,21 @@
       "[baixa] 743b/743c sem leitura antiga; 743b nao prende o cwd no destino",
       "[baixa][preexistente] travessao como prefixo de parametro no PowerShell"
     ],
-    "tentativas": 1
+    "tentativas": 1,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ac3fe73ff744d69de",
+            "veredito": "reprovado",
+            "em": "2026-11-28",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ac3fe73ff744d69de.jsonl"
+          }
+        ]
+      }
+    ]
   },
   "verificar": {
     "status": "pendente"
