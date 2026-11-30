@@ -19,19 +19,20 @@
   },
   "executar": {
     "status": "parcial",
-    "tarefas_ok": 1,
+    "tarefas_ok": 2,
     "tarefas": 5,
     "em_voo": [
       {
         "agente": "executor",
-        "tarefa": "2 a 4 recencia sob trilho rainforest, sujo, aviso misto (redespacho)",
+        "tarefa": "3 e 4 arquivo sujo pelo mtime, aviso no repo misto",
         "desde": "2026-11-30",
         "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
       }
     ],
     "em": "2026-11-30",
     "integradas": [
-      1
+      1,
+      2
     ],
     "carimbos": [
       {
@@ -40,6 +41,13 @@
         "iteracao": 1,
         "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
         "ts": "2026-11-30T22:52:24.877Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "e625307c1ea17f30c5f3ebc511f3fbe985aa93f5",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T23:10:21.815Z"
       }
     ]
   },
