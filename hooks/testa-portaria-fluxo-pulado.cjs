@@ -1098,6 +1098,43 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   }
+  {
+    // O22 (zerar-issues-21 D1): commitado ha 2 dias e modificado agora (trabalho em curso) abre.
+    const repo = novoRepo();
+    gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    git(repo.main, ["add", "docs/plans/x.gates.json"]);
+    commitVelho(repo.main, "gates velho");
+    gravarEm(repo.main, "docs/plans/x.gates.json", '{"x":1}\n');
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O22 .gates.json da raiz commitado ha 2 dias e modificado agora abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O23 (zerar-issues-21 D1): ignorado pelo .gitignore e recente abre (o git nao o rastreia: vale o mtime).
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/x.gates.json\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora gates"]);
+    gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O23 .gates.json da raiz ignorado pelo .gitignore e recente abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O24 (zerar-issues-21 D1): ignorado pelo .gitignore e de 2 dias nao abre.
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/x.gates.json\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora gates"]);
+    const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    envelhecer(arq);
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O24 .gates.json da raiz ignorado e de 2 dias nao abre: exit 2",
+      r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
 }
 
 console.log("");
