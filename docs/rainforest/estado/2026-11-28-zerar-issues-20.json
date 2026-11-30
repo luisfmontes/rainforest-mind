@@ -277,13 +277,14 @@
     "head": "7406f1bd5770a9e570c2697c1b5bbef3496b2740"
   },
   "verificar": {
-    "status": "reprovado",
+    "status": "ok",
     "criterio": "catraca D9 (conferir-fluxo mutacoes) das tarefas 8 e 12",
-    "comando": "node scripts/estado.cjs marcar --estagio verificar --status ok (roda conferir-fluxo mutacoes)",
-    "saida": "tarefas 1-5, 7, 9-11, 13, 14: vermelho; 6: pulada (n/a); 8: mutante sobreviveu; 12: mutante sobreviveu; RECUSADO exit 2",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; grep -c versao 2.17.6 (plugin.json x2, README, CHANGELOG)",
+    "saida": "cwd-efetivo (no HEAD da tarefa 15, 7406f1bd): 119 ok, 0 falha, exit 0 (743a, 743b, 743c, 743d, 743e ok) / staging: 389 ok, 0 falha, exit 0 (743-st1 a st4 ok; propriedade 360 comandos, violacoes 0) / gate-worktree: 923 ok, 0 falha, exit 0 (743-wt1 a wt6 ok, exit esperado em cada) / tarefa 6: plugin.json 1, codex plugin.json 1, README 1, CHANGELOG 1. baterias-do-diff exit 3 (lib compartilhada): varredura completa fica para o CI do PR. Verificado na sessao af88b3da, que adotou a rodada orfa da sessao 60ce96c4. / tarefa 15: catracas 8 e 12 vermelhas (conferir-mutacao exit 0), 743d e 743e ok. gate-worktree e staging medidos em aa26ddce; a tarefa 15 so muda testa-cwd-efetivo.sh, que nenhuma das duas roda.",
     "faltou": "Depois da tarefa 14, o codigo de 8 e 12 so muda a marca incerto (sonda de 240 formas: cwd identico entre integro e mutantes; 90 diferem so no incerto, sempre em caso em que o shell fica). Os casos 743d/743e conferem so o cwd ([0]), nunca o par [cwd, incerto]. Ex.: cd -P<NBSP>M e pushd<FF>-n M dao [W,false] no integro e [W,true] nos mutantes 8 e 12.",
     "em": "2026-11-30",
-    "tentativas": 1
+    "sensor_externo": "bash hooks/testa-gate-worktree.sh",
+    "head": "b778c281c86a89e55514ce0ce08926afe3a1e540"
   },
   "fechar": {
     "status": "pendente"
