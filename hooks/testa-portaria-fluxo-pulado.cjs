@@ -955,9 +955,16 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       /\/\*\/docs\/plans/.test(r.stderr || ""), r.stderr);
     descartar(repo);
   };
-  // Emenda da D1.3: com o trilho rainforest na raiz, o mtime nao conta (worktree novo renova todos).
-  comRainforest("O5 trilho rainforest na raiz e .gates.json do cliente recente sem vinculo: exit 2",
-    (repo) => gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n"), 2);
+  // Emenda da D1.3: com o trilho rainforest na raiz, o mtime de arquivo limpo nao conta; vale a data do commit (worktree novo renova todos).
+  comRainforest("O5 trilho rainforest na raiz e .gates.json do cliente commitado ha 2 dias com mtime de agora: exit 2",
+    (repo) => {
+      const arq = gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n");
+      git(repo.main, ["add", "Cliente"]);
+      commitVelho(repo.main, "gates velho");
+      fs.utimesSync(arq, new Date(), new Date());
+    }, 2);
+  comRainforest("O18 trilho rainforest na raiz e .gates.json do cliente nao rastreado e recente: exit 0",
+    (repo) => gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n"), 0);
   comRainforest("O14 trilho rainforest na raiz e .gates.json do cliente com a branch atual: exit 0",
     (repo) => gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", JSON.stringify({ branch: "main" })), 0);
   {
@@ -972,6 +979,26 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["commit", "-q", "-m", "gates"]);
     const r = despachar(repo, repo.main, "rainforest-mind:executor");
     caso("O13 trilho rainforest na raiz e .gates.json do cliente commitado na branch: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O19 (#732): trilho rainforest, branch fix/ sem fluxo, .gates.json do cliente commitado na
+    // main ha pouco. Quem decide e a data do commit, nao o mtime (envelhecido de proposito).
+    const repo = novoRepo();
+    fs.mkdirSync(path.join(repo.main, "docs", "rainforest", "estado"), { recursive: true });
+    gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n");
+    git(repo.main, ["add", "Cliente"]);
+    git(repo.main, ["commit", "-q", "-m", "gates"]);
+    git(repo.main, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(repo.main, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"]);
+    git(repo.main, ["checkout", "-q", "-b", "fix/cliente-x"]);
+    gravarEm(repo.main, "Cliente/outro.txt", "outro\n");
+    git(repo.main, ["add", "Cliente"]);
+    git(repo.main, ["commit", "-q", "-m", "fix"]);
+    envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O19 (#732) trilho rainforest, branch fix/ sem fluxo, .gates.json do cliente commitado na main ha pouco: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   }
