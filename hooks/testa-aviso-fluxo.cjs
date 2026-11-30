@@ -325,6 +325,57 @@ casos['protheus: bloqueia nomeando o trilho e skill'] = function () {
   }
 };
 
+// Repositorio misto (zerar-issues-21 D3): Cliente/docs/plans/x.gates.json commitado na branch
+// de trabalho. Com `velho` (ISO), o commit sai com essa data; sem ele, sai agora.
+function commitarGatesCliente(sandbox, velho) {
+  const arq = path.join(sandbox, 'Cliente', 'docs', 'plans', 'x.gates.json');
+  fs.mkdirSync(path.dirname(arq), { recursive: true });
+  fs.writeFileSync(arq, JSON.stringify({ gates: [] }, null, 2) + '\n', 'utf8');
+  execSync('git add Cliente', { cwd: sandbox, stdio: 'ignore' });
+  const env = velho ? { ...process.env, GIT_COMMITTER_DATE: velho, GIT_AUTHOR_DATE: velho } : process.env;
+  execSync('git commit -m "gates do cliente"', { cwd: sandbox, stdio: 'ignore', env });
+}
+
+function payloadEditMisto(sandbox, sessionId) {
+  const scriptPath = path.join(sandbox, 'scripts', 'x.cjs');
+  fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
+  fs.writeFileSync(scriptPath, 'console.log("test");\n', 'utf8');
+  return {
+    session_id: sessionId,
+    cwd: sandbox,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Edit',
+    tool_input: { file_path: scriptPath, old_string: 'a', new_string: 'b' },
+  };
+}
+
+casos['misto: gates do cliente commitado ha pouco abre, edicao passa'] = function () {
+  const sandbox = criarSandbox();
+  try {
+    criarDirEstadoVazio(sandbox);
+    criarBranch(sandbox, 'fix/x');
+    commitarGatesCliente(sandbox, null);
+    const erro = passou(rodarHook(payloadEditMisto(sandbox, 'sess-misto-1'), sandbox));
+    if (erro) throw new Error(`misto: ${erro}`);
+  } finally {
+    limparSandbox(sandbox);
+  }
+};
+
+casos['misto: gates do cliente commitado ha 2 dias com mtime de agora, edicao bloqueia'] = function () {
+  const sandbox = criarSandbox();
+  try {
+    criarDirEstadoVazio(sandbox);
+    criarBranch(sandbox, 'fix/x');
+    const doisDias = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+    commitarGatesCliente(sandbox, doisDias);
+    const erro = bloqueou(rodarHook(payloadEditMisto(sandbox, 'sess-misto-2'), sandbox));
+    if (erro) throw new Error(`misto: ${erro}`);
+  } finally {
+    limparSandbox(sandbox);
+  }
+};
+
 casos['sem rainforest nem protheus e silencio'] = function () {
   const sandbox = criarSandbox();
   try {

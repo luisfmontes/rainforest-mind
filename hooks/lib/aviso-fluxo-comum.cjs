@@ -11,7 +11,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { caminhoExecutavel } = require(path.join(__dirname, 'resolver-executavel.cjs'));
 const { resolver } = require('./estagio-ativo.cjs');
-const { protheusAberto } = require('./caminho-leve.cjs');
+const { protheusAberto, temPastaDePlans } = require('./caminho-leve.cjs');
 
 // Caminho absoluto do estado.cjs do plugin, com barras normais: o comando da mensagem
 // cola em bash sem escapar contrabarra. Em PowerShell, linha que começa por string entre
@@ -115,8 +115,9 @@ function detectarTrilho(gitTop) {
 function fluXoAberto(gitTop, trilho) {
   if (trilho === 'rainforest') {
     // Rainforest: usar resolver (null = nenhum aberto)
-    const ativo = resolver({ cwd: gitTop });
-    return ativo !== null;
+    // repositório misto: o trilho protheus aberto na branch também conta, como na portaria (zerar-issues-21 D3)
+    if (resolver({ cwd: gitTop }) !== null) return true;
+    return temPastaDePlans(gitTop) && protheusAberto({ gitTop, branch: branchAtual(gitTop) });
   } else if (trilho === 'protheus') {
     // Protheus: o predicado por arquivo (campo `branch`, senão mtime < 24 h) mora em caminho-leve.cjs (D10)
     return protheusAberto({ gitTop, branch: branchAtual(gitTop) });
