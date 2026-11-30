@@ -19,20 +19,15 @@
   },
   "executar": {
     "status": "parcial",
-    "tarefas_ok": 2,
+    "tarefas_ok": 4,
     "tarefas": 5,
-    "em_voo": [
-      {
-        "agente": "executor",
-        "tarefa": "3 e 4 arquivo sujo pelo mtime, aviso no repo misto",
-        "desde": "2026-11-30",
-        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
-      }
-    ],
+    "em_voo": [],
     "em": "2026-11-30",
     "integradas": [
       1,
-      2
+      2,
+      3,
+      4
     ],
     "carimbos": [
       {
@@ -48,6 +43,20 @@
         "iteracao": 1,
         "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
         "ts": "2026-11-30T23:10:21.815Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "809601af98c9a6fb66e3f03a3d6d43c58116ac90",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T23:22:39.415Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "809601af98c9a6fb66e3f03a3d6d43c58116ac90",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T23:22:39.415Z"
       }
     ]
   },
