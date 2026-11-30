@@ -305,3 +305,23 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
 prova-na-base: verde — caso novo; no head `7effd0c6`, do principal, `<NBSP>cd -P <worktree>` + quebra + `git add -A` sai 0 no `gate-staging-total` (base 2); 692 regressões em 1280 formas (`sweepcmp.cjs` da terceira volta do revisor do fluxo)
 pronto quando: com `<NBSP>cd -P <worktree>` + quebra + `git add -A` mandado do checkout principal pela ferramenta Bash, o mapa do `git add` fica no principal, como na base — provado por `bash hooks/testa-cwd-efetivo.sh` imprimindo `ok` no caso (743e) e terminando com 0 falhas.
+
+### 15. Os casos de branco do bash prendem o par [cwd, incerto] (verificar da rodada 20, sessão af88b3da) [tipo: teste]
+atende: D1
+arquivos: `hooks/testa-cwd-efetivo.sh`
+depende de: 14
+busca:
+- repo | grep -n "const segMovedor = \|if (op.incerto)" hooks/lib/cwd-efetivo.cjs | depois da tarefa 14, com branco que o bash não conta, `op.seg` não é usado; o código das tarefas 8 e 12 só decide a marca `incerto`
+- catalogo | pulado: só acrescenta asserção em casos existentes
+desfecho: estender
+O que fazer:
+- `hooks/testa-cwd-efetivo.sh`: no (743d), `cd -P` e `pushd --` com NBSP/FF conferem o par `[testDir, false]` (não só o cwd), mais `cd -P$'<branco>'M` e `cd -P` + barra + branco + `M` (opção inválida no bash real: rc 2, pwd igual). No (743e), `cd`/`pushd` + branco + opção conferem o par, mais `pushd` + branco + `-n`.
+- Motivo: o `verificar` da rodada 20 viu os mutantes das tarefas 8 e 12 sobreviverem. Sonda de 240 formas: cwd idêntico entre íntegro e mutantes, e a diferença só na marca `incerto`, que os casos não conferiam.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `const PALAVRA_BASH = /^[^ \t]+/;`
+  para: `const PALAVRA_BASH = /^\S+/;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+prova-na-base: verde — só teste; o código não muda
+pronto quando: com o mutante da tarefa 8 e o da tarefa 12 aplicados, um de cada vez, `bash hooks/testa-cwd-efetivo.sh` sai com falha, e no íntegro imprime `ok` em (743d) e (743e) e termina com 0 falhas — provado por `node scripts/conferir-mutacao.cjs` com o bloco `mutacao:` das tarefas 8 e 12 saindo 0 (bateria vermelha).

@@ -829,9 +829,15 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
       eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][1], true, `${f} (leitura antiga)`);
     }
     // No bash, NBSP e FF colam na palavra: `cd -P<NBSP>M` falha (rc 2) e o shell fica.
+    // Verificar da rodada 20: o par inteiro. Depois da tarefa 14, o codigo da tarefa 8 so decide
+    // a marca incerto, e a opcao invalida deixa o shell onde estava com certeza.
     for (const b of [" ", "\f"]) {
-      eq(mapa(`cd -P${b}'${testA}'\nx`)[1][0], testDir, `cd -P + ${JSON.stringify(b)}`);
-      eq(mapa(`pushd --${b}'${testA}'\nx`)[1][0], testDir, `pushd -- + ${JSON.stringify(b)}`);
+      igual(mapa(`cd -P${b}'${testA}'\nx`)[1], [testDir, false], `cd -P + ${JSON.stringify(b)}`);
+      igual(mapa(`pushd --${b}'${testA}'\nx`)[1], [testDir, false], `pushd -- + ${JSON.stringify(b)}`);
+      // Branco colado a opcao por aspa ANSI-C ou por barra (`cd -P$'<NBSP>'M`, `cd -P` + barra +
+      // NBSP + M) e opcao invalida (bash real: rc 2, pwd igual): o shell fica com certeza.
+      igual(mapa(`cd -P$'${b}''${testA}'\nx`)[1], [testDir, false], `cd -P$'${JSON.stringify(b)}'`);
+      igual(mapa(`cd -P${String.fromCharCode(92)}${b}'${testA}'\nx`)[1], [testDir, false], `cd -P barra + ${JSON.stringify(b)}`);
     }
     // No PowerShell o NBSP e branco e o travessao abre parametro: os dois movem.
     igual(mapa(`cd -L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd -L + NBSP");
@@ -856,9 +862,12 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
       eq(s[0] === testA && s[1] === false, false, f);
     }
     // bash: NBSP, FF ou VT entre o nome e a opcao fazem o comando nao existir (rc 127).
+    // Verificar da rodada 20: o par inteiro, e com `-n`, que o shell nao seguiria igual: o
+    // comando nem existe e o shell fica com certeza (o codigo da tarefa 12 decide a marca).
     for (const b of [" ", "\f", "\v"]) {
-      eq(mapa(`cd${b}-P '${testA}'\nx`)[1][0], testDir, `cd + ${JSON.stringify(b)} + -P`);
-      eq(mapa(`pushd${b}-- '${testA}'\nx`)[1][0], testDir, `pushd + ${JSON.stringify(b)} + --`);
+      igual(mapa(`cd${b}-P '${testA}'\nx`)[1], [testDir, false], `cd + ${JSON.stringify(b)} + -P`);
+      igual(mapa(`pushd${b}-- '${testA}'\nx`)[1], [testDir, false], `pushd + ${JSON.stringify(b)} + --`);
+      igual(mapa(`pushd${b}-n '${testA}'\nx`)[1], [testDir, false], `pushd + ${JSON.stringify(b)} + -n`);
     }
     // Terceira volta do revisor: o mesmo branco em qualquer outro ponto do segmento.
     for (const b of [" ", "\f", " ", "\r"]) {
