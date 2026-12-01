@@ -287,9 +287,6 @@
     "head": "b778c281c86a89e55514ce0ce08926afe3a1e540"
   },
   "fechar": {
-    "status": "ok",
-    "acao": "merge",
-    "pr": 747,
-    "em": "2026-11-30"
+    "status": "pendente"
   }
 }
