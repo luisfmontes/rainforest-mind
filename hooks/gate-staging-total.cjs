@@ -100,8 +100,8 @@ function git(dir, args, { cru = false } = {}) {
  * cada um cortaria a linha num lugar diferente perto de `;`/`&&` dentro de
  * aspas. Antes era `cmd.split(/\|\||&&|[;|\n]/)`, sem respeitar aspas.
  */
-function segmentos(cmd, ehPowerShell) {
-  return segmentosComAspas(cmd, ehPowerShell);
+function segmentos(cmd, ehPowerShell, opcoes = {}) {
+  return segmentosComAspas(cmd, ehPowerShell, opcoes);
 }
 
 /**
@@ -340,7 +340,8 @@ function main() {
   const cmdParaAnalise = mascararCorposDeHeredoc(cmd, { scriptNaoShell: true });
   // Na leitura antiga (D4), chama o segmentador sem o PowerShell, como a base.
   const ehPowerShell = ev.tool_name === "PowerShell" && !emLeituraAntiga();
-  const segs = segmentos(cmdParaAnalise, ehPowerShell);
+  // `ferramentaPowerShell`: o mesmo corte que `cwdPorSegmento` faz abaixo (o `&` depois de `}`).
+  const segs = segmentos(cmdParaAnalise, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
   for (let idx = 0; idx < segs.length; idx += 1) {
     const g = analisaSegmentoGit(segs[idx], ev.tool_name);
     if (!g) continue;

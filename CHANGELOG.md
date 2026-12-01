@@ -18,6 +18,8 @@ Os gates param de ler um `cd` que o shell não aplica como se ele mudasse de pas
 - **Destino com barra no fim fica incerto.** No bash, `cd X\ ` vai para `X ` (com espaço), e o gate não trata mais isso como `X`.
 - **Branco estranho dentro de comentário não atrapalha.** Um NBSP depois de `#` em `cd -P X # nota` não impede mais o gate de seguir o `cd`.
 - **`>|` é redirecionamento.** Em `echo a >| cd X; git add -A`, o `cd` é o nome do arquivo, e o gate de staging julga o `git add -A` na pasta de antes. `\>|` continua sendo pipeline.
+- **No PowerShell, `} & x` é o call operator.** Em `if ($true) { 1 } & $g add -A`, o gate de staging vê o `git` dinâmico e barra. No bash, `{ true; } & git add -A` continua sendo segundo plano.
+- **O gate de fechamento de Issue sabe de qual ferramenta veio o comando.** `Set-Location X | Out-Null` antes de `--body-file` relativo passa a ler o corpo em `X`, em vez de barrar por pasta incerta.
 
 ## 2.18.1 — 2026-12-01
 

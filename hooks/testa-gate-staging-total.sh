@@ -935,6 +935,8 @@ gate "746-st11: do worktree, cd <principal> >& /dev/null; git add -A barra (>& a
 gate "746-st12: do principal, echo a >| cd <worktree>; git add -A barra (cd e o arquivo do >|)" 2 "$(bml "echo a >| cd $WT; git add -A" "$R")"
 gate "746-st13: controle, do principal, cd <worktree> >| /dev/null; git add -A passa" 0 "$(bml "cd $WT >| /dev/null; git add -A" "$R")"
 gate "746-st14: >|git add echo -A barra (a leitura antiga corta em >|, como a base; D4)" 2 "$(bml ">|git add echo -A" "$R")"
+gate "746-st15: do principal, if (\$true) { 1 } & \$g add -A barra (call operator com so espaco depois do }, volta 3)" 2 "$(pml 'if ($true) { 1 } & $g add -A' "$R")"
+gate "746-st16: controle, do principal no Bash, { true; } & git add -A continua barrando" 2 "$(bml "{ true; } & git add -A" "$R")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="

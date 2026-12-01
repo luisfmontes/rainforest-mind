@@ -2133,7 +2133,9 @@ function main() {
   // `gate-staging-total.cjs` usam) — resolve `--body-file` relativo contra
   // onde o `gh` roda de verdade, não contra o cwd do processo do hook. Ver
   // docblock de `cwdDoSegmento`.
-  const mapaCwd = cwdPorSegmento(comando, cwdDoEvento);
+  // Volta 3 do revisor (#746): o mapa sabe de qual ferramenta a linha veio, como no staging.
+  // Sem isso, `Set-Location X | Out-Null` no PowerShell virava incerto.
+  const mapaCwd = cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: nome === "PowerShell" });
 
   // Rodada 16, lote 3, 2026-09-04: contador por texto de segmento,
   // compartilhado com toda a recursão de `processarSegmento` — resolve a

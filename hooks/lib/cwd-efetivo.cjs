@@ -99,7 +99,8 @@ function inicioDoComentarioCru(seg, ehPowerShell) {
 // O último segmento é o `)` ou o `}` que fecha um grupo, e entre ele e o `&` só há espaço ou
 // tab: o `&` põe o grupo em segundo plano (`{ cd X; } & y`, `(cd X) & y`). Com `;` ou quebra
 // de linha no meio (`if ($x) { 1 }; & $g add -A`), o `&` é o call operator do PowerShell
-// (revisor do fluxo, volta 2).
+// (revisor do fluxo, volta 2). Só vale no bash: no PowerShell o `&` depois de `}` é sempre o
+// call operator, mesmo com só espaço no meio (volta 3), e quem chama nem consulta aqui.
 function fechaGrupo(segmentos, cmd, fimDoGrupo, i) {
   const ultimo = segmentos[segmentos.length - 1];
   if (ultimo !== ")" && ultimo !== "}") return false;
@@ -429,6 +430,9 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
   let fimDoGrupo = -1;
   // Posições que o escape tornou literais (`\>` antes de `|` é pipeline; `\\>|` não).
   const escapados = new Set();
+  // A linha veio do PowerShell (no dialeto ou só na ferramenta, quando a leitura antiga segmenta
+  // como o bash): ali `} & x` é o call operator, nunca segundo plano (revisor do fluxo, volta 3).
+  const doPowerShell = ehPowerShell || opcoes.ferramentaPowerShell === true;
 
   for (let i = 0; i < cmd.length; i += 1) {
     const c = cmd[i];
@@ -514,7 +518,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       cmd[i - 1] !== '>' &&
       cmd[i - 1] !== '<' &&
       cmd[i - 1] !== '|' &&
-      (atual.trim() !== '' || fechaGrupo(segmentos, cmd, fimDoGrupo, i))
+      (atual.trim() !== '' || (!doPowerShell && fechaGrupo(segmentos, cmd, fimDoGrupo, i)))
     ) {
       // `&` simples (job em background) tambem separa (K1) — exceto colado
       // em `&&` (branco acima), `&>`, ou depois de `>`/`<`/`|` (`>&`, `<&`,
@@ -983,6 +987,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   if (pd) {
     const destino = pd[1] || pd[2] || pd[3];
     estado.pilhaPushd.push(estado.atual);
+    if (estado.diarioPilha) estado.diarioPilha.push(null);
     if (destinoComBarraNoFim(destino, pd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;
     // S1: qualquer valor capturado que comece com `-` e flag nao reconhecida
     // (ou o proprio regex "escorregando" pra alternativa posicional) — nunca
@@ -1007,6 +1012,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   if (POPD.test(segMovedor) || POP_LOCATION.test(segMovedor)) {
     if (estado.pilhaPushd.length) {
       estado.atual = estado.pilhaPushd.pop();
+      if (estado.diarioPilha) estado.diarioPilha.push(estado.atual);
     } else {
       estado.incerto = true;
     }
@@ -1126,7 +1132,7 @@ function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
   // PowerShell (o `gate-fechar-issue` e o `gate-subagente-sem-gh` chamam assim).
   const dialetoConhecido = typeof ehPowerShellDado === "boolean";
   const ehPowerShell = ehPowerShellDado === true;
-  const segmentos = segmentosComAspas(comando, ehPowerShell);
+  const segmentos = segmentosComAspas(comando, ehPowerShell, { ferramentaPowerShell: opcoes.ferramentaPowerShell === true });
   // `estouro` (#530, D5): a linha inteira estourou o teto de expansao de chaves
   // em alguma palavra de comando. Fica verdadeiro a partir do segmento que
   // estourou, e quem chama barra.
@@ -1160,8 +1166,20 @@ function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
  */
 function isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido = true) {
   const trechos = trechosIsolados(segmentos.fins || [], segmentos.length, ehPowerShell);
-  const guardar = () => ({ atual: estado.atual, pilhaPushd: estado.pilhaPushd.slice() });
-  const devolver = (g) => { estado.atual = g.atual; estado.pilhaPushd = g.pilhaPushd.slice(); };
+  // A pilha não se copia a cada trecho (custo quadrático com centenas de `pushd` e pipes,
+  // revisor do fluxo, volta 3): `resolverMovedor` anota cada push (null) e cada pop (o valor
+  // tirado) no diário, e `devolver` desfaz só o que veio depois da marca.
+  if (!estado.diarioPilha) estado.diarioPilha = [];
+  const diario = estado.diarioPilha;
+  const guardar = () => ({ atual: estado.atual, marca: diario.length });
+  const devolver = (g) => {
+    while (diario.length > g.marca) {
+      const tirado = diario.pop();
+      if (tirado === null) estado.pilhaPushd.pop();
+      else estado.pilhaPushd.push(tirado);
+    }
+    estado.atual = g.atual;
+  };
   let lista = null, pipe = null;
   return {
     antes(k) {
@@ -1171,8 +1189,9 @@ function isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido = t
     depois(k) {
       if (pipe) {
         // `path.resolve` dos dois lados: o cwd do chamador pode vir com `/` (`cd . | cat`).
-        const moveu = path.resolve(estado.atual) !== path.resolve(pipe.atual) ||
-          estado.pilhaPushd.join("\0") !== pipe.pilhaPushd.join("\0");
+        // O `path.resolve` só quando o texto mudou: com o cwd fundo, ele custa a cada pipe.
+        const moveu = diario.length > pipe.marca ||
+          (estado.atual !== pipe.atual && path.resolve(estado.atual) !== path.resolve(pipe.atual));
         devolver(pipe);
         if (moveu && !dialetoConhecido) estado.incerto = true;
         pipe = null;

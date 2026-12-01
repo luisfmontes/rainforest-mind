@@ -2429,6 +2429,7 @@ gate "746-wt7: subagente no worktree, cd <principal> | cat; touch f segue barrad
 gate "746-wt8: PowerShell no principal, if (\$true) { 1 }; & \$g commit barra (call operator, revisor volta 2)" 2 "$(bp '$g="git"; if ($true) { 1 }; & $g commit -m x' "$R")"
 gate "746-wt9: subagente no worktree, echo x >| <principal>/f barra (>| e escrita)" 2 "$(b "echo x >| $R/f" "$WT")"
 gate "746-wt10: controle, subagente no principal, cd <worktree> >| /dev/null; git commit passa (>| nao e pipeline)" 0 "$(b "cd $WT >| /dev/null; git commit -m x" "$R")"
+gate "746-wt11: PowerShell no principal, if (\$true) { 1 } & \$g commit barra (call operator com so espaco, volta 3)" 2 "$(bp '$g="git"; if ($true) { 1 } & $g commit -m x' "$R")"
 
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

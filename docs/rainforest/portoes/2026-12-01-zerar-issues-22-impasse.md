@@ -21,7 +21,7 @@ O resto da revisão 3 passou:
 - a família do `}` solto, sem forma nova.
 
 ## Decisão do usuário
-Pendente.
+2026-12-01: o Luís escolheu a (a) ("recomendado"). A quarta rodada tem escopo fechado: achados 1, 3 e 4. O achado 2 vira Issue e o achado 5 vira resíduo aceito no design.
 
 - **(a), recomendada: quarta rodada com escopo fechado.** Conserta:
   - o achado 1: `fechaGrupo` deixa de valer no dialeto PowerShell, com os casos `if ($true) { 1 } & $g add -A` nas três baterias;

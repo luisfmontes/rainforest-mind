@@ -59,7 +59,16 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
 - **O escape se conta, não se adivinha.** O segmentador guarda as posições que o escape tornou literais (`escapados`). `\>|` é pipeline; `\\>|` é redirecionamento, porque a contrabarra dupla escapa a si mesma. Medido no bash real: `echo a\\>| cd M; x` fica, `echo a\\>| f; cd M; x` vai para `M`, e `cd M >|f; x` vai para `M`.
 - **Só a leitura nova junta o `>|`.** A leitura antiga carrega a invariante da bateria do staging: o que a base `e9d2b14e` barra, o head barra. A base cortava em `>|` e barrava `>|git add echo -A`. Com as duas leituras juntando, o head liberou esse comando, e a propriedade reprovou. Pelo bash o head estava certo (o comando é `add`), mas a invariante não afrouxa: a leitura antiga continua cortando ali, e o gate barra se qualquer leitura barrar.
 
+## Emenda da volta 3 do revisor do fluxo (2026-12-01, quarta rodada decidida pelo Luís)
+
+- **No PowerShell, o `&` depois de `}` é sempre o call operator.** `fechaGrupo` (tarefas 10 e 11) só olhava o que havia entre o `}` e o `&`. Com só espaço no meio (`if ($true) { 1 } & $g add -A`), ele comia o `&`, e o staging deixava de ver o `git` dinâmico (base 2, head 0). O segmentador passa a saber se a linha veio do PowerShell, pelo dialeto ou pela ferramenta na leitura antiga (`ferramentaPowerShell`), e ali não consulta `fechaGrupo`. No bash, `{ true; } & git add -A` continua separando.
+- **O `gate-fechar-issue` passa a ferramenta à lib**, como o staging já fazia. Sem ela, `cwdPorSegmento` não sabia o dialeto, e `Set-Location X | Out-Null` virava incerto no PowerShell: a `--body-file` relativa barrava sem motivo. Com a ferramenta, o pipeline move no PowerShell e não move no Bash.
+- **A pilha de `pushd` não se copia a cada trecho isolado.** O isolador copiava e comparava a pilha inteira em todo pipe, e o custo crescia com a pilha vezes os pipes (120 KB: 5,9 s contra 1,2 s da base). Agora o `resolverMovedor` registra cada push e cada pop num diário, e o isolador desfaz só o que veio depois da marca. O `path.resolve` também só roda quando o texto do cwd mudou. Medido com 6.000 `pushd` e 6.000 pipes: 1,5 s, contra 1,9 s da base e 83 s do HEAD anterior.
+- **A Issue #752 trata os gates de `gh` que só usam a leitura antiga** e ainda cortam em `>|`. Eles estão fora deste diff, e levá-los à leitura nova é outra frente.
+
 ## Fora de escopo
+
+- `git > f add -A` (preexistente na base): o `analisaGit` do staging lê o redirecionamento antes do subcomando como se fosse o subcomando, e o `add` passa. A forma exige um redirecionamento entre o `git` e o verbo, e a família é a do leitor de subcomando do staging, não a do isolamento da #746. Resíduo aceito, medido pela volta 3 do revisor.
 
 - `}` solto como argumento (`cd M && echo } & y`, `echo } | cd M; y`): o segmentador o corta como fecho de grupo, e o separador da lista se perde. A base erra igual, e a forma exige `}` sem aspas fora de grupo. Resíduo aceito, medido pela volta 2 do revisor.
 

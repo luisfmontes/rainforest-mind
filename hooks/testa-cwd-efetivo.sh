@@ -986,6 +986,21 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     eq(segs(`echo a${BS}${BS}>| git add -A`).length, 1, "\\\\>| nao separa");
     eq(segs(`echo a >| git add -A`).length, 1, ">| nao separa");
   });
+  test("(746j) revisor, volta 3: & depois de } no PowerShell e a pilha de pushd no isolador", () => {
+    // No PowerShell o `&` depois de `}` e o call operator mesmo com so espaco no meio:
+    // fica no segmento, no dialeto e na leitura antiga vinda da ferramenta.
+    const c = "if ($true) { 1 } & $g add -A";
+    eq(ultimo(cwdPorSegmento(c, testDir, true).map((e) => e.seg.trim())), "& $g add -A", "dialeto PowerShell");
+    eq(ultimo(comLeituraAntiga(() => cwdPorSegmento(c, testDir, false, { ferramentaPowerShell: true })).map((e) => e.seg.trim())), "& $g add -A", "leitura antiga, ferramenta PowerShell");
+    // No bash o `&` continua pondo o grupo em segundo plano (746g).
+    eq(ultimo(cwdPorSegmento("{ true; } & git add -A", testDir, false).map((e) => e.seg.trim())), "git add -A", "bash");
+    // A pilha volta inteira depois do trecho isolado: o push e o pop do pipeline se desfazem.
+    igual(ultimo(mapa(`pushd '${testA}'; pushd '${testDir}' | cat; popd; x`)), [testDir, false], "push no pipeline se desfaz");
+    igual(ultimo(mapa(`pushd '${testA}'; popd | cat; x`)), [testA, false], "pop no pipeline se desfaz (cwd)");
+    igual(ultimo(mapa(`pushd '${testA}'; popd | cat; popd; x`)), [testDir, false], "pop no pipeline se desfaz (pilha)");
+    // Sem o dialeto, o pushd no pipeline continua marcando incerto.
+    eq(ultimo(cwdPorSegmento(`pushd . | cat; x`, testDir).map((e) => e.incerto)), true, "pushd . | cat sem dialeto");
+  });
 }
 
 console.log();

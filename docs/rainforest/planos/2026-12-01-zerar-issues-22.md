@@ -177,8 +177,8 @@ O que fazer:
 - `hooks/testa-gate-staging-total.sh`: 746-st8.
 mutacao:
   arquivo: `hooks/gate-staging-total.cjs`
-  de: `{ ferramentaPowerShell: ev.tool_name === "PowerShell" }`
-  para: `{}`
+  de: `cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }`
+  para: `cwdDoEvento, ehPowerShell, {}`
   bateria: `bash hooks/testa-gate-staging-total.sh`
   fixture: testa-gate-staging-total.sh, caso "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A passa (PowerShell, as duas leituras)"
   timeout: 900000
@@ -198,7 +198,7 @@ O que fazer:
 - `hooks/testa-cwd-efetivo.sh`: 746g (grupo, call operator e barra normal). `hooks/testa-gate-staging-total.sh`: 746-st7.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `(atual.trim() !== '' || fechaGrupo(segmentos, cmd, fimDoGrupo, i))`
+  de: `(atual.trim() !== '' || (!doPowerShell && fechaGrupo(segmentos, cmd, fimDoGrupo, i)))`
   para: `atual.trim() !== ''`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell"
@@ -306,3 +306,73 @@ mutacao:
   timeout: 900000
 prova-na-base: verde — caso novo. Na base `c4bff912` o caso sai 2; no commit `5cafc73f` (tarefa 14 sem o guard) sai 0, e a propriedade D4 reprovou.
 pronto quando: `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st14 e em `D4: base barra => head barra`, e `0 falha(s)` na linha final.
+
+### 16. No PowerShell o `&` depois de `}` é sempre o call operator (revisor, volta 3) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/gate-staging-total.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-worktree.sh`
+depende de: 15
+busca:
+- repo | grep -n "fechaGrupo(segmentos" hooks/lib/cwd-efetivo.cjs | a guarda das tarefas 10 e 11
+- catalogo | pulado: uma condição a mais na guarda existente e um parâmetro repassado
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: `segmentosComAspas` calcula `doPowerShell`, que vale com o dialeto PowerShell ou com `opcoes.ferramentaPowerShell`. Quando ele vale, o segmentador não consulta `fechaGrupo`. `cwdPorSegmento` repassa `ferramentaPowerShell` ao segmentador.
+- `hooks/gate-staging-total.cjs`: `segmentos` aceita opções, e `main` passa `{ ferramentaPowerShell }` para o corte bater com o de `cwdPorSegmento`.
+- `hooks/testa-cwd-efetivo.sh`: 746j. `hooks/testa-gate-staging-total.sh`: 746-st15 e 746-st16. `hooks/testa-gate-worktree.sh`: 746-wt11.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `(!doPowerShell && fechaGrupo(`
+  para: `(true && fechaGrupo(`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746j) revisor, volta 3: & depois de } no PowerShell e a pilha de pushd no isolador"
+prova-na-base: verde — caso novo. Do principal, `if ($true) { 1 } & $g add -A` sai 2 no staging na base `c4bff912` e 0 no HEAD `9dc09016`.
+pronto quando: as três baterias abaixo imprimem `ok` nos casos novos e terminam com `0 falha(s)`:
+- `bash hooks/testa-cwd-efetivo.sh`: 746j;
+- `bash hooks/testa-gate-staging-total.sh`: 746-st15 e 746-st16;
+- `bash hooks/testa-gate-worktree.sh`: 746-wt11.
+
+### 17. O `gate-fechar-issue` passa a ferramenta à lib (revisor, volta 3) [tipo: implementar]
+atende: D1, D2
+arquivos: `hooks/gate-fechar-issue.cjs`, `hooks/testa-gate-fechar-issue.sh`
+depende de: 16
+busca:
+- repo | grep -n "cwdPorSegmento(comando, cwdDoEvento" hooks/gate-fechar-issue.cjs | a chamada sem dialeto
+- catalogo | pulado: a mesma opção que o staging já passa (tarefa 12)
+desfecho: estender
+O que fazer:
+- `hooks/gate-fechar-issue.cjs`: `main` chama `cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: nome === "PowerShell" })`. A leitura continua sendo a antiga (`comLeituraAntiga`), a mesma do segmentador próprio do gate.
+- `hooks/testa-gate-fechar-issue.sh`:
+  - 746-fi1 e 746-fi2: no PowerShell, `Set-Location B | Out-Null` e `Push-Location B | Out-Null` leem o corpo de B;
+  - 746-fi3: no Bash, `cd B | cat` lê o corpo de A e passa.
+mutacao:
+  arquivo: `hooks/gate-fechar-issue.cjs`
+  de: `cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: nome === "PowerShell" })`
+  para: `cwdPorSegmento(comando, cwdDoEvento)`
+  bateria: `bash hooks/testa-gate-fechar-issue.sh`
+  fixture: testa-gate-fechar-issue.sh, caso "746-fi1"
+  timeout: 1200000
+prova-na-base: verde — caso novo. No PowerShell, com o corpo inocente no principal, `Set-Location <principal> | Out-Null` seguido da criação de PR com `--body-file corpo.txt` relativo sai 0 na base `c4bff912` e 2 no HEAD `9dc09016` (cwd incerto).
+pronto quando: `bash hooks/testa-gate-fechar-issue.sh` imprime `ok` em 746-fi1, 746-fi2 e 746-fi3, e `0 falha(s)` na linha final.
+
+### 18. A pilha de `pushd` se desfaz por diário, não por cópia (revisor, volta 3) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 17
+busca:
+- repo | grep -n "pilhaPushd" hooks/lib/cwd-efetivo.cjs hooks/gate-worktree.cjs | os dois pontos que mexem na pilha e o isolador
+- catalogo | pulado: troca da cópia pelo diário dentro do isolador existente
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`:
+  - o `resolverMovedor` registra no `estado.diarioPilha`, quando o diário existe, cada push (como `null`) e cada pop (como o valor tirado);
+  - o `isoladorDeTrechos` cria o diário, guarda só a marca e desfaz o que veio depois dela;
+  - `moveu` vale quando o diário passou da marca ou quando o cwd mudou. O `path.resolve` só roda se o texto do cwd for diferente.
+- `hooks/testa-cwd-efetivo.sh`: 746j, que confere que o push e o pop feitos dentro do pipeline se desfazem no cwd e na pilha.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `      if (estado.diarioPilha) estado.diarioPilha.push(estado.atual);`
+  para: `      ;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746j) revisor, volta 3: & depois de } no PowerShell e a pilha de pushd no isolador"
+prova-na-base: verde — caso novo. A base `c4bff912` não tinha isolador. No HEAD `9dc09016`, 6.000 `pushd` seguidos de 6.000 pipes levam 83 s; na base, 1,9 s.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746j e `0 falha(s)`.

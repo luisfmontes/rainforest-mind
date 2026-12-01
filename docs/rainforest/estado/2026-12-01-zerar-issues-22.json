@@ -223,6 +223,13 @@
         "destino": "resolvida",
         "evidencia": "tarefa 13; 746h e 746-st11 ok no HEAD 2f600a9b"
       }
+    ],
+    "liberado_em": "2026-12-01",
+    "rodadas_extra": [
+      {
+        "texto": "Luis escolheu (a) em 2026-12-01: quarta rodada com escopo fechado nos achados 1 (fechaGrupo fora do PowerShell), 3 (fechar-issue com ferramenta) e 4 (pilha de pushd); achado 2 vira Issue, achado 5 residuo aceito",
+        "em": "2026-12-01"
+      }
     ]
   },
   "verificar": {
