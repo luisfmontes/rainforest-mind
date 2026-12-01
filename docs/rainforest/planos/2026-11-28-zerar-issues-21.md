@@ -197,7 +197,7 @@ pronto quando: com `Date.now()` fixado em 00h02 local por `--require`, `node hoo
 ### 7. Pasta inteira ignorada vale pelo mtime (revisor do fluxo, primeira volta) [tipo: implementar]
 atende: D1
 arquivos: `hooks/lib/caminho-leve.cjs`, `hooks/lib/aviso-fluxo-comum.cjs`, `hooks/testa-portaria-fluxo-pulado.cjs`
-depende de: 3
+depende de: 4
 busca:
 - repo | grep -n "ignored=matching" hooks/lib/caminho-leve.cjs | o `git status` lista a pasta ignorada inteira (`!! docs/plans/`), não o arquivo
 - catalogo | pulado: prefixo de pasta dentro de `recenciaPeloGit`
