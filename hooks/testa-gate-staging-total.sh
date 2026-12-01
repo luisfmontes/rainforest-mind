@@ -911,5 +911,12 @@ gate "736-cd6: do principal, cd <worktree><NBSP>#c + quebra + git add -A barra" 
 git add -A")"
 
 echo
+echo "== #743: cd/pushd com opcao =="
+gate "743-st1: do worktree, cd -P <principal> && git add -A barra" 2 "$(bml "cd -P $R && git add -A" "$WT")"
+gate "743-st2: do worktree, pushd -- <principal> && git add -A barra" 2 "$(bml "pushd -- $R && git add -A" "$WT")"
+gate "743-st3: do principal, cd -P <worktree> && git add -A passa (mao dupla: o shell esta no worktree)" 0 "$(bml "cd -P $WT && git add -A" "$R")"
+gate "743-st4: do worktree, cd -L <principal>; git add -A barra (PowerShell)" 2 "$(pml "cd -L $R; git add -A" "$WT")"
+
+echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

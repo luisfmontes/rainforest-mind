@@ -797,6 +797,99 @@ console.log("== #736 (zerar-issues-19, D1): comentario no fim do movedor ==");
 }
 
 console.log();
+console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
+{
+  const { comLeituraAntiga } = require(process.argv[2]);
+  const mapa = (cmd, ps = false) => cwdPorSegmento(cmd, testDir, ps).map((e) => [e.cwd, e.incerto]);
+  const igual = (a, b, msg) => eq(JSON.stringify(a), JSON.stringify(b), msg);
+  test("(743a) cd e pushd com opcao aceita pelo bash dao o mapa de sem opcao, nas duas leituras", () => {
+    for (const f of ["cd -P", "cd -L", "cd -e", "cd -LP", "cd -Pe", "cd -P -L", "cd -P --"]) {
+      igual(mapa(`${f} '${testA}'\nx`), mapa(`cd '${testA}'\nx`), f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`)), comLeituraAntiga(() => mapa(`cd '${testA}'\nx`)), `${f} (leitura antiga)`);
+    }
+    igual(mapa(`pushd -- '${testA}'\nx`), mapa(`pushd '${testA}'\nx`), "pushd --");
+    igual(comLeituraAntiga(() => mapa(`pushd -- '${testA}'\nx`)), comLeituraAntiga(() => mapa(`pushd '${testA}'\nx`)), "pushd -- (leitura antiga)");
+    eq(mapa(`cd -P '${testA}'\nx`)[1][0], testA, "o x roda em A");
+  });
+  test("(743b) opcao que o shell nao segue igual da o destino com incerto", () => {
+    // O cwd vai para o destino resolvido e fica incerto (D2), nas duas leituras.
+    for (const f of ["cd -@", "cd -x", "pushd -n", "pushd -P"]) {
+      igual(mapa(`${f} '${testA}'\nx`)[1], [testA, true], f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`))[1], [testA, true], `${f} (leitura antiga)`);
+    }
+    for (const f of ["cd -P", "cd -Pa", "cd -e", "Set-Location -PassThru"]) {
+      igual(mapa(`${f} '${testA}'\nx`, true)[1], [testA, true], f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`, true))[1], [testA, true], `${f} (leitura antiga)`);
+    }
+  });
+  test("(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino", () => {
+    // `cd -P # c` vai para o home: segue incerto, como na base.
+    for (const f of ["cd -P # c", "cd -L # c", "cd -- # c", "pushd -- # c"]) {
+      eq(mapa(`${f}\nx`)[1][1], true, f);
+      eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][1], true, `${f} (leitura antiga)`);
+    }
+    // No bash, NBSP e FF colam na palavra: `cd -P<NBSP>M` falha (rc 2) e o shell fica.
+    // Verificar da rodada 20: o par inteiro. Depois da tarefa 14, o codigo da tarefa 8 so decide
+    // a marca incerto, e a opcao invalida deixa o shell onde estava com certeza.
+    for (const b of [" ", "\f"]) {
+      igual(mapa(`cd -P${b}'${testA}'\nx`)[1], [testDir, false], `cd -P + ${JSON.stringify(b)}`);
+      igual(mapa(`pushd --${b}'${testA}'\nx`)[1], [testDir, false], `pushd -- + ${JSON.stringify(b)}`);
+      // Branco colado a opcao por aspa ANSI-C ou por barra (`cd -P$'<NBSP>'M`, `cd -P` + barra +
+      // NBSP + M) e opcao invalida (bash real: rc 2, pwd igual): o shell fica com certeza.
+      igual(mapa(`cd -P$'${b}''${testA}'\nx`)[1], [testDir, false], `cd -P$'${JSON.stringify(b)}'`);
+      igual(mapa(`cd -P${String.fromCharCode(92)}${b}'${testA}'\nx`)[1], [testDir, false], `cd -P barra + ${JSON.stringify(b)}`);
+    }
+    // No PowerShell o NBSP e branco e o travessao abre parametro: os dois movem.
+    igual(mapa(`cd -L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd -L + NBSP");
+    igual(mapa(`cd –L '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "PowerShell cd com travessao");
+  });
+  test("(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza", () => {
+    // `cd -- -- M`: argumento a mais, o shell recusa e fica (bash e PowerShell).
+    for (const f of ["cd -- --", "cd -P -- --", "pushd -- --", "cd -P -- -x"]) {
+      eq(mapa(`${f} '${testA}'\nx`)[1][0], testDir, f);
+      eq(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`))[1][0], testDir, `${f} (leitura antiga)`);
+    }
+    eq(mapa(`cd -- -- '${testA}'\nx`, true)[1][0], testDir, "PowerShell cd -- --");
+    // Uma palavra so depois do `--` e o destino, mesmo comecando com `-` (o bash move para
+    // o diretorio `-x`): incerto, nunca o cwd de antes com certeza.
+    for (const f of ["cd -P -- -x", "cd -P -- -x #c", "pushd -- -x"]) {
+      eq(mapa(`${f}\nx`)[1][1], true, f);
+      eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][1], true, `${f} (leitura antiga)`);
+    }
+    // PowerShell: parametro de caminho repetido ou combinado e recusado; nunca A com certeza.
+    for (const f of ["cd -L -L", "cd -L -Pat", "cd -Pat -L", "cd -L -Li", "cd -L --", "Set-Location -L -L", "Push-Location -L -L"]) {
+      const s = mapa(`${f} '${testA}'\nx`, true)[1];
+      eq(s[0] === testA && s[1] === false, false, f);
+    }
+    // bash: NBSP, FF ou VT entre o nome e a opcao fazem o comando nao existir (rc 127).
+    // Verificar da rodada 20: o par inteiro, e com `-n`, que o shell nao seguiria igual: o
+    // comando nem existe e o shell fica com certeza (o codigo da tarefa 12 decide a marca).
+    for (const b of [" ", "\f", "\v"]) {
+      igual(mapa(`cd${b}-P '${testA}'\nx`)[1], [testDir, false], `cd + ${JSON.stringify(b)} + -P`);
+      igual(mapa(`pushd${b}-- '${testA}'\nx`)[1], [testDir, false], `pushd + ${JSON.stringify(b)} + --`);
+      igual(mapa(`pushd${b}-n '${testA}'\nx`)[1], [testDir, false], `pushd + ${JSON.stringify(b)} + -n`);
+    }
+    // Terceira volta do revisor: o mesmo branco em qualquer outro ponto do segmento.
+    for (const b of [" ", "\f", " ", "\r"]) {
+      for (const f of [`${b}cd -P '${testA}'`, `command${b}cd -P '${testA}'`, `A=1${b}cd -P '${testA}'`,
+        `cd -P '${testA}'${b}`, `cd -P -L ${b}'${testA}'`, `cd -P -- ${b}'${testA}'`, `cd -P '${testA}'${b} 2>&1`]) {
+        eq(mapa(`${f}\nx`)[1][0], testDir, JSON.stringify(f));
+        eq(comLeituraAntiga(() => mapa(`${f}\nx`))[1][0], testDir, `${JSON.stringify(f)} (leitura antiga)`);
+      }
+    }
+  });
+  test("(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao", () => {
+    for (const f of ["cd -L", "cd -Li", "cd -LiteralPath", "cd -Pat", "cd -Path", "cd --", "Set-Location -L"]) {
+      igual(mapa(`${f} '${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), f);
+      igual(comLeituraAntiga(() => mapa(`${f} '${testA}'\nx`, true)), comLeituraAntiga(() => mapa(`cd '${testA}'\nx`, true)), `${f} (leitura antiga)`);
+    }
+    igual(mapa(`cd -L:'${testA}'\nx`, true), mapa(`cd '${testA}'\nx`, true), "-L:valor");
+    igual(mapa(`pushd -- '${testA}'\nx`, true), mapa(`pushd '${testA}'\nx`, true), "pushd --");
+    igual(mapa(`Push-Location -Li '${testA}'\nx`, true), mapa(`pushd '${testA}'\nx`, true), "Push-Location -Li");
+  });
+}
+
+console.log();
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);
 process.exit(falhou);
 NODESCRIPT

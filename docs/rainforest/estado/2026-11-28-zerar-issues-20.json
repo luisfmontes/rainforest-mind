@@ -1,0 +1,292 @@
+{
+  "slug": "2026-11-28-zerar-issues-20",
+  "titulo": "Rodada 20: cd -P/-L e pushd -- no cwd-efetivo (#743), trilho protheus na portaria (#732)",
+  "criado_em": "2026-11-28",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-11-28-zerar-issues-20.md",
+    "em": "2026-11-28"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-11-28-zerar-issues-20.md",
+    "tarefas": 6,
+    "paralelas": [
+      4,
+      5
+    ],
+    "em": "2026-11-28"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-11-28",
+    "tarefas_ok": 15,
+    "tarefas": 15,
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "097cf8ef86691c5a378fe504fd5a76f006f76352",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:26:56.360Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "097cf8ef86691c5a378fe504fd5a76f006f76352",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:26:56.360Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "097cf8ef86691c5a378fe504fd5a76f006f76352",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:26:56.360Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "108ddf4d3fc82d4786499a714f94f4e01d05b006",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:33:59.201Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "108ddf4d3fc82d4786499a714f94f4e01d05b006",
+        "iteracao": 1,
+        "sessao": "60ce96c4-aa47-4394-86d1-60f757f52d4b",
+        "ts": "2026-11-28T14:33:59.201Z"
+      }
+    ],
+    "em": "2026-11-30",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; conferir-mutacao das tarefas 8, 12 e 15",
+    "saida": "119 ok, 0 falha, exit 0; catraca 8 vermelha (exit 0), catraca 12 vermelha (exit 0), 15 = mutacao da 8. Correcao do registro do reprovado: cd -P<NBSP>M nao distingue o mutante 8; as formas que distinguem sao cd -P$<aspa><NBSP><aspa>M e cd -P + barra + NBSP + M (bash real rc 2, pwd igual).",
+    "tempo_staging": {
+      "sem_mutacao_s": 371,
+      "com_mutacao_s": 659,
+      "teto_s": 1200,
+      "nota": "medido com a bateria do gate-worktree em paralelo; 55% do teto, abaixo dos 60% da D3"
+    },
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "(743a) cd e pushd com opcao aceita pelo bash dao o mapa de sem opcao, nas duas leituras"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "(743b) opcao que o shell nao segue igual da o destino com incerto"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "(743c) PowerShell: prefixo de -LiteralPath ou -Path e -- movem como sem opcao"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "743-wt1"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "743-st1"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "troca de versao e changelog"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "vermelho",
+        "fixture": "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+      },
+      {
+        "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+      },
+      {
+        "tarefa": 13,
+        "resultado": "vermelho",
+        "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+      },
+      {
+        "tarefa": 14,
+        "resultado": "vermelho",
+        "fixture": "(743e) argumento a mais, parametro repetido e nome colado por branco do bash nao movem com certeza"
+      },
+      {
+        "tarefa": 15,
+        "resultado": "vermelho",
+        "fixture": "(743d) comentario no lugar do destino e branco que o bash nao conta nao viram destino"
+      }
+    ],
+    "reaberturas": 4,
+    "integradas": [
+      15
+    ]
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "7406f1bd5770a9e570c2697c1b5bbef3496b2740",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2273bd5122bbb193",
+        "veredito": "ok",
+        "em": "2026-11-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a2273bd5122bbb193.jsonl"
+      }
+    ],
+    "em": "2026-11-30",
+    "achados": 0,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ac3fe73ff744d69de",
+            "veredito": "reprovado",
+            "em": "2026-11-28",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ac3fe73ff744d69de.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ace2443065f45da37",
+            "veredito": "reprovado",
+            "em": "2026-11-28",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ace2443065f45da37.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7323549dd21f3849",
+            "veredito": "reprovado",
+            "em": "2026-11-28",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-a7323549dd21f3849.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ab1d3f43684ff5004",
+            "veredito": "ok",
+            "em": "2026-11-28",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/60ce96c4-aa47-4394-86d1-60f757f52d4b/subagents/agent-ab1d3f43684ff5004.jsonl"
+          }
+        ]
+      }
+    ],
+    "rodadas_extra": [
+      {
+        "texto": "Luis 2026-11-28 ('recomendado' a Q1 A): 4a volta so sobre a tarefa 14; familia cd em pipeline/segundo plano/barra-espaco declarada residuo (a base ja erra cd M | cat) e plantada como Issue para todos os movedores",
+        "em": "2026-11-28"
+      }
+    ],
+    "destinos": [
+      {
+        "pendente": "[media] cd -P # c: comentario vira destino e perde o incerto da base",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[media] bash: NBSP/FF separam palavra de opcao; cd -P<NBSP>M passa a mover",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa] 743b/743c sem leitura antiga; 743b nao prende o cwd no destino",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa][preexistente] travessao como prefixo de parametro no PowerShell",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[media] cd -- -- M e -L -L M (PowerShell) movem com certeza",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa] cd<NBSP>-P M no bash move com certeza",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[media] volta 3: branco Unicode do bash fora das palavras de opcao (antes do nome, depois do destino, entre opcoes) reduz cd -P M a cd M e move com certeza; 692/1280 regressoes; staging 2->0",
+        "destino": "resolvida",
+        "evidencia": "consertado nas tarefas 7 a 14; bash hooks/testa-cwd-efetivo.sh 119 ok, catracas vermelhas"
+      },
+      {
+        "pendente": "[baixa][preexistente] volta 3: cd -P M | cat e cd -P M & movem com certeza (subshell), como cd M na base",
+        "destino": "plantada",
+        "ref": "#746"
+      },
+      {
+        "pendente": "[baixa] volta 3: opcao entre aspas e destino com - depois de parametro de caminho seguem o cwd de antes, igual a base",
+        "destino": "descartada",
+        "motivo": "igual a base 41165e1e; declarado no design como residuo (Fica fora)"
+      }
+    ],
+    "base": "41165e1e8630f295cb09ff747702336c86de6aa6",
+    "head": "7406f1bd5770a9e570c2697c1b5bbef3496b2740"
+  },
+  "verificar": {
+    "status": "ok",
+    "criterio": "catraca D9 (conferir-fluxo mutacoes) das tarefas 8 e 12",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; grep -c versao 2.17.6 (plugin.json x2, README, CHANGELOG)",
+    "saida": "cwd-efetivo (no HEAD da tarefa 15, 7406f1bd): 119 ok, 0 falha, exit 0 (743a, 743b, 743c, 743d, 743e ok) / staging: 389 ok, 0 falha, exit 0 (743-st1 a st4 ok; propriedade 360 comandos, violacoes 0) / gate-worktree: 923 ok, 0 falha, exit 0 (743-wt1 a wt6 ok, exit esperado em cada) / tarefa 6: plugin.json 1, codex plugin.json 1, README 1, CHANGELOG 1. baterias-do-diff exit 3 (lib compartilhada): varredura completa fica para o CI do PR. Verificado na sessao af88b3da, que adotou a rodada orfa da sessao 60ce96c4. / tarefa 15: catracas 8 e 12 vermelhas (conferir-mutacao exit 0), 743d e 743e ok. gate-worktree e staging medidos em aa26ddce; a tarefa 15 so muda testa-cwd-efetivo.sh, que nenhuma das duas roda.",
+    "faltou": "Depois da tarefa 14, o codigo de 8 e 12 so muda a marca incerto (sonda de 240 formas: cwd identico entre integro e mutantes; 90 diferem so no incerto, sempre em caso em que o shell fica). Os casos 743d/743e conferem so o cwd ([0]), nunca o par [cwd, incerto]. Ex.: cd -P<NBSP>M e pushd<FF>-n M dao [W,false] no integro e [W,true] nos mutantes 8 e 12.",
+    "em": "2026-11-30",
+    "sensor_externo": "bash hooks/testa-gate-worktree.sh",
+    "head": "b778c281c86a89e55514ce0ce08926afe3a1e540"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

@@ -740,6 +740,94 @@ function normalizarMsys(caminho, plataforma = process.platform) {
   return `${m[1]}:${m[2] || "/"}`;
 }
 
+// #743 (zerar-issues-20, D1/D2): `cd`/`pushd` com opcao antes do destino. O shell segue
+// algumas opcoes com certeza (o destino e o mesmo de `cd M`, e o mapa sai igual) e outras
+// nao: o resultado depende da plataforma ou do parametro, e o movedor fica INCERTO.
+// Medido no main 41165e1e (tabela do design). So o PowerShell le `-L`/`-Pat` como prefixo
+// de `-LiteralPath`/`-Path`; no bash o `cd` aceita so `-L`, `-P`, `-e` e `--`.
+const OPCAO_CD_BASH = /^-[LPe]+$/;
+const ehParametroDeCaminho = (n) => (n.length >= 1 && "literalpath".startsWith(n)) || (n.length >= 3 && "path".startsWith(n));
+const NOME_COM_OPCAO = /^(\s*)(cd|pushd|Set-Location|sl|chdir|Push-Location)(\s+)/i;
+const NOME_SO_POWERSHELL = /^(Set-Location|sl|chdir|Push-Location)$/i;
+// Primeira volta do revisor do fluxo: o bash so separa palavra com espaco e tab (NBSP, FF e
+// VT colam na palavra, e `cd -P<NBSP>M` falha com rc 2); o PowerShell separa com qualquer
+// branco. E no PowerShell o travessao tambem abre parametro (`cd –L M` move), como em
+// `gate-worktree.cjs`.
+const PALAVRA_BASH = /^[^ \t]+/;
+const BRANCO_BASH = /^[ \t]+/;
+const PALAVRA_PS = /^\S+/;
+const BRANCO_PS = /^\s+/;
+const TRAVESSAO_PS = /^[–—―]/;
+const SO_ESPACO_TAB = /^[ \t]+$/;
+const BRANCO_QUE_O_BASH_NAO_CONTA = /[^\S \t\n]/;
+/**
+ * Tira as palavras de opcao entre o nome do movedor e o destino. Devolve `{ seg, incerto }`:
+ * `seg` e o movedor sem opcao, e `incerto` marca opcao que o shell nao segue como a
+ * versao sem ela. Sem destino, devolve o `seg` original intacto (`cd -P`, `pushd --`).
+ */
+function semOpcoesDoMovedor(seg, ehPowerShell) {
+  const m = seg.match(NOME_COM_OPCAO);
+  if (!m) return { seg, incerto: false };
+  const nome = m[2];
+  const ehPs = ehPowerShell || NOME_SO_POWERSHELL.test(nome);
+  // No bash, `CD` e `Pushd` nao sao o `cd`/`pushd`: ficam como estao.
+  if (!ehPs && nome !== nome.toLowerCase()) return { seg, incerto: false };
+  // Segunda volta do revisor do fluxo: no bash so espaco e tab separam o nome da opcao
+  // (`cd<NBSP>-P M` e comando inexistente, rc 127, e o shell fica).
+  if (!ehPs && !SO_ESPACO_TAB.test(m[3])) return { seg, incerto: false };
+  const minusc = nome.toLowerCase();
+  const PALAVRA = ehPs ? PALAVRA_PS : PALAVRA_BASH;
+  const BRANCO = ehPs ? BRANCO_PS : BRANCO_BASH;
+  const lerPalavra = (r) => { const w = r.match(PALAVRA); return w ? (ehPs ? w[0].replace(TRAVESSAO_PS, "-") : w[0]) : null; };
+  let resto = seg.slice(m[0].length);
+  let incerto = false;
+  let valorDoParametro = null;
+  let caminhos = 0;
+  for (;;) {
+    const p = resto.match(PALAVRA);
+    if (!p) break;
+    const palavra = lerPalavra(resto);
+    if (!palavra.startsWith("-")) break;
+    const depois = resto.slice(p[0].length);
+    if (palavra === "--") {
+      resto = depois.replace(BRANCO, "");
+      // Segunda volta do revisor do fluxo: `cd -- -- M` e `cd -P -- -x M` sao argumento
+      // a mais (o bash e o PowerShell recusam e ficam). O segmento volta intacto, como na base.
+      // Revisao de seguranca automatica do commit ea10bfd0: com UMA palavra so depois do
+      // `--` (`cd -P -- -x`), ela e o destino (`-x` e um diretorio, e o bash move): o
+      // movedor segue com esse destino e fica INCERTO, nunca o cwd de antes com certeza.
+      const seguinte = lerPalavra(resto);
+      if (seguinte !== null && seguinte.startsWith("-")) {
+        const temOutra = /\S/.test(resto.slice(seguinte.length).replace(/^\s+#[\s\S]*$/, ""));
+        if (temOutra) return { seg, incerto: false };
+        return { seg: m[1] + nome + " " + resto, incerto: true };
+      }
+      if (caminhos > 0) incerto = true;
+      break;
+    }
+    if (ehPs) {
+      const q = palavra.match(/^-([^:]*)(?::([\s\S]*))?$/);
+      if (!ehParametroDeCaminho(q[1].toLowerCase())) incerto = true;
+      else {
+        // Segunda volta do revisor do fluxo: o PowerShell recusa o parametro de caminho
+        // repetido ou combinado (`cd -L -L M`, `cd -L -Pat M`) e fica onde estava.
+        caminhos += 1;
+        if (caminhos > 1) incerto = true;
+        if (q[2]) { valorDoParametro = q[2] + depois; resto = ""; break; }
+      }
+    } else if (minusc !== "cd" || !OPCAO_CD_BASH.test(palavra)) {
+      incerto = true;
+    }
+    resto = depois.replace(BRANCO, "");
+  }
+  // Primeira volta do revisor do fluxo: comentario depois das opcoes nao e destino
+  // (`cd -P # c` vai para o home). O segmento volta intacto, com o incerto da base.
+  if (valorDoParametro === null && resto.startsWith("#")) return { seg, incerto: false };
+  const destino = valorDoParametro !== null ? valorDoParametro : resto;
+  if (destino === "") return { seg, incerto: false };
+  return { seg: m[1] + nome + " " + destino, incerto };
+}
+
 /**
  * Reconhece `cd`, `pushd`, `popd` e `env -C`/`--chdir=` num ÚNICO segmento, e
  * aplica o efeito ao `estado` da travessia (mutado in-place).
@@ -786,7 +874,13 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // e depois (`cd X 2>/dev/null`), porque o bash o le fora do comando.
   const normalizado = normalizarComando(semPrefixoSintaticoDeBuiltin(semRedirecionamentos(seg)));
   if (normalizado.estouro) estado.estouro = true;
-  const segMovedor = normalizado.seg;
+  // Terceira volta do revisor do fluxo: no bash, branco que nao e espaco, tab ou quebra
+  // (NBSP, FF, VT, CR, U+2003...) em QUALQUER ponto do segmento cru faz o shell ler outra
+  // coisa, e as regex de movedor (`\s`) o aceitam. Sem tirar as opcoes, o segmento fica
+  // como a base o lia: a entrega nao piora a base por construcao nessa familia.
+  const brancoDoBash = !ehPowerShell && BRANCO_QUE_O_BASH_NAO_CONTA.test(segCru);
+  const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);
+  const segMovedor = brancoDoBash ? normalizado.seg : op.seg;
   // #736 (zerar-issues-19, terceira volta do revisor do fluxo): linha so de comentario
   // nao e codigo. Na leitura nova o segmentador sabe onde o comentario comeca, entao o
   // segmento que abre com `#` e a linha inteira: `# nota (x)` nao marca subshell. Na
@@ -815,6 +909,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // para os comandos dentro — a unica leitura segura e marcar INCERTO,
   // sem tentar decidir o resto deste segmento por ele.
   if (contemSubshellOuGrupo(segSemComentario)) estado.incerto = true;
+  if (op.incerto) estado.incerto = true;
   const { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION } = MOV;
   // #736 (zerar-issues-19, segunda volta do revisor do fluxo): a leitura antiga nao sabe
   // de comentario e corta no `;` de dentro dele (`pushd b #! ; popd` vira dois movedores,
