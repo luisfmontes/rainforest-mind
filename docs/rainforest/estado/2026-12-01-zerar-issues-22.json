@@ -16,10 +16,10 @@
     "em": "2026-12-01"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-01",
-    "tarefas_ok": 7,
-    "tarefas": 7,
+    "tarefas_ok": 10,
+    "tarefas": 10,
     "integradas": [
       1,
       2,
@@ -27,10 +27,13 @@
       4,
       5,
       6,
-      7
+      7,
+      8,
+      9,
+      10
     ],
-    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; node hooks/testa-bloqueio-fluxo.cjs; conferir-mutacao das tarefas 1 a 5",
-    "saida": "cwd-efetivo 125 ok 0 falha; staging 394 ok 0 falha; gate-worktree 930 ok 0 falha; bloqueio 37 ok falhou 0; catracas 1, 2, 3, 4 e 5 vermelhas (exit 0, duas rodadas cada)",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; node hooks/testa-bloqueio-fluxo.cjs; conferir-mutacao das tarefas 1 a 5 e 8 a 10",
+    "saida": "cwd-efetivo 126 ok 0 falha; staging 397 ok 0 falha; gate-worktree 930 ok 0 falha; bloqueio 37 ok falhou 0; catracas 1, 2, 3, 4, 5, 8, 9 e 10 vermelhas (exit 0, duas rodadas cada)",
     "mutacao": [
       {
         "tarefa": 1,
@@ -66,13 +69,24 @@
         "tarefa": 7,
         "resultado": "n/a",
         "motivo": "versao e changelog, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "746g"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "746-st8"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "746g"
       }
     ],
     "em": "2026-12-01",
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-01"
-    },
     "reaberturas": 1
   },
   "revisar": {
