@@ -57,6 +57,7 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
 
 - **O `|` de `>|` não corta o segmento.** As voltas 1 e 2 cortavam a linha em `>|` e classificavam o corte como `;`. Assim, em `echo a >| cd <wt>; git add -A`, o `cd` virava comando e movia, e o staging liberava o `git add -A`. No bash, o `cd` é o arquivo do `>|` e o `git add -A` roda no principal (base 2, branch 0). O `|` depois de `>` não escapado fica no segmento, e `semRedirecionamentos` consome `>| arquivo`.
 - **O escape se conta, não se adivinha.** O segmentador guarda as posições que o escape tornou literais (`escapados`). `\>|` é pipeline; `\\>|` é redirecionamento, porque a contrabarra dupla escapa a si mesma. Medido no bash real: `echo a\\>| cd M; x` fica, `echo a\\>| f; cd M; x` vai para `M`, e `cd M >|f; x` vai para `M`.
+- **Só a leitura nova junta o `>|`.** A leitura antiga carrega a invariante da bateria do staging: o que a base `e9d2b14e` barra, o head barra. A base cortava em `>|` e barrava `>|git add echo -A`. Com as duas leituras juntando, o head liberou esse comando, e a propriedade reprovou. Pelo bash o head estava certo (o comando é `add`), mas a invariante não afrouxa: a leitura antiga continua cortando ali, e o gate barra se qualquer leitura barrar.
 
 ## Fora de escopo
 

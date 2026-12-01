@@ -156,7 +156,7 @@ O que fazer:
 - `hooks/testa-cwd-efetivo.sh`: caso 746g (as duas primeiras afirmações). `hooks/testa-gate-staging-total.sh`: 746-st6.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `} else if (c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {`
+  de: `} else if (leEscape && c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {`
   para: `} else if (false) {`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell"
@@ -285,3 +285,24 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(746i) revisao de seguranca: o | de >| nao separa, e a palavra seguinte e o arquivo"
 prova-na-base: verde — caso novo. Na base `c4bff912` não havia isolamento. No HEAD `123a5dfb`, do principal, `echo a >| cd <wt>; git add -A` sai 0 no staging.
 pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746i, `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st12 e 746-st13, e `bash hooks/testa-gate-worktree.sh` imprime `ok` em 746-wt9 e 746-wt10, as três com `0 falha(s)`.
+
+### 15. A leitura antiga continua cortando em `>|` (propriedade D4 da bateria do staging) [tipo: implementar]
+atende: D4
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-gate-staging-total.sh`
+depende de: 14
+busca:
+- repo | grep -n "propriedade base barra" hooks/testa-gate-staging-total.sh | a invariante "o que a base e9d2b14e barra, o head barra"
+- catalogo | pulado: uma condição no ramo da tarefa 14
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: o ramo do `>|` da tarefa 14 só vale na leitura nova (`leEscape`). Na leitura antiga, o `|` de `>|` volta a cortar com `";"`, como em `123a5dfb`, e `>|git add echo -A` barra como na base.
+- `hooks/testa-gate-staging-total.sh`: 746-st14.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `} else if (leEscape && c === '|' && cmd[i - 1] === '>'`
+  para: `} else if (c === '|' && cmd[i - 1] === '>'`
+  bateria: `bash hooks/testa-gate-staging-total.sh`
+  fixture: testa-gate-staging-total.sh, caso "746-st14: >|git add echo -A barra (a leitura antiga corta em >|, como a base; D4)"
+  timeout: 900000
+prova-na-base: verde — caso novo. Na base `c4bff912` o caso sai 2; no commit `5cafc73f` (tarefa 14 sem o guard) sai 0, e a propriedade D4 reprovou.
+pronto quando: `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st14 e em `D4: base barra => head barra`, e `0 falha(s)` na linha final.
