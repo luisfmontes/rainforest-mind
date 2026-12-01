@@ -18,7 +18,7 @@
     "em": "2026-11-28"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "tarefas_ok": 6,
     "tarefas": 6,
     "em": "2026-11-30",
@@ -94,10 +94,44 @@
         "resultado": "n/a",
         "motivo": "conserto de flake no proprio teste; prova por Date.now fixado em 00h02, vermelho antes e verde depois"
       }
-    ]
+    ],
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-11-30"
+    },
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "3a8e4b43c0db644912f3e5392ee7866fba8b2188",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ae9657454f902df62",
+        "veredito": "reprovado",
+        "em": "2026-11-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae9657454f902df62.jsonl"
+      }
+    ],
+    "em_voo": [
+      {
+        "agente": "revisor",
+        "tarefa": "revisao do diff 2b5972d2...3a8e4b43",
+        "desde": "2026-11-30",
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
+      }
+    ],
+    "em": "2026-11-30",
+    "achados": 3,
+    "pendentes": [
+      "[media] recenciaPeloGit: .gates.json em pasta inteira ignorada (git status lista docs/plans/) nao entra em sujos; base 0, HEAD 2",
+      "[baixa] aviso-fluxo-comum.cjs:122 comentario ainda diz mtime < 24 h",
+      "[baixa][design] Write de .gates.json nao rastreado libera o executor no repositorio misto"
+    ],
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"
