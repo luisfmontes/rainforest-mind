@@ -24,21 +24,23 @@ O `cd M\ ` sai certo porque a regex `CD` captura `M\` e `path.resolve` tira a ba
 
 Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/correção pode fazer no automatico"). Cada decisão abaixo vai no PR em "Decidido sem você", para veto.
 
-- **D1 — Segmento isolado não move o shell.** Um segmento é isolado quando:
-  - no bash, está num pipeline: o separador antes ou depois dele é `|` ou `|&`;
-  - nos dois dialetos, termina em `&` simples (segundo plano).
-  
-  O `segmentosComAspas` passa a registrar o separador de cada fronteira. O `cwdPorSegmento` guarda o estado antes do segmento isolado e o devolve depois. O próprio segmento continua com o cwd que o movedor deu (é o cwd dentro do subshell); os seguintes voltam ao de antes. O `incerto` que o segmento isolado marcou fica marcado.
-  - **Porquê:** o bash roda cada elemento do pipeline e o job em segundo plano num subshell. Sem `lastpipe` (desligado no bash interativo e no `bash -c`), o último elemento também.
-  - **PowerShell:** pipeline não isola, porque o 5.1 medido move. O `&` isola, porque no 7 vira job, e no 5.1 nada roda.
-- **D2 — Destino que termina em barra, no bash, é incerto.** `cd M\ `, `pushd M\ ` e as formas com opção: o argumento de verdade é `M ` (com espaço). O movedor marca `incerto` sem decidir se `M ` existe.
-  - **Porquê:** no Windows, `fs.existsSync("M ")` também dá verdadeiro para `M`, porque o sistema tira o espaço do fim. Então só o incerto é seguro.
+- **D1 — Trecho isolado não move o shell.** O `segmentosComAspas` passa a registrar o separador de cada fronteira, e o `cwdPorSegmento` reconhece dois trechos isolados:
+  - **pipeline** (só bash): o segmento com `|` ou `|&` antes ou depois. O pipeline liga mais forte que `&&` e `||`, então em `cd M && true | cat` o `cd` move (medido: `M`);
+  - **lista em segundo plano** (os dois dialetos): todos os segmentos desde a última fronteira `;`, quebra de linha ou `&` até o `&` simples que a fecha. O `&` pega a lista E/OU inteira. Medido no bash: `cd M && true & x=1`, `true && cd M & x=1` e `cd M || true & x=1` ficam em `med746`, e `cd x; cd ../M && true & x=1` fica em `x`.
+
+  O estado (`atual` e `pilhaPushd`) é guardado no começo do trecho e devolvido no fim dele. Dentro do trecho, cada segmento segue o cwd do subshell; os segmentos depois dele voltam ao de antes. `incerto` e `estouro` marcados dentro do trecho ficam marcados.
+  - **Porquê:** o bash roda cada elemento do pipeline e a lista em segundo plano num subshell. Sem `lastpipe` (desligado no bash interativo e no `bash -c`), o último elemento do pipeline também.
+  - **PowerShell:** pipeline não isola, porque o 5.1 medido move. O `&` isola, porque no 7 vira job, e no 5.1 nada da linha roda.
+  - **Chamador sem dialeto.** O `gate-fechar-issue` (linhas 1949 e 2136) e o `gate-subagente-sem-gh` (linha 926) chamam `cwdPorSegmento` sem o terceiro argumento, também pela ferramenta PowerShell. Para eles, o pipeline devolve o cwd de antes **e marca incerto**, porque no PowerShell o `cd` do pipeline move. Quem passa o dialeto (`gate-staging-total`, `gate-worktree`, `gate-publicacao-destino`) recebe o cwd de antes com certeza no bash. O `&` dá o cwd de antes com certeza nos dois casos. O `cwdPorSegmento` distingue pelo tipo do argumento: booleano é dialeto dado; ausente é desconhecido.
+  - **Leitura antiga** (`comLeituraAntiga`): a D1 vale igual, porque as duas leituras passam pelo mesmo laço de fronteiras.
+- **D2 — Destino que termina em barra, no bash, é incerto.** `cd M\ `, `pushd M\ ` e as formas com opção: o argumento de verdade é `M ` (com espaço). O movedor marca `incerto` sem decidir se `M ` existe. Vale nas duas leituras.
+  - **Porquê:** a regex `CD` captura `M\`, e o `path.resolve` tira a barra. O que vem depois dela (espaço, tab ou o fim da linha) muda o destino, e a regex não vê.
   - Não vale no PowerShell: lá a barra não escapa nada, e `cd M\ ` vai para `M`.
-- **D3 — O teste de branco que o bash não conta olha o segmento sem o comentário.** `brancoDoBash` (`resolverMovedor`) passa a testar o segmento cru cortado em `inicioDoComentarioCru`.
+- **D3 — O teste de branco que o bash não conta olha o segmento sem o comentário (nas duas leituras).** `brancoDoBash` (`resolverMovedor`) passa a testar o segmento cru cortado em `inicioDoComentarioCru`.
   - Com isso, `cd -P M # c<NBSP>` e `cd -P M 2>&1 # a<NBSP>b` vão para `M` com certeza, como o bash.
   - NBSP colado antes do `#` continua no texto testado, porque aí o `#` não abre comentário (`inicioDoComentarioCru` exige espaço ou tab antes).
 - **D4 — Efeito em cada consumidor, nos dois sentidos.** Todos leem o `cwd` e o `incerto` de cada segmento. Depois de um `cd` isolado, o segmento seguinte passa a ser julgado no cwd de antes, que é onde o shell está.
-  - `gate-staging-total`: do principal, `cd <worktree> & git add -A` passa a sair 2 (hoje 0). Do worktree, `cd <principal> | cat; git add -A` passa a sair 0, porque o `git add` roda no worktree.
+  - `gate-staging-total`: do principal, `cd <worktree> & git add -A` passa a sair 2 (hoje 0). Do worktree, `cd <principal> | cat; git add -A` passa a sair 0, porque o `git add` roda no worktree. Na leitura antiga ele passa `false` também pela ferramenta PowerShell (`gate-staging-total.cjs:342`), e então `cd <principal> | Out-Null; git add -A` isolaria ali. A leitura nova, com o dialeto certo, não isola e barra, e `hooks/lib/duas-leituras.cjs` barra quando qualquer uma das duas barra.
   - `gate-worktree` (subagente): `cd <worktree> & git commit` rodado de fora do worktree passa a ser julgado no cwd de antes. Se `cd <principal> & git commit` do subagente continua barrado pela regra de citação do caminho do principal, que não depende do cwd, o plano mede antes de afirmar.
   - `gate-fechar-issue` (repositório do `gh pr merge`), `gate-publicacao-destino` (repositório de destino) e `gate-subagente-sem-gh`: o repositório resolvido passa a ser o do cwd de antes do `cd` isolado.
   - `heredoc.cjs` e `tokens-comando.cjs` só repassam o resultado.
@@ -54,7 +56,8 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
 
 - **Marcar incerto todo segmento depois de um `cd` isolado, em vez de voltar ao cwd de antes.** Seria mais simples, mas o incerto faz os gates somarem o principal aos alvos, e o `git add -A` legítimo do worktree depois de um `cd X | cat` passaria a barrar. O bash não deixa dúvida aqui: o shell fica onde estava.
 - **Tratar o pipeline como isolado também no PowerShell.** A medição do 5.1 mostrou que `cd M | Out-Null` move. Isolar ali daria o cwd errado com certeza.
-- **Conferir se o diretório `M ` (com espaço) existe para o `cd M\ `.** No Windows, `existsSync("M ")` responde pelo `M`, então a conferência mentiria justamente no caso medido.
+- **Resolver `M ` (com espaço) e deixar o `existsSync` decidir, para o `cd M\ `.** Daria certo no caso medido (`existsSync` de `M ` dá falso), mas depende de a lib reconstruir o argumento que o bash monta depois da barra. O incerto não depende.
+- **Isolar só o segmento que termina em `&`.** Foi a primeira versão desta D1. A medição mostrou que o `&` põe a lista E/OU inteira em segundo plano, e `cd <worktree> && true & git add -A` do principal continuaria saindo 0.
 
 ## Varredura
 
