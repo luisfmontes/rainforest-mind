@@ -16,7 +16,7 @@
     "em": "2026-12-01"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-01",
     "tarefas_ok": 15,
     "tarefas": 15,
@@ -117,44 +117,45 @@
       }
     ],
     "em": "2026-12-01",
-    "reaberturas": 2
+    "reaberturas": 3,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-01"
+    }
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "c6cb9593f73b1f8344f52f272e898faf53c555c4",
+      "head": "9dc090165268e8acf21e201859201b1c243e12ec",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "aa9db5a4e2b1875ff",
+        "agente_id": "af2d78e6a06d24050",
         "veredito": "reprovado",
         "em": "2026-12-01",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aa9db5a4e2b1875ff.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af2d78e6a06d24050.jsonl"
       }
     ],
     "em_voo": [
       {
         "agente": "revisor",
-        "tarefa": "revisao da volta 2 da rodada 22",
-        "desde": "2026-12-01T14:04:11Z",
+        "tarefa": "revisao da volta 3 da rodada 22",
+        "desde": "2026-12-01T15:49:06Z",
         "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
       }
     ],
     "em": "2026-12-01",
-    "achados": 4,
+    "achados": 5,
     "pendentes": [
-      "[alta] >| (noclobber) lido como pipeline: cd <principal> >| /dev/null; git add -A do worktree passou de 2 para 0",
-      "[media] leitura antiga do staging isola pipeline do PowerShell: Push-Location <wt> | Out-Null; git add -A do principal passou de 0 para 2",
-      "[media][preexistente] & depois de } ou ) nao separa: { true; } & git add -A do principal sai 0",
-      "[baixa] testa-cwd-efetivo 746a monta cd X &; x, sintaxe invalida no bash",
-      "[media] fechaGrupo come o call operator & do PowerShell depois de }; : if ($true) { 1 }; & $g add -A passou de 2 para 0",
-      "[media] D2 vale na leitura antiga do staging na ferramenta PowerShell: cd <wt> com barra no fim; git add -A do principal passou de 0 para 2",
-      "[baixa] } solto como argumento e >| escapado erram o separador (base igual)",
-      "[media][preexistente] semRedirecionamentos nao entende >& arquivo: cd <principal> >& /dev/null; git add -A do worktree sai 0"
+      "[media] fechaGrupo ainda come o call operator & do PowerShell com so espaco depois de }: if ($true) { 1 } & $g add -A passou de 2 para 0 (staging e worktree)",
+      "[media][preexistente] gates so da leitura antiga (gate-fechar-issue, gate-subagente-sem-gh, gate-publicacao-destino) ainda cortam em >|: echo a >| cd <principal>; gh pr create --body-file corpo.txt sai 0",
+      "[baixa] gate-fechar-issue chama cwdPorSegmento sem dialeto nem ferramenta: na ferramenta PowerShell, Set-Location <p> | Out-Null e cd <p>\\ viram incerto (0 para 2)",
+      "[baixa] isoladorDeTrechos copia e compara a pilha de pushd a cada pipe: custo quadratico (120 KB: 5,9 s contra 1,2 s)",
+      "[baixa][preexistente] analisaGit le redirecionamento antes do subcomando como subcomando: git > f add -A sai 0"
     ],
-    "tentativas": 2,
+    "tentativas": 3,
     "voltas": [
       {
         "volta": 1,
@@ -167,6 +168,60 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aedcc9cd913491f36.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa9db5a4e2b1875ff",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aa9db5a4e2b1875ff.jsonl"
+          }
+        ]
+      }
+    ],
+    "destinos": [
+      {
+        "pendente": "[alta] >| (noclobber) lido como pipeline: cd <principal> >| /dev/null; git add -A do worktree passou de 2 para 0",
+        "destino": "resolvida",
+        "evidencia": "tarefas 8, 14 e 15; 746g, 746i, 746-st6, 746-st12 a st14 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] leitura antiga do staging isola pipeline do PowerShell: Push-Location <wt> | Out-Null; git add -A do principal passou de 0 para 2",
+        "destino": "resolvida",
+        "evidencia": "tarefa 9; 746-st8 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media][preexistente] & depois de } ou ) nao separa: { true; } & git add -A do principal sai 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 10; 746g e 746-st7 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[baixa] testa-cwd-efetivo 746a monta cd X &; x, sintaxe invalida no bash",
+        "destino": "resolvida",
+        "evidencia": "tarefa 8 (volta 1): 746a usa quebra de linha; 128 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] fechaGrupo come o call operator & do PowerShell depois de }; : if ($true) { 1 }; & $g add -A passou de 2 para 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 11; 746h, 746-st9 e 746-wt8 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] D2 vale na leitura antiga do staging na ferramenta PowerShell: cd <wt> com barra no fim; git add -A do principal passou de 0 para 2",
+        "destino": "resolvida",
+        "evidencia": "tarefa 12; 746h e 746-st10 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[baixa] } solto como argumento e >| escapado erram o separador (base igual)",
+        "destino": "resolvida",
+        "evidencia": "o >| escapado: tarefas 13 e 14 (746h, 746i); o } solto ficou como residuo aceito em Fora de escopo do design"
+      },
+      {
+        "pendente": "[media][preexistente] semRedirecionamentos nao entende >& arquivo: cd <principal> >& /dev/null; git add -A do worktree sai 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 13; 746h e 746-st11 ok no HEAD 2f600a9b"
       }
     ]
   },
