@@ -19,15 +19,16 @@
   },
   "executar": {
     "status": "parcial",
-    "tarefas_ok": 4,
-    "tarefas": 5,
+    "tarefas_ok": 5,
+    "tarefas": 6,
     "em_voo": [],
     "em": "2026-11-30",
     "integradas": [
       1,
       2,
       3,
-      4
+      4,
+      6
     ],
     "carimbos": [
       {
