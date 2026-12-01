@@ -1,0 +1,143 @@
+# Plano: Rodada 22 — `cd` em pipeline, em segundo plano e com barra no fim (#746)
+
+Design: docs/rainforest/design/2026-12-01-zerar-issues-22.md
+
+## O que não pode quebrar
+
+- Todo caso existente de `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-worktree.sh` e `hooks/testa-bloqueio-fluxo.cjs` mantém o exit esperado. Nenhum caso é apagado nem reescrito.
+- `segmentosComAspas` devolve a mesma lista de segmentos: o separador de cada um vai numa propriedade não enumerável (`fins`), e quem compara a lista não vê diferença.
+- `cd X; ...`, `cd X && ...` e `cd X || ...` continuam movendo com certeza.
+- No PowerShell, o pipeline continua movendo.
+
+## Forma da peça
+
+Em `hooks/lib/cwd-efetivo.cjs`:
+
+1. `segmentosComAspas` empurra em `fins` o separador que fechou cada segmento: `"|"` para `|` e `|&`, `"&"` para o `&` simples, `"e"` para `&&` e `||`, `";"` para o resto (`;`, quebra de linha, parêntese, chave e fim da linha). No fim, `Object.defineProperty(segmentos, "fins", { value: fins, enumerable: false })`.
+2. `trechosIsolados(fins, n, ehPowerShell)` marca, por segmento, `pipe` (só bash: `|` antes ou depois), `abreLista` e `fechaLista` (o `&` fecha a lista E/OU que começou depois da última fronteira que não é `"e"` nem `"|"`).
+3. `isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido = true)` devolve `{ antes(k), depois(k) }`. O `antes` guarda `atual` e `pilhaPushd` no começo da lista e antes de cada elemento de pipeline. O `depois` devolve o estado guardado no fim deles. Sem o dialeto, um elemento de pipeline que moveu o estado marca `incerto`. Exportado.
+4. `cwdPorSegmento(comando, cwdInicial, ehPowerShellDado)`: `dialetoConhecido = typeof ehPowerShellDado === "boolean"`. O corpo do laço antigo vira `cwdDeUmSegmento(seg, estado, ehPowerShell)`, chamado entre `iso.antes(k)` e `iso.depois(k)`.
+5. `destinoComBarraNoFim(destino, semAspas, ehPowerShell)`: no bash, um destino sem aspas que termina em `\` marca `incerto`, nos ramos de `pushd` e de `cd`.
+6. `brancoDoBash` testa o segmento cru cortado em `inicioDoComentarioCru`.
+
+Em `hooks/gate-worktree.cjs`, os laços de `alvosBash` (`isoGit`) e `alvosBashEscrita` (`isoEscrita`) passam a usar `for (let k ...)` com `iso.antes(k)` e `try { <corpo de antes> } finally { iso.depois(k); }`. O `try` existe porque o corpo usa `continue`.
+
+## Tarefas
+
+### 1. Separadores e trechos isolados na lib [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: nenhuma
+busca:
+- repo | grep -n "segmentos.push\|function cwdPorSegmento\|function resolverMovedor" hooks/lib/cwd-efetivo.cjs | pontos de fronteira e o laço que decide o cwd
+- catalogo | pulado: nenhuma peça registra o separador entre segmentos; `SEPARADORES` só corta
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: itens 1 a 4 da "Forma da peça".
+- `hooks/testa-cwd-efetivo.sh`: o bloco `== #746 ==` com os casos 746a a 746d (formas medidas no bash real em 2026-12-01, as duas leituras, PowerShell e chamador sem dialeto).
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `        fins.push("&");`
+  para: `        fins.push(";");`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746a) cd em pipeline ou em segundo plano: o segmento seguinte fica no cwd de antes, nas duas leituras"
+prova-na-base: verde — caso novo. no `main` `0944793a`, `cwdPorSegmento("cd M & x")` dá `x` em `M` com `incerto:false` (medido com `analisar.cjs` nesta rodada, 13 formas).
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746a, 746b, 746c e 746d e a linha final `== resultado: <n> ok, 0 falha(s) ==`.
+
+### 2. Staging julga o git add onde o shell está [tipo: teste]
+atende: D1, D4
+arquivos: `hooks/testa-gate-staging-total.sh`
+depende de: 1
+O que fazer:
+- Bloco `== #746 ==` com 746-st1 a 746-st5: do principal, `cd <wt> & git add -A`, `cd <wt> && true & git add -A` e `cd <wt> | cat; git add -A` saem 2; do worktree, `cd <principal> | cat; git add -A` sai 0; no PowerShell, `cd <principal> | Out-Null; git add -A` sai 2.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `    iso.depois(k);`
+  para: ``
+  bateria: `bash hooks/testa-gate-staging-total.sh`
+  fixture: testa-gate-staging-total.sh, caso "746-st1: do principal, cd <worktree> & git add -A barra"
+prova-na-base: verde — caso novo. é o caso da #746: no `main` `0944793a`, `cd <worktree> & git add -A` do principal sai 0.
+pronto quando: `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st1 a 746-st5 e a linha final `== resultado: <n> ok, 0 falha(s) ==`.
+
+### 3. gate-worktree: as camadas de git e de escrita usam o isolamento [tipo: implementar]
+atende: D1, D4
+arquivos: `hooks/gate-worktree.cjs`, `hooks/testa-gate-worktree.sh`
+depende de: 1, 5
+busca:
+- repo | grep -n "resolverMovedor(" hooks/gate-worktree.cjs | os três laços próprios; o da linha da rede fica de fora (D4)
+- catalogo | pulado: usa o `isoladorDeTrechos` da tarefa 1
+desfecho: estender
+O que fazer:
+- `hooks/gate-worktree.cjs`: o parágrafo do `gate-worktree` na "Forma da peça".
+- `hooks/testa-gate-worktree.sh`: bloco `== #746 ==` com 746-wt1 a 746-wt7.
+mutacao:
+  arquivo: `hooks/gate-worktree.cjs`
+  de: `      isoGit.depois(k);`
+  para: ``
+  bateria: `bash hooks/testa-gate-worktree.sh`
+  fixture: testa-gate-worktree.sh, caso "746-wt1: subagente no principal, cd <worktree> & git commit barra (o commit roda no principal)"
+  timeout: 1200000
+prova-na-base: verde — caso novo. sonda de 2026-12-01 com o gate da `origin/main` extraído por `git archive`: `cd <wt> & git commit -m x` com o subagente no principal sai 0.
+pronto quando: `bash hooks/testa-gate-worktree.sh` imprime `ok` em 746-wt1 a 746-wt7 e a linha final `== resultado: <n> ok, 0 falha(s) ==`.
+
+### 4. Destino com barra no fim fica incerto [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 1, 2
+busca:
+- repo | grep -n "const destino = " hooks/lib/cwd-efetivo.cjs | os ramos de `pushd` e de `cd` que resolvem o destino
+- catalogo | pulado: função de uma linha, sem par no repositório
+desfecho: construir
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: item 5 da "Forma da peça".
+- `hooks/testa-cwd-efetivo.sh`: caso 746e.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `    if (destinoComBarraNoFim(destino, cd[3], ehPowerShell)) estado.incerto = true;`
+  para: ``
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746e) destino com barra no fim, no bash, fica incerto; no PowerShell move"
+prova-na-base: verde — caso novo. no `main` `0944793a`, `cd M\ ` seguido de quebra de linha dá o segmento seguinte em `M` com `incerto:false`.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746e e `0 falha(s)` na linha final.
+
+### 5. NBSP no comentário não desliga a retirada de opção [tipo: implementar]
+atende: D3
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`
+depende de: 4
+busca:
+- repo | grep -n "brancoDoBash\|function inicioDoComentarioCru" hooks/lib/cwd-efetivo.cjs | o teste e a função que acha o comentário no cru
+- catalogo | pulado: reusa `inicioDoComentarioCru`
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: item 6 da "Forma da peça".
+- `hooks/testa-cwd-efetivo.sh`: caso 746f.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `    BRANCO_QUE_O_BASH_NAO_CONTA.test(iComentarioCru >= 0 ? segCru.slice(0, iComentarioCru) : segCru);`
+  para: `    BRANCO_QUE_O_BASH_NAO_CONTA.test(segCru);`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746f) NBSP dentro do comentario nao desliga a retirada de opcao"
+prova-na-base: verde — caso novo. comentário da #746: `cd -P M # c<NBSP>` dá o cwd de antes com certeza na base.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746f e `0 falha(s)` na linha final.
+
+### 6. Comentário da recência em testa-bloqueio-fluxo [tipo: docs]
+atende: D5
+arquivos: `hooks/testa-bloqueio-fluxo.cjs`
+depende de: nenhuma
+O que fazer:
+- O comentário acima de "protheus: gates.json recente de outra branch nao abre o fluxo desta" troca "vale o mtime < 24 h" pela recência pelo git da rodada 21.
+mutacao: n/a
+  motivo: só troca o texto de um comentário, sem comportamento a inverter
+prova: `node hooks/testa-bloqueio-fluxo.cjs`
+pronto quando: `grep -n "mtime < 24 h" hooks/testa-bloqueio-fluxo.cjs` não imprime nada, e `node hooks/testa-bloqueio-fluxo.cjs` termina com `falhou: 0`.
+
+### 7. Versão PATCH [tipo: docs]
+atende: D6
+arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
+depende de: 1, 2, 3, 4, 5, 6
+O que fazer:
+- Sobe uma casa PATCH a partir da versão da `main` na hora (2.18.1 se o PR #751 já tiver mergeado, senão 2.18.0), nos dois `plugin.json` e no selo do README. A entrada do CHANGELOG diz, do ponto de vista de quem usa, que os gates param de ler `cd` em pipeline, em segundo plano ou com barra no fim como se movesse o shell.
+mutacao: n/a
+  motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
+prova: `node scripts/conferir-versao.cjs`
+pronto quando: `node scripts/conferir-versao.cjs` sai 0, e `grep '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json` mostra a mesma versão nos dois.
