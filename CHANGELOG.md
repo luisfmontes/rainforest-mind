@@ -15,7 +15,7 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 Os gates param de ler um `cd` que o shell não aplica como se ele mudasse de pasta (#746).
 
 - **`cd` em pipeline ou em segundo plano não move o shell.** Em `cd X | cat`, `cd X &` e `cd X && true &`, o bash roda o `cd` num subshell, e o comando seguinte continua na pasta de antes. Os gates passam a julgá-lo ali. Do checkout principal, `cd <worktree> & git add -A` agora é barrado pelo gate de staging, e `cd <worktree> & git commit` de um subagente, pelo gate de worktree. No PowerShell, o pipeline continua movendo, como o shell faz.
-- **Destino com barra no fim fica incerto.** No bash, `cd X ` vai para `X ` (com espaço), e o gate não trata mais isso como `X`.
+- **Destino com barra no fim fica incerto.** No bash, `cd X\ ` vai para `X ` (com espaço), e o gate não trata mais isso como `X`.
 - **Branco estranho dentro de comentário não atrapalha.** Um NBSP depois de `#` em `cd -P X # nota` não impede mais o gate de seguir o `cd`.
 
 ## 2.18.1 — 2026-12-01
