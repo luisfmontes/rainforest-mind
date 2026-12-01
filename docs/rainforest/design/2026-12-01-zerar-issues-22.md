@@ -45,6 +45,7 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
   - `gate-fechar-issue` (repositório do `gh pr merge`), `gate-publicacao-destino` (repositório de destino) e `gate-subagente-sem-gh`: o repositório resolvido passa a ser o do cwd de antes do `cd` isolado.
   - `heredoc.cjs` e `tokens-comando.cjs` só repassam o resultado.
 - **D5 — Comentário desatualizado de `hooks/testa-bloqueio-fluxo.cjs:377`.** "sem ele, vale o mtime < 24 h" passa a dizer a recência pelo git da rodada 21.
+- **D7 — Revisor e tester não abrem janela nem rodam carga em paralelo** (decidido pelo Luís em 2026-12-01: "não deixa repetir de novo"). Na 4ª revisão, o revisor rodou quatro cópias de um harness com `spawnSync` sem `windowsHide`, mais uma bateria em paralelo. Isso abriu 72 janelas do Windows Terminal que ele não conseguia fechar, e o PC travou. `agents/revisor.md` (e4) e `agents/tester.md` passam a exigir `windowsHide: true` em todo processo disparado por harness próprio e uma bateria ou lote por vez.
 - **D6 — Versão PATCH.** Conserto de leitura, sem contrato novo. Sobe uma casa a partir da versão da `main` no fim da rodada (a 2.18.1 do PR #751 está em CI).
 
 ## Emenda da volta 2 do revisor do fluxo (2026-12-01)

@@ -20,6 +20,7 @@ Os gates param de ler um `cd` que o shell não aplica como se ele mudasse de pas
 - **`>|` é redirecionamento.** Em `echo a >| cd X; git add -A`, o `cd` é o nome do arquivo, e o gate de staging julga o `git add -A` na pasta de antes. `\>|` continua sendo pipeline.
 - **No PowerShell, `} & x` é o call operator.** Em `if ($true) { 1 } & $g add -A`, o gate de staging vê o `git` dinâmico e barra. No bash, `{ true; } & git add -A` continua sendo segundo plano.
 - **O gate de fechamento de Issue sabe de qual ferramenta veio o comando.** `Set-Location X | Out-Null` antes de `--body-file` relativo passa a ler o corpo em `X`, em vez de barrar por pasta incerta.
+- **Revisor e tester não abrem janela de terminal.** Quando rodam um harness próprio, os dois passam `windowsHide: true` a todo processo que disparam e rodam uma bateria por vez. Antes, um revisor chegou a abrir dezenas de janelas do Windows Terminal ao mesmo tempo.
 
 ## 2.18.1 — 2026-12-01
 

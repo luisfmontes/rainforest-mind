@@ -377,3 +377,16 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(746j) revisor, volta 3: & depois de } no PowerShell e a pilha de pushd no isolador"
 prova-na-base: verde — caso novo. A base `c4bff912` não tinha isolador. No HEAD `9dc09016`, 6.000 `pushd` seguidos de 6.000 pipes levam 83 s; na base, 1,9 s.
 pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746j e `0 falha(s)`.
+
+### 19. Revisor e tester sem janela e sem carga em paralelo [tipo: docs]
+atende: D7
+arquivos: `agents/revisor.md`, `agents/tester.md`, `CHANGELOG.md`
+depende de: 18
+O que fazer:
+- `agents/revisor.md`: item (e4) depois do (e3). Harness próprio passa `windowsHide: true` em todo `spawnSync`, `execFileSync`, `spawn` e `exec`, e bateria longa ou lote de casos roda um por vez, citando o incidente de 2026-12-01.
+- `agents/tester.md`: o mesmo parágrafo, depois do de pasta pessoal desviada.
+- `CHANGELOG.md`: um item na 2.18.2.
+mutacao: n/a
+  motivo: texto de instrução de agente, sem comportamento de código a inverter
+prova: `grep -n "windowsHide: true" agents/revisor.md agents/tester.md`
+pronto quando: `grep -c "windowsHide: true" agents/revisor.md agents/tester.md` imprime 1 nos dois. `bash scripts/testa-agentes-folha.sh`, `bash scripts/testa-agentes-effort.sh`, `bash scripts/testa-perfil.sh`, `bash scripts/testa-orcamento.sh` e `node hooks/testa-portaria-nucleo.cjs` terminam com exit 0.
