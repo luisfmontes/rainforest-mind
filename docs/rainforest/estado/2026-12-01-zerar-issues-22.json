@@ -16,7 +16,59 @@
     "em": "2026-12-01"
   },
   "executar": {
-    "status": "pendente"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-01",
+    "tarefas_ok": 7,
+    "tarefas": 7,
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; node hooks/testa-bloqueio-fluxo.cjs; conferir-mutacao das tarefas 1 a 5",
+    "saida": "cwd-efetivo 125 ok 0 falha; staging 394 ok 0 falha; gate-worktree 930 ok 0 falha; bloqueio 37 ok falhou 0; catracas 1, 2, 3, 4 e 5 vermelhas (exit 0, duas rodadas cada)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "746a"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "746-st1"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "746-wt1"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "746e"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "746f"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "so troca o texto de um comentario"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "versao e changelog, sem comportamento a inverter"
+      }
+    ],
+    "em": "2026-12-01"
   },
   "revisar": {
     "status": "pendente"
