@@ -104,32 +104,22 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
-      "head": "3a8e4b43c0db644912f3e5392ee7866fba8b2188",
+      "head": "d46e2c93c8f3f7d0f2e4ba7770a1f0f93ff4d135",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ae9657454f902df62",
-        "veredito": "reprovado",
+        "agente_id": "a151ee8698863c795",
+        "veredito": "ok",
         "em": "2026-11-30",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae9657454f902df62.jsonl"
-      }
-    ],
-    "em_voo": [
-      {
-        "agente": "revisor",
-        "tarefa": "revisao do diff 2b5972d2...3a8e4b43",
-        "desde": "2026-11-30",
-        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a151ee8698863c795.jsonl"
       }
     ],
     "em": "2026-11-30",
-    "achados": 3,
-    "pendentes": [],
-    "tentativas": 1,
+    "achados": 0,
     "destinos": [
       {
         "pendente": "[media] recenciaPeloGit: .gates.json em pasta inteira ignorada (git status lista docs/plans/) nao entra em sujos; base 0, HEAD 2",
@@ -146,7 +136,23 @@
         "destino": "descartada",
         "motivo": "residuo aceito no design (Fora de escopo), mesma regra da D1/D2; vai no PR para veto"
       }
-    ]
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae9657454f902df62",
+            "veredito": "reprovado",
+            "em": "2026-11-30",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae9657454f902df62.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "2b5972d2373f562a02f7e302e8741225c252cb13",
+    "head": "d46e2c93c8f3f7d0f2e4ba7770a1f0f93ff4d135"
   },
   "verificar": {
     "status": "pendente"
