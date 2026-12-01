@@ -907,8 +907,9 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
   ];
   test("(746a) cd em pipeline ou em segundo plano: o segmento seguinte fica no cwd de antes, nas duas leituras", () => {
     for (const f of naoMovem) {
-      igual(ultimo(mapa(`${f}; x`)), [testDir, false], f);
-      igual(ultimo(comLeituraAntiga(() => mapa(`${f}; x`))), [testDir, false], `${f} (leitura antiga)`);
+      // Quebra de linha, nao `; x`: `cd X &; x` e erro de sintaxe no bash (revisor, volta 1).
+      igual(ultimo(mapa(`${f}\nx`)), [testDir, false], f);
+      igual(ultimo(comLeituraAntiga(() => mapa(`${f}\nx`))), [testDir, false], `${f} (leitura antiga)`);
     }
     // O elemento seguinte do pipeline tambem roda no cwd de antes.
     igual(mapa(`cd '${testA}' | git add -A`)[1], [testDir, false], "cd | git add -A");
@@ -942,6 +943,22 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     }
     // NBSP colado antes do `#`: o `#` nao abre comentario e o branco continua contando.
     eq(ultimo(mapa(`cd -P '${testA}'${NBSP}# c\nx`))[0], testDir, "NBSP antes do #");
+  });
+  test("(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, pipelineMove", () => {
+    // Medido no bash real: `cd M >| /dev/null` vai para M (com e sem noclobber).
+    igual(ultimo(mapa(`cd '${testA}' >| /dev/null; x`)), [testA, false], ">| move");
+    igual(ultimo(mapa(`cd '${testA}' 2>| /dev/null; x`)), [testA, false], "2>| move");
+    // O `&` fecha o grupo e o comando seguinte vira segmento proprio.
+    for (const f of ["{ true; } & git add -A", "(true) & git add -A"]) {
+      const segs = cwdPorSegmento(f, testDir, false).map((e) => e.seg.trim());
+      eq(segs[segs.length - 1], "git add -A", f);
+    }
+    eq(cwdPorSegmento("& x.ps1", testDir, true).length, 1, "& no inicio continua call operator");
+    // `cd .` no pipeline, com o cwd do chamador em barra normal, nao move: nada de incerto.
+    const comBarra = testDir.split(String.fromCharCode(92)).join("/");
+    eq(ultimo(cwdPorSegmento("cd . | cat; x", comBarra).map((e) => e.incerto)), false, "cd . | cat sem dialeto");
+    // Leitura antiga do staging vinda do PowerShell: segmenta como bash, mas o pipeline move.
+    igual(ultimo(cwdPorSegmento(`Push-Location '${testA}' | Out-Null; x`, testDir, false, { pipelineMove: true }).map((e) => [e.cwd, e.incerto])), [testA, false], "pipelineMove");
   });
 }
 

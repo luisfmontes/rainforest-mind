@@ -96,6 +96,12 @@ function inicioDoComentarioCru(seg, ehPowerShell) {
   }
   return -1;
 }
+// O último segmento é o `)` ou o `}` que fecha um grupo: um `&` logo depois põe o grupo em
+// segundo plano (`{ cd X; } & y`, `(cd X) & y`), não é o call operator do PowerShell.
+function fechaGrupo(segmentos) {
+  const ultimo = segmentos[segmentos.length - 1];
+  return ultimo === ")" || ultimo === "}";
+}
 // #746 (D2): no bash, o destino sem aspas que termina em barra (`cd M\ `) é `M` mais o que
 // vem depois da barra (espaço, tab, nada), que a regex do movedor não vê. No PowerShell a
 // barra não escapa nada.
@@ -478,7 +484,8 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       if (atual.trim()) {
         segmentos.push(atual);
         fins.push(
-          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e" : c === '|' ? "|" : ";",
+          // `>|` (redirecionamento com noclobber) não é pipeline (revisor do fluxo, volta 1).
+          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e" : c === '|' && cmd[i - 1] !== '>' ? "|" : ";",
         );
       }
       // Pula o separador (um ou dois caracteres)
@@ -492,7 +499,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       cmd[i - 1] !== '>' &&
       cmd[i - 1] !== '<' &&
       cmd[i - 1] !== '|' &&
-      atual.trim() !== ''
+      (atual.trim() !== '' || fechaGrupo(segmentos))
     ) {
       // `&` simples (job em background) tambem separa (K1) — exceto colado
       // em `&&` (branco acima), `&>`, ou depois de `>`/`<`/`|` (`>&`, `<&`,
@@ -509,6 +516,10 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       if (atual.trim()) {
         segmentos.push(atual);
         fins.push("&");
+      } else {
+        // `{ ...; } &` e `(...) &` (revisor do fluxo, volta 1): o `&` fecha o grupo que
+        // acabou de virar segmento, em vez de grudar no comando seguinte.
+        fins[fins.length - 1] = "&";
       }
       atual = "";
     } else if (c === "{" && ehPrefixoDePosicaoDeComando(atual) && expansaoDeChavesDeComando(cmd.slice(i), ehPowerShell)) {
@@ -1092,7 +1103,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
  * @returns {Array<{seg: string, cwd: string, incerto: boolean, estouro: boolean}>} Um item por
  *   segmento, na ordem em que aparecem no comando.
  */
-function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado) {
+function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
   // #746 (D1): dialeto dado é booleano. Ausente, a linha pode ter vindo da ferramenta
   // PowerShell (o `gate-fechar-issue` e o `gate-subagente-sem-gh` chamam assim).
   const dialetoConhecido = typeof ehPowerShellDado === "boolean";
@@ -1103,7 +1114,9 @@ function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado) {
   // estourou, e quem chama barra.
   const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false };
   const resultado = [];
-  const iso = isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido);
+  // `pipelineMove` (revisor do fluxo, volta 1): quem segmenta como bash na leitura antiga mas
+  // veio da ferramenta PowerShell diz que ali o pipeline move.
+  const iso = isoladorDeTrechos(segmentos, estado, ehPowerShell || opcoes.pipelineMove === true, dialetoConhecido);
   for (let k = 0; k < segmentos.length; k++) {
     iso.antes(k);
     resultado.push(cwdDeUmSegmento(segmentos[k], estado, ehPowerShell));
@@ -1137,7 +1150,9 @@ function isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido = t
     },
     depois(k) {
       if (pipe) {
-        const moveu = estado.atual !== pipe.atual || estado.pilhaPushd.join("\0") !== pipe.pilhaPushd.join("\0");
+        // `path.resolve` dos dois lados: o cwd do chamador pode vir com `/` (`cd . | cat`).
+        const moveu = path.resolve(estado.atual) !== path.resolve(pipe.atual) ||
+          estado.pilhaPushd.join("\0") !== pipe.pilhaPushd.join("\0");
         devolver(pipe);
         if (moveu && !dialetoConhecido) estado.incerto = true;
         pipe = null;

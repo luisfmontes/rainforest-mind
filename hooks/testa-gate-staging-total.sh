@@ -924,6 +924,10 @@ gate "746-st2: do principal, cd <worktree> && true & git add -A barra" 2 "$(bml 
 gate "746-st3: do principal, cd <worktree> | cat; git add -A barra" 2 "$(bml "cd $WT | cat; git add -A" "$R")"
 gate "746-st4: do worktree, cd <principal> | cat; git add -A passa (mao dupla: o shell fica no worktree)" 0 "$(bml "cd $R | cat; git add -A" "$WT")"
 gate "746-st5: do worktree, cd <principal> | Out-Null; git add -A barra (PowerShell: o pipeline move)" 2 "$(pml "cd $R | Out-Null; git add -A" "$WT")"
+# Revisor do fluxo, volta 1.
+gate "746-st6: do worktree, cd <principal> >| /dev/null; git add -A barra (>| nao e pipeline)" 2 "$(bml "cd $R >| /dev/null; git add -A" "$WT")"
+gate "746-st7: do principal, { true; } & git add -A barra (o & fecha o grupo)" 2 "$(bml "{ true; } & git add -A" "$R")"
+gate "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A passa (PowerShell, as duas leituras)" 0 "$(pml "Push-Location $WT | Out-Null; git add -A" "$R")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
