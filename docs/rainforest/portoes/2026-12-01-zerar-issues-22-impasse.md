@@ -38,7 +38,7 @@ Os critérios 1 a 8 passaram:
 - o custo da pilha de `pushd`;
 - os agentes sem janela.
 
-Achou uma regressão, **[media]**. A D2 (tarefa 4) marcava incerto também a barra **dupla** no fim (`cd <principal>\ ; git add -A`). Nesse caso o bash vai para `<principal>\`, e o gate liberava o comando vindo do worktree: base 2, head 0, no staging e no gate-worktree.
+Achou uma regressão, **[media]**. A D2 (tarefa 4) marcava incerto também a barra **dupla** no fim (`cd <principal>\\ ; git add -A`). Nesse caso o bash vai para `<principal>\`, e o gate liberava o comando vindo do worktree: base 2, head 0, no staging e no gate-worktree.
 
 O conserto está na tarefa 20: só a barra ímpar do fim deixa o destino incerto. Casos 746e, 746-st18 e 746-wt12. Staging 407 ok, worktree 935 ok, catraca vermelha.
 
