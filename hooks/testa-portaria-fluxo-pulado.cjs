@@ -42,11 +42,13 @@ function caso(nome, cond, detalhe) {
   }
 }
 
-function git(cwd, args) {
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", timeout: TIMEOUT_MS });
+function git(cwd, args, env = {}) {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8", timeout: TIMEOUT_MS, env: { ...process.env, ...env } });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} falhou: ${r.stderr}`);
   return r.stdout;
 }
+const DOIS_DIAS_ISO = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+function commitVelho(cwd, msg) { git(cwd, ["commit", "-q", "-m", msg], { GIT_COMMITTER_DATE: DOIS_DIAS_ISO, GIT_AUTHOR_DATE: DOIS_DIAS_ISO }); }
 
 // Repositorio com `main` como padrao e um commit inicial. Dados do rainforest
 // num diretorio proprio do sandbox, para a config e o log nao tocarem a maquina.
@@ -953,9 +955,16 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       /\/\*\/docs\/plans/.test(r.stderr || ""), r.stderr);
     descartar(repo);
   };
-  // Emenda da D1.3: com o trilho rainforest na raiz, o mtime nao conta (worktree novo renova todos).
-  comRainforest("O5 trilho rainforest na raiz e .gates.json do cliente recente sem vinculo: exit 2",
-    (repo) => gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n"), 2);
+  // Emenda da D1.3: com o trilho rainforest na raiz, o mtime de arquivo limpo nao conta; vale a data do commit (worktree novo renova todos).
+  comRainforest("O5 trilho rainforest na raiz e .gates.json do cliente commitado ha 2 dias com mtime de agora: exit 2",
+    (repo) => {
+      const arq = gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n");
+      git(repo.main, ["add", "Cliente"]);
+      commitVelho(repo.main, "gates velho");
+      fs.utimesSync(arq, new Date(), new Date());
+    }, 2);
+  comRainforest("O18 trilho rainforest na raiz e .gates.json do cliente nao rastreado e recente: exit 0",
+    (repo) => gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n"), 0);
   comRainforest("O14 trilho rainforest na raiz e .gates.json do cliente com a branch atual: exit 0",
     (repo) => gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", JSON.stringify({ branch: "main" })), 0);
   {
@@ -973,6 +982,26 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   }
+  {
+    // O19 (#732): trilho rainforest, branch fix/ sem fluxo, .gates.json do cliente commitado na
+    // main ha pouco. Quem decide e a data do commit, nao o mtime (envelhecido de proposito).
+    const repo = novoRepo();
+    fs.mkdirSync(path.join(repo.main, "docs", "rainforest", "estado"), { recursive: true });
+    gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n");
+    git(repo.main, ["add", "Cliente"]);
+    git(repo.main, ["commit", "-q", "-m", "gates"]);
+    git(repo.main, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(repo.main, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"]);
+    git(repo.main, ["checkout", "-q", "-b", "fix/cliente-x"]);
+    gravarEm(repo.main, "Cliente/outro.txt", "outro\n");
+    git(repo.main, ["add", "Cliente"]);
+    git(repo.main, ["commit", "-q", "-m", "fix"]);
+    envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O19 (#732) trilho rainforest, branch fix/ sem fluxo, .gates.json do cliente commitado na main ha pouco: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
   comRainforest("O10 trilho rainforest na raiz e .gates.json do cliente de 2 dias: exit 2",
     (repo) => envelhecer(gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n")), 2, true);
   comRainforest("O11 trilho rainforest na raiz sem .gates.json nenhum: exit 2", null, 2);
@@ -982,14 +1011,14 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     const repo = novoRepo();
     const velho = gravarEm(repo.main, "docs/plans/velho.gates.json", "{}\n");
     git(repo.main, ["add", "docs/plans/velho.gates.json"]);
-    git(repo.main, ["commit", "-q", "-m", "velho"]);
+    commitVelho(repo.main, "velho");
     if (variante === "plano" || variante === "outro" || variante === "nao-commitado" || variante === "renomeado") {
       gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", JSON.stringify({
         plan: { file: "docs/plans/x-plan.md" }, design: { doc: "docs/plans/x-design.md" },
       }));
       gravarEm(repo.main, "Cliente/docs/plans/x-plan.md", "plano\n");
       git(repo.main, ["add", "Cliente"]);
-      git(repo.main, ["commit", "-q", "-m", "base-cliente"]);
+      commitVelho(repo.main, "base-cliente");
     }
     if (variante !== "sem-remoto") {
       git(repo.main, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
@@ -1010,7 +1039,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       // Commit vazio para a branch existir com HEAD != base; o plano muda so na arvore.
       gravarEm(repo.main, "Cliente/outro.txt", "outro\n");
       git(repo.main, ["add", "Cliente/outro.txt"]);
-      git(repo.main, ["commit", "-q", "-m", "outro"]);
+      commitVelho(repo.main, "outro");
       gravarEm(repo.main, "Cliente/docs/plans/x-plan.md", "plano sem commit\n");
       envelhecer(velho);
       envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
@@ -1022,7 +1051,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       gravarEm(repo.main, "Cliente/outro.txt", "outro\n");
       git(repo.main, ["add", "Cliente"]);
     }
-    git(repo.main, ["commit", "-q", "-m", "trabalho"]);
+    commitVelho(repo.main, "trabalho");
     envelhecer(velho);
     envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
     const r = despachar(repo, repo.main, "rainforest-mind:executor");
@@ -1043,6 +1072,93 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     const r = despachar(repo, repo.main, "rainforest-mind:executor");
     caso("O17 so trilho rainforest: recusa sai 2 sem a linha do trilho protheus",
       r.status === 2 && !/trilho protheus:/.test(r.stderr || ""), `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O20 (zerar-issues-21 D1): commitado ha 2 dias com mtime de agora (worktree novo) nao abre.
+    const repo = novoRepo();
+    const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    git(repo.main, ["add", "docs/plans/x.gates.json"]);
+    commitVelho(repo.main, "gates velho");
+    fs.utimesSync(arq, new Date(), new Date());
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O20 .gates.json da raiz commitado ha 2 dias com mtime de agora (worktree novo) nao abre: exit 2",
+      r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O21 (zerar-issues-21 D1): commitado agora com mtime de 2 dias abre: vale a data do commit.
+    const repo = novoRepo();
+    const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    git(repo.main, ["add", "docs/plans/x.gates.json"]);
+    git(repo.main, ["commit", "-q", "-m", "gates agora"]);
+    envelhecer(arq);
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O21 .gates.json da raiz commitado agora com mtime de 2 dias abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O22 (zerar-issues-21 D1): commitado ha 2 dias e modificado agora (trabalho em curso) abre.
+    const repo = novoRepo();
+    gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    git(repo.main, ["add", "docs/plans/x.gates.json"]);
+    commitVelho(repo.main, "gates velho");
+    gravarEm(repo.main, "docs/plans/x.gates.json", '{"x":1}\n');
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O22 .gates.json da raiz commitado ha 2 dias e modificado agora abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O23 (zerar-issues-21 D1): ignorado pelo .gitignore e recente abre (o git nao o rastreia: vale o mtime).
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/x.gates.json\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora gates"]);
+    gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O23 .gates.json da raiz ignorado pelo .gitignore e recente abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O24 (zerar-issues-21 D1): ignorado pelo .gitignore e de 2 dias nao abre.
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/x.gates.json\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora gates"]);
+    const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    envelhecer(arq);
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O24 .gates.json da raiz ignorado e de 2 dias nao abre: exit 2",
+      r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O25 (revisor do fluxo, zerar-issues-21): a pasta inteira ignorada. O `git status
+    // --ignored=matching` lista `docs/plans/`, nao o arquivo; o arquivo de dentro vale pelo mtime.
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora a pasta de planos"]);
+    gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O25 .gates.json recente em pasta inteira ignorada abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O26: o mesmo layout do O25 com o arquivo de 2 dias nao abre.
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora a pasta de planos"]);
+    const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    envelhecer(arq);
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O26 .gates.json de 2 dias em pasta inteira ignorada nao abre: exit 2",
+      r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   }
 }

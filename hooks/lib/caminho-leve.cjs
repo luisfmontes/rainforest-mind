@@ -103,10 +103,10 @@ const UM_DIA_MS = 24 * 3600 * 1000;
 
 /** Um `.gates.json` decide sozinho se a branch está num fluxo protheus aberto (D10). Campo
  *  `branch` no topo: decide pela igualdade com a branch atual, sem olhar o mtime. Sem o campo:
- *  cai na regra antiga, mtime de menos de 24 h. */
-function gateAbreFluxo(dados, { branch, mtimeMs, agora }) {
+ *  cai na recência pelo git (`recenciaPeloGit`). */
+function gateAbreFluxo(dados, { branch, recente }) {
   if (typeof dados.branch === 'string') return dados.branch === branch;
-  return agora - mtimeMs < UM_DIA_MS;
+  return recente();
 }
 
 /** Diretórios `<gitTop>/<pasta>/docs/plans` das pastas de primeiro nível que não começam com
@@ -128,6 +128,32 @@ function pastasDePlans(gitTop) {
 function gitEm(gitTop, args) {
   const r = spawnSync(caminhoExecutavel('git'), ['-C', gitTop, ...args], { encoding: 'utf8', stdio: 'pipe' });
   return r.status === 0 ? r.stdout : null;
+}
+
+/** Recência dos `.gates.json` pelo git (zerar-issues-21 D1). `commitados`: caminhos que algum
+ *  commit das últimas 24 h tocou. `sujos`: modificados, não rastreados ou ignorados, que o
+ *  checkout não grava e por isso valem pelo mtime. Caminhos relativos a gitTop, com `/` e em
+ *  minúsculas. null quando o git não responde (sem commit, sem git): aí a recência não abre. */
+function recenciaPeloGit(gitTop, agora) {
+  const desde = new Date(agora - UM_DIA_MS).toISOString();
+  const log = gitEm(gitTop, ['-c', 'core.quotepath=false', 'log', `--since=${desde}`, '--format=', '--name-only', '-z', '--', '*.gates.json']);
+  const status = gitEm(gitTop, ['-c', 'core.quotepath=false', 'status', '--porcelain', '-z', '--untracked-files=all', '--ignored=matching', '--', '*.gates.json']);
+  if (log === null || status === null) return null;
+  const commitados = new Set(log.split(/[\0\n]/).filter(Boolean).map((p) => p.toLowerCase()));
+  const sujos = new Set();
+  // Revisor do fluxo (zerar-issues-21): pasta inteira ignorada sai como `!! docs/plans/`, nunca
+  // pelo arquivo; o que estiver dentro dela vale pelo mtime, como o ignorado por arquivo.
+  const pastasSujas = [];
+  const itens = status.split('\0');
+  for (let i = 0; i < itens.length; i++) {
+    const item = itens[i];
+    if (item.length < 4) continue;
+    const caminho = item.slice(3).toLowerCase();
+    if (caminho.endsWith('/')) pastasSujas.push(caminho);
+    else sujos.add(caminho);
+    if (item[0] === 'R' || item[0] === 'C') i++;
+  }
+  return { commitados, sujos, pastasSujas };
 }
 
 /** Arquivos que a branch mudou desde o merge-base com a padrão do remoto (D1, parte 2), só o
@@ -169,14 +195,15 @@ function tocadoPelaBranch(arq, dados, gitTop, baseDir, lerDiff) {
 }
 
 /** Trilho protheus com fluxo aberto na `branch`: algum `.gates.json` de `<gitTop>/docs/plans` ou
- *  de `<gitTop>/<pasta>/docs/plans` decide aberto — pelo `gateAbreFluxo`, ou, sem campo `branch`,
- *  pelo diff da branch (portaria-publicacao D1). Com `exigeVinculo` (trilho rainforest na raiz,
- *  D1.3 emendada), o mtime não conta: só `branch` igual à atual ou o diff commitado. Pasta ou
+ *  de `<gitTop>/<pasta>/docs/plans` decide aberto — pelo `gateAbreFluxo` (recência pelo git), ou, sem campo `branch`,
+ *  pelo diff da branch (portaria-publicacao D1). Pasta ou
  *  arquivo ilegível (ou JSON que não é objeto) é ignorado, não derruba a leitura. */
-function protheusAberto({ gitTop, branch, agora = Date.now(), exigeVinculo = false }) {
+function protheusAberto({ gitTop, branch, agora = Date.now() }) {
   const dirs = [path.join(gitTop, 'docs', 'plans'), ...pastasDePlans(gitTop)];
   let diffCache;
   const lerDiff = () => (diffCache === undefined ? (diffCache = arquivosDaBranch(gitTop)) : diffCache);
+  let recenciaCache;
+  const lerRecencia = () => (recenciaCache === undefined ? (recenciaCache = recenciaPeloGit(gitTop, agora)) : recenciaCache);
   for (const dirPlans of dirs) {
     let arquivos;
     try {
@@ -197,10 +224,14 @@ function protheusAberto({ gitTop, branch, agora = Date.now(), exigeVinculo = fal
         continue;
       }
       if (!dados || typeof dados !== 'object') continue;
-      const abrePeloArquivo = exigeVinculo
-        ? typeof dados.branch === 'string' && dados.branch === branch
-        : gateAbreFluxo(dados, { branch, mtimeMs, agora });
-      if (abrePeloArquivo) return true;
+      const rel = path.relative(gitTop, arq).split(path.sep).join('/').toLowerCase();
+      const recente = () => {
+        const r = lerRecencia();
+        if (r === null) return false;
+        const sujo = r.sujos.has(rel) || r.pastasSujas.some((p) => rel.startsWith(p));
+        return sujo ? agora - mtimeMs < UM_DIA_MS : r.commitados.has(rel);
+      };
+      if (gateAbreFluxo(dados, { branch, recente })) return true;
       if (typeof dados.branch !== 'string' && tocadoPelaBranch(arq, dados, gitTop, baseDir, lerDiff)) return true;
     }
   }

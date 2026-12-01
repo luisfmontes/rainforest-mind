@@ -1,0 +1,168 @@
+{
+  "slug": "2026-11-28-zerar-issues-21",
+  "titulo": "Rodada 21: recencia do .gates.json pelo git, nao pelo mtime (#732)",
+  "criado_em": "2026-11-28",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-11-28-zerar-issues-21.md",
+    "em": "2026-11-28"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-11-28-zerar-issues-21.md",
+    "tarefas": 5,
+    "paralelas": [],
+    "em": "2026-11-28"
+  },
+  "executar": {
+    "status": "ok",
+    "tarefas_ok": 7,
+    "tarefas": 7,
+    "em": "2026-11-30",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "debba9998d2bebf27de9f9d36a98d6638ebe45a0",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T22:52:24.877Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "e625307c1ea17f30c5f3ebc511f3fbe985aa93f5",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T23:10:21.815Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "809601af98c9a6fb66e3f03a3d6d43c58116ac90",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T23:22:39.415Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "809601af98c9a6fb66e3f03a3d6d43c58116ac90",
+        "iteracao": 1,
+        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384",
+        "ts": "2026-11-30T23:22:39.415Z"
+      }
+    ],
+    "catraca_mutacao": "2026-11-30",
+    "comando": "node hooks/testa-portaria-fluxo-pulado.cjs; node hooks/testa-aviso-fluxo.cjs; conferir-mutacao das tarefas 1, 3 e 7",
+    "saida": "portaria 125 ok falhou 0 (O20-O26 ok; O25 era FALHA antes do conserto); aviso-fluxo 12 ok; catracas 1, 3 e 7 vermelhas (exit 0), com o de: das 1 e 3 emendado",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "O20"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "O19"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "O22"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "misto"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "troca de numero de versao e texto de changelog"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "conserto de flake no proprio teste; prova por Date.now fixado em 00h02"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "vermelho",
+        "fixture": "O25"
+      }
+    ],
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "d46e2c93c8f3f7d0f2e4ba7770a1f0f93ff4d135",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a151ee8698863c795",
+        "veredito": "ok",
+        "em": "2026-11-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a151ee8698863c795.jsonl"
+      }
+    ],
+    "em": "2026-11-30",
+    "achados": 0,
+    "destinos": [
+      {
+        "pendente": "[media] recenciaPeloGit: .gates.json em pasta inteira ignorada (git status lista docs/plans/) nao entra em sujos; base 0, HEAD 2",
+        "destino": "resolvida",
+        "evidencia": "tarefa 7; O25 ok e catraca 7 vermelha"
+      },
+      {
+        "pendente": "[baixa] aviso-fluxo-comum.cjs:122 comentario ainda diz mtime < 24 h",
+        "destino": "resolvida",
+        "evidencia": "tarefa 7; comentario troca para recencia pelo git"
+      },
+      {
+        "pendente": "[baixa][design] Write de .gates.json nao rastreado libera o executor no repositorio misto",
+        "destino": "descartada",
+        "motivo": "residuo aceito no design (Fora de escopo), mesma regra da D1/D2; vai no PR para veto"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae9657454f902df62",
+            "veredito": "reprovado",
+            "em": "2026-11-30",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae9657454f902df62.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "2b5972d2373f562a02f7e302e8741225c252cb13",
+    "head": "d46e2c93c8f3f7d0f2e4ba7770a1f0f93ff4d135"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-portaria-fluxo-pulado.cjs; node hooks/testa-aviso-fluxo.cjs; node --require <Date.now 00h02> hooks/testa-mod-relogio.cjs; grep -c 2.18.0 (plugin.json x2, README, CHANGELOG)",
+    "saida": "portaria 125 ok falhou 0, exit 0 (O5, O18-O26 ok); aviso-fluxo 12 ok 0 falha, exit 0 (dois misto ok); mod-relogio as 00h02: 30 ok 0 falha, exit 0; versao 2.18.0: 1/1/1/1",
+    "sensor_externo": "node hooks/testa-portaria-fluxo-pulado.cjs",
+    "em": "2026-11-30",
+    "head": "12dd227be10a982fd5658de802d42b97847e1e7b"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

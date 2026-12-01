@@ -177,7 +177,9 @@ caso("parada: janela ha 32 min com Ociosidade maxima: 30 min, junto da jornada",
   igual(sessoes.ociosidade_min, 30, "ociosidade_min");
   const jornada = jornadaReal(12, 46, new Date(em(20, 30)));
   const agora = Date.now();
-  const r = avaliarRelogio({ jornada: { ...jornada, ultimo_ms: agora - 5 * MIN }, sessoes, agora });
+  // A ultima mensagem e o proprio `agora`: com `agora - 5 min`, o caso rodado nos 5 min depois
+  // da meia-noite local caia no dia anterior e a jornada nao acendia (CI do PR #747, 00h02 UTC).
+  const r = avaliarRelogio({ jornada: { ...jornada, ultimo_ms: agora }, sessoes, agora });
   const hora = r.jornada.hora;
   igual(linhaRelogio(r), "⏰ jornada 9h12 · " + hora + " | mod-faixa-foco parada há 32 min", "linha");
 });

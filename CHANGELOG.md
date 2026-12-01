@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.18.0 — 2026-11-28
+
+A recência de um `.gates.json` passa a vir do git, e o repositório misto (trilho rainforest na raiz, cliente protheus numa pasta) abre o fluxo protheus da branch.
+
+- **A recência de um `.gates.json` sem `branch` vem do git (#732).** Antes, o arquivo valia por 24 h a partir do mtime. Um `git worktree add` regrava todo arquivo, e um worktree novo abria o trilho protheus com um plano velho. Agora, com o arquivo limpo, vale a data do último commit que o tocou. Modificado, não rastreado ou ignorado, o arquivo vale pelo mtime, porque esse é o trabalho em curso que o checkout não grava.
+- **O repositório misto abre o trilho protheus da branch (#732).** Com o trilho rainforest na raiz, a portaria exigia `branch` no `.gates.json` ou o diff da branch, e um `.gates.json` de cliente commitado há pouco na `main` não liberava o executor numa branch `fix/` sem fluxo rainforest. Com a recência vindo do git, a mesma regra vale sob os dois trilhos.
+- **O aviso de fluxo segue a portaria no repositório misto.** A sessão principal editando código numa branch de repositório misto, com o trilho protheus aberto, não é mais avisada de que está fora de fluxo.
+- **Teste da jornada sem relógio.** O caso `parada ... junto da jornada` de `hooks/testa-mod-relogio.cjs` falhava quando a bateria rodava nos 5 minutos depois da meia-noite.
+
 ## 2.17.6 — 2026-11-28
 
 Os gates seguem o `cd` e o `pushd` que levam opção antes do destino.
