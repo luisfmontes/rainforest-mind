@@ -53,6 +53,11 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
 - **A barra no fim também não escapa na leitura antiga vinda do PowerShell.** A opção da volta 1 passa a se chamar `ferramentaPowerShell` e desliga as duas leituras de bash que não valem ali: o isolamento do pipeline e a D2. Do principal, `cd <wt>\; git add -A` voltou a sair 0.
 - **`\>|` é um `>` literal seguido de pipeline**, e **`>& arquivo` é redirecionamento** (a forma antiga de `&>`; preexistente na base, que não reconhecia `cd X >& f` como movedor). Medido no bash real: `echo a\>| cd M; x` fica onde estava, e `cd M >& f; x` vai para `M`.
 
+## Emenda da revisão de segurança do commit 123a5dfb (2026-12-01)
+
+- **O `|` de `>|` não corta o segmento.** As voltas 1 e 2 cortavam a linha em `>|` e classificavam o corte como `;`. Assim, em `echo a >| cd <wt>; git add -A`, o `cd` virava comando e movia, e o staging liberava o `git add -A`. No bash, o `cd` é o arquivo do `>|` e o `git add -A` roda no principal (base 2, branch 0). O `|` depois de `>` não escapado fica no segmento, e `semRedirecionamentos` consome `>| arquivo`.
+- **O escape se conta, não se adivinha.** O segmentador guarda as posições que o escape tornou literais (`escapados`). `\>|` é pipeline; `\\>|` é redirecionamento, porque a contrabarra dupla escapa a si mesma. Medido no bash real: `echo a\\>| cd M; x` fica, `echo a\\>| f; cd M; x` vai para `M`, e `cd M >|f; x` vai para `M`.
+
 ## Fora de escopo
 
 - `}` solto como argumento (`cd M && echo } & y`, `echo } | cd M; y`): o segmentador o corta como fecho de grupo, e o separador da lista se perde. A base erra igual, e a forma exige `}` sem aspas fora de grupo. Resíduo aceito, medido pela volta 2 do revisor.

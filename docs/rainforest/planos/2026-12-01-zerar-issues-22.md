@@ -152,12 +152,12 @@ busca:
 - catalogo | pulado: uma condição a mais na classificação da tarefa 1
 desfecho: estender
 O que fazer:
-- `hooks/lib/cwd-efetivo.cjs`: `|` depois de `>` fecha o segmento com `";"`.
+- `hooks/lib/cwd-efetivo.cjs`: `|` depois de `>` não é pipeline. Emenda da tarefa 14: o `|` fica no segmento em vez de fechá-lo com `";"`.
 - `hooks/testa-cwd-efetivo.sh`: caso 746g (as duas primeiras afirmações). `hooks/testa-gate-staging-total.sh`: 746-st6.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `c === '|' && cmd[i - 1] !== '>' ? "|" : ";",`
-  para: `c === '|' ? "|" : ";",`
+  de: `} else if (c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {`
+  para: `} else if (false) {`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell"
 prova-na-base: verde — caso novo. Na base `c4bff912` não havia isolamento, e `>|` movia; o defeito é da tarefa 1.
@@ -198,7 +198,7 @@ O que fazer:
 - `hooks/testa-cwd-efetivo.sh`: 746g (grupo, call operator e barra normal). `hooks/testa-gate-staging-total.sh`: 746-st7.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `(atual.trim() !== '' || fechaGrupo(segmentos))`
+  de: `(atual.trim() !== '' || fechaGrupo(segmentos, cmd, fimDoGrupo, i))`
   para: `atual.trim() !== ''`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell"
@@ -265,3 +265,23 @@ mutacao:
   fixture: testa-cwd-efetivo.sh, caso "(746h) revisor, volta 2: call operator depois de grupo, barra no fim no PowerShell, \>| e >& arquivo"
 prova-na-base: verde — caso novo. Na base `c4bff912`, do worktree, `cd <principal> >& /dev/null; git add -A` sai 0 no staging.
 pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746h e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st11, as duas com `0 falha(s)`.
+
+### 14. O `|` de `>|` fica no segmento, e o escape se conta (revisão de segurança do commit 123a5dfb) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-worktree.sh`
+depende de: 13
+busca:
+- repo | grep -n "escapados\|function semRedirecionamentos" hooks/lib/cwd-efetivo.cjs | o segmentador e o leitor de redirecionamento das tarefas 8 e 13
+- catalogo | pulado: um ramo no segmentador, um Set e uma alternativa na regex existentes
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: o segmentador guarda as posições escapadas (`escapados`). O `|` depois de `>` não escapado fica no segmento, e a classificação volta a `c === '|' ? "|" : ";"`. `semRedirecionamentos` aceita `>|` e consome a palavra seguinte como arquivo.
+- `hooks/testa-cwd-efetivo.sh`: 746i (medido no bash real). `hooks/testa-gate-staging-total.sh`: 746-st12 e 746-st13. `hooks/testa-gate-worktree.sh`: 746-wt9 e 746-wt10.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `&& !escapados.has(i - 1)) {`
+  para: `&& true) {`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746i) revisao de seguranca: o | de >| nao separa, e a palavra seguinte e o arquivo"
+prova-na-base: verde — caso novo. Na base `c4bff912` não havia isolamento. No HEAD `123a5dfb`, do principal, `echo a >| cd <wt>; git add -A` sai 0 no staging.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746i, `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st12 e 746-st13, e `bash hooks/testa-gate-worktree.sh` imprime `ok` em 746-wt9 e 746-wt10, as três com `0 falha(s)`.
