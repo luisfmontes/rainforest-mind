@@ -2133,9 +2133,13 @@ function main() {
   // `gate-staging-total.cjs` usam) — resolve `--body-file` relativo contra
   // onde o `gh` roda de verdade, não contra o cwd do processo do hook. Ver
   // docblock de `cwdDoSegmento`.
-  // Volta 3 do revisor (#746): o mapa sabe de qual ferramenta a linha veio, como no staging.
-  // Sem isso, `Set-Location X | Out-Null` no PowerShell virava incerto.
-  const mapaCwd = cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: nome === "PowerShell" });
+  // Volta 3 do revisor (#746): no PowerShell o pipeline move, e o mapa sabe disso; sem a
+  // ferramenta, `Set-Location X | Out-Null` virava incerto. No Bash o mapa segue sem dialeto,
+  // e o `cd` de pipeline fica incerto: com `shopt -s lastpipe` o último elemento move de
+  // verdade, e aqui errar para o lado de barrar custa pouco (revisão de segurança do 0d0e8f2b).
+  const mapaCwd = nome === "PowerShell"
+    ? cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: true })
+    : cwdPorSegmento(comando, cwdDoEvento);
 
   // Rodada 16, lote 3, 2026-09-04: contador por texto de segmento,
   // compartilhado com toda a recursão de `processarSegmento` — resolve a

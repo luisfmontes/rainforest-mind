@@ -5017,24 +5017,11 @@ else test_fail "736-cd3 exit 2, cwd incerto: $(cat "$SBP/res-736-cd3")"; fi
 
 # #746, volta 3 do revisor: o gate passa a ferramenta a lib. No PowerShell o pipeline move, entao
 # `Set-Location B | Out-Null` le o corpo de B (#999), nao fica incerto. No Bash o `cd` do pipeline
-# nao move, e o corpo lido e o de A (sem closes): passa.
+# continua incerto: com `shopt -s lastpipe` o ultimo elemento move (revisao de seguranca do 0d0e8f2b).
 caso_cwd_ps 746-fi1 "Set-Location $SBP_WIN_DIRB | Out-Null; gh pr create -t x --body-file corpo.txt" "#999"
 caso_cwd_ps 746-fi2 "Push-Location $SBP_WIN_DIRB | Out-Null; gh pr create -t x --body-file corpo.txt" "#999"
-(
-  rot=746-fi3
-  echo
-  echo "== ($rot) Bash, cwd A: cd B | cat; gh pr create --body-file corpo.txt le o de A, exit 0 =="
-  (
-    export PATH="$SBP/bin:$PATH"
-    export GH_COM_MARCADOR=""
-    PAYLOAD=$(node -e 'const [cwd,cmd]=process.argv.slice(1);process.stdout.write(JSON.stringify({cwd,tool_name:"Bash",tool_input:{command:cmd}}))' "$SBP_WIN_DIRA" "cd $SBP_WIN_DIRB | cat; gh pr create -t x --body-file corpo.txt")
-    echo "$PAYLOAD" | node "$SRC/hooks/gate-fechar-issue.cjs"
-  ) 2>"$SBP/err-$rot"
-  ex=$?
-  if [ $ex -eq 0 ]; then echo ok; else echo "falha ($ex: $(cat "$SBP/err-$rot"))"; fi
-) > "$SBP/res-746-fi3"
-if grep -q "^ok$" "$SBP/res-746-fi3"; then test_ok "746-fi3 exit 0, cd no pipeline do Bash nao move"
-else test_fail "746-fi3 exit 0, cd no pipeline do Bash nao move: $(cat "$SBP/res-746-fi3")"; fi
+caso_cwd_bash 746-fi3 "cd $SBP_WIN_DIRB | cat; gh pr create -t x --body-file corpo.txt" "não pôde ser determinado"
+caso_cwd_bash 746-fi4 "shopt -s lastpipe; echo | cd $SBP_WIN_DIRB; gh pr create -t x --body-file corpo.txt" "não pôde ser determinado"
 
 # Resultado final
 echo

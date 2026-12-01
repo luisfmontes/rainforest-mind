@@ -333,26 +333,27 @@ pronto quando: as três baterias abaixo imprimem `ok` nos casos novos e terminam
 
 ### 17. O `gate-fechar-issue` passa a ferramenta à lib (revisor, volta 3) [tipo: implementar]
 atende: D1, D2
-arquivos: `hooks/gate-fechar-issue.cjs`, `hooks/testa-gate-fechar-issue.sh`
+arquivos: `hooks/gate-fechar-issue.cjs`, `hooks/testa-gate-fechar-issue.sh`, `hooks/testa-gate-staging-total.sh`
 depende de: 16
 busca:
 - repo | grep -n "cwdPorSegmento(comando, cwdDoEvento" hooks/gate-fechar-issue.cjs | a chamada sem dialeto
 - catalogo | pulado: a mesma opção que o staging já passa (tarefa 12)
 desfecho: estender
 O que fazer:
-- `hooks/gate-fechar-issue.cjs`: `main` chama `cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: nome === "PowerShell" })`. A leitura continua sendo a antiga (`comLeituraAntiga`), a mesma do segmentador próprio do gate.
+- `hooks/gate-fechar-issue.cjs`: na ferramenta PowerShell, `main` chama `cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: true })`. No Bash, a chamada segue sem dialeto, e o `cd` de pipeline fica incerto: com `shopt -s lastpipe`, o último elemento move de verdade (revisão de segurança do commit `0d0e8f2b`). A leitura continua sendo a antiga (`comLeituraAntiga`), a mesma do segmentador próprio do gate.
 - `hooks/testa-gate-fechar-issue.sh`:
   - 746-fi1 e 746-fi2: no PowerShell, `Set-Location B | Out-Null` e `Push-Location B | Out-Null` leem o corpo de B;
-  - 746-fi3: no Bash, `cd B | cat` lê o corpo de A e passa.
+  - 746-fi3 e 746-fi4: no Bash, `cd B | cat` e `shopt -s lastpipe; echo | cd B` deixam o cwd incerto e barram.
+- `hooks/testa-gate-staging-total.sh`: 746-st17, em que `(cd <worktree>) & git add -A` do principal no PowerShell barra. O `cd` em grupo fica incerto, e no pwsh 7 o `&` põe o grupo em segundo plano.
 mutacao:
   arquivo: `hooks/gate-fechar-issue.cjs`
-  de: `cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: nome === "PowerShell" })`
+  de: `cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: true })`
   para: `cwdPorSegmento(comando, cwdDoEvento)`
   bateria: `bash hooks/testa-gate-fechar-issue.sh`
   fixture: testa-gate-fechar-issue.sh, caso "746-fi1"
   timeout: 1200000
 prova-na-base: verde — caso novo. No PowerShell, com o corpo inocente no principal, `Set-Location <principal> | Out-Null` seguido da criação de PR com `--body-file corpo.txt` relativo sai 0 na base `c4bff912` e 2 no HEAD `9dc09016` (cwd incerto).
-pronto quando: `bash hooks/testa-gate-fechar-issue.sh` imprime `ok` em 746-fi1, 746-fi2 e 746-fi3, e `0 falha(s)` na linha final.
+pronto quando: `bash hooks/testa-gate-fechar-issue.sh` imprime `ok` em 746-fi1 a 746-fi4 e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st17, as duas com `0 falha(s)` na linha final.
 
 ### 18. A pilha de `pushd` se desfaz por diário, não por cópia (revisor, volta 3) [tipo: implementar]
 atende: D1
