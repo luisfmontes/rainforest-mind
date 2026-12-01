@@ -932,6 +932,8 @@ gate "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A pas
 gate "746-st9: do principal, if (\$true) { 1 }; & \$g add -A barra (call operator do PowerShell)" 2 "$(pml 'if ($true) { 1 }; & $g add -A' "$R")"
 gate "746-st10: do principal, cd <worktree>\\; git add -A passa (PowerShell: a barra no fim nao escapa)" 0 "$(pml "cd $WT\\; git add -A" "$R")"
 gate "746-st11: do worktree, cd <principal> >& /dev/null; git add -A barra (>& arquivo e redirecionamento)" 2 "$(bml "cd $R >& /dev/null; git add -A" "$WT")"
+gate "746-st12: do principal, echo a >| cd <worktree>; git add -A barra (cd e o arquivo do >|)" 2 "$(bml "echo a >| cd $WT; git add -A" "$R")"
+gate "746-st13: controle, do principal, cd <worktree> >| /dev/null; git add -A passa" 0 "$(bml "cd $WT >| /dev/null; git add -A" "$R")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="

@@ -427,6 +427,8 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
   let atual = "", aspa = null;
   // Posição do último `)` ou `}` que virou segmento (o `&` só fecha o grupo colado a ele).
   let fimDoGrupo = -1;
+  // Posições que o escape tornou literais (`\>` antes de `|` é pipeline; `\\>|` não).
+  const escapados = new Set();
 
   for (let i = 0; i < cmd.length; i += 1) {
     const c = cmd[i];
@@ -448,6 +450,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       continue;
     } else if (c === esc && aspa !== "'" && i + 1 < cmd.length) {
       atual += c + cmd[i + 1];
+      escapados.add(i + 1);
       i += 1;
       continue;
     } else if (!aspa && classe[i] === CLASSE.ansi) {
@@ -466,6 +469,11 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
     } else if (c === '"' || c === "'") {
       // Entrar em aspa
       aspa = c;
+      atual += c;
+    } else if (c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {
+      // `>|` (noclobber) é redirecionamento: o `|` não separa, e a palavra seguinte é o arquivo
+      // (`echo a >| cd M` grava em `cd`). `\>|` é um `>` literal seguido de pipeline
+      // (revisor do fluxo, voltas 1 e 2, e revisão de segurança do commit 123a5dfb).
       atual += c;
     } else if (i + 1 < cmd.length && OPERADORES_DE_DOIS.has(c + cmd[i + 1])) {
       // `|&` (#309, achado 1, revisao 2): fronteira de DOIS caracteres — o
@@ -489,10 +497,8 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       if (atual.trim()) {
         segmentos.push(atual);
         fins.push(
-          // `>|` (redirecionamento com noclobber) não é pipeline (revisor do fluxo, volta 1);
-          // `\>|` é um `>` literal seguido de pipeline (volta 2).
-          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e"
-            : c === '|' && !(cmd[i - 1] === '>' && !(leEscape && cmd[i - 2] === esc)) ? "|" : ";",
+          // O `|` de `>|` não chega aqui (ramo de cima).
+          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e" : c === '|' ? "|" : ";",
         );
       }
       // Pula o separador (um ou dois caracteres)
@@ -695,7 +701,7 @@ function semRedirecionamentos(seg) {
     if (c === '"' || c === "'") { aspa = c; saida += c; continue; }
     // `>& arquivo` (revisor do fluxo, volta 2): o `&` sem número é a forma antiga de `&>`, e o
     // destino é a palavra seguinte.
-    const m = /^(?:\d+|&)?(?:>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(seg.slice(i));
+    const m = /^(?:\d+|&)?(?:>\||>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(seg.slice(i));
     const ehDescritor = /^\d/.test(m ? m[0] : "");
     if (!m || (ehDescritor && i > 0 && !/[\s;&|()]/.test(seg[i - 1]))) {
       saida += c;

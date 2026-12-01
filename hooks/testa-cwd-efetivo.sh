@@ -973,6 +973,19 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     igual(ultimo(mapa(`echo a${BS}>| cd '${testA}'; x`)), [testDir, false], "\\>| e pipeline");
     igual(ultimo(mapa(`cd '${testA}' >& f; x`)), [testA, false], ">& arquivo move");
   });
+  test("(746i) revisao de seguranca: o | de >| nao separa, e a palavra seguinte e o arquivo", () => {
+    // Medido no bash real: `echo a >| cd M; x` grava no arquivo `cd` e fica; `echo a\\>| cd M; x` idem
+    // (a contrabarra dupla escapa a si mesma, o `>|` segue redirecionamento); `cd M >|f; x` vai para M.
+    igual(ultimo(mapa(`echo a >| cd '${testA}'; x`)), [testDir, false], ">| cd e nome de arquivo");
+    igual(ultimo(mapa(`echo a${BS}${BS}>| cd '${testA}'; x`)), [testDir, false], "\\\\>| cd e nome de arquivo");
+    igual(ultimo(mapa(`cd '${testA}' >|f; x`)), [testA, false], ">|f move");
+    igual(ultimo(mapa(`echo a${BS}${BS}>| f; cd '${testA}'; x`)), [testA, false], "\\\\>| f; cd move");
+    // O `git` depois de `\>|` roda (pipeline); depois de `\\>|` e de `>|` e nome de arquivo.
+    const segs = (c) => cwdPorSegmento(c, testDir, false).map((e) => e.seg.trim());
+    eq(ultimo(segs(`echo a${BS}>| git add -A`)), "git add -A", "\\>| separa");
+    eq(segs(`echo a${BS}${BS}>| git add -A`).length, 1, "\\\\>| nao separa");
+    eq(segs(`echo a >| git add -A`).length, 1, ">| nao separa");
+  });
 }
 
 console.log();
