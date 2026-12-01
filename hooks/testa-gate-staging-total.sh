@@ -918,5 +918,13 @@ gate "743-st3: do principal, cd -P <worktree> && git add -A passa (mao dupla: o 
 gate "743-st4: do worktree, cd -L <principal>; git add -A barra (PowerShell)" 2 "$(pml "cd -L $R; git add -A" "$WT")"
 
 echo
+echo "== #746: cd em pipeline ou em segundo plano nao move o shell =="
+gate "746-st1: do principal, cd <worktree> & git add -A barra" 2 "$(bml "cd $WT & git add -A" "$R")"
+gate "746-st2: do principal, cd <worktree> && true & git add -A barra" 2 "$(bml "cd $WT && true & git add -A" "$R")"
+gate "746-st3: do principal, cd <worktree> | cat; git add -A barra" 2 "$(bml "cd $WT | cat; git add -A" "$R")"
+gate "746-st4: do worktree, cd <principal> | cat; git add -A passa (mao dupla: o shell fica no worktree)" 0 "$(bml "cd $R | cat; git add -A" "$WT")"
+gate "746-st5: do worktree, cd <principal> | Out-Null; git add -A barra (PowerShell: o pipeline move)" 2 "$(pml "cd $R | Out-Null; git add -A" "$WT")"
+
+echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
