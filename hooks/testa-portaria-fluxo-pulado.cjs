@@ -1135,6 +1135,32 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   }
+  {
+    // O25 (revisor do fluxo, zerar-issues-21): a pasta inteira ignorada. O `git status
+    // --ignored=matching` lista `docs/plans/`, nao o arquivo; o arquivo de dentro vale pelo mtime.
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora a pasta de planos"]);
+    gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O25 .gates.json recente em pasta inteira ignorada abre: exit 0",
+      r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
+  {
+    // O26: o mesmo layout do O25 com o arquivo de 2 dias nao abre.
+    const repo = novoRepo();
+    gravarEm(repo.main, ".gitignore", "docs/plans/\n");
+    git(repo.main, ["add", ".gitignore"]);
+    git(repo.main, ["commit", "-q", "-m", "ignora a pasta de planos"]);
+    const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
+    envelhecer(arq);
+    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    caso("O26 .gates.json de 2 dias em pasta inteira ignorada nao abre: exit 2",
+      r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
+    descartar(repo);
+  }
 }
 
 console.log("");

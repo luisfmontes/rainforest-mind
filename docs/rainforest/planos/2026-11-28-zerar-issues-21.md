@@ -81,7 +81,7 @@ O que fazer:
   - "O21 .gates.json da raiz commitado agora com mtime de 2 dias abre: exit 0": grava, `git add`, `git commit` normal, depois `envelhecer(arq)`.
 mutacao:
   arquivo: `hooks/lib/caminho-leve.cjs`
-  de: `        return r.sujos.has(rel) ? agora - mtimeMs < UM_DIA_MS : r.commitados.has(rel);`
+  de: `        return sujo ? agora - mtimeMs < UM_DIA_MS : r.commitados.has(rel);`
   para: `        return agora - mtimeMs < UM_DIA_MS;`
   bateria: `node hooks/testa-portaria-fluxo-pulado.cjs`
   fixture: testa-portaria-fluxo-pulado.cjs, caso "O20 .gates.json da raiz commitado ha 2 dias com mtime de agora (worktree novo) nao abre: exit 2"
@@ -129,8 +129,8 @@ O que fazer:
   - "O24 .gates.json da raiz ignorado e de 2 dias nao abre: exit 2": igual ao O23, mais `envelhecer`.
 mutacao:
   arquivo: `hooks/lib/caminho-leve.cjs`
-  de: `    sujos.add(item.slice(3).toLowerCase());`
-  para: `    void item;`
+  de: `    else sujos.add(caminho);`
+  para: `    else void caminho;`
   bateria: `node hooks/testa-portaria-fluxo-pulado.cjs`
   fixture: testa-portaria-fluxo-pulado.cjs, caso "O22 .gates.json da raiz commitado ha 2 dias e modificado agora abre: exit 0"
 prova-na-base: verde — caso novo; na base o O22 sai 0 pelo mtime, e o caso prende que a peça nova não perde o arquivo sujo
@@ -193,3 +193,26 @@ mutacao: n/a
   motivo: conserto de flake no próprio teste; o comportamento de `relogio-puro.mjs` não muda. A prova é o relógio fixado em 00h02 local por preload (`Date.now`), vermelho antes e verde depois.
 prova: `node --require <preload que fixa Date.now em 00h02 local do dia seguinte> hooks/testa-mod-relogio.cjs`
 pronto quando: com `Date.now()` fixado em 00h02 local por `--require`, `node hooks/testa-mod-relogio.cjs` imprime `ok` no caso `parada: janela ha 32 min com Ociosidade maxima: 30 min, junto da jornada` e termina com `0 falha(s)`; antes do conserto o mesmo comando imprimia `FALHA` nesse caso e `1 falha(s)`.
+
+### 7. Pasta inteira ignorada vale pelo mtime (revisor do fluxo, primeira volta) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/caminho-leve.cjs`, `hooks/lib/aviso-fluxo-comum.cjs`, `hooks/testa-portaria-fluxo-pulado.cjs`
+depende de: 3
+busca:
+- repo | grep -n "ignored=matching" hooks/lib/caminho-leve.cjs | o `git status` lista a pasta ignorada inteira (`!! docs/plans/`), não o arquivo
+- catalogo | pulado: prefixo de pasta dentro de `recenciaPeloGit`
+desfecho: estender
+O que fazer:
+- `hooks/lib/caminho-leve.cjs`: em `recenciaPeloGit`, a entrada que termina em `/` vai para `pastasSujas`, e o resto para `sujos`. Em `recente()`, o arquivo é sujo se está em `sujos` ou começa por alguma `pastasSujas`. As mutações das tarefas 1 e 3 passam a ler as linhas novas: o `de:` delas foi emendado.
+- `hooks/lib/aviso-fluxo-comum.cjs`: o comentário do ramo protheus troca "senão mtime < 24 h" por "senão a recência pelo git" (achado `[baixa]` do revisor).
+- `hooks/testa-portaria-fluxo-pulado.cjs`, depois do O24:
+  - O25: `.gitignore` com `docs/plans/` e um `.gates.json` recente dentro; abre, exit 0.
+  - O26: o mesmo layout com o arquivo de 2 dias; não abre, exit 2.
+mutacao:
+  arquivo: `hooks/lib/caminho-leve.cjs`
+  de: `        const sujo = r.sujos.has(rel) || r.pastasSujas.some((p) => rel.startsWith(p));`
+  para: `        const sujo = r.sujos.has(rel);`
+  bateria: `node hooks/testa-portaria-fluxo-pulado.cjs`
+  fixture: testa-portaria-fluxo-pulado.cjs, caso "O25 .gates.json recente em pasta inteira ignorada abre: exit 0"
+prova-na-base: verde no `2b5972d2` (a base valia pelo mtime). No HEAD `3a8e4b43` sai 2: é a regressão que o revisor mediu.
+pronto quando: com `.gitignore` ignorando a pasta `docs/plans/` inteira e um `.gates.json` recente dentro dela, a portaria libera o executor; com o arquivo de 2 dias, barra. Provado por `node hooks/testa-portaria-fluxo-pulado.cjs` imprimindo `ok` em O25 e O26 e a linha final `falhou: 0`.

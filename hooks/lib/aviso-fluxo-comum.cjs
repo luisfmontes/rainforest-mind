@@ -119,7 +119,7 @@ function fluXoAberto(gitTop, trilho) {
     if (resolver({ cwd: gitTop }) !== null) return true;
     return temPastaDePlans(gitTop) && protheusAberto({ gitTop, branch: branchAtual(gitTop) });
   } else if (trilho === 'protheus') {
-    // Protheus: o predicado por arquivo (campo `branch`, senão mtime < 24 h) mora em caminho-leve.cjs (D10)
+    // Protheus: o predicado por arquivo (campo `branch`, senão a recência pelo git) mora em caminho-leve.cjs (D10, zerar-issues-21 D1)
     return protheusAberto({ gitTop, branch: branchAtual(gitTop) });
   }
   return false;

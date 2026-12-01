@@ -141,14 +141,19 @@ function recenciaPeloGit(gitTop, agora) {
   if (log === null || status === null) return null;
   const commitados = new Set(log.split(/[\0\n]/).filter(Boolean).map((p) => p.toLowerCase()));
   const sujos = new Set();
+  // Revisor do fluxo (zerar-issues-21): pasta inteira ignorada sai como `!! docs/plans/`, nunca
+  // pelo arquivo; o que estiver dentro dela vale pelo mtime, como o ignorado por arquivo.
+  const pastasSujas = [];
   const itens = status.split('\0');
   for (let i = 0; i < itens.length; i++) {
     const item = itens[i];
     if (item.length < 4) continue;
-    sujos.add(item.slice(3).toLowerCase());
+    const caminho = item.slice(3).toLowerCase();
+    if (caminho.endsWith('/')) pastasSujas.push(caminho);
+    else sujos.add(caminho);
     if (item[0] === 'R' || item[0] === 'C') i++;
   }
-  return { commitados, sujos };
+  return { commitados, sujos, pastasSujas };
 }
 
 /** Arquivos que a branch mudou desde o merge-base com a padrão do remoto (D1, parte 2), só o
@@ -223,7 +228,8 @@ function protheusAberto({ gitTop, branch, agora = Date.now() }) {
       const recente = () => {
         const r = lerRecencia();
         if (r === null) return false;
-        return r.sujos.has(rel) ? agora - mtimeMs < UM_DIA_MS : r.commitados.has(rel);
+        const sujo = r.sujos.has(rel) || r.pastasSujas.some((p) => rel.startsWith(p));
+        return sujo ? agora - mtimeMs < UM_DIA_MS : r.commitados.has(rel);
       };
       if (gateAbreFluxo(dados, { branch, recente })) return true;
       if (typeof dados.branch !== 'string' && tocadoPelaBranch(arq, dados, gitTop, baseDir, lerDiff)) return true;

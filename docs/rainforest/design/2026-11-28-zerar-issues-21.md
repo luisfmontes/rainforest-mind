@@ -39,6 +39,7 @@ Decisão do Luís em 2026-11-28 ("recomendado" à Q2 A, rodada 20): recência pe
 
 - O `leve` gravar estado rainforest num repositório protheus (ponto 3 da #732). Com a D2 o estado a mais não muda mais a decisão de outras branches, porque o trilho protheus com trabalho recente abre nos dois trilhos.
 - Recência de `docs/rainforest/estado/*.json`: o trilho rainforest decide por fluxo aberto na branch, não por data.
+- Gravar à mão um `.gates.json` não rastreado libera o executor e a edição no repositório misto, como já liberava num repositório só protheus. É a regra da D1: não rastreado vale pelo mtime. O caso vale como a D2 vale para o commit feito de propósito: a portaria protege contra esquecimento, não contra quem a contorna. O revisor do fluxo apontou o achado `[baixa][design]` em 2026-11-30, e a sessão aceitou o resíduo sem o Luís. Está no PR em "Decidido sem você", para veto.
 
 ## Varredura
 
