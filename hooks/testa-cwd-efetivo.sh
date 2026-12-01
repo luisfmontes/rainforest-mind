@@ -944,7 +944,7 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     // NBSP colado antes do `#`: o `#` nao abre comentario e o branco continua contando.
     eq(ultimo(mapa(`cd -P '${testA}'${NBSP}# c\nx`))[0], testDir, "NBSP antes do #");
   });
-  test("(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, pipelineMove", () => {
+  test("(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell", () => {
     // Medido no bash real: `cd M >| /dev/null` vai para M (com e sem noclobber).
     igual(ultimo(mapa(`cd '${testA}' >| /dev/null; x`)), [testA, false], ">| move");
     igual(ultimo(mapa(`cd '${testA}' 2>| /dev/null; x`)), [testA, false], "2>| move");
@@ -958,7 +958,20 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     const comBarra = testDir.split(String.fromCharCode(92)).join("/");
     eq(ultimo(cwdPorSegmento("cd . | cat; x", comBarra).map((e) => e.incerto)), false, "cd . | cat sem dialeto");
     // Leitura antiga do staging vinda do PowerShell: segmenta como bash, mas o pipeline move.
-    igual(ultimo(cwdPorSegmento(`Push-Location '${testA}' | Out-Null; x`, testDir, false, { pipelineMove: true }).map((e) => [e.cwd, e.incerto])), [testA, false], "pipelineMove");
+    igual(ultimo(cwdPorSegmento(`Push-Location '${testA}' | Out-Null; x`, testDir, false, { ferramentaPowerShell: true }).map((e) => [e.cwd, e.incerto])), [testA, false], "ferramentaPowerShell");
+  });
+  test("(746h) revisor, volta 2: call operator depois de grupo, barra no fim no PowerShell, \\>| e >& arquivo", () => {
+    const segs = (c, ps) => cwdPorSegmento(c, testDir, ps).map((e) => e.seg.trim());
+    // Com `;` ou quebra de linha entre o `}` e o `&`, o `&` e o call operator e fica no segmento.
+    for (const c of ["if ($true) { 1 }; & $g add -A", "if ($true) { 1 }\n& $g add -A", "(Get-Date); & $g add -A"]) {
+      eq(ultimo(segs(c, true)), "& $g add -A", JSON.stringify(c));
+    }
+    // Leitura antiga vinda do PowerShell: a barra no fim do destino nao escapa nada.
+    // E a leitura antiga do staging: ela nao le escape, entao o `;` separa.
+    igual(ultimo(comLeituraAntiga(() => cwdPorSegmento(`cd ${testA}${BS}; x`, testDir, false, { ferramentaPowerShell: true })).map((e) => [e.cwd, e.incerto])), [testA, false], "barra no fim, ferramenta PowerShell");
+    // Medido no bash real: `echo a\>| cd M; x` fica onde estava; `cd M >& f; x` vai para M.
+    igual(ultimo(mapa(`echo a${BS}>| cd '${testA}'; x`)), [testDir, false], "\\>| e pipeline");
+    igual(ultimo(mapa(`cd '${testA}' >& f; x`)), [testA, false], ">& arquivo move");
   });
 }
 

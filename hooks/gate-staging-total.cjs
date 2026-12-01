@@ -367,7 +367,7 @@ function main() {
   // comeco, `popd` sem `pushd`) = conservadorismo: usa o cwd inicial, evitando
   // decidir por adivinhacao.
   // #746: na leitura antiga o segmentador e o do bash, mas no PowerShell o pipeline move.
-  const porSegmento = cwdPorSegmento(cmdParaAnalise, cwdDoEvento, ehPowerShell, { pipelineMove: ev.tool_name === "PowerShell" });
+  const porSegmento = cwdPorSegmento(cmdParaAnalise, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
   const doSegmento = porSegmento[indiceSegmento] || { cwd: cwdDoEvento, incerto: true };
   const dir = dirC || (doSegmento.incerto ? cwdDoEvento : doSegmento.cwd);
   const gitDir = git(dir, ["rev-parse", "--git-dir"]);

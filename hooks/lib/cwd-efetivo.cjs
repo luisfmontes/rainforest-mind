@@ -96,11 +96,14 @@ function inicioDoComentarioCru(seg, ehPowerShell) {
   }
   return -1;
 }
-// O último segmento é o `)` ou o `}` que fecha um grupo: um `&` logo depois põe o grupo em
-// segundo plano (`{ cd X; } & y`, `(cd X) & y`), não é o call operator do PowerShell.
-function fechaGrupo(segmentos) {
+// O último segmento é o `)` ou o `}` que fecha um grupo, e entre ele e o `&` só há espaço ou
+// tab: o `&` põe o grupo em segundo plano (`{ cd X; } & y`, `(cd X) & y`). Com `;` ou quebra
+// de linha no meio (`if ($x) { 1 }; & $g add -A`), o `&` é o call operator do PowerShell
+// (revisor do fluxo, volta 2).
+function fechaGrupo(segmentos, cmd, fimDoGrupo, i) {
   const ultimo = segmentos[segmentos.length - 1];
-  return ultimo === ")" || ultimo === "}";
+  if (ultimo !== ")" && ultimo !== "}") return false;
+  return fimDoGrupo >= 0 && /^[ \t]*$/.test(cmd.slice(fimDoGrupo + 1, i));
 }
 // #746 (D2): no bash, o destino sem aspas que termina em barra (`cd M\ `) é `M` mais o que
 // vem depois da barra (espaço, tab, nada), que a regex do movedor não vê. No PowerShell a
@@ -422,6 +425,8 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
   const segmentos = [];
   const fins = [];
   let atual = "", aspa = null;
+  // Posição do último `)` ou `}` que virou segmento (o `&` só fecha o grupo colado a ele).
+  let fimDoGrupo = -1;
 
   for (let i = 0; i < cmd.length; i += 1) {
     const c = cmd[i];
@@ -484,8 +489,10 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       if (atual.trim()) {
         segmentos.push(atual);
         fins.push(
-          // `>|` (redirecionamento com noclobber) não é pipeline (revisor do fluxo, volta 1).
-          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e" : c === '|' && cmd[i - 1] !== '>' ? "|" : ";",
+          // `>|` (redirecionamento com noclobber) não é pipeline (revisor do fluxo, volta 1);
+          // `\>|` é um `>` literal seguido de pipeline (volta 2).
+          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e"
+            : c === '|' && !(cmd[i - 1] === '>' && !(leEscape && cmd[i - 2] === esc)) ? "|" : ";",
         );
       }
       // Pula o separador (um ou dois caracteres)
@@ -499,7 +506,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       cmd[i - 1] !== '>' &&
       cmd[i - 1] !== '<' &&
       cmd[i - 1] !== '|' &&
-      (atual.trim() !== '' || fechaGrupo(segmentos))
+      (atual.trim() !== '' || fechaGrupo(segmentos, cmd, fimDoGrupo, i))
     ) {
       // `&` simples (job em background) tambem separa (K1) — exceto colado
       // em `&&` (branco acima), `&>`, ou depois de `>`/`<`/`|` (`>&`, `<&`,
@@ -562,6 +569,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
         fins.push(";");
       }
       segmentos.push(c);
+      if (c === ")" || c === "}") fimDoGrupo = i;
       fins.push(";");
       atual = "";
     } else {
@@ -685,7 +693,9 @@ function semRedirecionamentos(seg) {
     }
     if (c === "\\") { saida += seg.slice(i, i + 2); i += 1; continue; }
     if (c === '"' || c === "'") { aspa = c; saida += c; continue; }
-    const m = /^(?:\d+|&)?(?:>>?|<<?<?)(?:&(?:\d+|-))?/.exec(seg.slice(i));
+    // `>& arquivo` (revisor do fluxo, volta 2): o `&` sem número é a forma antiga de `&>`, e o
+    // destino é a palavra seguinte.
+    const m = /^(?:\d+|&)?(?:>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(seg.slice(i));
     const ehDescritor = /^\d/.test(m ? m[0] : "");
     if (!m || (ehDescritor && i > 0 && !/[\s;&|()]/.test(seg[i - 1]))) {
       saida += c;
@@ -965,7 +975,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   if (pd) {
     const destino = pd[1] || pd[2] || pd[3];
     estado.pilhaPushd.push(estado.atual);
-    if (destinoComBarraNoFim(destino, pd[3], ehPowerShell)) estado.incerto = true;
+    if (destinoComBarraNoFim(destino, pd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;
     // S1: qualquer valor capturado que comece com `-` e flag nao reconhecida
     // (ou o proprio regex "escorregando" pra alternativa posicional) — nunca
     // um destino de verdade. Incerto, nao cwd fabricado.
@@ -1017,7 +1027,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
       estado.incerto = true;
       return { cwd: estado.atual, incerto: estado.incerto, soMovedor: true };
     }
-    if (destinoComBarraNoFim(destino, cd[3], ehPowerShell)) estado.incerto = true;
+    if (destinoComBarraNoFim(destino, cd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;
     const alvo = path.resolve(estado.atual, normalizarMsys(destino));
     estado.atual = alvo;
     // S1: destino resolvido que nao existe em disco nunca sai como certeza.
@@ -1112,11 +1122,13 @@ function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
   // `estouro` (#530, D5): a linha inteira estourou o teto de expansao de chaves
   // em alguma palavra de comando. Fica verdadeiro a partir do segmento que
   // estourou, e quem chama barra.
-  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false };
+  // `ferramentaPowerShell` (revisor do fluxo, voltas 1 e 2): quem segmenta como bash na leitura
+  // antiga mas veio da ferramenta PowerShell diz que ali o pipeline move e a barra no fim do
+  // destino não escapa nada.
+  const daFerramentaPowerShell = ehPowerShell || opcoes.ferramentaPowerShell === true;
+  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false, daFerramentaPowerShell };
   const resultado = [];
-  // `pipelineMove` (revisor do fluxo, volta 1): quem segmenta como bash na leitura antiga mas
-  // veio da ferramenta PowerShell diz que ali o pipeline move.
-  const iso = isoladorDeTrechos(segmentos, estado, ehPowerShell || opcoes.pipelineMove === true, dialetoConhecido);
+  const iso = isoladorDeTrechos(segmentos, estado, daFerramentaPowerShell, dialetoConhecido);
   for (let k = 0; k < segmentos.length; k++) {
     iso.antes(k);
     resultado.push(cwdDeUmSegmento(segmentos[k], estado, ehPowerShell));
