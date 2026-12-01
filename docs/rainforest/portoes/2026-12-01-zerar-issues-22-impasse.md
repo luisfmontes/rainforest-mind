@@ -45,4 +45,4 @@ O conserto está na tarefa 20: só a barra ímpar do fim deixa o destino incerto
 A primeira tentativa da revisão 4 foi interrompida: o revisor abriu 72 janelas de terminal. Disso saiu a tarefa 19 (D7).
 
 ## Decisão do usuário (quinta rodada)
-Pendente.
+2026-12-01: o Luís escolheu a (a) ("recomendado"). A quinta rodada revisa só a tarefa 20 (commit `caa2afa1`): a contagem par ou ímpar das barras no fim do destino. O revisor roda com as mesmas restrições de janela e de paralelismo.
