@@ -52,6 +52,13 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
 - `lastpipe`: vem desligado em todo bash. Uma linha que liga `shopt -s lastpipe` antes e põe o `cd` no fim do pipeline mudaria de verdade o cwd. A D1 dá o cwd de antes com certeza nesse caso. Resíduo aceito: é forma deliberada, e a portaria protege contra esquecimento, não contra contorno.
 - `coproc` e substituição de processo (`<(cd M)`): já marcados incertos pelo `contemSubshellOuGrupo` ou fora da família da #746.
 
+## Emenda da volta 1 do revisor do fluxo (2026-12-01)
+
+- **`>|` não é pipeline.** O `|` do redirecionamento com noclobber fechava o segmento como `"|"`, e `cd <principal> >| /dev/null; git add -A` do worktree passou de 2 para 0 no staging. Medido no bash real: `cd M >| /dev/null` vai para `M`. O separador depois de `>` passa a ser `";"`, como a base lia.
+- **Na leitura antiga do staging, o pipeline do PowerShell move.** O `gate-staging-total` segmenta a ferramenta PowerShell como bash na leitura antiga (`ehPowerShell` falso), e a D1 isolava ali. `Push-Location <wt> | Out-Null; git add -A` do principal passou de 0 para 2. O `cwdPorSegmento` ganha a opção `pipelineMove`, e o staging a passa quando a ferramenta é PowerShell.
+- **`&` depois de `}` ou `)` fecha o grupo** (preexistente na base `c4bff912`). O `&` grudava no comando seguinte (`" & git add -A"`), e o staging não via o git: `{ true; } & git add -A` do principal saía 0. O `&` passa a marcar o segmento do grupo como `"&"`. `{ cd X; } & y` dá `y` incerto, porque o `cd` do grupo já marca incerto.
+- **Comparação do pipeline por `path.resolve`.** Com o cwd do chamador em barra normal, `cd . | cat` sem dialeto marcava incerto.
+
 ## Avaliado e descartado
 
 - **Marcar incerto todo segmento depois de um `cd` isolado, em vez de voltar ao cwd de antes.** Seria mais simples, mas o incerto faz os gates somarem o principal aos alvos, e o `git add -A` legítimo do worktree depois de um `cd X | cat` passaria a barrar. O bash não deixa dúvida aqui: o shell fica onde estava.

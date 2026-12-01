@@ -142,3 +142,65 @@ mutacao: n/a
   motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
 prova: `node scripts/conferir-versao.cjs`
 pronto quando: `node scripts/conferir-versao.cjs` sai 0, e `grep '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json` mostra a mesma versão nos dois.
+
+### 8. `>|` não é pipeline (revisor, volta 1) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`
+depende de: 7
+busca:
+- repo | grep -n 'c === .|. ? "|" : ";"' hooks/lib/cwd-efetivo.cjs | a classificação do separador
+- catalogo | pulado: uma condição a mais na classificação da tarefa 1
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: `|` depois de `>` fecha o segmento com `";"`.
+- `hooks/testa-cwd-efetivo.sh`: caso 746g (as duas primeiras afirmações). `hooks/testa-gate-staging-total.sh`: 746-st6.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `c === '|' && cmd[i - 1] !== '>' ? "|" : ";",`
+  para: `c === '|' ? "|" : ";",`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, pipelineMove"
+prova-na-base: verde — caso novo. Na base `c4bff912` não havia isolamento, e `>|` movia; o defeito é da tarefa 1.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746g, e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st6, as duas com `0 falha(s)`.
+
+### 9. Pipeline do PowerShell move na leitura antiga do staging (revisor, volta 1) [tipo: implementar]
+atende: D1, D4
+arquivos: `hooks/gate-staging-total.cjs`, `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-gate-staging-total.sh`
+depende de: 8
+busca:
+- repo | grep -n "cwdPorSegmento(" hooks/gate-staging-total.cjs | a única chamada
+- catalogo | pulado: opção nova de uma função existente
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: `cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {})`; com `opcoes.pipelineMove`, o pipeline não isola.
+- `hooks/gate-staging-total.cjs`: passa `{ pipelineMove: ev.tool_name === "PowerShell" }`.
+- `hooks/testa-gate-staging-total.sh`: 746-st8.
+mutacao:
+  arquivo: `hooks/gate-staging-total.cjs`
+  de: `{ pipelineMove: ev.tool_name === "PowerShell" }`
+  para: `{}`
+  bateria: `bash hooks/testa-gate-staging-total.sh`
+  fixture: testa-gate-staging-total.sh, caso "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A passa (PowerShell, as duas leituras)"
+  timeout: 900000
+prova-na-base: verde — caso novo. Na base `c4bff912` o caso sai 0; o falso positivo é da tarefa 1.
+pronto quando: `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st8 e `0 falha(s)` na linha final.
+
+### 10. `&` depois de grupo fecha o grupo (revisor, volta 1, preexistente) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`
+depende de: 9
+busca:
+- repo | grep -n "atual.trim() !== ''" hooks/lib/cwd-efetivo.cjs | a guarda do `&` simples (R18)
+- catalogo | pulado: função de uma linha (`fechaGrupo`)
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: o `&` com o segmento vazio separa quando o último segmento é `)` ou `}`, e marca esse segmento com `"&"`. A comparação do pipeline passa por `path.resolve`.
+- `hooks/testa-cwd-efetivo.sh`: 746g (grupo, call operator e barra normal). `hooks/testa-gate-staging-total.sh`: 746-st7.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `(atual.trim() !== '' || fechaGrupo(segmentos))`
+  para: `atual.trim() !== ''`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, pipelineMove"
+prova-na-base: verde — caso novo. Na base `c4bff912`, `{ true; } & git add -A` do principal sai 0 no staging.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746g, e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st7, as duas com `0 falha(s)`.
