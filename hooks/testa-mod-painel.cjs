@@ -223,6 +223,25 @@ caso("cache frio na barra mostra o reenvio frio", async () => {
   afirma(!f.some((x) => x.id === "relogio"), "sem relogio nao ha figura relogio");
 });
 
+caso("trabalhando: turno, subagente em andamento ou tarefa em segundo plano; pronto so sem nenhum", async () => {
+  const m = await importar(PAINEL);
+  igual(m.emTrabalho({ turno: false, subagentes: 0, fundo: 0 }), false, "nada em voo");
+  igual(m.emTrabalho({ turno: true, subagentes: 0, fundo: 0 }), true, "turno do modelo");
+  igual(m.emTrabalho({ turno: false, subagentes: 1, fundo: 0 }), true, "subagente em andamento");
+  igual(m.emTrabalho({ turno: false, subagentes: 0, fundo: 2 }), true, "Bash em background ou Monitor");
+  igual(m.emTrabalho({ turno: undefined }), false, "campos ausentes");
+  // Forma real do `background_tasks` do Stop (BackgroundTaskSummary): uma lista; ausente = engine antiga.
+  const lista = [
+    { id: "b1", type: "shell", status: "running", description: "esperar CI", command: "node scripts/publicar-branch.cjs esperar-ci --pr 1" },
+    { id: "m1", type: "monitor", status: "running", description: "vigia" },
+  ];
+  igual(m.tarefasEmFundo(lista), 2, "duas tarefas em voo");
+  igual(m.tarefasEmFundo([]), 0, "lista vazia");
+  igual(m.tarefasEmFundo(undefined), 0, "campo ausente");
+  const f = m.figurasDaBarra({ ...STATS, trabalhando: m.emTrabalho({ turno: false, subagentes: 0, fundo: m.tarefasEmFundo(lista) }) }, null, 200);
+  igual(f[0].texto, "● trabalhando", "barra com tarefa em segundo plano");
+});
+
 caso("40 colunas: a soma cabe e o relogio e a ultima a cair", async () => {
   const m = await importar(PAINEL);
   const linha = await linhaDoRelogio();

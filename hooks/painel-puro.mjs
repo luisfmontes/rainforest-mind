@@ -99,6 +99,19 @@ function barraContexto(pct) {
   return b;
 }
 
+// Quantas tarefas em segundo plano o Stop listou (`background_tasks`). Ausente ou fora de
+// forma conta zero: engine antiga nao manda o campo.
+export function tarefasEmFundo(lista) {
+  return Array.isArray(lista) ? lista.length : 0;
+}
+
+// "Trabalhando" nao e so o turno do modelo: subagente em andamento ou tarefa em segundo
+// plano em voo (Bash em background, Monitor, workflow, espera de CI) tambem contam. Sem
+// isso, a barra dizia "pronto" com trabalho ainda rodando.
+export function emTrabalho({ turno, subagentes, fundo }) {
+  return turno === true || (subagentes ?? 0) > 0 || (fundo ?? 0) > 0;
+}
+
 // stats: { trabalhando, tokens, custoUsd, ctxPct, ctxTokens, modelo, ttlMs,
 //          ultimaRequisicaoMs, agora, deixado, carimbos, subagentes, turnos, erros }
 // relogio: linha pronta de `linhaRelogio` (string) ou null.

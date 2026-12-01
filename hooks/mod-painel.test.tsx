@@ -258,6 +258,9 @@ async function montar($: any, on: any, surface: Surface, inicio: number, comUi =
   })
   on('tool.call', async (_$: any, e: any) => ({ result: 'ok', isError: e.command === 'comando-que-falha' }) as never)
   on('agent.spawn', async () => ({ model: 'haiku', agentId: 'ag-1' }) as never)
+  // Fundo da cadeia dos hooks classicos: nenhum hook de settings decide.
+  on('classic.Stop', async () => ({}) as never)
+  on('classic.SubagentStop', async () => ({}) as never)
   on('turn.step', async function* (_$: any, e: any) {
     s.passos += 1
     return { turnId: e.turnId, index: e.index, answer: '', toolUses: [] }
@@ -341,6 +344,16 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await caso(`barra (${surface}): trabalhando com isWorking e pronto sem ele`, async () => {
       await ui.redraw({ ...PROPS, isWorking: true })
       expect(await juntos()).toContain('● trabalhando')
+      await ui.redraw(PROPS)
+      expect(await juntos()).toContain('○ pronto')
+    })
+
+    await caso(`barra (${surface}): trabalhando com tarefa em segundo plano depois do Stop, pronto quando ela some`, async () => {
+      const tarefa = { id: 'b1', type: 'shell', status: 'running', description: 'esperar CI', command: 'node scripts/publicar-branch.cjs esperar-ci --pr 1' }
+      await ($ as any).classic.Stop({ stop_hook_active: false, background_tasks: [tarefa], session_crons: [] })
+      await ui.redraw(PROPS)
+      expect(await juntos()).toContain('● trabalhando')
+      await ($ as any).classic.SubagentStop({ stop_hook_active: false, agent_id: 'ag-x', agent_transcript_path: '/t.jsonl', agent_type: 'executor', background_tasks: [], session_crons: [] })
       await ui.redraw(PROPS)
       expect(await juntos()).toContain('○ pronto')
     })

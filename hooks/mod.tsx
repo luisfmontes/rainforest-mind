@@ -30,7 +30,7 @@ import { acharNode } from './conta-puro.mjs'
 import { CHECAR_MIN_FERRAMENTAS, deferimentos, lerResolvidosChecker, lerRespostaChecker, marcadoresEmArquivo, montarPromptChecker, perguntaDecisao, rascunhoFazAgora, rascunhoViraPendencia } from './deixado-puro.mjs'
 import { largura, cortar, semControle } from './faixa-puro.mjs'
 import { ESCRITORAS, escritaDe, mapaVazio, registrar, trocarCaminho } from './mapa-puro.mjs'
-import { cacheDe, compacto, dinheiro, fatias, figurasDaBarra, restante, ritmoPorMinuto, rotuloSubagente } from './painel-puro.mjs'
+import { cacheDe, compacto, dinheiro, emTrabalho, fatias, figurasDaBarra, restante, ritmoPorMinuto, rotuloSubagente, tarefasEmFundo } from './painel-puro.mjs'
 import { avaliarRelogio, linhaRelogio, notaJornada } from './relogio-puro.mjs'
 
 type Fatia = RainforestMindPainelFatia
@@ -58,6 +58,7 @@ const VAZIO: RainforestMindPainelStats = {
   modelo: null,
   ttlMs: HORA,
   medirDeNovo: false,
+  fundo: 0,
 }
 
 const faixaDados = atom({ plugin: 'rainforest-mind', key: 'faixaDados' } as const, null as RainforestMindFaixaDados | null)
@@ -259,6 +260,17 @@ function comAgente(agentes: RainforestMindPainelAgente[], id: string, at: number
 // silencio de 2 min o encerra.
 const emAndamento = (a: RainforestMindPainelAgente, agora: number): boolean =>
   a.fimEm === null && (a.criadoAqui || agora - a.vistoEm < 2 * MIN)
+
+// A barra so diz "pronto" quando, alem do turno, nao sobra subagente nem tarefa em segundo
+// plano: a contagem vem do `background_tasks` do ultimo Stop ou SubagentStop.
+async function anotarFundo($: EngineInterface, tarefas: unknown): Promise<void> {
+  try {
+    const fundo = tarefasEmFundo(tarefas)
+    await update($, painelStats, s => ({ ...inteiro(s), fundo }))
+  } catch {
+    // a contagem nunca quebra o Stop
+  }
+}
 
 const mmss = (ms: number): string => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -605,6 +617,16 @@ export const register: Register = (on, options) => {
     if (aberto) return { text: 'Painel aberto.' }
     const s = inteiro(await read($, painelStats))
     return { text: `Painel indisponível aqui. Contexto ${s.ctxPct === null ? '--' : Math.round(s.ctxPct) + '%'}, custo ${dinheiro(s.custoUsd)}.` }
+  })
+
+  // O Stop e o SubagentStop trazem o trabalho em segundo plano ainda em voo (anotarFundo).
+  on('classic.Stop', async ($, e, next) => {
+    await anotarFundo($, e.background_tasks)
+    return next(e)
+  })
+  on('classic.SubagentStop', async ($, e, next) => {
+    await anotarFundo($, e.background_tasks)
+    return next(e)
   })
 
   on('agent.spawn', async ($, e, next) => {
@@ -1291,9 +1313,11 @@ export const register: Register = (on, options) => {
       } catch {
         // sem relogio, a barra segue
       }
+      const subagentes = s.agentes.filter(a => emAndamento(a, agora)).length
+      const trabalhando = emTrabalho({ turno: e.props.isWorking, subagentes, fundo: s.fundo })
       const figuras = figurasDaBarra(
         {
-          trabalhando: e.props.isWorking,
+          trabalhando,
           tokens: s.tokensNovos + s.tokensCacheLido + s.tokensCacheEscrito + s.tokensSaida,
           custoUsd: s.custoUsd,
           ctxPct: s.ctxPct ?? undefined,
@@ -1303,7 +1327,7 @@ export const register: Register = (on, options) => {
           ultimaRequisicaoMs: s.ultimaRequisicaoMs,
           agora,
           carimbos: s.carimbos,
-          subagentes: s.agentes.filter(a => emAndamento(a, agora)).length,
+          subagentes,
           turnos: s.turnos,
           erros: s.falhas,
           deixado: deixadoInteiro(await read($, painelDeixado)).itens.filter(i => i.estado === 'aberto').length,
@@ -1329,7 +1353,7 @@ export const register: Register = (on, options) => {
       }
       if (figuras.length === 0 && prPartes === null) return next(e)
       const corDe = (id: string): string | undefined =>
-        id === 'estado' ? (e.props.isWorking ? COR.verde : COR.ambar) : id === 'erros' ? (s.falhas > 0 ? COR.vermelho : COR.verde) : id === 'relogio' ? COR.ambar : undefined
+        id === 'estado' ? (trabalhando ? COR.verde : COR.ambar) : id === 'erros' ? (s.falhas > 0 ? COR.vermelho : COR.verde) : id === 'relogio' ? COR.ambar : undefined
       const barra = (
         <Box flexDirection="row" height={1} overflow="hidden">
           {figuras.map((f, i) => (

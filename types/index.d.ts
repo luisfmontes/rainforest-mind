@@ -62,6 +62,9 @@ export type RainforestMindPainelStats = {
   modelo: string | null
   ttlMs: number
   medirDeNovo: boolean
+  // Tarefas em segundo plano em voo (Bash em background, Monitor, workflow, subagente em
+  // background), como o ultimo Stop ou SubagentStop da sessao as listou.
+  fundo: number
 }
 
 // Mapa da sessao (D13): o que foi escrito (por Edit, Write ou NotebookEdit), que skill rodou, que
@@ -142,6 +145,8 @@ declare module 'claude-code' {
       prFerramentas: RainforestMindPrFerramentas
       pluginsEmDiaClaude: string
       nodeCaminho: string
+      // Instante (ms) da ultima falha ao achar o node (conta.ts e mod.tsx).
+      nodeFalhouEm: number
     }
   }
 }
