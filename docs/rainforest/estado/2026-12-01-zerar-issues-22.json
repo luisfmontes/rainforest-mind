@@ -18,8 +18,8 @@
   "executar": {
     "status": "ok",
     "catraca_mutacao": "2026-12-01",
-    "tarefas_ok": 18,
-    "tarefas": 18,
+    "tarefas_ok": 19,
+    "tarefas": 19,
     "integradas": [
       1,
       2,
@@ -38,10 +38,11 @@
       15,
       16,
       17,
-      18
+      18,
+      19
     ],
     "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-fechar-issue.sh; conferir-mutacao das tarefas 9, 10, 16, 17 e 18",
-    "saida": "cwd-efetivo 129 ok 0 falha; staging 406 ok 0 falha (281607ef); gate-worktree 934 ok 0 falha (0d0e8f2b, o 281607ef so muda fechar-issue e testes do staging/fechar-issue); fechar-issue 678 ok 0 falha (281607ef); catracas 9, 10, 16, 17 e 18 vermelhas (exit 0, duas rodadas cada); a 10 conferida em copia: mutacao sintaticamente valida, 746g e 746j falham",
+    "saida": "cwd-efetivo 129 ok 0 falha; staging 406 ok 0 falha (281607ef); gate-worktree 934 ok 0 falha (0d0e8f2b, o 281607ef so muda fechar-issue e testes do staging/fechar-issue); fechar-issue 678 ok 0 falha (281607ef); catracas 9, 10, 16, 17 e 18 vermelhas (exit 0, duas rodadas cada); a 10 conferida em copia: mutacao sintaticamente valida, 746g e 746j falham; tarefa 19 (texto dos agentes): testa-agentes-folha, testa-agentes-effort, testa-perfil, testa-orcamento, testa-auditor-de-seguranca, testa-substituir (23 ok), testa-veredito-revisor (49 ok), testa-exemplos-prescritos (0 falha), testa-portaria-lint (31 ok) e testa-portaria-nucleo (92 ok), todas exit 0",
     "mutacao": [
       {
         "tarefa": 1,
@@ -132,31 +133,30 @@
         "tarefa": 18,
         "resultado": "vermelho",
         "fixture": "746j"
+      },
+      {
+        "tarefa": 19,
+        "resultado": "n/a",
+        "motivo": "texto de instrucao de agente"
       }
     ],
     "em": "2026-12-01",
     "reaberturas": 3
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "parcial",
     "snapshot": {
-      "head": "9dc090165268e8acf21e201859201b1c243e12ec",
-      "caminhos_sujos": []
+      "head": "e9de9be31cd2d35e5632f87a2e4bc646a3fe6aa0",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-01-zerar-issues-22.json"
+      ]
     },
-    "vereditos": [
-      {
-        "agente": "rainforest-mind:revisor",
-        "agente_id": "af2d78e6a06d24050",
-        "veredito": "reprovado",
-        "em": "2026-12-01",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af2d78e6a06d24050.jsonl"
-      }
-    ],
+    "vereditos": [],
     "em_voo": [
       {
         "agente": "revisor",
-        "tarefa": "revisao da volta 3 da rodada 22",
-        "desde": "2026-12-01T15:49:06Z",
+        "tarefa": "revisao da quarta rodada da zerar-issues-22",
+        "desde": "2026-12-01T19:00:34Z",
         "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
       }
     ],
@@ -192,6 +192,18 @@
             "veredito": "reprovado",
             "em": "2026-12-01",
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aa9db5a4e2b1875ff.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af2d78e6a06d24050",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af2d78e6a06d24050.jsonl"
           }
         ]
       }
