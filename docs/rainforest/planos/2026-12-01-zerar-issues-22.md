@@ -94,7 +94,7 @@ O que fazer:
 - `hooks/testa-cwd-efetivo.sh`: caso 746e.
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `    if (destinoComBarraNoFim(destino, cd[3], ehPowerShell)) estado.incerto = true;`
+  de: `    if (destinoComBarraNoFim(destino, cd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;`
   para: ``
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: testa-cwd-efetivo.sh, caso "(746e) destino com barra no fim, no bash, fica incerto; no PowerShell move"
@@ -159,7 +159,7 @@ mutacao:
   de: `c === '|' && cmd[i - 1] !== '>' ? "|" : ";",`
   para: `c === '|' ? "|" : ";",`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
-  fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, pipelineMove"
+  fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell"
 prova-na-base: verde — caso novo. Na base `c4bff912` não havia isolamento, e `>|` movia; o defeito é da tarefa 1.
 pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746g, e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st6, as duas com `0 falha(s)`.
 
@@ -172,12 +172,12 @@ busca:
 - catalogo | pulado: opção nova de uma função existente
 desfecho: estender
 O que fazer:
-- `hooks/lib/cwd-efetivo.cjs`: `cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {})`; com `opcoes.pipelineMove`, o pipeline não isola.
-- `hooks/gate-staging-total.cjs`: passa `{ pipelineMove: ev.tool_name === "PowerShell" }`.
+- `hooks/lib/cwd-efetivo.cjs`: `cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {})`; com `opcoes.ferramentaPowerShell`, o pipeline não isola.
+- `hooks/gate-staging-total.cjs`: passa `{ ferramentaPowerShell: ev.tool_name === "PowerShell" }`.
 - `hooks/testa-gate-staging-total.sh`: 746-st8.
 mutacao:
   arquivo: `hooks/gate-staging-total.cjs`
-  de: `{ pipelineMove: ev.tool_name === "PowerShell" }`
+  de: `{ ferramentaPowerShell: ev.tool_name === "PowerShell" }`
   para: `{}`
   bateria: `bash hooks/testa-gate-staging-total.sh`
   fixture: testa-gate-staging-total.sh, caso "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A passa (PowerShell, as duas leituras)"
@@ -201,6 +201,67 @@ mutacao:
   de: `(atual.trim() !== '' || fechaGrupo(segmentos))`
   para: `atual.trim() !== ''`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
-  fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, pipelineMove"
+  fixture: testa-cwd-efetivo.sh, caso "(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell"
 prova-na-base: verde — caso novo. Na base `c4bff912`, `{ true; } & git add -A` do principal sai 0 no staging.
 pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746g, e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st7, as duas com `0 falha(s)`.
+
+### 11. O `&` só fecha o grupo colado a ele (revisor, volta 2) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-worktree.sh`
+depende de: 10
+busca:
+- repo | grep -n "function fechaGrupo\|fimDoGrupo" hooks/lib/cwd-efetivo.cjs | a guarda da tarefa 10
+- catalogo | pulado: um parâmetro a mais na função da tarefa 10
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: o segmentador guarda a posição do último `)` ou `}` (`fimDoGrupo`); `fechaGrupo` só vale quando entre ele e o `&` há apenas espaço ou tab.
+- `hooks/testa-cwd-efetivo.sh`: 746h (call operator). `hooks/testa-gate-staging-total.sh`: 746-st9. `hooks/testa-gate-worktree.sh`: 746-wt8.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `  return fimDoGrupo >= 0 && /^[ \t]*$/.test(cmd.slice(fimDoGrupo + 1, i));`
+  para: `  return true;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746h) revisor, volta 2: call operator depois de grupo, barra no fim no PowerShell, \>| e >& arquivo"
+prova-na-base: verde — caso novo. Na base `c4bff912`, `if ($true) { 1 }; & $g add -A` do principal sai 2 no staging; a regressão é da tarefa 10.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746h e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st9, as duas com `0 falha(s)`.
+
+### 12. Barra no fim não escapa na leitura antiga vinda do PowerShell (revisor, volta 2) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/gate-staging-total.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`
+depende de: 11
+busca:
+- repo | grep -n "destinoComBarraNoFim(destino" hooks/lib/cwd-efetivo.cjs | os dois ramos da D2
+- catalogo | pulado: a opção da tarefa 9, renomeada
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: a opção da tarefa 9 passa a se chamar `ferramentaPowerShell` e vai para o estado (`daFerramentaPowerShell`); os dois ramos da D2 a respeitam.
+- `hooks/gate-staging-total.cjs`: passa `{ ferramentaPowerShell: ev.tool_name === "PowerShell" }`.
+- `hooks/testa-cwd-efetivo.sh`: 746h (barra no fim na leitura antiga). `hooks/testa-gate-staging-total.sh`: 746-st10.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `destinoComBarraNoFim(destino, cd[3], ehPowerShell || estado.daFerramentaPowerShell === true)`
+  para: `destinoComBarraNoFim(destino, cd[3], ehPowerShell)`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746h) revisor, volta 2: call operator depois de grupo, barra no fim no PowerShell, \>| e >& arquivo"
+prova-na-base: verde — caso novo. Na base `c4bff912`, `cd <wt>\; git add -A` na ferramenta PowerShell do principal sai 0; o falso positivo é da tarefa 4.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746h e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st10, as duas com `0 falha(s)`.
+
+### 13. `\>|` é pipeline e `>& arquivo` é redirecionamento (revisor, volta 2) [tipo: implementar]
+atende: D1
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`
+depende de: 12
+busca:
+- repo | grep -n "function semRedirecionamentos" hooks/lib/cwd-efetivo.cjs | o leitor de redirecionamento que não conhecia `>& palavra`
+- catalogo | pulado: ajuste de uma regex e de uma condição existentes
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: o `|` depois de `\>` (escapado) é pipeline; `semRedirecionamentos` aceita `>&` sem número e consome a palavra seguinte como destino (preexistente na base).
+- `hooks/testa-cwd-efetivo.sh`: 746h (`\>|` e `>& f`, medidos no bash real). `hooks/testa-gate-staging-total.sh`: 746-st11.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `(?:&(?:\d+|-)?)?/.exec(seg.slice(i));`
+  para: `(?:&(?:\d+|-))?/.exec(seg.slice(i));`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746h) revisor, volta 2: call operator depois de grupo, barra no fim no PowerShell, \>| e >& arquivo"
+prova-na-base: verde — caso novo. Na base `c4bff912`, do worktree, `cd <principal> >& /dev/null; git add -A` sai 0 no staging.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746h e `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st11, as duas com `0 falha(s)`.
