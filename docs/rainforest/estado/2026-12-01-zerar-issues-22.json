@@ -16,10 +16,10 @@
     "em": "2026-12-01"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-01",
-    "tarefas_ok": 15,
-    "tarefas": 15,
+    "tarefas_ok": 18,
+    "tarefas": 18,
     "integradas": [
       1,
       2,
@@ -35,10 +35,13 @@
       12,
       13,
       14,
-      15
+      15,
+      16,
+      17,
+      18
     ],
-    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-fechar-issue.sh; propriedade D4 com N=600 e sementes 736 e 9001; conferir-mutacao das tarefas 8, 10 a 15 no HEAD 2f600a9b",
-    "saida": "cwd-efetivo 128 ok 0 falha; staging 403 ok 0 falha; gate-worktree 933 ok 0 falha; fechar-issue 674 ok 0 falha (sozinho); propriedade 3600 comandos, 0 violacoes; catracas 8, 10, 11, 12, 13, 14 e 15 vermelhas (exit 0, duas rodadas cada); 1 a 5 e 9 vermelhas na volta 1, com o de: inalterado",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-fechar-issue.sh; conferir-mutacao das tarefas 9, 10, 16, 17 e 18",
+    "saida": "cwd-efetivo 129 ok 0 falha; staging 406 ok 0 falha (281607ef); gate-worktree 934 ok 0 falha (0d0e8f2b, o 281607ef so muda fechar-issue e testes do staging/fechar-issue); fechar-issue 678 ok 0 falha (281607ef); catracas 9, 10, 16, 17 e 18 vermelhas (exit 0, duas rodadas cada); a 10 conferida em copia: mutacao sintaticamente valida, 746g e 746j falham",
     "mutacao": [
       {
         "tarefa": 1,
@@ -114,14 +117,25 @@
         "tarefa": 15,
         "resultado": "vermelho",
         "fixture": "746-st14"
+      },
+      {
+        "tarefa": 16,
+        "resultado": "vermelho",
+        "fixture": "746j"
+      },
+      {
+        "tarefa": 17,
+        "resultado": "vermelho",
+        "fixture": "746-fi1"
+      },
+      {
+        "tarefa": 18,
+        "resultado": "vermelho",
+        "fixture": "746j"
       }
     ],
     "em": "2026-12-01",
-    "reaberturas": 3,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-01"
-    }
+    "reaberturas": 3
   },
   "revisar": {
     "status": "reprovado",
