@@ -56,6 +56,7 @@ mutacao:
   para: ``
   bateria: `bash hooks/testa-gate-staging-total.sh`
   fixture: testa-gate-staging-total.sh, caso "746-st1: do principal, cd <worktree> & git add -A barra"
+  timeout: 900000
 prova-na-base: verde — caso novo. é o caso da #746: no `main` `0944793a`, `cd <worktree> & git add -A` do principal sai 0.
 pronto quando: `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st1 a 746-st5 e a linha final `== resultado: <n> ok, 0 falha(s) ==`.
 
@@ -76,7 +77,7 @@ mutacao:
   para: ``
   bateria: `bash hooks/testa-gate-worktree.sh`
   fixture: testa-gate-worktree.sh, caso "746-wt1: subagente no principal, cd <worktree> & git commit barra (o commit roda no principal)"
-  timeout: 1200000
+  timeout: 1800000
 prova-na-base: verde — caso novo. sonda de 2026-12-01 com o gate da `origin/main` extraído por `git archive`: `cd <wt> & git commit -m x` com o subagente no principal sai 0.
 pronto quando: `bash hooks/testa-gate-worktree.sh` imprime `ok` em 746-wt1 a 746-wt7 e a linha final `== resultado: <n> ok, 0 falha(s) ==`.
 
