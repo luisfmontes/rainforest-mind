@@ -1,0 +1,28 @@
+{
+  "slug": "2026-12-01-zerar-issues-22",
+  "titulo": "2026-12-01-zerar-issues-22",
+  "criado_em": "2026-12-01",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-01-zerar-issues-22.md",
+    "em": "2026-12-01"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
