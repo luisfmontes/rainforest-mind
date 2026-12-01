@@ -470,10 +470,11 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // Entrar em aspa
       aspa = c;
       atual += c;
-    } else if (c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {
+    } else if (leEscape && c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {
       // `>|` (noclobber) é redirecionamento: o `|` não separa, e a palavra seguinte é o arquivo
       // (`echo a >| cd M` grava em `cd`). `\>|` é um `>` literal seguido de pipeline
       // (revisor do fluxo, voltas 1 e 2, e revisão de segurança do commit 123a5dfb).
+      // A leitura antiga continua cortando ali, como a base: `>|git add -A` barra (D4).
       atual += c;
     } else if (i + 1 < cmd.length && OPERADORES_DE_DOIS.has(c + cmd[i + 1])) {
       // `|&` (#309, achado 1, revisao 2): fronteira de DOIS caracteres — o
@@ -497,8 +498,9 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       if (atual.trim()) {
         segmentos.push(atual);
         fins.push(
-          // O `|` de `>|` não chega aqui (ramo de cima).
-          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e" : c === '|' ? "|" : ";",
+          // O `|` de `>|` só chega aqui na leitura antiga, e ali não é pipeline (revisor, volta 1).
+          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e"
+            : c === '|' && !(cmd[i - 1] === '>' && !escapados.has(i - 1)) ? "|" : ";",
         );
       }
       // Pula o separador (um ou dois caracteres)

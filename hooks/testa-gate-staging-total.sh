@@ -934,6 +934,7 @@ gate "746-st10: do principal, cd <worktree>\\; git add -A passa (PowerShell: a b
 gate "746-st11: do worktree, cd <principal> >& /dev/null; git add -A barra (>& arquivo e redirecionamento)" 2 "$(bml "cd $R >& /dev/null; git add -A" "$WT")"
 gate "746-st12: do principal, echo a >| cd <worktree>; git add -A barra (cd e o arquivo do >|)" 2 "$(bml "echo a >| cd $WT; git add -A" "$R")"
 gate "746-st13: controle, do principal, cd <worktree> >| /dev/null; git add -A passa" 0 "$(bml "cd $WT >| /dev/null; git add -A" "$R")"
+gate "746-st14: >|git add echo -A barra (a leitura antiga corta em >|, como a base; D4)" 2 "$(bml ">|git add echo -A" "$R")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
