@@ -161,13 +161,14 @@ pronto quando: com a sessão principal editando código numa branch `fix/` de re
 ### 5. Versão 2.18.0 [tipo: docs]
 atende: D4
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
-depende de: 2, 3, 4
+depende de: 2, 3, 4, 6
 O que fazer:
 - `"version": "2.18.0"` nos dois `plugin.json`. No `README.md`, linha 7, os dois pontos do selo (`vers%C3%A3o-<atual>-` e `alt="versão <atual>"`) passam a 2.18.0.
 - Entrada `## 2.18.0 — 2026-11-28` no topo das versões do `CHANGELOG.md`, no formato da `## 2.17.5` (linha de resumo e bullets que abrem com `**título (#732).**`), cobrindo:
   - a recência de um `.gates.json` sem `branch` vem do git: data do último commit se o arquivo está limpo, mtime se está modificado, não rastreado ou ignorado;
   - por isso a recência vale também sob o trilho rainforest (repositório misto, #732), e um worktree novo não abre mais o trilho protheus pelo mtime;
   - o aviso de fluxo segue a portaria no repositório misto.
+  - o caso `parada ... junto da jornada` de `hooks/testa-mod-relogio.cjs` não falha mais quando roda nos 5 min depois da meia-noite (tarefa 6).
 mutacao: n/a
   motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
 prova: `grep -q '"version": "2.18.0"' .claude-plugin/plugin.json`
@@ -176,3 +177,19 @@ pronto quando: com os manifestos que o cache lê para instalar, provado por `gre
 ## Baterias que a integração roda
 
 `node hooks/testa-portaria-fluxo-pulado.cjs` (98 s na base), `node hooks/testa-aviso-fluxo.cjs`, `node hooks/testa-aviso-fluxo-shell.cjs`, `node hooks/testa-bloqueio-fluxo.cjs` e `bash scripts/testa-estado-leve.sh`, todas com 0 falhas.
+
+### 6. Caso da jornada no testa-mod-relogio não depende da hora em que roda [tipo: teste]
+atende: D4
+arquivos: `hooks/testa-mod-relogio.cjs`
+depende de: nenhuma
+busca:
+- repo | grep -n "mesmoDia" hooks/relogio-puro.mjs | a jornada só acende com a última mensagem no mesmo dia local de `agora`
+- catalogo | pulado: uma linha de teste
+desfecho: estender
+O que fazer:
+- `hooks/testa-mod-relogio.cjs`, caso "parada: janela ha 32 min com Ociosidade maxima: 30 min, junto da jornada": `ultimo_ms: agora - 5 * MIN` vira `ultimo_ms: agora`, com um comentário de duas linhas dizendo o porquê.
+- Motivo: o CI do PR #747 rodou o caso às 00h02 UTC. Com `agora - 5 min`, a última mensagem caiu no dia anterior, `mesmoDia` deu falso e o caso falhou (`Cannot read properties of null (reading 'hora')`). É flake pré-existente, achado no `fechar` da rodada 20, e entra aqui porque esta rodada ainda está no `executar` (regra 6).
+mutacao: n/a
+  motivo: conserto de flake no próprio teste; o comportamento de `relogio-puro.mjs` não muda. A prova é o relógio fixado em 00h02 local por preload (`Date.now`), vermelho antes e verde depois.
+prova: `node --require <preload que fixa Date.now em 00h02 local do dia seguinte> hooks/testa-mod-relogio.cjs`
+pronto quando: com `Date.now()` fixado em 00h02 local por `--require`, `node hooks/testa-mod-relogio.cjs` imprime `ok` no caso `parada: janela ha 32 min com Ociosidade maxima: 30 min, junto da jornada` e termina com `0 falha(s)`; antes do conserto o mesmo comando imprimia `FALHA` nesse caso e `1 falha(s)`.
