@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.18.1 — 2026-12-01
+
+A barra do mod só diz "pronto" quando nada mais está rodando.
+
+- **"● trabalhando" com subagente ou tarefa em segundo plano.** Antes, a barra seguia só o turno do modelo: com um subagente em andamento, um Bash em segundo plano, um Monitor ou a espera do CI, ela mostrava "○ pronto" enquanto o Claude ainda esperava o trabalho voltar. Agora a contagem vem do `background_tasks` do Stop e do SubagentStop, somada aos subagentes em andamento.
+- **Contrato de tipos do mod completo.** O `nodeFalhouEm` faltava no `types/index.d.ts`, e o `claude plugin validate` reprovava o plugin.
+
 ## 2.18.0 — 2026-11-28
 
 A recência de um `.gates.json` passa a vir do git, e o repositório misto (trilho rainforest na raiz, cliente protheus numa pasta) abre o fluxo protheus da branch.

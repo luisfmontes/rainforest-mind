@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-01-mod-trabalhando",
+  "titulo": "fluxo/mod-trabalhando",
+  "criado_em": "2026-12-01",
+  "leve": {
+    "motivo": "Mod: barra mostra trabalhando com subagente ou tarefa em segundo plano em voo (pedido do Luis, ~30 linhas + bateria)",
+    "data": "2026-12-01"
+  }
+}
