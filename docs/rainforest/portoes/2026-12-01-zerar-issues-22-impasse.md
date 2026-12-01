@@ -30,3 +30,19 @@ O resto da revisão 3 passou:
 
   O achado 2 vira Issue, porque está em arquivos fora do diff e é outra frente: levar a leitura nova aos gates de `gh`. O achado 5 vira resíduo aceito no design.
 - **(b):** tirar desta entrega o `&` depois de grupo (tarefas 10 e 11, preexistente na base). O achado 1 some com elas, e o defeito `{ true; } & git add -A` volta para uma Issue.
+
+## Revisão 4 (2026-12-01)
+Os critérios 1 a 8 passaram:
+- o `&` depois de `}` no PowerShell;
+- o fechar-issue com a ferramenta;
+- o custo da pilha de `pushd`;
+- os agentes sem janela.
+
+Achou uma regressão, **[media]**. A D2 (tarefa 4) marcava incerto também a barra **dupla** no fim (`cd <principal>\ ; git add -A`). Nesse caso o bash vai para `<principal>\`, e o gate liberava o comando vindo do worktree: base 2, head 0, no staging e no gate-worktree.
+
+O conserto está na tarefa 20: só a barra ímpar do fim deixa o destino incerto. Casos 746e, 746-st18 e 746-wt12. Staging 407 ok, worktree 935 ok, catraca vermelha.
+
+A primeira tentativa da revisão 4 foi interrompida: o revisor abriu 72 janelas de terminal. Disso saiu a tarefa 19 (D7).
+
+## Decisão do usuário (quinta rodada)
+Pendente.

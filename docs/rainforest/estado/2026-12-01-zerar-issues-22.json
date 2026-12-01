@@ -16,7 +16,7 @@
     "em": "2026-12-01"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-01",
     "tarefas_ok": 19,
     "tarefas": 19,
@@ -141,17 +141,27 @@
       }
     ],
     "em": "2026-12-01",
-    "reaberturas": 3
+    "reaberturas": 4,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-01"
+    }
   },
   "revisar": {
-    "status": "parcial",
+    "status": "reprovado",
     "snapshot": {
-      "head": "e9de9be31cd2d35e5632f87a2e4bc646a3fe6aa0",
-      "caminhos_sujos": [
-        "docs/rainforest/estado/2026-12-01-zerar-issues-22.json"
-      ]
+      "head": "ff1703dff473d7419c1c6b731ea5d9bdd9d14c1b",
+      "caminhos_sujos": []
     },
-    "vereditos": [],
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ab9ad844f94bd4984",
+        "veredito": "reprovado",
+        "em": "2026-12-01",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab9ad844f94bd4984.jsonl"
+      }
+    ],
     "em_voo": [
       {
         "agente": "revisor",
@@ -161,15 +171,9 @@
       }
     ],
     "em": "2026-12-01",
-    "achados": 5,
-    "pendentes": [
-      "[media] fechaGrupo ainda come o call operator & do PowerShell com so espaco depois de }: if ($true) { 1 } & $g add -A passou de 2 para 0 (staging e worktree)",
-      "[media][preexistente] gates so da leitura antiga (gate-fechar-issue, gate-subagente-sem-gh, gate-publicacao-destino) ainda cortam em >|: echo a >| cd <principal>; gh pr create --body-file corpo.txt sai 0",
-      "[baixa] gate-fechar-issue chama cwdPorSegmento sem dialeto nem ferramenta: na ferramenta PowerShell, Set-Location <p> | Out-Null e cd <p>\\ viram incerto (0 para 2)",
-      "[baixa] isoladorDeTrechos copia e compara a pilha de pushd a cada pipe: custo quadratico (120 KB: 5,9 s contra 1,2 s)",
-      "[baixa][preexistente] analisaGit le redirecionamento antes do subcomando como subcomando: git > f add -A sai 0"
-    ],
-    "tentativas": 3,
+    "achados": 1,
+    "pendentes": [],
+    "tentativas": 4,
     "voltas": [
       {
         "volta": 1,
@@ -248,9 +252,38 @@
         "pendente": "[media][preexistente] semRedirecionamentos nao entende >& arquivo: cd <principal> >& /dev/null; git add -A do worktree sai 0",
         "destino": "resolvida",
         "evidencia": "tarefa 13; 746h e 746-st11 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] fechaGrupo ainda come o call operator & do PowerShell com so espaco depois de }: if ($true) { 1 } & $g add -A passou de 2 para 0 (staging e worktree)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 16; 746j, 746-st15/16/17 e 746-wt11 ok; revisor da 4a volta confirmou o criterio 5"
+      },
+      {
+        "pendente": "[media][preexistente] gates so da leitura antiga (gate-fechar-issue, gate-subagente-sem-gh, gate-publicacao-destino) ainda cortam em >|: echo a >| cd <principal>; gh pr create --body-file corpo.txt sai 0",
+        "destino": "plantada",
+        "ref": "#752"
+      },
+      {
+        "pendente": "[baixa] gate-fechar-issue chama cwdPorSegmento sem dialeto nem ferramenta: na ferramenta PowerShell, Set-Location <p> | Out-Null e cd <p>\\ viram incerto (0 para 2)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 17; 746-fi1 a 746-fi4 ok (678 ok); revisor da 4a volta confirmou o criterio 6"
+      },
+      {
+        "pendente": "[baixa] isoladorDeTrechos copia e compara a pilha de pushd a cada pipe: custo quadratico (120 KB: 5,9 s contra 1,2 s)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 18; 6.000 pushd + 6.000 pipes: head 2,1 s contra base 3,3 s, medido pelo revisor da 4a volta"
+      },
+      {
+        "pendente": "[baixa][preexistente] analisaGit le redirecionamento antes do subcomando como subcomando: git > f add -A sai 0",
+        "destino": "descartada",
+        "motivo": "residuo aceito em Fora de escopo do design (preexistente, familia do leitor de subcomando do staging)"
+      },
+      {
+        "pendente": "[media] destinoComBarraNoFim marca incerto a barra dupla do fim: do worktree, cd <principal>\\ ; git add -A passou de 2 para 0 (staging e gate-worktree)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 20; 746e, 746-st18 e 746-wt12 ok; staging 407 ok, worktree 935 ok; catraca vermelha"
       }
     ],
-    "liberado_em": "2026-12-01",
     "rodadas_extra": [
       {
         "texto": "Luis escolheu (a) em 2026-12-01: quarta rodada com escopo fechado nos achados 1 (fechaGrupo fora do PowerShell), 3 (fechar-issue com ferramenta) e 4 (pilha de pushd); achado 2 vira Issue, achado 5 residuo aceito",

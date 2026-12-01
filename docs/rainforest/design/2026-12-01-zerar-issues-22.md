@@ -36,6 +36,7 @@ Modo autônomo (o Luís autorizou em 2026-12-01: "se tiver mais melhorias/corre�
 - **D2 — Destino que termina em barra, no bash, é incerto.** `cd M\ `, `pushd M\ ` e as formas com opção: o argumento de verdade é `M ` (com espaço). O movedor marca `incerto` sem decidir se `M ` existe. Vale nas duas leituras.
   - **Porquê:** a regex `CD` captura `M\`, e o `path.resolve` tira a barra. O que vem depois dela (espaço, tab ou o fim da linha) muda o destino, e a regex não vê.
   - Não vale no PowerShell: lá a barra não escapa nada, e `cd M\ ` vai para `M`.
+  - Só vale com número ímpar de barras no fim (4ª volta do revisor). Em `cd M\\ `, a primeira barra escapa a segunda, e o bash vai para `M\`, que no Windows é `M`. Isso foi medido no bash real. Marcar incerto ali fazia o gate julgar o comando no cwd do evento, e do worktree ele liberava `cd <principal>\\ ; git add -A`, que a base barrava.
 - **D3 — O teste de branco que o bash não conta olha o segmento sem o comentário (nas duas leituras).** `brancoDoBash` (`resolverMovedor`) passa a testar o segmento cru cortado em `inicioDoComentarioCru`.
   - Com isso, `cd -P M # c<NBSP>` e `cd -P M 2>&1 # a<NBSP>b` vão para `M` com certeza, como o bash.
   - NBSP colado antes do `#` continua no texto testado, porque aí o `#` não abre comentário (`inicioDoComentarioCru` exige espaço ou tab antes).

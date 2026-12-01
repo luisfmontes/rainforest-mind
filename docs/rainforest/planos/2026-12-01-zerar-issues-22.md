@@ -390,3 +390,23 @@ mutacao: n/a
   motivo: texto de instrução de agente, sem comportamento de código a inverter
 prova: `grep -n "windowsHide: true" agents/revisor.md agents/tester.md`
 pronto quando: `grep -c "windowsHide: true" agents/revisor.md agents/tester.md` imprime 1 nos dois. `bash scripts/testa-agentes-folha.sh`, `bash scripts/testa-agentes-effort.sh`, `bash scripts/testa-perfil.sh`, `bash scripts/testa-orcamento.sh` e `node hooks/testa-portaria-nucleo.cjs` terminam com exit 0.
+
+### 20. Só a barra ímpar do fim deixa o destino incerto (revisor, 4ª volta) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-worktree.sh`
+depende de: 19
+busca:
+- repo | grep -n "function destinoComBarraNoFim" hooks/lib/cwd-efetivo.cjs | o teste da D2
+- catalogo | pulado: troca do `endsWith` pela contagem das barras do fim, na mesma função
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: `destinoComBarraNoFim` conta as barras do fim e só marca incerto quando a contagem é ímpar. Com número par, como em `cd M\\ `, a última barra é literal, o bash vai para `M\` e o destino resolve normalmente. Base `c4bff912`: do worktree, `cd <principal>\\ ; git add -A` sai 2; no HEAD `ff1703df`, sai 0.
+- `hooks/testa-cwd-efetivo.sh`: 746e cobre a barra dupla (move) e a tripla (incerto). `hooks/testa-gate-staging-total.sh`: 746-st18, e o harness da propriedade D4 passa `windowsHide: true` no `spawnSync`. `hooks/testa-gate-worktree.sh`: 746-wt12.
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `  return barras % 2 === 1;`
+  para: `  return barras > 0;`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: testa-cwd-efetivo.sh, caso "(746e) destino com barra no fim, no bash, fica incerto; no PowerShell move"
+prova-na-base: verde — caso novo. Do worktree, `cd <principal>\\ ; git add -A` sai 2 no staging na base `c4bff912` e 0 no HEAD `ff1703df`.
+pronto quando: `bash hooks/testa-cwd-efetivo.sh` imprime `ok` em 746e, `bash hooks/testa-gate-staging-total.sh` imprime `ok` em 746-st18 e `bash hooks/testa-gate-worktree.sh` imprime `ok` em 746-wt12, as três com `0 falha(s)`.

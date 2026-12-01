@@ -934,6 +934,11 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
       eq(ultimo(comLeituraAntiga(() => mapa(`${f}\nx`)))[1], true, `${JSON.stringify(f)} (leitura antiga)`);
     }
     igual(ultimo(mapa(`cd ${testA}${BS}\nx`, true)), [testA, false], "PowerShell: barra no fim e caminho");
+    // Barra dupla no fim: a primeira escapa a segunda, e o bash vai para `A\`, que e `A` (4a volta do revisor).
+    for (const f of [`cd ${testA}${BS}${BS} `, `cd ${testA}${BS}${BS}`, `pushd ${testA}${BS}${BS} `, `cd -P ${testA}${BS}${BS} `]) {
+      igual(ultimo(mapa(`${f}\nx`)), [testA, false], `${JSON.stringify(f)} move`);
+    }
+    eq(ultimo(mapa(`cd ${testA}${BS}${BS}${BS} \nx`))[1], true, "tres barras: a ultima escapa, incerto");
   });
   test("(746f) NBSP dentro do comentario nao desliga a retirada de opcao", () => {
     for (const [f, sem] of [[`cd -P '${testA}' # c${NBSP}`, `cd -P '${testA}' # c`], [`cd -P '${testA}' 2>&1 # a${NBSP}b`, `cd -P '${testA}' 2>&1 # ab`]]) {

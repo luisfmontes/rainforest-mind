@@ -108,9 +108,12 @@ function fechaGrupo(segmentos, cmd, fimDoGrupo, i) {
 }
 // #746 (D2): no bash, o destino sem aspas que termina em barra (`cd M\ `) é `M` mais o que
 // vem depois da barra (espaço, tab, nada), que a regex do movedor não vê. No PowerShell a
-// barra não escapa nada.
+// barra não escapa nada. Só a barra ÍMPAR do fim escapa o que vem depois: `cd M\\ ` é `M\`,
+// e o bash move de verdade (revisor do fluxo, 4ª volta).
 function destinoComBarraNoFim(destino, semAspas, ehPowerShell) {
-  return !ehPowerShell && destino === semAspas && typeof destino === "string" && destino.endsWith("\\");
+  if (ehPowerShell || destino !== semAspas || typeof destino !== "string") return false;
+  const barras = destino.length - destino.replace(/\\+$/, "").length;
+  return barras % 2 === 1;
 }
 const paraPowerShell = (re) => new RegExp(re.source.split("(?<![\\\\`])").join("(?<!`)"), re.flags);
 const MOVEDORES_BASH = { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION };
