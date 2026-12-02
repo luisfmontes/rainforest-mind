@@ -94,7 +94,7 @@ Parágrafo exato:
 
 ### 3. Régua: a versão atual entra na rodada 1 [tipo: docs]
 atende: D5
-arquivos: `skills/regua/SKILL.md`, `scripts/contrato-plugin-codex.cjs`
+arquivos: `skills/regua/SKILL.md`, `scripts/contrato-plugin-codex.cjs`, `docs/rainforest/criterios/fluxo-13-regua-loop.md` (emenda da revisão 2: nota de que o critério antigo descreve a skill até a 2.19.0)
 depende de: nenhuma
 paralela: sim
 mutacao: n/a
