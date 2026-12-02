@@ -11,7 +11,10 @@
     "em": "2026-12-02"
   },
   "plano": {
-    "status": "pendente"
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-02-zerar-issues-23.md",
+    "tarefas": 6,
+    "em": "2026-12-02"
   },
   "executar": {
     "status": "pendente"
