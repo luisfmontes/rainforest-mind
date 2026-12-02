@@ -1,0 +1,28 @@
+{
+  "slug": "2026-12-02-zerar-issues-23",
+  "titulo": "Gates de gh leem >| como redirecionamento (#752)",
+  "criado_em": "2026-12-02",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-02-zerar-issues-23.md",
+    "em": "2026-12-02"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
