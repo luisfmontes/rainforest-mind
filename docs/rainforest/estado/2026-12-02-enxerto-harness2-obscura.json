@@ -30,13 +30,19 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-02",
-    "tarefas_ok": 5,
+    "tarefas_ok": 7,
     "tarefas": 10,
     "em_voo": [
       {
         "agente": "executor-t9",
         "tarefa": "9",
         "desde": "2026-12-02T19:11:56Z",
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
+      },
+      {
+        "agente": "executor-t4",
+        "tarefa": "4",
+        "desde": "2026-12-02T20:00:00Z",
         "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
       }
     ],
