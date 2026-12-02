@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.19.0 — 2026-12-02
+
+A vigia de WhatsApp aceita o chamado em que as respostas automáticas contam hora.
+
+- **`/vigiar <contato> --auto --chamado <chave>`.** A skill `vigiar` repassa o `--chamado` ao `vigiar.md` do whatsapp-mcp, que guarda a chave na descrição do Monitor e, depois de cada resposta enviada, registra a hora nesse chamado com o comando que o plugin de apontamento de horas ensina no início da sessão. Sem `--chamado`, nada muda.
+
 ## 2.18.2 — 2026-12-01
 
 Os gates param de ler um `cd` que o shell não aplica como se ele mudasse de pasta (#746).
