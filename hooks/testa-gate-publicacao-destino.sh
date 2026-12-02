@@ -867,6 +867,12 @@ R702E="$(esc "$R702")"; R702PE="$(esc "$R702P")"
 confere702 "cd para repo publico antes do gh barra" 2 "" Bash "$R702P" "cd $R702E && gh issue create --title termo702 --body x"
 confere702 "cd para repo privado antes do gh passa" 0 "" Bash "$R702" "cd $R702PE && gh issue create --title termo702 --body x"
 confere702 "cd com variavel antes do gh barra (incerto)" 2 "" Bash "$R702P" 'cd $X && gh issue create --title termo702 --body x'
+# #752: em `echo a >| cd X` o `cd` e o nome do arquivo do `>|`; o shell fica no repo publico.
+confere702 "752-pd1 >| cd repo privado nao move: destino publico barra" 2 "" Bash "$R702" "echo a >| cd $R702PE; gh issue create --title termo702 --body x"
+confere702 "752-pd2 cd repo privado >| /dev/null move: passa" 0 "" Bash "$R702" "cd $R702PE >| /dev/null; gh issue create --title termo702 --body x"
+# Volta 1 do revisor: o `>|` no fim do proprio `gh`.
+confere702 "752-pd3 cd repo publico e gh com >| no fim barra" 2 "" Bash "$R702P" "cd $R702E && gh issue create --title termo702 --body x >| out.txt"
+confere702 "752-pd4 cd repo privado e gh com >| no fim passa" 0 "" Bash "$R702" "cd $R702PE && gh issue create --title termo702 --body x >| out.txt"
 confere702 "GH_REPO publico no prefixo barra" 2 "" Bash "$R702P" 'GH_REPO=dono/publico gh issue create --title termo702 --body x'
 confere702 "export GH_REPO privado a partir de cwd privado passa" 0 "" Bash "$R702P" 'export GH_REPO=dono/priv; gh issue create --title termo702 --body x'
 confere702 "export GH_REPO privado a partir de cwd publico barra (mencao so aperta)" 2 "" Bash "$R702" 'export GH_REPO=dono/priv; gh issue create --title termo702 --body x'

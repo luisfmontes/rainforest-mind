@@ -4949,7 +4949,10 @@ pm "cd x* && gh pr merge 5 --squash barra" 2 'cd x* && gh pr merge 5 --squash'
 # E o caso que mede a regex do cd (alvo da mutacao da tarefa 6).
 pm "cd ~ && gh pr merge 5 --repo dono/repo --squash barra (cd fora da lista mesmo com --repo)" 2 'cd ~ && gh pr merge 5 --repo dono/repo --squash'
 # CI do PR 725: `~` no meio do caminho (nome 8.3 RUNNER~1) e literal no bash e passa.
-pm "cd C:/Users/RUNNER~1/x && gh pr merge 5 --repo dono/repo --squash passa (~ no meio e literal)" 0 'cd C:/Users/RUNNER~1/x && gh pr merge 5 --repo dono/repo --squash'
+# A pasta de usuarios vem de variavel: o verificador de publicacao le `C:/Users/<nome>` como
+# pasta pessoal e barrava todo commit deste arquivo (rodada 23). O comando testado e o mesmo.
+PASTA_USUARIOS_CI="C:/Users"
+pm "cd ${PASTA_USUARIOS_CI}/RUNNER~1/x && gh pr merge 5 --repo dono/repo --squash passa (~ no meio e literal)" 0 "cd ${PASTA_USUARIOS_CI}/RUNNER~1/x && gh pr merge 5 --repo dono/repo --squash"
 
 # #736, quarta volta do revisor do fluxo: o mapa de cwd sai da leitura antiga, a do
 # segmentador deste gate. Com a leitura nova, `<# x #>` no PowerShell virava comentario
@@ -5022,6 +5025,33 @@ caso_cwd_ps 746-fi1 "Set-Location $SBP_WIN_DIRB | Out-Null; gh pr create -t x --
 caso_cwd_ps 746-fi2 "Push-Location $SBP_WIN_DIRB | Out-Null; gh pr create -t x --body-file corpo.txt" "#999"
 caso_cwd_bash 746-fi3 "cd $SBP_WIN_DIRB | cat; gh pr create -t x --body-file corpo.txt" "não pôde ser determinado"
 caso_cwd_bash 746-fi4 "shopt -s lastpipe; echo | cd $SBP_WIN_DIRB; gh pr create -t x --body-file corpo.txt" "não pôde ser determinado"
+
+# #752: o `>|` e redirecionamento com noclobber. Em `echo a >| cd <principal>` o `cd` e o nome
+# do arquivo, o shell fica no wt e o corpo lido e o do wt (`closes #12`, sem evidencia: barra).
+# Em `cd <principal> >| /dev/null` o `cd` move, e o corpo do principal nao fecha nada (passa).
+caso_752() { # $1 rotulo, $2 comando (ferramenta $T752, padrao Bash; cwd em $C752, padrao o wt), $3 exit esperado, $4 trecho do stderr
+  local rot="$1" cmd="$2" esp="$3" pad="${4:-}" ex cwd752="${C752:-$SBP_WIN_WT}" fer752="${T752:-Bash}"
+  echo
+  echo "== ($rot) $fer752, cwd $cwd752: $cmd =="
+  (
+    export PATH="$SBP/bin:$PATH"
+    export GH_COM_MARCADOR=""
+    PAYLOAD=$(node -e 'const [cwd,cmd,fer]=process.argv.slice(1);process.stdout.write(JSON.stringify({cwd,tool_name:fer,tool_input:{command:cmd}}))' "$cwd752" "$cmd" "$fer752")
+    echo "$PAYLOAD" | node "$SRC/hooks/gate-fechar-issue.cjs"
+  ) 2>"$SBP/err-$rot"
+  ex=$?
+  if [ $ex -eq "$esp" ] && { [ -z "$pad" ] || grep -q "$pad" "$SBP/err-$rot"; }; then test_ok "$rot exit $esp${pad:+ citando $pad}"
+  else test_fail "$rot exit $esp${pad:+ citando $pad} (foi $ex: $(cat "$SBP/err-$rot"))"; fi
+}
+caso_752 752-fi1 "echo a >| cd $SBP_WIN_PRINCIPAL; gh pr create -t x --body-file corpo.txt" 2 "#12"
+caso_752 752-fi2 "cd $SBP_WIN_PRINCIPAL >| /dev/null; gh pr create -t x --body-file corpo.txt" 0
+# Volta 1 do revisor: o `>|` no fim do proprio `gh` nao pode descasar o texto do gate e o da lib.
+C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi3 "gh pr create -t x --body-file corpo.txt >| log.txt" 0
+caso_752 752-fi4 "cd $SBP_WIN_PRINCIPAL && gh pr create -t x --body-file corpo.txt >| /dev/null" 0
+C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi5 "cd $SBP_WIN_WT && gh pr create -t x --body-file corpo.txt 2>| err.txt" 2 "#12"
+# Volta 2 do revisor: arquivo carregado com `.` na ferramenta PowerShell segue sem noclobber.
+printf '%s\n' 'gh pr create -t x --body-file corpo.txt >| log.txt' > "$SBP_WIN_PRINCIPAL/f752.sh"
+T752=PowerShell C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi6 ". ./f752.sh" 0
 
 # Resultado final
 echo

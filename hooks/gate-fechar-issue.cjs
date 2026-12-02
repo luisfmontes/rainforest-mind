@@ -39,7 +39,7 @@ const {
   WRAPPERS_DE_COMANDO, desempacotarWrapperDeString, OPERADORES_DE_DOIS,
   colapsaContinuacaoDeLinhaNoTopo, semContrabarra, reduzEscapeAspasDuplas, contemConstrucaoIlegivel,
 } = require("./lib/tokens-comando.cjs");
-const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga } = require("./lib/cwd-efetivo.cjs");
+const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma do `segmentosParaGate` deste gate.
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
 const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc } = require("./lib/heredoc.cjs");
@@ -550,6 +550,12 @@ function segmentosParaGate(cmd) {
     }
     if (c === '"' || c === "'") {
       aspa = c === "'" && FERRAMENTA !== "PowerShell" && abreAnsiC(cmd, i) ? "$'" : c;
+      atual += c;
+      continue;
+    }
+    // #752: no Bash, o `|` de `>|` (noclobber) é redirecionamento e não separa. A regra é a da
+    // lib (`pipeDeNoclobber`), para o texto deste segmento casar com o do mapa de cwd.
+    if (FERRAMENTA !== "PowerShell" && pipeDeNoclobber(cmd, i)) {
       atual += c;
       continue;
     }
@@ -1946,7 +1952,8 @@ function processarSegmento(segmento, mapaCwd, contadores, ferramenta) {
     try {
       // Caminho relativo dentro do arquivo carregado resolve contra o cwd de
       // quem carregou (`.` nao muda de diretorio), nao contra a pasta do arquivo.
-      const mapaArquivo = cwdPorSegmento(conteudoSource, cwdSource || path.dirname(resolvidoSource));
+      // #752: o `>|` so e redirecionamento fora do PowerShell, como no `segmentosParaGate`.
+      const mapaArquivo = cwdPorSegmento(conteudoSource, cwdSource || path.dirname(resolvidoSource), undefined, { noclobber: FERRAMENTA !== "PowerShell" });
       const contadoresArquivo = new Map();
       for (const sub of segmentosParaGate(conteudoSource)) {
         processarSegmento(sub, mapaArquivo, contadoresArquivo, ferramenta);
@@ -2139,7 +2146,8 @@ function main() {
   // verdade, e aqui errar para o lado de barrar custa pouco (revisão de segurança do 0d0e8f2b).
   const mapaCwd = nome === "PowerShell"
     ? cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: true })
-    : cwdPorSegmento(comando, cwdDoEvento);
+    // #752: no Bash, o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
+    : cwdPorSegmento(comando, cwdDoEvento, undefined, { noclobber: true });
 
   // Rodada 16, lote 3, 2026-09-04: contador por texto de segmento,
   // compartilhado com toda a recursão de `processarSegmento` — resolve a

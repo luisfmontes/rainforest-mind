@@ -1,0 +1,134 @@
+Data: 2026-12-02
+Termos: comLeituraAntiga, >|, noclobber, gate-subagente-sem-gh, gate-publicacao-destino
+
+$ gh issue list --state all --search "comLeituraAntiga" --limit 200 --json number,title,state
+[{"number":752,"state":"OPEN","title":"Gates de gh ainda leem >| como separador (leitura antiga do cwd-efetivo)"}]
+
+
+$ gh issue list --state all --search ">|" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "noclobber" --limit 200 --json number,title,state
+[{"number":752,"state":"OPEN","title":"Gates de gh ainda leem >| como separador (leitura antiga do cwd-efetivo)"}]
+
+
+$ gh issue list --state all --search "gate-subagente-sem-gh" --limit 200 --json number,title,state
+[{"number":752,"state":"OPEN","title":"Gates de gh ainda leem >| como separador (leitura antiga do cwd-efetivo)"},{"number":706,"state":"CLOSED","title":"segmentosParaGate cola no último token o último caractere do delimitador de heredoc"},{"number":736,"state":"CLOSED","title":"Segmentação: gate-bateria-sem-timeout e cd X #comentário ainda perdem a linha (resto da #736 após #741)"},{"number":708,"state":"CLOSED","title":"gate-fechar-issue: palavra mista em argumento posicional do bash -c barra sem gh"},{"number":703,"state":"CLOSED","title":"Gate: bash -c com --, exec -a e cmd //c escondem o gh"},{"number":692,"state":"CLOSED","title":"gate-fechar-issue: ${...} em \"$(...)\", here-string com $'...' e crase do PowerShell escondem gh issue close"},{"number":699,"state":"CLOSED","title":"Gate: argumento posicional depois do script de bash -c esconde o gh"},{"number":694,"state":"CLOSED","title":"gate-fechar-issue: builtin eval e $IFS escondem gh de escrita"},{"number":689,"state":"CLOSED","title":"gate-fechar-issue: here-string com palavra nua e aspa escapada escondem gh issue close"},{"number":707,"state":"CLOSED","title":"gate-publicacao não confere gh api, gh release e gh gist"},{"number":685,"state":"CLOSED","title":"gate-fechar-issue: gh issue close dentro de crases passa sem checagem"},{"number":552,"state":"CLOSED","title":"gate-worktree: remoção (rm/Remove-Item), New-Object de IO e redirecionamento com variável passam"},{"number":346,"state":"CLOSED","title":"gate-bateria-sem-timeout: stdbuf --output L (opcao longa com espaco) escapa"}]
+
+
+$ gh issue list --state all --search "gate-publicacao-destino" --limit 200 --json number,title,state
+[{"number":752,"state":"OPEN","title":"Gates de gh ainda leem >| como separador (leitura antiga do cwd-efetivo)"},{"number":707,"state":"CLOSED","title":"gate-publicacao não confere gh api, gh release e gh gist"},{"number":726,"state":"CLOSED","title":"gate-publicacao barra gh api orgs/<org> quando o nome da org esta na lista privada"},{"number":706,"state":"CLOSED","title":"segmentosParaGate cola no último token o último caractere do delimitador de heredoc"},{"number":702,"state":"CLOSED","title":"gate-publicacao não confere o corpo de gh issue/pr em repositório público"},{"number":723,"state":"CLOSED","title":"gate-publicacao: mensagem não nomeia o remoto público e ignora upstream só-fetch em fork"},{"number":419,"state":"CLOSED","title":"gate-publicacao-destino: remoto GitLab sempre sai 'desconhecida' e barra repo privado de trabalho"},{"number":341,"state":"CLOSED","title":"varrer-baterias: testa-gate-publicacao-destino.sh roda outras duas baterias .sh em dobro"},{"number":411,"state":"CLOSED","title":"setup --desligar gate-publicacao --escopo projeto não vale dentro de worktree do mesmo repo"},{"number":293,"state":"CLOSED","title":"gate-verificador-staged ignora o marcador dados-de-exemplo e o toggle anunciado no cabecalho nao existe"},{"number":322,"state":"CLOSED","title":"gate-publicacao-destino recusa o trailer Co-Authored-By e barra Edit de linha que já contém o e-mail"},{"number":403,"state":"CLOSED","title":"Baterias de hook montam payload JSON com printf e ficam verdes sem o gate olhar"},{"number":268,"state":"CLOSED","title":"Mensagem do gate de publicacao nao oferece o toggle do setup, so as saidas de emergencia"},{"number":265,"state":"CLOSED","title":"gate-publicacao: .rainforest-gate-off nao e herdado pelo worktree, e nao esta no .gitignore"},{"number":494,"state":"CLOSED","title":"gate-publicacao barra header Authorization com variavel (Bearer ${token}) como credencial"},{"number":612,"state":"CLOSED","title":"gate-teto-despachos: padrão fixo de 40 trava plano com 40+ tarefas por construção"},{"number":410,"state":"CLOSED","title":"gate de publicação: f-string Python com variável (Bearer {API_KEY}) é lida como credencial"},{"number":417,"state":"CLOSED","title":"Desligar gate so por variavel de ambiente, sem o arquivo .rainforest-gate-off"},{"number":237,"state":"CLOSED","title":"gate-publicacao-destino le id publico do GitHub como telefone, e a mensagem manda confirmar sem haver como"},{"number":409,"state":"CLOSED","title":"gate de publicação: pseudo-versão Go em go.mod/go.sum é lida como telefone"},{"number":736,"state":"CLOSED","title":"Segmentação: gate-bateria-sem-timeout e cd X #comentário ainda perdem a linha (resto da #736 após #741)"},{"number":253,"state":"CLOSED","title":"Gate de publicacao bloqueia repo PRIVADO citando \"repo publico\" — nao checa visibilidade"},{"number":220,"state":"CLOSED","title":"Tres dos quatro gates ainda nomeiam .rainforest-gate-off pro subagente que bloqueiam"},{"number":158,"state":"CLOSED","title":"testa-gate-publicacao-destino diz '4 ok' sobre 8 casos que ninguem exerceu: sem jq o payload sai vazio e o gate sai 0 em tudo"},{"number":235,"state":"CLOSED","title":"gate-publicacao-destino so ve Write/Edit: valor escrito por script chega ao commit, e so a CI pega — do lado irreversivel"},{"number":278,"state":"CLOSED","title":"gate-verificador-staged barra merge por arquivo que ja passou na main"},{"number":185,"state":"CLOSED","title":"gate-publicacao: hash de commit vira 'telefone', e a saída de emergência não vale no mesmo comando"},{"number":173,"state":"CLOSED","title":"O gate de publicacao barra merge de conteudo que ja esta na main — e engole o git add da mesma chamada"},{"number":275,"state":"CLOSED","title":"gate-verificador-staged barra merge por conteudo que ja esta na main"},{"number":266,"state":"CLOSED","title":"conferir-mutacao muta a arvore compartilhada: quem ler naquela janela mede o mutante"},{"number":260,"state":"CLOSED","title":"conferir-publicacao: 'token' sozinho vira credencial, e a mensagem nao mostra o trecho casado"},{"number":165,"state":"CLOSED","title":"O gate de publicacao e cego para escrita mediada por Bash — node, sed e heredoc passam"},{"number":83,"state":"CLOSED","title":"Critério de plano só mede o que a máquina lê — passou verde com feature inutilizável e com dado pessoal em repo público"},{"number":160,"state":"CLOSED","title":"Quatro baterias leem o config.json real de quem as roda, e quem desliga um gate para si ve a suite vermelha sem pista da causa"},{"number":157,"state":"CLOSED","title":"REINCIDE #16: o workflow esta disabled_manually ha 232 commits, e a maquina do Actions e mais rica que a de quem instala"},{"number":159,"state":"CLOSED","title":"testa-medir-injecao quebra em 'python3: command not found' numa maquina com Python instalado — o Windows so cria python"},{"number":146,"state":"CLOSED","title":"O _comum.md manda o vigia escrever direto no ERROS.md — um chamador vivo por fora da porta unica"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":144,"state":"CLOSED","title":"O gate de publicacao le dump hexadecimal como telefone — e provar defeito de encoding exige colar bytes"}]
+
+
+$ gh pr list --state all --search "comLeituraAntiga" --limit 200 --json number,title,state
+[{"number":741,"state":"MERGED","title":"Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4)"}]
+
+
+$ gh pr list --state all --search ">|" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "noclobber" --limit 200 --json number,title,state
+[{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"}]
+
+
+$ gh pr list --state all --search "gate-subagente-sem-gh" --limit 200 --json number,title,state
+[{"number":741,"state":"MERGED","title":"Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4)"},{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"},{"number":718,"state":"MERGED","title":"Rodada 14: gh escondido dos gates de fechamento e de subagente (2.16.0)"},{"number":352,"state":"MERGED","title":"estado: gate-subagente-sem-gh fechado"},{"number":744,"state":"MERGED","title":"Comentario depois do movedor e segunda leitura no gate de bateria (2.17.5)"},{"number":720,"state":"MERGED","title":"Gate de publicação confere gh api, gh release e gh gist (2.16.1)"},{"number":665,"state":"MERGED","title":"gate-fechar-issue: recusas do corpo do PR com uma receita só (2.8.2)"},{"number":711,"state":"MERGED","title":"gate-fechar-issue não se deixa esconder por here-string, contrabarra e $(...) (2.13.3)"},{"number":351,"state":"MERGED","title":"gate-subagente-sem-gh: subagente nao escreve no GitHub (1.28.0)"},{"number":738,"state":"MERGED","title":"Heredoc: continuação e arquivo executado por outro caminho (2.17.3)"},{"number":649,"state":"MERGED","title":"Complexidade por função no enxugar (2.5.0)"},{"number":554,"state":"MERGED","title":"gate-worktree: {cd,X} e cmdlets de escrita do PowerShell (#530, #533)"},{"number":357,"state":"MERGED","title":"zerar-issues-12: gates dizem quando a causa é variável (#350), 1.30.0"},{"number":348,"state":"MERGED","title":"zerar-issues-10: #346 #344 #342 #341 #340 #339 (1.27.0)"},{"number":271,"state":"MERGED","title":"Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador"}]
+
+
+$ gh pr list --state all --search "gate-publicacao-destino" --limit 200 --json number,title,state
+[{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":741,"state":"MERGED","title":"Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4)"},{"number":734,"state":"MERGED","title":"Rodada 16: integrar-tarefa com arquivo grande, pergunta-memória sem a branch, remoto público nomeado (2.17.2)"},{"number":721,"state":"MERGED","title":"Estado: fechar ok do zerar-issues-15 (PR #720 mergeado)"},{"number":715,"state":"MERGED","title":"Gate de publicação confere o texto de gh issue e gh pr (2.14.1)"},{"number":738,"state":"MERGED","title":"Heredoc: continuação e arquivo executado por outro caminho (2.17.3)"},{"number":720,"state":"MERGED","title":"Gate de publicação confere gh api, gh release e gh gist (2.16.1)"},{"number":744,"state":"MERGED","title":"Comentario depois do movedor e segunda leitura no gate de bateria (2.17.5)"},{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"},{"number":532,"state":"MERGED","title":"conferir-publicacao: Authorization com variavel em JS nao e credencial (#494, 1.67.2)"},{"number":426,"state":"MERGED","title":"Zerar as Issues #409-#414, #417, #419 (1.46.0)"},{"number":295,"state":"MERGED","title":"zerar-issues-5: conserta 20 Issues abertas em menos de 24h"},{"number":348,"state":"MERGED","title":"zerar-issues-10: #346 #344 #342 #341 #340 #339 (1.27.0)"},{"number":343,"state":"MERGED","title":"zerar-issues-9: #313 #322 #329 #312 #335 #323 (1.24.0)"},{"number":271,"state":"MERGED","title":"Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador"},{"number":156,"state":"MERGED","title":"Pre-publico: JID de grupo, a porta do agente, e fixtures que eram telefone de gente"},{"number":297,"state":"MERGED","title":"zerar-issues-6: fronteira de repo na regra 6 e os restos da rodada 5"},{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"},{"number":167,"state":"MERGED","title":"Issue #165: o gate confere o COMMIT, nao so a ferramenta de escrita"},{"number":236,"state":"MERGED","title":"Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)"},{"number":183,"state":"MERGED","title":"Lote 3 — guardas medem o repositorio da operacao; backup fora da maquina; fechar Issue exige criterio rodado"},{"number":188,"state":"MERGED","title":"Lote 4: instrumento que mede o codigo, e nao a maquina de quem roda"}]
+
+
+$ git ls-remote --heads origin | grep -F "comLeituraAntiga"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F ">|"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "noclobber"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "gate-subagente-sem-gh"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "gate-publicacao-destino"
+(vazio)
+
+$ git log --all --grep="comLeituraAntiga" --oneline
+3bb5396d Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4) (#741)
+
+$ git log --all --grep=">|" --oneline
+fe0cace2 cd isolado em pipeline e segundo plano nos gates (2.18.2) (#753)
+1ba5156b gate-worktree: rede de caminho do principal e pai inexistente (#552, 1.68.0) (#563)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+21378334 executar rodada 8: fecha ok; a segunda fonte passa a cobrir as quinze
+406dac66 segunda fonte simetrica: a declaracao fixa as QUINZE invariantes
+1199d207 Adicionar modo --commit ao conferir-publicacao (D10)
+
+$ git log --all --grep="noclobber" --oneline
+(vazio)
+
+$ git log --all --grep="gate-subagente-sem-gh" --oneline
+3bb5396d Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4) (#741)
+510c08cd gate-fechar-issue: recusas do corpo do PR com uma receita só (2.8.2) (#665)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+4b2ce642 tarefa 2: hooks gate-* e portaria pelo caminho
+d6563fc2 gate-fechar-issue: comando da mensagem citado entre aspas
+e0043f71 gate-fechar-issue: exemplo da mensagem de variavel sem linha gh
+6677d111 Merge pull request #352 from luisfmontes/fluxo/gate-subagente-sem-gh-fechado
+3412d57b estado: gate-subagente-sem-gh fechado
+8e6533c3 Merge pull request #351 from luisfmontes/fluxo/gate-subagente-sem-gh
+a8e06334 estado: gate-subagente-sem-gh verificado
+ee23299d estado: gate-subagente-sem-gh revisado
+c72e4810 gate-subagente-sem-gh: comentario em bloco e perl sem parentese (rev 4)
+f4da6d89 gate-subagente-sem-gh: perl -M, graphql @arquivo, os.system (revisao 3)
+0464a955 gate-subagente-sem-gh: --eval= e flags agrupadas (revisao 2)
+a25172db gate-subagente-sem-gh: README cita pwsh e codigo inline
+36c205bd gate-subagente-sem-gh: alias, codigo inline e PowerShell (revisao 1)
+c36aa8c8 estado: gate-subagente-sem-gh em revisao
+5c3ede06 estado: gate-subagente-sem-gh executado
+b5325cd2 gate-subagente-sem-gh: perfil, README, notas e versao 1.28.0
+f00ce4e2 gate-subagente-sem-gh: stdin, pipe, python3 e variavel no script
+23ece7c7 gate-subagente-sem-gh: lê script executado antes de rodar (D4/D5)
+ec6a080a Merge origin/main em gate-subagente-sem-gh
+b141118a gate-subagente-sem-gh: flag global e -XPOST colado nao escondem escrita
+02d5d99a gate-subagente-sem-gh: nega gh de escrita em subagente (tarefa 1)
+ef45d039 gate-subagente-sem-gh: design e plano
+
+$ git log --all --grep="gate-publicacao-destino" --oneline
+3bb5396d Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4) (#741)
+687a0b23 Versao 1.63.0: uma pasta so de config e conta.cjs unificar (#504)
+dd2aa020 Zerar as Issues #409-#414, #417, #419 (1.46.0) (#426)
+795bac96 tarefa 3: libs de hooks, publicação e varrer pelo caminho
+b64263c9 .cjs chamam node pelo caminho do processo (process.execPath)
+1509f27b I5 + I6 rodada 2: controle positivo nos 10 gates e caso --max 1
+62b6c518 zerar-issues-10: tarefa 4 — remove blocos de verificação em dobro e adiciona detecção de execução
+cebefa2c gate-publicacao-destino: Edit só barra achados introduzidos por valor cru, não por trecho redigido (#322)
+db49d1e9 gate-publicacao-destino: Edit só barra achados introduzidos (#322)
+8deefa9e testa-gate-publicacao-destino: vizinho sem marcador passa a ser outro
+0ee6aaae Marcador dados-de-exemplo em hooks/lib, so nas 5 primeiras linhas
+f01e01b3 merge: traz origin/main (#271, #267, #274) antes do revisar
+e79236ff Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador (#271)
+63228ff8 Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)
+4c8d38a7 Tarefa 4 (D4): gate-publicacao-destino nao nomeia a escotilha ao subagente (Issue #220)
+6a303404 Segunda rodada de revisao: dois consertos tinham efeito colateral que o texto nao dizia
+c4515c38 Revisao do lote 4: sete afrouxamentos que o proprio lote introduziu
+4e5de7d8 Tarefa 2, rodada 3: o caso R21 do gate-worktree montava JSON invalido, e media outra coisa
+2448df0d Tarefa 1, rodada 3: o caso media o instrumento errado, e a isencao media o valor inteiro
+f8b217fa Tarefa 3 (R8): prosa do briefing do executor sobre pular verificacao
+5c6f9c15 Issue #165: o gate confere o COMMIT, nao so a ferramenta de escrita
+4a82027e Issue #165: o gate confere o COMMIT, nao so a ferramenta de escrita
+f91de472 Issue #146: o agente registra erro por comando, e uma trava le a prosa
+fb28aa68 Issue #146: o agente registra erro por comando, e uma trava le a prosa
+063bef0f Issue #149: a regra de JID alcanca grupo, e os fixtures deixam de ser telefone de gente
+aa138c70 Issue #149: a regra de JID alcanca grupo, e os fixtures deixam de ser telefone de gente
+63afa051 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
+1b18a725 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
+
+$ cat <dados>/ideias.jsonl
+{"id":"2026-09-12-gate-publicacao-nao-tem-como-confirmar-que-e-id","titulo":"gate-publicacao-destino le id publico do GitHub como telefone, e nao ha como confirmar"}
+{"id":"gate-subagente-sem-gh-de-escrita","titulo":"Gate: subagente nao escreve no GitHub (direto nem por script)"}
+
+

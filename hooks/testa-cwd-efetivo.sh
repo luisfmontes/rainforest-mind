@@ -1009,6 +1009,24 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     // Sem o dialeto, o pushd no pipeline continua marcando incerto.
     eq(ultimo(cwdPorSegmento(`pushd . | cat; x`, testDir).map((e) => e.incerto)), true, "pushd . | cat sem dialeto");
   });
+  // #752: os gates de `gh` usam a leitura antiga e pedem o `>|` lido como redirecionamento.
+  const antigaNc = (c, opcoes = { noclobber: true }) => comLeituraAntiga(() => cwdPorSegmento(c, testDir, undefined, opcoes));
+  test("(752a) leitura antiga com noclobber: >| é redirecionamento", () => {
+    const c = `echo a >| cd '${testA}'; x`;
+    eq(JSON.stringify(antigaNc(c).map((e) => e.seg.trim())), JSON.stringify([`echo a >| cd '${testA}'`, "x"]), "com a opcao, o >| nao corta");
+    igual(ultimo(antigaNc(c).map((e) => [e.cwd, e.incerto])), [testDir, false], "com a opcao, x fica no cwd do evento");
+    igual(ultimo(antigaNc(`cd '${testA}' >| /dev/null; x`).map((e) => [e.cwd, e.incerto])), [testA, false], "cd >| arquivo move");
+    // Sem a opcao, a leitura antiga corta como antes (referencia da D4 do staging).
+    eq(antigaNc(c, {}).length, 3, "sem a opcao, tres segmentos");
+    // Na ferramenta PowerShell a opcao nao muda nada.
+    eq(antigaNc(c, { noclobber: true, ferramentaPowerShell: true }).length, 3, "ferramenta PowerShell");
+  });
+  test("(752b) leitura antiga com noclobber: \\>| é pipeline, \\\\>| é redirecionamento", () => {
+    const B = String.fromCharCode(92);
+    eq(JSON.stringify(antigaNc(`echo a${B}>| cd '${testA}'; x`).map((e) => e.seg.trim())), JSON.stringify([`echo a${B}>`, `cd '${testA}'`, "x"]), "\\>| corta");
+    eq(ultimo(antigaNc(`echo a${B}>| cd '${testA}'; x`).map((e) => e.cwd)), testDir, "\\>| e pipeline: o cd nao move");
+    eq(JSON.stringify(antigaNc(`echo a${B}${B}>| cd '${testA}'; x`).map((e) => e.seg.trim())), JSON.stringify([`echo a${B}${B}>| cd '${testA}'`, "x"]), "\\\\>| nao corta");
+  });
 }
 
 console.log();

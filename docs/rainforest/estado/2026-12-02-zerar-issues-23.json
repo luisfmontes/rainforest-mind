@@ -1,0 +1,192 @@
+{
+  "slug": "2026-12-02-zerar-issues-23",
+  "titulo": "Gates de gh leem >| como redirecionamento (#752)",
+  "criado_em": "2026-12-02",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-02-zerar-issues-23.md",
+    "em": "2026-12-02"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-02-zerar-issues-23.md",
+    "tarefas": 6,
+    "em": "2026-12-02"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-02",
+    "tarefas_ok": 9,
+    "tarefas": 9,
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-fechar-issue.sh; node hooks/testa-gate-subagente-sem-gh.cjs; bash hooks/testa-gate-publicacao-destino.sh; node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-02-zerar-issues-23; git merge origin/main; node scripts/conferir-versao.cjs",
+    "saida": "cwd-efetivo 131 ok 0 falha (752a, 752b); fechar-issue 680 ok 0 falha (752-fi1 exit 2 citando #12, 752-fi2 exit 0); subagente-sem-gh ok 166 falhou 0 (dois casos #752 com 2); publicacao-destino 337 ok 0 falha (752-pd1 exit 2, 752-pd2 exit 0); mutacoes: tarefas 1 a 5 vermelho, 6 pulada, EXIT=0; conferir-versao exit 0 (2.18.3); volta 1 (87575b60): subagente-sem-gh ok 171 falhou 0, cwd-efetivo 131 ok, fechar-issue 683 ok 0 falha (752-fi3 a fi5), publicacao-destino 339 ok 0 falha (752-pd3, pd4); volta 2 (daa76239): fechar-issue 684 ok 0 falha (752-fi6 exit 0); mutacoes: tarefas 1 a 5 e 7 a 9 vermelho, 6 pulada, EXIT=0; merge da main 2.19.0 (#755, so versao e skills/vigiar) em 0cdc3844: conferir-versao exit 0 (2.19.1 supera origin/main 2.19.0); codigo dos gates e da lib identico a daa76239",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "752a"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "752b"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "752-fi1"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "#752 subagente"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "752-pd1"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "versao e changelog, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "vermelho",
+        "fixture": "752-fi3"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "#752 cd d752a && bash ./s.sh >| out.txt"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "752-fi6"
+      }
+    ],
+    "em": "2026-12-02",
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "e28d7f2157745c705c9098cc4de6a877c3fa8de5",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "af47a7592fba73e85",
+        "veredito": "ok",
+        "em": "2026-12-02",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af47a7592fba73e85.jsonl"
+      }
+    ],
+    "achados": 0,
+    "em": "2026-12-02",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acc47b3c4530a0c26",
+            "veredito": "reprovado",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-acc47b3c4530a0c26.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af47a7592fba73e85",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af47a7592fba73e85.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af47a7592fba73e85",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af47a7592fba73e85.jsonl"
+          }
+        ]
+      }
+    ],
+    "destinos": [
+      {
+        "pendente": "[alta] gate-subagente-sem-gh: cmd >| arquivo no fim do segmento descasa o texto da lib e do gate; cd A && bash ./s.sh >| out.txt de B passou de 2 para 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 8 (87575b60): segmentosParaGate do gate-subagente usa pipeDeNoclobber; revisor volta 2 rodou cd A && bash ./w.sh >| o.txt de B: exit=2; catraca tarefa 8 vermelho"
+      },
+      {
+        "pendente": "[media] gate-fechar-issue: o mesmo descasamento barra gh pr create --body-file corpo.txt >| log.txt (0 para 2, falso positivo)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 7 (87575b60): segmentosParaGate do gate-fechar-issue usa pipeDeNoclobber; 752-fi3 exit 0, bateria 683 ok 0 falha; catraca tarefa 7 vermelho"
+      },
+      {
+        "pendente": "[media] nenhum caso cobre cmd >| arquivo no fim do segmento executado",
+        "destino": "resolvida",
+        "evidencia": "fixtures 752-fi3 a fi5, 752-pd3/pd4 e secao #752 do testa-gate-subagente-sem-gh.cjs (ok 171); revisor volta 2 conferiu"
+      },
+      {
+        "pendente": "[baixa] a linha RUNNER~1 de testa-gate-fechar-issue.sh foi reescrita sem estar no plano (comando identico, provado byte a byte)",
+        "destino": "resolvida",
+        "evidencia": "plano emendado (restricoes) em 87575b60; revisor volta 2 conferiu a expansao byte a byte"
+      }
+    ],
+    "base": "2efe8ed687c52661caf3c46f876bf4ddcbf9e37f",
+    "head": "e28d7f2157745c705c9098cc4de6a877c3fa8de5"
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-02",
+    "comando": "node hooks/testa-gate-subagente-sem-gh.cjs; bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-fechar-issue.sh; bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-gate-staging-total.sh; node scripts/conferir-versao.cjs; grep '\"version\"' .claude-plugin/plugin.json .codex-plugin/plugin.json",
+    "saida": "em a375cbcd (codigo de hooks/ e scripts/ identico ao HEAD e28d7f21, diff vazio conferido pelo revisor da volta 4): subagente-sem-gh ok: 171 falhou: 0 (casos #752 ok); cwd-efetivo 131 ok, 0 falha(s) (752a, 752b); fechar-issue 684 ok, 0 falha(s) (752-fi1 a 752-fi6 ok); publicacao-destino 339 ok, 0 falha(s) (752-pd1 a 752-pd4 ok); staging-total 407 ok, 0 falha(s) (invariante D4); no HEAD e28d7f21: conferir-versao exit 0 (ok versao 2.19.1, origin/main 2.19.0), 2.19.1 nos dois plugin.json",
+    "head": "e28d7f2157745c705c9098cc4de6a877c3fa8de5"
+  },
+  "fechar": {
+    "status": "ok",
+    "em": "2026-12-02",
+    "acao": "merge",
+    "pr": 757
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-02",
+      "de": "revisar",
+      "motivo": "revisor volta 2 [baixa]: gate-fechar-issue.cjs:1955 pede noclobber no mapa do source tambem na ferramenta PowerShell (contraria 'Na ferramenta PowerShell, nada muda'); tarefa 9"
+    },
+    {
+      "em": "2026-12-02",
+      "de": "revisar",
+      "motivo": "origin/main subiu para 2.19.0 (#755) depois do plano; merge da main e versao 2.19.1 (tarefa 6)"
+    }
+  ]
+}
