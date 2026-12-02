@@ -1040,16 +1040,18 @@ function limitar(texto, max, nomeDoBloco) {
   const s = String(texto || '');
   if (s.length <= max) return s;
   return s.slice(0, max).trimEnd() +
-    `\n\n[${nomeDoBloco} truncado no teto de ${max} caracteres — o arquivo em disco está inteiro, leia-o se precisar do resto.]`;
+    `\n\n[${nomeDoBloco} truncado no teto de ${max} caracteres: ficaram de fora ${s.length - max} de ${s.length} — o arquivo em disco está inteiro, leia-o se precisar do resto.]`;
 }
 
 /** Teto duro em BYTES, com aviso de corte que já cabe dentro do teto. */
 function limitarBytes(texto, maxBytes, nomeDoBloco) {
   const s = String(texto || '');
   if (Buffer.byteLength(s, 'utf8') <= maxBytes) return s;
-  const aviso = `\n\n[${nomeDoBloco} truncado no teto de ${maxBytes} bytes — o arquivo em disco está inteiro, leia-o se precisar do resto.]`;
-  const espaco = Math.max(0, maxBytes - Buffer.byteLength(aviso, 'utf8'));
-  return cortarBytes(s, espaco).trimEnd() + aviso;
+  const total = Buffer.byteLength(s, 'utf8');
+  const avisoDe = (fora) => `\n\n[${nomeDoBloco} truncado no teto de ${maxBytes} bytes: ficaram de fora ${fora} de ${total} — o arquivo em disco está inteiro, leia-o se precisar do resto.]`;
+  const espaco = Math.max(0, maxBytes - Buffer.byteLength(avisoDe(total), 'utf8'));
+  const mantido = cortarBytes(s, espaco).trimEnd();
+  return mantido + avisoDe(total - Buffer.byteLength(mantido, 'utf8'));
 }
 
 /**
