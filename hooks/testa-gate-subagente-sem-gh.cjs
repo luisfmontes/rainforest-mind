@@ -497,6 +497,16 @@ caso("(revisão 3) node msg.cjs (gh só em mensagem) → 0", rodarComCwd("node .
 caso("(revisão 3) bash crase.sh (crase executa) → 2", rodarComCwd("bash ./crase.sh", sandboxRev).status, 2);
 caso("(revisão) gh co 12 sem agent_id (janela principal) → 0", rodarComCwd("gh co 12", sandboxRev, { subagente: false }).status, 0);
 
+// --- #752: o `>|` é redirecionamento, e a palavra seguinte é o nome do arquivo ---
+console.log("== gate-subagente-sem-gh (#752: >| não é pipeline) ==");
+const d752a = path.join(caixa, "d752a");
+const d752b = path.join(caixa, "d752b");
+fs.mkdirSync(d752a, { recursive: true });
+fs.mkdirSync(d752b, { recursive: true });
+fs.writeFileSync(path.join(d752a, "s.sh"), "gh issue close 12\n");
+caso("(#752) echo a >| cd d752b; bash ./s.sh lê o s.sh do cwd do evento → 2", rodarComCwd(`echo a >| cd '${d752b}'; bash ./s.sh`, d752a).status, 2);
+caso("(#752) cd d752a >| /dev/null; bash ./s.sh lê o s.sh de d752a → 2", rodarComCwd(`cd '${d752a}' >| /dev/null; bash ./s.sh`, d752b).status, 2);
+
 // --- #706: o último segmento não pode colar o último caractere do delimitador ---
 console.log("== gate-subagente-sem-gh (#706: delimitador do heredoc) ==");
 const { segmentosParaGate } = require(HOOK);

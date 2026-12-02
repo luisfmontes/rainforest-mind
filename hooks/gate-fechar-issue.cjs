@@ -1946,7 +1946,7 @@ function processarSegmento(segmento, mapaCwd, contadores, ferramenta) {
     try {
       // Caminho relativo dentro do arquivo carregado resolve contra o cwd de
       // quem carregou (`.` nao muda de diretorio), nao contra a pasta do arquivo.
-      const mapaArquivo = cwdPorSegmento(conteudoSource, cwdSource || path.dirname(resolvidoSource));
+      const mapaArquivo = cwdPorSegmento(conteudoSource, cwdSource || path.dirname(resolvidoSource), undefined, { noclobber: true });
       const contadoresArquivo = new Map();
       for (const sub of segmentosParaGate(conteudoSource)) {
         processarSegmento(sub, mapaArquivo, contadoresArquivo, ferramenta);
@@ -2139,7 +2139,8 @@ function main() {
   // verdade, e aqui errar para o lado de barrar custa pouco (revisão de segurança do 0d0e8f2b).
   const mapaCwd = nome === "PowerShell"
     ? cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: true })
-    : cwdPorSegmento(comando, cwdDoEvento);
+    // #752: no Bash, o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
+    : cwdPorSegmento(comando, cwdDoEvento, undefined, { noclobber: true });
 
   // Rodada 16, lote 3, 2026-09-04: contador por texto de segmento,
   // compartilhado com toda a recursão de `processarSegmento` — resolve a

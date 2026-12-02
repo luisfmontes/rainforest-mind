@@ -115,6 +115,13 @@ function destinoComBarraNoFim(destino, semAspas, ehPowerShell) {
   const barras = destino.length - destino.replace(/\\+$/, "").length;
   return barras % 2 === 1;
 }
+
+// Quantas contrabarras seguidas há logo antes de `pos` (a leitura antiga não marca escape; #752).
+function barrasAntesDe(cmd, pos) {
+  let n = 0;
+  while (pos - n - 1 >= 0 && cmd[pos - n - 1] === "\\") n += 1;
+  return n;
+}
 const paraPowerShell = (re) => new RegExp(re.source.split("(?<![\\\\`])").join("(?<!`)"), re.flags);
 const MOVEDORES_BASH = { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION };
 const MOVEDORES_POWERSHELL = Object.fromEntries(Object.entries(MOVEDORES_BASH).map(([k, re]) => [k, paraPowerShell(re)]));
@@ -436,6 +443,8 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
   // A linha veio do PowerShell (no dialeto ou só na ferramenta, quando a leitura antiga segmenta
   // como o bash): ali `} & x` é o call operator, nunca segundo plano (revisor do fluxo, volta 3).
   const doPowerShell = ehPowerShell || opcoes.ferramentaPowerShell === true;
+  // #752: os gates de `gh` pedem o `>|` lido como redirecionamento também na leitura antiga (fora do PowerShell).
+  const noclobber = leEscape || (opcoes.noclobber === true && !doPowerShell);
 
   for (let i = 0; i < cmd.length; i += 1) {
     const c = cmd[i];
@@ -477,7 +486,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // Entrar em aspa
       aspa = c;
       atual += c;
-    } else if (leEscape && c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {
+    } else if (noclobber && c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1) && (leEscape || barrasAntesDe(cmd, i - 1) % 2 === 0)) {
       // `>|` (noclobber) é redirecionamento: o `|` não separa, e a palavra seguinte é o arquivo
       // (`echo a >| cd M` grava em `cd`). `\>|` é um `>` literal seguido de pipeline
       // (revisor do fluxo, voltas 1 e 2, e revisão de segurança do commit 123a5dfb).
@@ -506,8 +515,9 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
         segmentos.push(atual);
         fins.push(
           // O `|` de `>|` só chega aqui na leitura antiga, e ali não é pipeline (revisor, volta 1).
+          // Com a opção `noclobber` (#752), só chega o de `\>|`, que é pipeline como no bash.
           (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e"
-            : c === '|' && !(cmd[i - 1] === '>' && !escapados.has(i - 1)) ? "|" : ";",
+            : c === '|' && !(cmd[i - 1] === '>' && !escapados.has(i - 1) && !(noclobber && !leEscape)) ? "|" : ";",
         );
       }
       // Pula o separador (um ou dois caracteres)
@@ -1135,7 +1145,7 @@ function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
   // PowerShell (o `gate-fechar-issue` e o `gate-subagente-sem-gh` chamam assim).
   const dialetoConhecido = typeof ehPowerShellDado === "boolean";
   const ehPowerShell = ehPowerShellDado === true;
-  const segmentos = segmentosComAspas(comando, ehPowerShell, { ferramentaPowerShell: opcoes.ferramentaPowerShell === true });
+  const segmentos = segmentosComAspas(comando, ehPowerShell, { ferramentaPowerShell: opcoes.ferramentaPowerShell === true, noclobber: opcoes.noclobber === true });
   // `estouro` (#530, D5): a linha inteira estourou o teto de expansao de chaves
   // em alguma palavra de comando. Fica verdadeiro a partir do segmento que
   // estourou, e quem chama barra.

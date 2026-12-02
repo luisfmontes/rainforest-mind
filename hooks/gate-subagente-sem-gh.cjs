@@ -923,7 +923,8 @@ function main() {
   // payload, conservador.
   let porSegmentoCwd = [];
   try {
-    porSegmentoCwd = cwdPorSegmento(comando, projeto);
+    // #752: o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
+    porSegmentoCwd = cwdPorSegmento(comando, projeto, undefined, { noclobber: true });
   } catch {
     porSegmentoCwd = [];
   }

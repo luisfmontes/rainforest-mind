@@ -1405,7 +1405,7 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
     const ehPs = (s) => /^(?:&\s*)?["']?(?:pwsh|powershell)(?:\.exe)?["']?(?:\s|$)|^(?:iex|invoke-expression)\b/i.test(s.trim());
     segmentos = [];
     const empilhar = (texto, profundidade, origens = [{ cwd: cwdDoEvento, incerto: false }], ps = ev.tool_name === "PowerShell") => {
-      const mapas = origens.map((o) => ({ o, mapa: cwdPorSegmento(texto, o.cwd, ps) }));
+      const mapas = origens.map((o) => ({ o, mapa: cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) }));
       for (const s of segmentosParaGate(texto)) {
         const locais = [];
         for (const { o, mapa: m } of mapas) {
