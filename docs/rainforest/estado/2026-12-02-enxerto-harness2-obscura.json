@@ -28,11 +28,10 @@
     "em": "2026-12-02"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-02",
-    "tarefas_ok": 7,
+    "tarefas_ok": 10,
     "tarefas": 10,
-    "em_voo": [],
     "carimbos": [
       {
         "tarefa": 1,
@@ -74,6 +73,60 @@
       7,
       8,
       9
+    ],
+    "comando": "git log --grep=\"Rainforest-Tarefa: 2026-12-02-enxerto-harness2-obscura#\" --format=%(trailers:key=Rainforest-Tarefa,valueonly)",
+    "saida": "10 commits, um por tarefa, #1 a #10",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "colher observacao sem cue recusa"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "texto de regra, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "texto de skill; a ancora binaria re-medida e conferida pelo testa-plugin-codex"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "briefing montado pela janela a partir do texto; sem codigo"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "nucleo por regra sai em ordem decrescente"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "dois commits com o trailer da mesma tarefa recusam"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "vermelho",
+        "fixture": "limitar diz quantos caracteres ficaram de fora"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "bloco do assunto diz quantas memorias ficaram fora do teto"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "sete apagados dizem e mais 2"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "n/a",
+        "motivo": "versao e documentacao"
+      }
     ]
   },
   "revisar": {
