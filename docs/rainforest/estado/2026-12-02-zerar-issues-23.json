@@ -17,8 +17,53 @@
     "em": "2026-12-02"
   },
   "executar": {
-    "status": "pendente",
-    "catraca_mutacao": "2026-12-02"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-02",
+    "tarefas_ok": 6,
+    "tarefas": 6,
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-fechar-issue.sh; node hooks/testa-gate-subagente-sem-gh.cjs; bash hooks/testa-gate-publicacao-destino.sh; node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-02-zerar-issues-23; node scripts/conferir-versao.cjs",
+    "saida": "cwd-efetivo 131 ok 0 falha (752a, 752b); fechar-issue 680 ok 0 falha (752-fi1 exit 2 citando #12, 752-fi2 exit 0); subagente-sem-gh ok 166 falhou 0 (dois casos #752 com 2); publicacao-destino 337 ok 0 falha (752-pd1 exit 2, 752-pd2 exit 0); mutacoes: tarefas 1 a 5 vermelho, 6 pulada, EXIT=0; conferir-versao exit 0 (2.18.3)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "752a"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "752b"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "752-fi1"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "#752 subagente"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "752-pd1"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "versao e changelog, sem comportamento a inverter"
+      }
+    ],
+    "em": "2026-12-02"
   },
   "revisar": {
     "status": "pendente"
