@@ -35,7 +35,7 @@ Para quem e quando: para o agente que escreve um comando `gh` com `>|` no Bash, 
 - **D3 — Modelo de ameaça.** Os três gates protegem contra o agente de boa-fé que escreve um comando cujo corpo ou destino o gate leria no lugar errado: fechar Issue sem evidência, `gh` de escrita num subagente, publicação no remoto errado.
   - Fora: ofuscação deliberada (montar o `>|` por variável, `eval` de texto calculado) e qualquer forma do `>|` além de `>|` colado, com ou sem espaço depois. Isso inclui `> |` com espaço no meio, que no bash é erro de sintaxe (medido: exit 2, nada da linha roda) e por isso não tem cwd a acertar.
 - **D4 — Prova por gate.** Cada gate ganha na bateria o caso da #752, vermelho com a leitura de hoje, e o caso `cd <P> >| /dev/null`, que continua movendo. A lib ganha os dois em `testa-cwd-efetivo.sh`, com a opção e sem ela (sem ela, o corte de hoje fica fixado).
-- **D5 — Versão PATCH, 2.18.3.** Conserto de leitura nos gates, sem contrato novo.
+- **D5 — Versão PATCH, 2.19.1.** Conserto de leitura nos gates, sem contrato novo. (Nasceu 2.18.3; a `main` subiu para 2.19.0 com a #755 durante a rodada, e a PATCH passou a ser sobre ela.)
 
 ## Emenda da volta 1 do revisor do fluxo (2026-12-02)
 

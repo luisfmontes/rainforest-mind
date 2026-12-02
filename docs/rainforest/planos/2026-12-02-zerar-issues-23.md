@@ -153,10 +153,10 @@ atende: D5
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
 depende de: 1, 2, 3, 4, 5
 O que fazer:
-- Sobe de 2.18.2 para 2.18.3 nos dois `plugin.json` e no selo do README. A entrada do CHANGELOG diz, do ponto de vista de quem usa, que os gates de `gh` param de tomar a palavra depois de `>|` por comando.
+- Sobe para 2.19.1 (PATCH sobre a 2.19.0 que a #755 levou à `main` durante a rodada; nasceu 2.18.3) nos dois `plugin.json` e no selo do README. A entrada do CHANGELOG diz, do ponto de vista de quem usa, que os gates de `gh` param de tomar a palavra depois de `>|` por comando.
 mutacao: n/a
   motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
-pronto quando: `node scripts/conferir-versao.cjs` sai 0, e `grep '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json` mostra 2.18.3 nos dois.
+pronto quando: `node scripts/conferir-versao.cjs` sai 0, e `grep '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json` mostra 2.19.1 nos dois.
 
 ### 7. O segmentador do `gate-fechar-issue` não corta no `>|` (revisor, volta 1) [tipo: implementar]
 atende: D2
