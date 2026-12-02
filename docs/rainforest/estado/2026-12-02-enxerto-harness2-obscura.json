@@ -28,7 +28,54 @@
     "em": "2026-12-02"
   },
   "executar": {
-    "status": "pendente"
+    "status": "parcial",
+    "catraca_mutacao": "2026-12-02",
+    "tarefas_ok": 0,
+    "tarefas": 10,
+    "em_voo": [
+      {
+        "agente": "executor-t1",
+        "tarefa": "1",
+        "desde": "2026-12-02T18:50:50Z",
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
+      },
+      {
+        "agente": "executor-t5",
+        "tarefa": "5",
+        "desde": "2026-12-02T18:50:50Z",
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
+      },
+      {
+        "agente": "executor-t6",
+        "tarefa": "6",
+        "desde": "2026-12-02T18:50:50Z",
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
+      }
+    ],
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "55ca0602",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:50:51.259Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "55ca0602",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:50:51.259Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "55ca0602",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:50:51.259Z"
+      }
+    ],
+    "em": "2026-12-02"
   },
   "revisar": {
     "status": "pendente"
