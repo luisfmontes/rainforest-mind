@@ -13,7 +13,7 @@ Restrições que valem para todas as tarefas:
 - **Teste não lê o texto do fonte.** Ele exercita o comportamento.
 - **Edição de skill, reference ou agente** roda as três baterias de teto antes de entregar:
   - `bash scripts/testa-teto-skills.sh`;
-  - `bash scripts/testa-abertura-mod-config.sh`;
+  - `bash hooks/testa-abertura-mod-config.sh`;
   - `bash scripts/testa-plugin-codex.sh`.
 
 ## O que não pode quebrar
@@ -84,7 +84,7 @@ antes** da linha que começa com `**Observação prescrita três vezes sem`, e c
 mesmos valores da tarefa 1.
 Provado por:
 - `grep -n "Colher não prova que a regra ajudou" skills/rainforest-mind/references/regra-13.md` com 1 linha;
-- `bash scripts/testa-teto-skills.sh`, `bash scripts/testa-abertura-mod-config.sh` e
+- `bash scripts/testa-teto-skills.sh`, `bash hooks/testa-abertura-mod-config.sh` e
   `bash scripts/testa-plugin-codex.sh` com exit 0.
 
 Parágrafo exato:
@@ -104,7 +104,7 @@ já na rodada 1 contra a versão atual e a saída `manter` (D5), sem mudar a rod
 Provado por:
 - `grep -c "manter" skills/regua/SKILL.md` ≥ 3;
 - `grep -n "Cinco saídas" skills/regua/SKILL.md` com 1 linha;
-- `bash scripts/testa-teto-skills.sh`, `bash scripts/testa-abertura-mod-config.sh` e
+- `bash scripts/testa-teto-skills.sh`, `bash hooks/testa-abertura-mod-config.sh` e
   `bash scripts/testa-plugin-codex.sh` com exit 0.
 
 Edições exatas:
@@ -131,7 +131,7 @@ Provado por:
 - `wc -c skills/revisar/SKILL.md` ≤ 16384;
 - `grep -n "procedimento (nosso)" skills/revisar/SKILL.md` e `grep -n "para a outra frente" agents/revisor.md`,
   com 1 linha cada;
-- `bash scripts/testa-teto-skills.sh`, `bash scripts/testa-abertura-mod-config.sh` e
+- `bash scripts/testa-teto-skills.sh`, `bash hooks/testa-abertura-mod-config.sh` e
   `bash scripts/testa-plugin-codex.sh` com exit 0.
 
 Edições exatas:
@@ -245,7 +245,7 @@ pronto quando: com um texto de 5.000 caracteres e teto 1.000, `limitar(texto, 10
 Provado por:
 - `bash hooks/testa-contexto-sessao.sh`, com os casos novos `limitar diz quantos caracteres ficaram de fora` e
   `limitarBytes diz quantos bytes ficaram de fora e cabe no teto` `ok`, e todos os existentes `ok`;
-- `bash scripts/testa-abertura-mod-config.sh` e `bash scripts/testa-orcamento.sh` com exit 0.
+- `bash hooks/testa-abertura-mod-config.sh` e `bash scripts/testa-orcamento.sh` com exit 0.
 
 Texto exato:
 - Em `limitar`, o aviso vira:
