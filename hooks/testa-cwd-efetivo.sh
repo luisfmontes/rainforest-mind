@@ -970,6 +970,9 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     // Com `;` ou quebra de linha entre o `}` e o `&`, o `&` e o call operator e fica no segmento.
     for (const c of ["if ($true) { 1 }; & $g add -A", "if ($true) { 1 }\n& $g add -A", "(Get-Date); & $g add -A"]) {
       eq(ultimo(segs(c, true)), "& $g add -A", JSON.stringify(c));
+      // Sem dialeto (gate que nao informa a ferramenta) o fechaGrupo vale: o `;` no meio
+      // mantem o `&` no segmento.
+      eq(ultimo(segs(c)), "& $g add -A", "sem dialeto " + JSON.stringify(c));
     }
     // Leitura antiga vinda do PowerShell: a barra no fim do destino nao escapa nada.
     // E a leitura antiga do staging: ela nao le escape, entao o `;` separa.

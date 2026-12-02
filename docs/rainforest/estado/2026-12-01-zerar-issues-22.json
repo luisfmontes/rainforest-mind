@@ -16,7 +16,7 @@
     "em": "2026-12-01"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-01",
     "tarefas_ok": 20,
     "tarefas": 20,
@@ -150,32 +150,22 @@
     "reaberturas": 4
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "pendente",
     "snapshot": {
-      "head": "ff1703dff473d7419c1c6b731ea5d9bdd9d14c1b",
+      "head": "f7a336037302d5fc0e027e2f4428f8e5fef5e986",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ab9ad844f94bd4984",
-        "veredito": "reprovado",
+        "agente_id": "a0bfa5ea53b38dd4b",
+        "veredito": "ok",
         "em": "2026-12-01",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab9ad844f94bd4984.jsonl"
-      }
-    ],
-    "em_voo": [
-      {
-        "agente": "revisor",
-        "tarefa": "revisao da quarta rodada da zerar-issues-22",
-        "desde": "2026-12-01T19:00:34Z",
-        "sessao": "af88b3da-9b7e-437a-b4cb-929fcbec4384"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a0bfa5ea53b38dd4b.jsonl"
       }
     ],
     "em": "2026-12-01",
     "achados": 1,
-    "pendentes": [],
-    "tentativas": 4,
     "voltas": [
       {
         "volta": 1,
@@ -210,6 +200,18 @@
             "veredito": "reprovado",
             "em": "2026-12-01",
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af2d78e6a06d24050.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ab9ad844f94bd4984",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab9ad844f94bd4984.jsonl"
           }
         ]
       }
@@ -296,12 +298,22 @@
         "em": "2026-12-01"
       }
     ],
-    "liberado_em": "2026-12-01"
+    "base": "c4bff912f4d59bcd9f47b73ea8e05cd9bf72019e",
+    "head": "f7a336037302d5fc0e027e2f4428f8e5fef5e986"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-01"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-01"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-01",
+      "de": "revisar",
+      "motivo": "catraca do verificar: mutante da tarefa 11 sobreviveu; o 746h so exercita o dialeto PowerShell, onde a tarefa 18 desligou o fechaGrupo. Falta a forma sem dialeto no 746h."
+    }
+  ]
 }
