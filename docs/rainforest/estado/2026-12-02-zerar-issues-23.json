@@ -85,9 +85,9 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "a375cbcd5bb744afdb895c41e089d8e4d3f33d12",
+      "head": "e28d7f2157745c705c9098cc4de6a877c3fa8de5",
       "caminhos_sujos": []
     },
     "vereditos": [
@@ -125,6 +125,18 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af47a7592fba73e85.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af47a7592fba73e85",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af47a7592fba73e85.jsonl"
+          }
+        ]
       }
     ],
     "destinos": [
@@ -149,12 +161,15 @@
         "evidencia": "plano emendado (restricoes) em 87575b60; revisor volta 2 conferiu a expansao byte a byte"
       }
     ],
-    "base": "17cc196a",
-    "head": "a375cbcd5bb744afdb895c41e089d8e4d3f33d12"
+    "base": "2efe8ed687c52661caf3c46f876bf4ddcbf9e37f",
+    "head": "e28d7f2157745c705c9098cc4de6a877c3fa8de5"
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-02"
+    "status": "ok",
+    "em": "2026-12-02",
+    "comando": "node hooks/testa-gate-subagente-sem-gh.cjs; bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-fechar-issue.sh; bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-gate-staging-total.sh; node scripts/conferir-versao.cjs; grep '\"version\"' .claude-plugin/plugin.json .codex-plugin/plugin.json",
+    "saida": "em a375cbcd (codigo de hooks/ e scripts/ identico ao HEAD e28d7f21, diff vazio conferido pelo revisor da volta 4): subagente-sem-gh ok: 171 falhou: 0 (casos #752 ok); cwd-efetivo 131 ok, 0 falha(s) (752a, 752b); fechar-issue 684 ok, 0 falha(s) (752-fi1 a 752-fi6 ok); publicacao-destino 339 ok, 0 falha(s) (752-pd1 a 752-pd4 ok); staging-total 407 ok, 0 falha(s) (invariante D4); no HEAD e28d7f21: conferir-versao exit 0 (ok versao 2.19.1, origin/main 2.19.0), 2.19.1 nos dois plugin.json",
+    "head": "e28d7f2157745c705c9098cc4de6a877c3fa8de5"
   },
   "fechar": {
     "status": "pendente",
