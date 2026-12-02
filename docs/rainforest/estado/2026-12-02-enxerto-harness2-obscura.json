@@ -1,0 +1,28 @@
+{
+  "slug": "2026-12-02-enxerto-harness2-obscura",
+  "titulo": "Enxerto das peças do harness2 e do obscura",
+  "criado_em": "2026-12-02",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-02-enxerto-harness2-obscura.md",
+    "em": "2026-12-02"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
