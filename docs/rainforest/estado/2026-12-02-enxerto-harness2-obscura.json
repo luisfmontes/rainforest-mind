@@ -131,22 +131,22 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "327d5dea42fbe56345fe6d763bd078b69c24944e",
+      "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a7f6a62bcf4983c58",
+        "agente_id": "a081b15cbb85de09a",
         "veredito": "ok",
         "em": "2026-12-02",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a7f6a62bcf4983c58.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a081b15cbb85de09a.jsonl"
       }
     ],
     "em": "2026-12-02",
-    "achados": 2,
+    "achados": 0,
     "voltas": [
       {
         "volta": 1,
@@ -159,10 +159,22 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a98c15d76bb8dde36.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7f6a62bcf4983c58",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a7f6a62bcf4983c58.jsonl"
+          }
+        ]
       }
     ],
     "base": "4bafac9bcb7fd17cc1c6228ee716523107d340da",
-    "head": "327d5dea42fbe56345fe6d763bd078b69c24944e"
+    "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6"
   },
   "verificar": {
     "status": "pendente",
