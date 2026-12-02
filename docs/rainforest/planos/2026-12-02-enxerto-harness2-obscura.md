@@ -304,7 +304,7 @@ Texto exato, dentro de `montarBlocoAssuntoComIds`, antes do laço:
 
 ### 9. conferir-entrega diz quantos apagados omitiu, e navegador lê o alvo antes da árvore [tipo: implementar]
 atende: D9, D10
-arquivos: `scripts/conferir-entrega.cjs`, `scripts/testa-conferir-entrega.sh`, `agents/tester.md`, `agents/executor.md`
+arquivos: `scripts/conferir-entrega.cjs`, `scripts/conferir-entrega.py`, `scripts/testa-conferir-entrega.sh`, `agents/tester.md`, `agents/executor.md`
 depende de: nenhuma
 paralela: sim
 busca:
