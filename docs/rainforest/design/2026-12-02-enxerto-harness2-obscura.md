@@ -168,6 +168,11 @@ O mapa de encaixes (agente de leitura, citações conferidas na fonte: `ideias.c
 SessionStart no `hooks.json`) achou que o cabeçalho do `orcamento.cjs` diz cinco hooks. Isso
 virou parte do D7.
 
+## Resíduo aceito
+
+- **`limitar` de `hooks/lib/contexto-sessao.cjs` não tem chamador em produção** (revisão de 2026-12-02, achado 6). O aviso de D9 foi posto nela e em `limitarBytes`. Só o segundo chega ao modelo, nos blocos Foco e Legenda da abertura. A função fica, porque é exportada e testada. Apagá-la é limpeza de outro trabalho.
+- **Precedência na rodada 1 de um refazer** (achado 4): `manter` vem antes de `Venceu`. Se o crítico interno escolhe a versão atual, a régua para, mesmo que o crítico da régua tenha preferido a nova. É o que o D5 decide: mudança que a comparação com a atual não pede é regressão.
+
 ## Em aberto
 
 - Nada que trave o plano. As duas **[suposição]** (D5 e D10) se resolvem por medição no plano.

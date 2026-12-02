@@ -30,7 +30,7 @@ Restrições que valem para todas as tarefas:
 
 ### 1. colher de observação exige cue, evidencia e confianca [tipo: implementar]
 atende: D2, D3, D11
-arquivos: `scripts/ideias.cjs`, `scripts/testa-ideias.sh`
+arquivos: `scripts/ideias.cjs`, `scripts/testa-ideias.sh`, `commands/ideia.md` (emenda da volta 1 do revisar: o exemplo do colher cita os campos)
 depende de: nenhuma
 paralela: sim
 busca:
