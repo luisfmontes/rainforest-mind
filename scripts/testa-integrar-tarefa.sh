@@ -416,5 +416,25 @@ igual "JSON diz aceito" "aceito" "$(echo "$SAIDA_FLAKE" | J 'j.resultado')"
 igual "estado ganha executar.flakes com a tarefa 1" "1" "$(estado_de '(j.executar.flakes||[]).filter(f=>f.tarefa===1).length')"
 igual "gate do flake e a catraca" "1" "$(estado_de '(j.executar.flakes||[]).filter(f=>String(f.gate).startsWith("catraca: ")).length')"
 
+echo "== dois commits com o trailer da mesma tarefa recusam como duplicada =="
+caixa_nova
+abrir_fluxo
+despachar dup
+(cd "$CX" && git commit -q --allow-empty -m "integra tarefa 1 (a)" --trailer "Rainforest-Tarefa: $SLUG#1" && git commit -q --allow-empty -m "integra tarefa 1 (b)" --trailer "Rainforest-Tarefa: $SLUG#1") || { echo "FALHA preparo: duplicata"; exit 1; }
+H2="$(cd "$CX" && git rev-parse HEAD)"
+H1="$(cd "$CX" && git rev-parse HEAD~1)"
+ESTADO_ANTES="$(estado_de 'j')"
+integrar 1
+ESTADO_DEPOIS="$(estado_de 'j')"
+PASSO_DUP="$(echo "$SAIDA" | J 'j.passo')"
+HEAD_DEPOIS="$(cd "$CX" && git rev-parse HEAD)"
+TUDO=nao
+if [ "$RC" = "2" ] && echo "$ERR" | grep -q '^RECUSADO: duplicada$' && echo "$ERR" | grep -q "$H1" && echo "$ERR" | grep -q "$H2" && [ "$ESTADO_ANTES" = "$ESTADO_DEPOIS" ] && [ "$HEAD_DEPOIS" = "$H2" ]; then TUDO=sim; fi
+igual "dois commits com o trailer da mesma tarefa recusam" "sim" "$TUDO"
+igual "saida de integrar sai 2" "2" "$RC"
+igual "passo duplicada" "duplicada" "$PASSO_DUP"
+igual "estado intocado pela recusa" "$ESTADO_ANTES" "$ESTADO_DEPOIS"
+igual "HEAD nao se move na recusa" "$H2" "$HEAD_DEPOIS"
+
 echo "ok: $ok   falhou: $falhou"
 [ "$falhou" -eq 0 ]
