@@ -299,6 +299,7 @@ Texto exato, dentro de `montarBlocoAssuntoComIds`, antes do laço:
   if (fora > 0) bloco += linhaFora(fora);
 ```
 - **O `return` final** segue igual: `ids.length > 0 ? { bloco, ids } : { bloco: '', ids: [] }`.
+- **Caso antigo `bloco comeca por cabecalho e cabe em 1500 bytes`** (em `hooks/testa-memoria-assunto.cjs`): a asserção `partes.slice(1).every((p) => p.startsWith('['))` passa a excluir a linha de fora, que é sempre a última quando existe. Ou seja, filtra `p.startsWith('(+')` antes do `every`. O limite de 1500 bytes do mesmo caso não muda. Emenda de 2026-12-02: o primeiro despacho da T8 mostrou que a linha nova quebrava essa asserção.
 
 ### 9. conferir-entrega diz quantos apagados omitiu, e navegador lê o alvo antes da árvore [tipo: implementar]
 atende: D9, D10
