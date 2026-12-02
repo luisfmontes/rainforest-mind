@@ -28,7 +28,7 @@
     "em": "2026-12-02"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-02",
     "tarefas_ok": 10,
     "tarefas": 10,
@@ -75,12 +75,12 @@
       9
     ],
     "comando": "git log --grep=\"Rainforest-Tarefa: 2026-12-02-enxerto-harness2-obscura#\" --format=%(trailers:key=Rainforest-Tarefa,valueonly)",
-    "saida": "10 commits, um por tarefa, #1 a #10",
+    "saida": "volta 2: tarefas 1, 3, 5 e 9 reintegradas sobre 4d436a9c/c3608eb9",
     "mutacao": [
       {
         "tarefa": 1,
         "resultado": "vermelho",
-        "fixture": "colher observacao sem cue recusa"
+        "fixture": "colher observacao com cue em branco recusa"
       },
       {
         "tarefa": 2,
@@ -128,10 +128,6 @@
         "motivo": "versao e documentacao"
       }
     ],
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-02"
-    },
     "reaberturas": 1
   },
   "revisar": {
