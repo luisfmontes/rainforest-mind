@@ -78,7 +78,7 @@ não eram alvo — e reverte tudo saindo com exit ≠ 0 se qualquer prova falhar
 
 ```
 node scripts/ideias.cjs plantar  < nova.json                    # JSON por stdin
-node scripts/ideias.cjs colher   --id <id> < resultado.json     # {"resultado": "..."}
+node scripts/ideias.cjs colher   --id <id> < resultado.json     # {"resultado": "..."}; observação também exige "cue", "evidencia" e "confianca"
 node scripts/ideias.cjs editar   --id <id> < mudancas.json      # só o que ainda está aberto
 node scripts/ideias.cjs iniciar  --id <id>                      # plantada → em-colheita
 node scripts/ideias.cjs descartar --id <id> --motivo "<texto>"  # não vai acontecer; motivo é obrigatório

@@ -294,6 +294,22 @@ $IDEIAS plantar < f.json >/dev/null 2>&1
 echo '{"resultado":"x","cue":"c","evidencia":"e","confianca":"talvez"}' > rv.json
 esperado "colher observacao com confianca invalida recusa" 1 bash -c 'o=$($IDEIAS colher --id obs-confianca < rv.json 2>&1); st=$?; echo "$o" | grep -q "confianca invalida" || exit 98; exit $st'
 
+# Dois casos de campo vazio e um de ordem: status antes dos campos (achado 5 da revisao).
+echo "{\"id\":\"obs-ja-colhida\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+$IDEIAS colher --id obs-ja-colhida < rc.json >/dev/null 2>&1
+esperado "colher observacao ja colhida diz que ja esta colhida" 1 bash -c 'o=$($IDEIAS colher --id obs-ja-colhida < rx.json 2>&1); st=$?; echo "$o" | grep -q "ja esta colhida" || exit 98; exit $st'
+
+echo "{\"id\":\"obs-cue-branco\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo '{"resultado":"x","cue":"   ","evidencia":"e","confianca":"media"}' > rb.json
+esperado "colher observacao com cue em branco recusa" 1 bash -c 'o=$($IDEIAS colher --id obs-cue-branco < rb.json 2>&1); st=$?; echo "$o" | grep -q "exige cue" || exit 98; exit $st'
+
+echo "{\"id\":\"obs-evid-vazia\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo '{"resultado":"x","cue":"c","evidencia":[],"confianca":"media"}' > re.json
+esperado "colher observacao com evidencia lista vazia recusa" 1 bash -c 'o=$($IDEIAS colher --id obs-evid-vazia < re.json 2>&1); st=$?; echo "$o" | grep -q "exige evidencia" || exit 98; exit $st'
+
 # Observacao colhida ANTES da regra (sem cue/evidencia/confianca) nao pode virar
 # problema no conferir: a regra vale na hora de colher, nao retroativamente.
 node - <<'JS'
