@@ -389,6 +389,48 @@ igual "nucleo por regra sai em ordem decrescente" "$ORDEM_REGRAS" "2 3 1"
 NUMEROS_REGRAS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2]); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXDIR/SKILL.md")"
 igual "nucleo por regra traz o numero de cada regra" "$NUMEROS_REGRAS" "1 2 3"
 
+# Achado 2 do revisor: o bloco tem que seguir a chave `foco`, como a abertura segue.
+FIXFOCO="$(novo_sandbox)"
+cat > "$FIXFOCO/SKILL.md" <<'FIXTURE'
+---
+name: fixture-foco
+---
+
+## As regras
+
+**1. Regra base.** Nucleo da um.
+<!-- detalhe -->
+Detalhe da um.
+
+**3. Regra de foco tres.** Nucleo da tres.
+<!-- detalhe -->
+Detalhe da tres.
+
+**8. Regra de foco oito.** Nucleo da oito.
+<!-- detalhe -->
+Detalhe da oito.
+
+**17. Regra de foco dezessete.** Nucleo da dezessete.
+<!-- detalhe -->
+Detalhe da dezessete.
+
+## Comando
+
+fixture
+FIXTURE
+SEM_FOCO_NUMEROS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2], JSON.parse(process.argv[3])); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXFOCO/SKILL.md" '{"foco": false}')"
+igual "nucleo por regra sem foco tira as regras 3, 8 e 17" "$SEM_FOCO_NUMEROS" "1"
+COM_FOCO_NUMEROS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2], JSON.parse(process.argv[3])); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXFOCO/SKILL.md" '{"foco": true}')"
+igual "nucleo por regra com foco traz as quatro" "$COM_FOCO_NUMEROS" "1 17 3 8"
+
+# Achado 3 do revisor: o CLI real, com a lib real, imprime o bloco que a abertura injeta.
+RAIZ_FOCO_OFF="$(novo_sandbox)"
+printf '{"foco": false}' > "$RAIZ_FOCO_OFF/config.json"
+SAIDA8B="$(RFM_ROOT="$RAIZ_FOCO_OFF" CLAUDE_PROJECT_DIR="$RAIZ_FOCO_OFF" node "$SRC/scripts/orcamento.cjs" 2>&1)"
+tem "CLI imprime o nucleo por regra com a lib real" "$SAIDA8B" "Núcleo por regra:"
+tem "CLI sem foco lista a regra 6" "$SAIDA8B" "  regra 6: "
+nao_tem "CLI sem foco nao lista a regra 3" "$SAIDA8B" "  regra 3: "
+
 echo; echo "-----------------------------------------"
 echo "ok: $ok   falhou: $falhou"
 [ "$falhou" -eq 0 ] || exit 1

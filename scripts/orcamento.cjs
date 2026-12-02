@@ -296,11 +296,15 @@ function medirAgentes() {
   return totalBytes;
 }
 
-function nucleoPorRegra(caminhoSkill) {
+function nucleoPorRegra(caminhoSkill, opcoes = {}) {
   let lib;
   try { lib = require('../hooks/lib/contexto-sessao.cjs'); } catch (e) { return null; }
   if (typeof lib.extrairNucleo !== 'function' || typeof lib.filtrarRegras !== 'function') return null;
-  const nucleo = lib.extrairNucleo(lib.filtrarRegras(fs.readFileSync(caminhoSkill, 'utf8')));
+  // A abertura sem a chave `foco` tira as regras 3, 8 e 17 (montarContexto, semRegrasDeFoco).
+  // O bloco mede o que ela injeta, então segue a mesma chave.
+  const regras = lib.filtrarRegras(fs.readFileSync(caminhoSkill, 'utf8'));
+  const semFoco = opcoes.foco === false && typeof lib.semRegrasDeFoco === 'function';
+  const nucleo = lib.extrairNucleo(semFoco ? lib.semRegrasDeFoco(regras) : regras);
   return nucleo.split(/\n(?=\*\*\d+\.)/).map((b) => b.trim()).filter(Boolean)
     .map((b) => { const m = /^\*\*(\d+)\./.exec(b); return { regra: m ? m[1] : '?', bytes: Buffer.byteLength(b, 'utf8') }; })
     .sort((a, b) => b.bytes - a.bytes);
@@ -363,7 +367,9 @@ function main() {
   // (o --agregado volta antes, por isso não muda). Sem a lib ou sem o SKILL.md,
   // o bloco simplesmente não sai.
   const caminhoSkillRegras = path.join(LOCAL, 'skills', 'rainforest-mind', 'SKILL.md');
-  const porRegra = fs.existsSync(caminhoSkillRegras) ? nucleoPorRegra(caminhoSkillRegras) : null;
+  let focoLigado = false;
+  try { focoLigado = require('../hooks/lib/config.cjs').focoLigado({ projeto: process.env.CLAUDE_PROJECT_DIR || process.cwd() }); } catch (e) { focoLigado = false; }
+  const porRegra = fs.existsSync(caminhoSkillRegras) ? nucleoPorRegra(caminhoSkillRegras, { foco: focoLigado }) : null;
   if (porRegra) {
     console.log('Núcleo por regra:');
     for (const r of porRegra) console.log(`  regra ${r.regra}: ${r.bytes} B`);
