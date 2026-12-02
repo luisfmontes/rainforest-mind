@@ -74,8 +74,8 @@
       8,
       9
     ],
-    "comando": "bash scripts/testa-orcamento.sh",
-    "saida": "ok: 59 falhou: 0; catraca focoLigado=false vermelha no caso CLI com foco lista a regra 3",
+    "comando": "node hooks/testa-prompt-so-o-que-entrou.cjs; node scripts/conferir-caixas.cjs --base origin/main; bash scripts/testa-orcamento.sh",
+    "saida": "3 ok 0 falha; 0 achado novo; ok: 59 falhou: 0",
     "mutacao": [
       {
         "tarefa": 1,
@@ -131,7 +131,7 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6",
       "caminhos_sujos": []
@@ -177,7 +177,7 @@
     "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6"
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "em": "2026-12-02",
     "comando": "bash scripts/testa-ideias.sh; bash scripts/testa-orcamento.sh; bash scripts/testa-integrar-tarefa.sh; bash hooks/testa-contexto-sessao.sh; node hooks/testa-memoria-assunto.cjs; bash scripts/testa-conferir-entrega.sh (cjs e py); bash scripts/testa-perfil.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh; bash scripts/testa-conferir-versao.sh",
     "sensor_externo": "bash scripts/testa-ideias.sh",
@@ -193,6 +193,11 @@
       "em": "2026-12-02",
       "de": "revisar",
       "motivo": "revisao 2 ok com 2 achados [baixa] que cabem no PR: falta caso do CLI com foco true (testa-orcamento); criterio historico fluxo-13-regua-loop.md fala em quatro saidas"
+    },
+    {
+      "em": "2026-12-02",
+      "de": "verificar",
+      "motivo": "CI do PR 759 vermelho: conferir-caixas (testa-orcamento sem caixa-sem para config.cjs e contexto-sessao.cjs) e hooks/testa-prompt-so-o-que-entrou.cjs (conta a linha de fora da T8 como linha do bloco)"
     }
   ]
 }
