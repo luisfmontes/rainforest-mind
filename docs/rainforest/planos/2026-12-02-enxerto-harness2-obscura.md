@@ -94,7 +94,7 @@ Parágrafo exato:
 
 ### 3. Régua: a versão atual entra na rodada 1 [tipo: docs]
 atende: D5
-arquivos: `skills/regua/SKILL.md`
+arquivos: `skills/regua/SKILL.md`, `scripts/contrato-plugin-codex.cjs`
 depende de: nenhuma
 paralela: sim
 mutacao: n/a
@@ -117,6 +117,7 @@ Edições exatas:
 ```
 - **Manter** — num refazer, o crítico interno da rodada 1 escolheu a versão atual. Fim: o artefato não muda, e a linha entra `manter`.
 ```
+4. **Re-medir a âncora binária da régua** (emenda de 2026-12-02: o corpo da `regua` é fixado em `scripts/contrato-plugin-codex.cjs`). Com as três edições feitas, rode `bash scripts/testa-plugin-codex.sh`. A linha `FALHA corpo regua diverge da ancora binaria: <bytes> bytes sha256 <hash>` traz os valores novos, medidos pelo próprio contrato. Troque, na entrada `regua:` do objeto de âncoras, `bytes` e `sha256` por esses valores. Acima dela, acrescente o comentário `// regua re-medido em 2026-12-02: o fluxo enxerto-harness2-obscura (tarefa 3, D5) acrescentou de proposito a saida manter.` e mantenha os comentários antigos. Rode a bateria de novo; ela tem que sair 0.
 
 ### 4. Revisar: cada revisor declarado tem área exclusiva [tipo: docs]
 atende: D6
