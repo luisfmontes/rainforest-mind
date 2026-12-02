@@ -50,6 +50,7 @@ A segunda forma da D2 ("os segmentadores próprios ficam como estão") foi refut
 - **Na ferramenta PowerShell, nenhum dos segmentadores muda:**
   - o do `gate-fechar-issue` olha a ferramenta (`FERRAMENTA`);
   - o do `gate-subagente-sem-gh` recebe `{ powershell: true }` do `gate-publicacao-destino` quando a linha vem do PowerShell.
+- **Volta 2 do revisor:** o mapa do arquivo carregado por `.` ou `source` no `gate-fechar-issue` pedia `noclobber` também na ferramenta PowerShell, e o texto deixava de casar com o do segmentador. Passa a pedir com a mesma condição do segmentador (`FERRAMENTA !== "PowerShell"`). Tarefa 9 do plano.
 
 ## Avaliado e descartado
 

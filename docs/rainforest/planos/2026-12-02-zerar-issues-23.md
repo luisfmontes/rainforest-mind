@@ -208,3 +208,25 @@ mutacao:
   fixture: testa-gate-subagente-sem-gh.cjs, caso "(#752) cd d752a && bash ./s.sh >| out.txt lê o s.sh de d752a → 2"
 prova-na-base: verde — caso novo. No HEAD `dc981ac8`, de B, `cd A && bash ./s.sh >| out.txt` sai 0 (medido pelo revisor da volta 1); na base `17cc196a` sai 2.
 pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` imprime os casos `#752` como ok e `falhou: 0`, e `bash hooks/testa-gate-publicacao-destino.sh` imprime `ok` em 752-pd1 a 752-pd4, sem falha na linha final.
+
+### 9. O mapa do arquivo carregado não pede `noclobber` no PowerShell (revisor, volta 2) [tipo: implementar]
+atende: D2
+arquivos: `hooks/gate-fechar-issue.cjs`, `hooks/testa-gate-fechar-issue.sh`
+depende de: 8
+busca:
+- repo | grep -n "mapaArquivo = cwdPorSegmento" hooks/gate-fechar-issue.cjs | a chamada do arquivo carregado por `.` ou `source`
+- catalogo | pulado: casa a chamada da lib com o `segmentosParaGate` da tarefa 7
+desfecho: estender
+O que fazer:
+- `hooks/gate-fechar-issue.cjs`: o `mapaArquivo` pede `{ noclobber: FERRAMENTA !== "PowerShell" }`, a mesma condição do segmentador.
+- `hooks/testa-gate-fechar-issue.sh`: `caso_752` aceita a ferramenta em `T752` (padrão Bash).
+  - 752-fi6: na ferramenta PowerShell, do principal, `. ./f752.sh`, com o arquivo criando PR com `--body-file corpo.txt >| log.txt`, sai 0.
+mutacao:
+  arquivo: `hooks/gate-fechar-issue.cjs`
+  de: `{ noclobber: FERRAMENTA !== "PowerShell" }`
+  para: `{ noclobber: true }`
+  bateria: `bash hooks/testa-gate-fechar-issue.sh`
+  fixture: testa-gate-fechar-issue.sh, caso "752-fi6"
+  timeout: 1200000
+prova-na-base: verde — caso novo. No HEAD `87b85476`, 752-fi6 sai 2 por cwd incerto (medido pelo revisor da volta 2); na base `17cc196a` sai 0.
+pronto quando: `bash hooks/testa-gate-fechar-issue.sh` imprime `ok` em 752-fi1 a 752-fi6, com `0 falha(s)` na linha final.

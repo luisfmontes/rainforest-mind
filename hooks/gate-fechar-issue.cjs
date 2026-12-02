@@ -1952,7 +1952,8 @@ function processarSegmento(segmento, mapaCwd, contadores, ferramenta) {
     try {
       // Caminho relativo dentro do arquivo carregado resolve contra o cwd de
       // quem carregou (`.` nao muda de diretorio), nao contra a pasta do arquivo.
-      const mapaArquivo = cwdPorSegmento(conteudoSource, cwdSource || path.dirname(resolvidoSource), undefined, { noclobber: true });
+      // #752: o `>|` so e redirecionamento fora do PowerShell, como no `segmentosParaGate`.
+      const mapaArquivo = cwdPorSegmento(conteudoSource, cwdSource || path.dirname(resolvidoSource), undefined, { noclobber: FERRAMENTA !== "PowerShell" });
       const contadoresArquivo = new Map();
       for (const sub of segmentosParaGate(conteudoSource)) {
         processarSegmento(sub, mapaArquivo, contadoresArquivo, ferramenta);
