@@ -431,6 +431,12 @@ tem "CLI imprime o nucleo por regra com a lib real" "$SAIDA8B" "Núcleo por regr
 tem "CLI sem foco lista a regra 6" "$SAIDA8B" "  regra 6: "
 nao_tem "CLI sem foco nao lista a regra 3" "$SAIDA8B" "  regra 3: "
 
+# Revisao 2: o CLI com foco ligado mostra as regras 3, 8 e 17, que a abertura entao injeta.
+RAIZ_FOCO_ON="$(novo_sandbox)"
+printf '{"foco": true}' > "$RAIZ_FOCO_ON/config.json"
+SAIDA8C="$(RFM_ROOT="$RAIZ_FOCO_ON" CLAUDE_PROJECT_DIR="$RAIZ_FOCO_ON" node "$SRC/scripts/orcamento.cjs" 2>&1)"
+tem "CLI com foco lista a regra 3" "$SAIDA8C" "  regra 3: "
+
 echo; echo "-----------------------------------------"
 echo "ok: $ok   falhou: $falhou"
 [ "$falhou" -eq 0 ] || exit 1
