@@ -34,20 +34,8 @@
     "tarefas": 10,
     "em_voo": [
       {
-        "agente": "executor-t8",
-        "tarefa": "8",
-        "desde": "2026-12-02T19:11:56Z",
-        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
-      },
-      {
         "agente": "executor-t9",
         "tarefa": "9",
-        "desde": "2026-12-02T19:11:56Z",
-        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
-      },
-      {
-        "agente": "executor-t3",
-        "tarefa": "3",
         "desde": "2026-12-02T19:11:56Z",
         "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca"
       }
@@ -86,9 +74,11 @@
     "integradas": [
       1,
       2,
+      3,
       5,
       6,
-      7
+      7,
+      8
     ]
   },
   "revisar": {
