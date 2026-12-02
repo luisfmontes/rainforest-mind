@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.19.0-1e5c3f?style=flat-square" alt="versão 2.19.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.20.0-1e5c3f?style=flat-square" alt="versão 2.20.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -447,7 +447,7 @@ decidir **o que recebe luz agora**, e proteger essa decisão do resto.
 |---|---|
 | **foco** | a clareira onde você trabalha hoje — é contra ele, e só contra ele, que o desvio é medido |
 | **plantar** | o que não pode crescer agora vai pro chão **com contexto**, vivo, em vez de morrer num "algum dia" |
-| **colher** | volta quando chega a hora, e vira trabalho de verdade |
+| **colher** | volta quando chega a hora, e vira trabalho de verdade; observação (`"tipo": "observacao"`) só é colhida com `cue`, `evidencia` e `confianca`, para a lição dizer em que se apoia |
 | **descartar** | sai da lista **com motivo** — a linha fica, porque ideia que sai sem rastro volta idêntica em três semanas |
 | **estação** | tempo certo é restrição real, não desculpa de quem procrastina |
 
