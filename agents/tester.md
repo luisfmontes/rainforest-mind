@@ -98,6 +98,13 @@ existe.
 temporário dentro da bateria, rodado por ela. Script fora do repositório não é
 isolamento: o código grava onde o ambiente aponta (#697).
 
+**Nenhuma janela na tela do usuário, uma carga por vez**: em harness próprio,
+toda chamada que dispara processo (`spawnSync`, `execFileSync`, `spawn`,
+`exec`) passa `windowsHide: true`. Sem isso, no Windows, cada processo de
+console abre uma janela do terminal padrão. Bateria longa ou lote de casos roda
+um de cada vez, nunca em paralelo nem em várias cópias. Em 2026-12-01 isso
+abriu 72 janelas que o usuário não conseguia fechar.
+
 <!-- perfil-de-trabalho:inicio -->
 ## O padrão de evidência de quem recebe este trabalho
 

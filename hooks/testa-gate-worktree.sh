@@ -2417,5 +2417,20 @@ gate "743-wt4: subagente, cd -@ <principal> && git commit (incerto) barra" 2 "$(
 gate "743-wt5: controle, cd -P <worktree> && touch f passa" 0 "$(b "cd -P $WT && touch f" "$WT")"
 gate "743-wt6: PowerShell, cd -L <principal>; New-Item f barra" 2 "$(bp "cd -L $R; New-Item f" "$WT")"
 
+echo
+echo "== #746: cd em pipeline ou em segundo plano nao move o shell =="
+gate "746-wt1: subagente no principal, cd <worktree> & git commit barra (o commit roda no principal)" 2 "$(b "cd $WT & git commit -m x" "$R")"
+gate "746-wt2: subagente no principal, cd <worktree> && true & git commit barra" 2 "$(b "cd $WT && true & git commit -m x" "$R")"
+gate "746-wt3: subagente no principal, cd <worktree> | cat; git commit barra" 2 "$(b "cd $WT | cat; git commit -m x" "$R")"
+gate "746-wt4: subagente no principal, cd <worktree> & echo x > f barra (camada de escrita)" 2 "$(b "cd $WT & echo x > f" "$R")"
+gate "746-wt5: controle, subagente no principal, cd <worktree>; git commit passa" 0 "$(b "cd $WT; git commit -m x" "$R")"
+gate "746-wt6: controle PowerShell, cd <worktree> | Out-Null; git commit passa (o pipeline move)" 0 "$(bp "cd $WT | Out-Null; git commit -m x" "$R")"
+gate "746-wt7: subagente no worktree, cd <principal> | cat; touch f segue barrado (citacao do principal)" 2 "$(b "cd $R | cat; touch f" "$WT")"
+gate "746-wt8: PowerShell no principal, if (\$true) { 1 }; & \$g commit barra (call operator, revisor volta 2)" 2 "$(bp '$g="git"; if ($true) { 1 }; & $g commit -m x' "$R")"
+gate "746-wt9: subagente no worktree, echo x >| <principal>/f barra (>| e escrita)" 2 "$(b "echo x >| $R/f" "$WT")"
+gate "746-wt10: controle, subagente no principal, cd <worktree> >| /dev/null; git commit passa (>| nao e pipeline)" 0 "$(b "cd $WT >| /dev/null; git commit -m x" "$R")"
+gate "746-wt11: PowerShell no principal, if (\$true) { 1 } & \$g commit barra (call operator com so espaco, volta 3)" 2 "$(bp '$g="git"; if ($true) { 1 } & $g commit -m x' "$R")"
+gate "746-wt12: subagente no worktree, cd <principal>\\ ; touch f barra (barra dupla move, 4a volta)" 2 "$(b "cd $R\\\\ ; touch f" "$WT")"
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

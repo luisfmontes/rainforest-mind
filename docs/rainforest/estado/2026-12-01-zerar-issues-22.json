@@ -1,0 +1,335 @@
+{
+  "slug": "2026-12-01-zerar-issues-22",
+  "titulo": "2026-12-01-zerar-issues-22",
+  "criado_em": "2026-12-01",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-01-zerar-issues-22.md",
+    "em": "2026-12-01"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-01-zerar-issues-22.md",
+    "em": "2026-12-01"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-01",
+    "tarefas_ok": 20,
+    "tarefas": 20,
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-fechar-issue.sh; conferir-mutacao das tarefas 9, 10, 16, 17 e 18; reabertura: bash hooks/testa-cwd-efetivo.sh e conferir-mutacao da tarefa 11",
+    "saida": "cwd-efetivo 129 ok 0 falha; staging 406 ok 0 falha (281607ef); gate-worktree 934 ok 0 falha (0d0e8f2b, o 281607ef so muda fechar-issue e testes do staging/fechar-issue); fechar-issue 678 ok 0 falha (281607ef); catracas 9, 10, 16, 17 e 18 vermelhas (exit 0, duas rodadas cada); a 10 conferida em copia: mutacao sintaticamente valida, 746g e 746j falham; tarefa 19 (texto dos agentes): testa-agentes-folha, testa-agentes-effort, testa-perfil, testa-orcamento, testa-auditor-de-seguranca, testa-substituir (23 ok), testa-veredito-revisor (49 ok), testa-exemplos-prescritos (0 falha), testa-portaria-lint (31 ok) e testa-portaria-nucleo (92 ok), todas exit 0; tarefa 20: cwd-efetivo 129 ok, staging 407 ok, worktree 935 ok (caa2afa1), catraca 20 vermelha (exit 0); reabertura (a910ee5f): 746h ganhou a forma sem dialeto, cwd-efetivo 129 ok 0 falha, catraca 11 vermelha (exit 0, duas rodadas; falha: sem dialeto esperava & $g add -A, veio $g add -A)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "746a"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "746-st1"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "746-wt1"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "746e"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "746f"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "so troca o texto de um comentario"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "versao e changelog, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "746g"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "746-st8"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "746g"
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "746h"
+      },
+      {
+        "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "746h"
+      },
+      {
+        "tarefa": 13,
+        "resultado": "vermelho",
+        "fixture": "746h"
+      },
+      {
+        "tarefa": 14,
+        "resultado": "vermelho",
+        "fixture": "746i"
+      },
+      {
+        "tarefa": 15,
+        "resultado": "vermelho",
+        "fixture": "746-st14"
+      },
+      {
+        "tarefa": 16,
+        "resultado": "vermelho",
+        "fixture": "746j"
+      },
+      {
+        "tarefa": 17,
+        "resultado": "vermelho",
+        "fixture": "746-fi1"
+      },
+      {
+        "tarefa": 18,
+        "resultado": "vermelho",
+        "fixture": "746j"
+      },
+      {
+        "tarefa": 19,
+        "resultado": "n/a",
+        "motivo": "texto de instrucao de agente"
+      },
+      {
+        "tarefa": 20,
+        "resultado": "vermelho",
+        "fixture": "746e"
+      }
+    ],
+    "em": "2026-12-01",
+    "reaberturas": 4
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "18987bc7f0053e21480de268fcf4363fb0d3903f",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a42ba26b9c666125a",
+        "veredito": "ok",
+        "em": "2026-12-01",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a42ba26b9c666125a.jsonl"
+      }
+    ],
+    "em": "2026-12-01",
+    "achados": 0,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aedcc9cd913491f36",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aedcc9cd913491f36.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa9db5a4e2b1875ff",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aa9db5a4e2b1875ff.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af2d78e6a06d24050",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af2d78e6a06d24050.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ab9ad844f94bd4984",
+            "veredito": "reprovado",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab9ad844f94bd4984.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a0bfa5ea53b38dd4b",
+            "veredito": "ok",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a0bfa5ea53b38dd4b.jsonl"
+          }
+        ]
+      }
+    ],
+    "destinos": [
+      {
+        "pendente": "[alta] >| (noclobber) lido como pipeline: cd <principal> >| /dev/null; git add -A do worktree passou de 2 para 0",
+        "destino": "resolvida",
+        "evidencia": "tarefas 8, 14 e 15; 746g, 746i, 746-st6, 746-st12 a st14 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] leitura antiga do staging isola pipeline do PowerShell: Push-Location <wt> | Out-Null; git add -A do principal passou de 0 para 2",
+        "destino": "resolvida",
+        "evidencia": "tarefa 9; 746-st8 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media][preexistente] & depois de } ou ) nao separa: { true; } & git add -A do principal sai 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 10; 746g e 746-st7 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[baixa] testa-cwd-efetivo 746a monta cd X &; x, sintaxe invalida no bash",
+        "destino": "resolvida",
+        "evidencia": "tarefa 8 (volta 1): 746a usa quebra de linha; 128 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] fechaGrupo come o call operator & do PowerShell depois de }; : if ($true) { 1 }; & $g add -A passou de 2 para 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 11; 746h, 746-st9 e 746-wt8 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] D2 vale na leitura antiga do staging na ferramenta PowerShell: cd <wt> com barra no fim; git add -A do principal passou de 0 para 2",
+        "destino": "resolvida",
+        "evidencia": "tarefa 12; 746h e 746-st10 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[baixa] } solto como argumento e >| escapado erram o separador (base igual)",
+        "destino": "resolvida",
+        "evidencia": "o >| escapado: tarefas 13 e 14 (746h, 746i); o } solto ficou como residuo aceito em Fora de escopo do design"
+      },
+      {
+        "pendente": "[media][preexistente] semRedirecionamentos nao entende >& arquivo: cd <principal> >& /dev/null; git add -A do worktree sai 0",
+        "destino": "resolvida",
+        "evidencia": "tarefa 13; 746h e 746-st11 ok no HEAD 2f600a9b"
+      },
+      {
+        "pendente": "[media] fechaGrupo ainda come o call operator & do PowerShell com so espaco depois de }: if ($true) { 1 } & $g add -A passou de 2 para 0 (staging e worktree)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 16; 746j, 746-st15/16/17 e 746-wt11 ok; revisor da 4a volta confirmou o criterio 5"
+      },
+      {
+        "pendente": "[media][preexistente] gates so da leitura antiga (gate-fechar-issue, gate-subagente-sem-gh, gate-publicacao-destino) ainda cortam em >|: echo a >| cd <principal>; gh pr create --body-file corpo.txt sai 0",
+        "destino": "plantada",
+        "ref": "#752"
+      },
+      {
+        "pendente": "[baixa] gate-fechar-issue chama cwdPorSegmento sem dialeto nem ferramenta: na ferramenta PowerShell, Set-Location <p> | Out-Null e cd <p>\\ viram incerto (0 para 2)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 17; 746-fi1 a 746-fi4 ok (678 ok); revisor da 4a volta confirmou o criterio 6"
+      },
+      {
+        "pendente": "[baixa] isoladorDeTrechos copia e compara a pilha de pushd a cada pipe: custo quadratico (120 KB: 5,9 s contra 1,2 s)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 18; 6.000 pushd + 6.000 pipes: head 2,1 s contra base 3,3 s, medido pelo revisor da 4a volta"
+      },
+      {
+        "pendente": "[baixa][preexistente] analisaGit le redirecionamento antes do subcomando como subcomando: git > f add -A sai 0",
+        "destino": "descartada",
+        "motivo": "residuo aceito em Fora de escopo do design (preexistente, familia do leitor de subcomando do staging)"
+      },
+      {
+        "pendente": "[media] destinoComBarraNoFim marca incerto a barra dupla do fim: do worktree, cd <principal>\\ ; git add -A passou de 2 para 0 (staging e gate-worktree)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 20; 746e, 746-st18 e 746-wt12 ok; staging 407 ok, worktree 935 ok; catraca vermelha"
+      }
+    ],
+    "rodadas_extra": [
+      {
+        "texto": "Luis escolheu (a) em 2026-12-01: quarta rodada com escopo fechado nos achados 1 (fechaGrupo fora do PowerShell), 3 (fechar-issue com ferramenta) e 4 (pilha de pushd); achado 2 vira Issue, achado 5 residuo aceito",
+        "em": "2026-12-01"
+      },
+      {
+        "texto": "Luis escolheu (a) em 2026-12-01: quinta rodada so sobre a tarefa 20 (barra dupla no fim, commit caa2afa1)",
+        "em": "2026-12-01"
+      }
+    ],
+    "base": "c4bff912f4d59bcd9f47b73ea8e05cd9bf72019e",
+    "head": "18987bc7f0053e21480de268fcf4363fb0d3903f",
+    "escopo": "sexta revisao, so o caso sem dialeto do 746h (a910ee5f)"
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-02",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-fechar-issue.sh; node hooks/testa-bloqueio-fluxo.cjs; grep -n \"mtime < 24 h\" hooks/testa-bloqueio-fluxo.cjs; node scripts/conferir-versao.cjs; grep -c \"windowsHide: true\" agents/revisor.md agents/tester.md; baterias dos agentes",
+    "saida": "cwd-efetivo 129 ok 0 falha (a910ee5f, com a forma sem dialeto do 746h; catraca 11 vermelha); staging 407 ok 0 falha e worktree 935 ok 0 falha (caa2afa1, codigo igual ao HEAD); fechar-issue 678 ok 0 falha (f7a33603); bloqueio-fluxo ok 37 falhou 0; grep mtime sem saida (exit 1); conferir-versao exit 0, 2.18.2 nos dois plugin.json; windowsHide 1 e 1; agentes-folha, agentes-effort, perfil, orcamento e portaria-nucleo exit 0",
+    "head": "18987bc7f0053e21480de268fcf4363fb0d3903f"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-01"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-01",
+      "de": "revisar",
+      "motivo": "catraca do verificar: mutante da tarefa 11 sobreviveu; o 746h so exercita o dialeto PowerShell, onde a tarefa 18 desligou o fechaGrupo. Falta a forma sem dialeto no 746h."
+    }
+  ]
+}

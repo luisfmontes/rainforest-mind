@@ -890,6 +890,128 @@ console.log("== #743 (zerar-issues-20, D1/D2): cd e pushd com opcao ==");
 }
 
 console.log();
+console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comentario ==");
+{
+  const { comLeituraAntiga } = require(process.argv[2]);
+  const mapa = (cmd, ps = false) => cwdPorSegmento(cmd, testDir, ps).map((e) => [e.cwd, e.incerto]);
+  const semDialeto = (cmd) => cwdPorSegmento(cmd, testDir).map((e) => [e.cwd, e.incerto]);
+  const igual = (a, b, msg) => eq(JSON.stringify(a), JSON.stringify(b), msg);
+  const ultimo = (m) => m[m.length - 1];
+  const BS = String.fromCharCode(92);
+  const NBSP = String.fromCharCode(160);
+  // Medido no bash real em 2026-12-01: em todas estas o shell fica onde estava.
+  const naoMovem = [
+    `cd '${testA}' | cat`, `cd '${testA}' |& cat`, `true | cd '${testA}'`, `pushd '${testA}' | cat`,
+    `cd -P '${testA}' | cat`, `cd '${testA}' &`, `cd -P '${testA}' &`, `pushd -- '${testA}' &`,
+    `cd '${testA}' && true &`, `true && cd '${testA}' &`, `cd '${testA}' || true &`,
+  ];
+  test("(746a) cd em pipeline ou em segundo plano: o segmento seguinte fica no cwd de antes, nas duas leituras", () => {
+    for (const f of naoMovem) {
+      // Quebra de linha, nao `; x`: `cd X &; x` e erro de sintaxe no bash (revisor, volta 1).
+      igual(ultimo(mapa(`${f}\nx`)), [testDir, false], f);
+      igual(ultimo(comLeituraAntiga(() => mapa(`${f}\nx`))), [testDir, false], `${f} (leitura antiga)`);
+    }
+    // O elemento seguinte do pipeline tambem roda no cwd de antes.
+    igual(mapa(`cd '${testA}' | git add -A`)[1], [testDir, false], "cd | git add -A");
+  });
+  test("(746b) o que move continua movendo: pipeline depois de &&, lista antes do &, PowerShell", () => {
+    igual(ultimo(mapa(`cd '${testA}' && true | cat; x`)), [testA, false], "cd && true | cat");
+    igual(ultimo(mapa(`cd '${testA}'; true & x`)), [testA, false], "cd; true & x");
+    igual(ultimo(mapa(`cd '${testA}' | Out-Null; x`, true)), [testA, false], "PowerShell: pipeline move");
+    igual(ultimo(mapa(`cd '${testA}' & x`, true)), [testDir, false], "PowerShell: & nao move");
+  });
+  test("(746c) sem o dialeto, cd em pipeline fica incerto; pipeline sem movedor nao", () => {
+    igual(ultimo(semDialeto(`cd '${testA}' | cat; x`)), [testDir, true], "cd | cat sem dialeto");
+    igual(ultimo(semDialeto(`cd '${testA}' & x`)), [testDir, false], "cd & sem dialeto");
+    igual(ultimo(semDialeto(`git log | head; x`)), [testDir, false], "git log | head sem dialeto");
+  });
+  test("(746d) pushd em pipeline nao empilha: o popd seguinte nao tem para onde voltar", () => {
+    igual(ultimo(mapa(`pushd '${testA}' | cat; popd; x`)), [testDir, true], "pushd | cat; popd");
+  });
+  test("(746e) destino com barra no fim, no bash, fica incerto; no PowerShell move", () => {
+    for (const f of [`cd ${testA}${BS} `, `pushd ${testA}${BS} `, `cd -P ${testA}${BS} `]) {
+      eq(ultimo(mapa(`${f}\nx`))[1], true, JSON.stringify(f));
+      eq(ultimo(comLeituraAntiga(() => mapa(`${f}\nx`)))[1], true, `${JSON.stringify(f)} (leitura antiga)`);
+    }
+    igual(ultimo(mapa(`cd ${testA}${BS}\nx`, true)), [testA, false], "PowerShell: barra no fim e caminho");
+    // Barra dupla no fim: a primeira escapa a segunda, e o bash vai para `A\`, que e `A` (4a volta do revisor).
+    for (const f of [`cd ${testA}${BS}${BS} `, `cd ${testA}${BS}${BS}`, `pushd ${testA}${BS}${BS} `, `cd -P ${testA}${BS}${BS} `]) {
+      igual(ultimo(mapa(`${f}\nx`)), [testA, false], `${JSON.stringify(f)} move`);
+    }
+    eq(ultimo(mapa(`cd ${testA}${BS}${BS}${BS} \nx`))[1], true, "tres barras: a ultima escapa, incerto");
+  });
+  test("(746f) NBSP dentro do comentario nao desliga a retirada de opcao", () => {
+    for (const [f, sem] of [[`cd -P '${testA}' # c${NBSP}`, `cd -P '${testA}' # c`], [`cd -P '${testA}' 2>&1 # a${NBSP}b`, `cd -P '${testA}' 2>&1 # ab`]]) {
+      igual(ultimo(mapa(`${f}\nx`)), [testA, false], JSON.stringify(f));
+      // A leitura antiga marca incerto todo movedor com comentario (#736): igual ao sem NBSP.
+      igual(comLeituraAntiga(() => mapa(`${f}\nx`)), comLeituraAntiga(() => mapa(`${sem}\nx`)), `${JSON.stringify(f)} (leitura antiga)`);
+    }
+    // NBSP colado antes do `#`: o `#` nao abre comentario e o branco continua contando.
+    eq(ultimo(mapa(`cd -P '${testA}'${NBSP}# c\nx`))[0], testDir, "NBSP antes do #");
+  });
+  test("(746g) revisor, volta 1: >| nao e pipeline, & depois de grupo separa, cwd com barra normal, ferramentaPowerShell", () => {
+    // Medido no bash real: `cd M >| /dev/null` vai para M (com e sem noclobber).
+    igual(ultimo(mapa(`cd '${testA}' >| /dev/null; x`)), [testA, false], ">| move");
+    igual(ultimo(mapa(`cd '${testA}' 2>| /dev/null; x`)), [testA, false], "2>| move");
+    // O `&` fecha o grupo e o comando seguinte vira segmento proprio.
+    for (const f of ["{ true; } & git add -A", "(true) & git add -A"]) {
+      const segs = cwdPorSegmento(f, testDir, false).map((e) => e.seg.trim());
+      eq(segs[segs.length - 1], "git add -A", f);
+    }
+    eq(cwdPorSegmento("& x.ps1", testDir, true).length, 1, "& no inicio continua call operator");
+    // `cd .` no pipeline, com o cwd do chamador em barra normal, nao move: nada de incerto.
+    const comBarra = testDir.split(String.fromCharCode(92)).join("/");
+    eq(ultimo(cwdPorSegmento("cd . | cat; x", comBarra).map((e) => e.incerto)), false, "cd . | cat sem dialeto");
+    // Leitura antiga do staging vinda do PowerShell: segmenta como bash, mas o pipeline move.
+    igual(ultimo(cwdPorSegmento(`Push-Location '${testA}' | Out-Null; x`, testDir, false, { ferramentaPowerShell: true }).map((e) => [e.cwd, e.incerto])), [testA, false], "ferramentaPowerShell");
+  });
+  test("(746h) revisor, volta 2: call operator depois de grupo, barra no fim no PowerShell, \\>| e >& arquivo", () => {
+    const segs = (c, ps) => cwdPorSegmento(c, testDir, ps).map((e) => e.seg.trim());
+    // Com `;` ou quebra de linha entre o `}` e o `&`, o `&` e o call operator e fica no segmento.
+    for (const c of ["if ($true) { 1 }; & $g add -A", "if ($true) { 1 }\n& $g add -A", "(Get-Date); & $g add -A"]) {
+      eq(ultimo(segs(c, true)), "& $g add -A", JSON.stringify(c));
+      // Sem dialeto (gate que nao informa a ferramenta) o fechaGrupo vale: o `;` no meio
+      // mantem o `&` no segmento.
+      eq(ultimo(segs(c)), "& $g add -A", "sem dialeto " + JSON.stringify(c));
+    }
+    // Leitura antiga vinda do PowerShell: a barra no fim do destino nao escapa nada.
+    // E a leitura antiga do staging: ela nao le escape, entao o `;` separa.
+    igual(ultimo(comLeituraAntiga(() => cwdPorSegmento(`cd ${testA}${BS}; x`, testDir, false, { ferramentaPowerShell: true })).map((e) => [e.cwd, e.incerto])), [testA, false], "barra no fim, ferramenta PowerShell");
+    // Medido no bash real: `echo a\>| cd M; x` fica onde estava; `cd M >& f; x` vai para M.
+    igual(ultimo(mapa(`echo a${BS}>| cd '${testA}'; x`)), [testDir, false], "\\>| e pipeline");
+    igual(ultimo(mapa(`cd '${testA}' >& f; x`)), [testA, false], ">& arquivo move");
+  });
+  test("(746i) revisao de seguranca: o | de >| nao separa, e a palavra seguinte e o arquivo", () => {
+    // Medido no bash real: `echo a >| cd M; x` grava no arquivo `cd` e fica; `echo a\\>| cd M; x` idem
+    // (a contrabarra dupla escapa a si mesma, o `>|` segue redirecionamento); `cd M >|f; x` vai para M.
+    igual(ultimo(mapa(`echo a >| cd '${testA}'; x`)), [testDir, false], ">| cd e nome de arquivo");
+    igual(ultimo(mapa(`echo a${BS}${BS}>| cd '${testA}'; x`)), [testDir, false], "\\\\>| cd e nome de arquivo");
+    igual(ultimo(mapa(`cd '${testA}' >|f; x`)), [testA, false], ">|f move");
+    igual(ultimo(mapa(`echo a${BS}${BS}>| f; cd '${testA}'; x`)), [testA, false], "\\\\>| f; cd move");
+    // O `git` depois de `\>|` roda (pipeline); depois de `\\>|` e de `>|` e nome de arquivo.
+    const segs = (c) => cwdPorSegmento(c, testDir, false).map((e) => e.seg.trim());
+    eq(ultimo(segs(`echo a${BS}>| git add -A`)), "git add -A", "\\>| separa");
+    eq(segs(`echo a${BS}${BS}>| git add -A`).length, 1, "\\\\>| nao separa");
+    eq(segs(`echo a >| git add -A`).length, 1, ">| nao separa");
+  });
+  test("(746j) revisor, volta 3: & depois de } no PowerShell e a pilha de pushd no isolador", () => {
+    // No PowerShell o `&` depois de `}` e o call operator mesmo com so espaco no meio:
+    // fica no segmento, no dialeto e na leitura antiga vinda da ferramenta.
+    const c = "if ($true) { 1 } & $g add -A";
+    eq(ultimo(cwdPorSegmento(c, testDir, true).map((e) => e.seg.trim())), "& $g add -A", "dialeto PowerShell");
+    eq(ultimo(comLeituraAntiga(() => cwdPorSegmento(c, testDir, false, { ferramentaPowerShell: true })).map((e) => e.seg.trim())), "& $g add -A", "leitura antiga, ferramenta PowerShell");
+    // No bash o `&` continua pondo o grupo em segundo plano (746g).
+    eq(ultimo(cwdPorSegmento("{ true; } & git add -A", testDir, false).map((e) => e.seg.trim())), "git add -A", "bash");
+    // A pilha volta inteira depois do trecho isolado: o push e o pop do pipeline se desfazem.
+    igual(ultimo(mapa(`pushd '${testA}'; pushd '${testDir}' | cat; popd; x`)), [testDir, false], "push no pipeline se desfaz");
+    igual(ultimo(mapa(`pushd '${testA}'; popd | cat; x`)), [testA, false], "pop no pipeline se desfaz (cwd)");
+    igual(ultimo(mapa(`pushd '${testA}'; popd | cat; popd; x`)), [testDir, false], "pop no pipeline se desfaz (pilha)");
+    // Sem o dialeto, o pushd no pipeline continua marcando incerto.
+    eq(ultimo(cwdPorSegmento(`pushd . | cat; x`, testDir).map((e) => e.incerto)), true, "pushd . | cat sem dialeto");
+  });
+}
+
+console.log();
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);
 process.exit(falhou);
 NODESCRIPT

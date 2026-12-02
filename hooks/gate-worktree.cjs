@@ -65,7 +65,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -599,8 +599,13 @@ function alvosBash(comando, cwdInicial, casa = (seg, _cwd, ferr) => {
   const segmentos = segmentosComAspas(comando, ehPowerShell);
   const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [] };
   const alvos = [];
+  // #746 (D1): `cd` em pipeline ou em lista de segundo plano nao move o shell.
+  const isoGit = isoladorDeTrechos(segmentos, estado, ehPowerShell);
 
-  for (const seg of segmentos) {
+  for (let k = 0; k < segmentos.length; k++) {
+    const seg = segmentos[k];
+    isoGit.antes(k);
+    try {
     const mov = resolverMovedor(seg, estado, ehPowerShell);
     if (mov.soMovedor) continue; // cd/pushd/popd: o segmento INTEIRO e o movedor
 
@@ -636,6 +641,9 @@ function alvosBash(comando, cwdInicial, casa = (seg, _cwd, ferr) => {
     // de worktree — mesmo espirito do ramo de CLI (H2, rodada 5).
     alvos.push({ dir: mov.cwd, verbo, incerto: mov.incerto || aninhado });
     if (mov.incerto) alvos.push({ dir: cwdInicial, verbo, incerto: true });
+    } finally {
+      isoGit.depois(k);
+    }
   }
   return alvos;
 }
@@ -1260,7 +1268,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   if (ehPowerShell && temBloco) alvos.push({ dir: cwdInicial, tipo: "cmdlet", incerto: true });
   if (continuacaoIncerta) alvos.push({ dir: cwdInicial, tipo: "cmdlet", incerto: true });
 
-  for (const seg of segmentos) {
+  // #746 (D1): `cd` em pipeline ou em lista de segundo plano nao move o shell.
+  const isoEscrita = isoladorDeTrechos(segmentos, estado, ehPowerShell);
+  for (let k = 0; k < segmentos.length; k++) {
+    const seg = segmentos[k];
+    isoEscrita.antes(k);
+    try {
     const mov = resolverMovedor(seg, estado, ehPowerShell);
     visitados.add(mov.cwd);
     if (mov.soMovedor) continue; // cd/pushd/popd: o segmento INTEIRO e o movedor
@@ -1352,6 +1365,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         if (pos.length >= 2) empurra(base, pos[pos.length - 1].v, tipo);
         break;
       }
+    }
+    } finally {
+      isoEscrita.depois(k);
     }
   }
 

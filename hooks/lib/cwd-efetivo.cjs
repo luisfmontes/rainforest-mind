@@ -96,6 +96,25 @@ function inicioDoComentarioCru(seg, ehPowerShell) {
   }
   return -1;
 }
+// O último segmento é o `)` ou o `}` que fecha um grupo, e entre ele e o `&` só há espaço ou
+// tab: o `&` põe o grupo em segundo plano (`{ cd X; } & y`, `(cd X) & y`). Com `;` ou quebra
+// de linha no meio (`if ($x) { 1 }; & $g add -A`), o `&` é o call operator do PowerShell
+// (revisor do fluxo, volta 2). Só vale no bash: no PowerShell o `&` depois de `}` é sempre o
+// call operator, mesmo com só espaço no meio (volta 3), e quem chama nem consulta aqui.
+function fechaGrupo(segmentos, cmd, fimDoGrupo, i) {
+  const ultimo = segmentos[segmentos.length - 1];
+  if (ultimo !== ")" && ultimo !== "}") return false;
+  return fimDoGrupo >= 0 && /^[ \t]*$/.test(cmd.slice(fimDoGrupo + 1, i));
+}
+// #746 (D2): no bash, o destino sem aspas que termina em barra (`cd M\ `) é `M` mais o que
+// vem depois da barra (espaço, tab, nada), que a regex do movedor não vê. No PowerShell a
+// barra não escapa nada. Só a barra ÍMPAR do fim escapa o que vem depois: `cd M\\ ` é `M\`,
+// e o bash move de verdade (revisor do fluxo, 4ª volta).
+function destinoComBarraNoFim(destino, semAspas, ehPowerShell) {
+  if (ehPowerShell || destino !== semAspas || typeof destino !== "string") return false;
+  const barras = destino.length - destino.replace(/\\+$/, "").length;
+  return barras % 2 === 1;
+}
 const paraPowerShell = (re) => new RegExp(re.source.split("(?<![\\\\`])").join("(?<!`)"), re.flags);
 const MOVEDORES_BASH = { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION };
 const MOVEDORES_POWERSHELL = Object.fromEntries(Object.entries(MOVEDORES_BASH).map(([k, re]) => [k, paraPowerShell(re)]));
@@ -408,7 +427,15 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
   if (leEscape) ({ texto: cmd, classe, incerto: leituraIncerta } = colapsaContinuacaoDoDialeto(String(cmd), dialeto));
   else cmd = colapsaContinuacaoDeLinhaNoTopo(cmd);
   const segmentos = [];
+  const fins = [];
   let atual = "", aspa = null;
+  // Posição do último `)` ou `}` que virou segmento (o `&` só fecha o grupo colado a ele).
+  let fimDoGrupo = -1;
+  // Posições que o escape tornou literais (`\>` antes de `|` é pipeline; `\\>|` não).
+  const escapados = new Set();
+  // A linha veio do PowerShell (no dialeto ou só na ferramenta, quando a leitura antiga segmenta
+  // como o bash): ali `} & x` é o call operator, nunca segundo plano (revisor do fluxo, volta 3).
+  const doPowerShell = ehPowerShell || opcoes.ferramentaPowerShell === true;
 
   for (let i = 0; i < cmd.length; i += 1) {
     const c = cmd[i];
@@ -430,6 +457,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       continue;
     } else if (c === esc && aspa !== "'" && i + 1 < cmd.length) {
       atual += c + cmd[i + 1];
+      escapados.add(i + 1);
       i += 1;
       continue;
     } else if (!aspa && classe[i] === CLASSE.ansi) {
@@ -449,6 +477,12 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // Entrar em aspa
       aspa = c;
       atual += c;
+    } else if (leEscape && c === '|' && cmd[i - 1] === '>' && !escapados.has(i - 1)) {
+      // `>|` (noclobber) é redirecionamento: o `|` não separa, e a palavra seguinte é o arquivo
+      // (`echo a >| cd M` grava em `cd`). `\>|` é um `>` literal seguido de pipeline
+      // (revisor do fluxo, voltas 1 e 2, e revisão de segurança do commit 123a5dfb).
+      // A leitura antiga continua cortando ali, como a base: `>|git add -A` barra (D4).
+      atual += c;
     } else if (i + 1 < cmd.length && OPERADORES_DE_DOIS.has(c + cmd[i + 1])) {
       // `|&` (#309, achado 1, revisao 2): fronteira de DOIS caracteres — o
       // `&` NAO pode sobrar como primeiro token do segmento seguinte, senao
@@ -456,6 +490,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // em `tokens-comando.cjs`.
       if (atual.trim()) {
         segmentos.push(atual);
+        fins.push("|");
       }
       i++;
       atual = "";
@@ -469,6 +504,11 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // Separador encontrado fora de aspas
       if (atual.trim()) {
         segmentos.push(atual);
+        fins.push(
+          // O `|` de `>|` só chega aqui na leitura antiga, e ali não é pipeline (revisor, volta 1).
+          (c === '&' && cmd[i + 1] === '&') || (c === '|' && cmd[i + 1] === '|') ? "e"
+            : c === '|' && !(cmd[i - 1] === '>' && !escapados.has(i - 1)) ? "|" : ";",
+        );
       }
       // Pula o separador (um ou dois caracteres)
       if (c === '&' && cmd[i + 1] === '&') i++;
@@ -481,7 +521,7 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       cmd[i - 1] !== '>' &&
       cmd[i - 1] !== '<' &&
       cmd[i - 1] !== '|' &&
-      atual.trim() !== ''
+      (atual.trim() !== '' || (!doPowerShell && fechaGrupo(segmentos, cmd, fimDoGrupo, i)))
     ) {
       // `&` simples (job em background) tambem separa (K1) — exceto colado
       // em `&&` (branco acima), `&>`, ou depois de `>`/`<`/`|` (`>&`, `<&`,
@@ -497,6 +537,11 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // rodar, e o novo caso PowerShell do achado nunca disparava.
       if (atual.trim()) {
         segmentos.push(atual);
+        fins.push("&");
+      } else {
+        // `{ ...; } &` e `(...) &` (revisor do fluxo, volta 1): o `&` fecha o grupo que
+        // acabou de virar segmento, em vez de grudar no comando seguinte.
+        fins[fins.length - 1] = "&";
       }
       atual = "";
     } else if (c === "{" && ehPrefixoDePosicaoDeComando(atual) && expansaoDeChavesDeComando(cmd.slice(i), ehPowerShell)) {
@@ -536,8 +581,11 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       // da travessia da mesma forma que contaminava antes, grudado.
       if (atual.trim()) {
         segmentos.push(atual);
+        fins.push(";");
       }
       segmentos.push(c);
+      if (c === ")" || c === "}") fimDoGrupo = i;
+      fins.push(";");
       atual = "";
     } else {
       atual += c;
@@ -546,7 +594,12 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
 
   if (atual.trim()) {
     segmentos.push(atual);
+    fins.push(";");
   }
+  // #746 (D1): o separador que fechou cada segmento: "|" pipeline, "&" segundo plano, "e"
+  // `&&`/`||`, ";" o resto (`;`, quebra de linha, parêntese, chave, fim da linha). Fora da
+  // enumeração, para quem compara a lista de segmentos não ver diferença.
+  Object.defineProperty(segmentos, "fins", { value: fins, enumerable: false });
 
   // Aspa aberta no fim, ou separador escapado no alvo de redirecionamento: esta
   // leitura pode juntar texto que o shell separa. Não há remendo aqui: quem cobre é
@@ -655,7 +708,9 @@ function semRedirecionamentos(seg) {
     }
     if (c === "\\") { saida += seg.slice(i, i + 2); i += 1; continue; }
     if (c === '"' || c === "'") { aspa = c; saida += c; continue; }
-    const m = /^(?:\d+|&)?(?:>>?|<<?<?)(?:&(?:\d+|-))?/.exec(seg.slice(i));
+    // `>& arquivo` (revisor do fluxo, volta 2): o `&` sem número é a forma antiga de `&>`, e o
+    // destino é a palavra seguinte.
+    const m = /^(?:\d+|&)?(?:>\||>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(seg.slice(i));
     const ehDescritor = /^\d/.test(m ? m[0] : "");
     if (!m || (ehDescritor && i > 0 && !/[\s;&|()]/.test(seg[i - 1]))) {
       saida += c;
@@ -878,7 +933,10 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // (NBSP, FF, VT, CR, U+2003...) em QUALQUER ponto do segmento cru faz o shell ler outra
   // coisa, e as regex de movedor (`\s`) o aceitam. Sem tirar as opcoes, o segmento fica
   // como a base o lia: a entrega nao piora a base por construcao nessa familia.
-  const brancoDoBash = !ehPowerShell && BRANCO_QUE_O_BASH_NAO_CONTA.test(segCru);
+  // #746 (D3): o branco dentro do comentário não conta, porque o bash não lê o comentário.
+  const iComentarioCru = inicioDoComentarioCru(segCru, ehPowerShell);
+  const brancoDoBash = !ehPowerShell &&
+    BRANCO_QUE_O_BASH_NAO_CONTA.test(iComentarioCru >= 0 ? segCru.slice(0, iComentarioCru) : segCru);
   const op = semOpcoesDoMovedor(normalizado.seg, ehPowerShell);
   const segMovedor = brancoDoBash ? normalizado.seg : op.seg;
   // #736 (zerar-issues-19, terceira volta do revisor do fluxo): linha so de comentario
@@ -932,6 +990,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   if (pd) {
     const destino = pd[1] || pd[2] || pd[3];
     estado.pilhaPushd.push(estado.atual);
+    if (estado.diarioPilha) estado.diarioPilha.push(null);
+    if (destinoComBarraNoFim(destino, pd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;
     // S1: qualquer valor capturado que comece com `-` e flag nao reconhecida
     // (ou o proprio regex "escorregando" pra alternativa posicional) — nunca
     // um destino de verdade. Incerto, nao cwd fabricado.
@@ -955,6 +1015,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   if (POPD.test(segMovedor) || POP_LOCATION.test(segMovedor)) {
     if (estado.pilhaPushd.length) {
       estado.atual = estado.pilhaPushd.pop();
+      if (estado.diarioPilha) estado.diarioPilha.push(estado.atual);
     } else {
       estado.incerto = true;
     }
@@ -983,6 +1044,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
       estado.incerto = true;
       return { cwd: estado.atual, incerto: estado.incerto, soMovedor: true };
     }
+    if (destinoComBarraNoFim(destino, cd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;
     const alvo = path.resolve(estado.atual, normalizarMsys(destino));
     estado.atual = alvo;
     // S1: destino resolvido que nao existe em disco nunca sai como certeza.
@@ -1068,53 +1130,141 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
  * @returns {Array<{seg: string, cwd: string, incerto: boolean, estouro: boolean}>} Um item por
  *   segmento, na ordem em que aparecem no comando.
  */
-function cwdPorSegmento(comando, cwdInicial, ehPowerShell = false) {
-  const segmentos = segmentosComAspas(comando, ehPowerShell);
+function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
+  // #746 (D1): dialeto dado é booleano. Ausente, a linha pode ter vindo da ferramenta
+  // PowerShell (o `gate-fechar-issue` e o `gate-subagente-sem-gh` chamam assim).
+  const dialetoConhecido = typeof ehPowerShellDado === "boolean";
+  const ehPowerShell = ehPowerShellDado === true;
+  const segmentos = segmentosComAspas(comando, ehPowerShell, { ferramentaPowerShell: opcoes.ferramentaPowerShell === true });
   // `estouro` (#530, D5): a linha inteira estourou o teto de expansao de chaves
   // em alguma palavra de comando. Fica verdadeiro a partir do segmento que
   // estourou, e quem chama barra.
-  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false };
+  // `ferramentaPowerShell` (revisor do fluxo, voltas 1 e 2): quem segmenta como bash na leitura
+  // antiga mas veio da ferramenta PowerShell diz que ali o pipeline move e a barra no fim do
+  // destino não escapa nada.
+  const daFerramentaPowerShell = ehPowerShell || opcoes.ferramentaPowerShell === true;
+  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false, daFerramentaPowerShell };
   const resultado = [];
+  const iso = isoladorDeTrechos(segmentos, estado, daFerramentaPowerShell, dialetoConhecido);
+  for (let k = 0; k < segmentos.length; k++) {
+    iso.antes(k);
+    resultado.push(cwdDeUmSegmento(segmentos[k], estado, ehPowerShell));
+    iso.depois(k);
+  }
+  return resultado;
+}
 
-  for (const seg of segmentos) {
-    const mov = resolverMovedor(seg, estado, ehPowerShell);
-    if (mov.soMovedor) {
-      resultado.push({ seg, cwd: mov.cwd, incerto: mov.incerto, estouro: estado.estouro });
-      continue;
+/**
+ * #746 (D1): a lista em segundo plano e cada elemento de pipeline rodam num subshell. Quem
+ * percorre os segmentos com `resolverMovedor` chama `antes(k)` e `depois(k)` em volta de cada
+ * um, e o estado (`atual` e `pilhaPushd`) volta ao de antes no fim do trecho isolado.
+ * `incerto` e `estouro` ficam como estão. Sem o dialeto (`dialetoConhecido` falso), o `cd`
+ * de pipeline marca incerto, porque no PowerShell ele move.
+ *
+ * @param {string[] & {fins?: string[]}} segmentos - a saída de `segmentosComAspas`
+ * @param {{atual: string, incerto: boolean, pilhaPushd: string[]}} estado
+ * @param {boolean} ehPowerShell
+ * @param {boolean} [dialetoConhecido]
+ * @returns {{antes: (k: number) => void, depois: (k: number) => void}}
+ */
+function isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido = true) {
+  const trechos = trechosIsolados(segmentos.fins || [], segmentos.length, ehPowerShell);
+  // A pilha não se copia a cada trecho (custo quadrático com centenas de `pushd` e pipes,
+  // revisor do fluxo, volta 3): `resolverMovedor` anota cada push (null) e cada pop (o valor
+  // tirado) no diário, e `devolver` desfaz só o que veio depois da marca.
+  if (!estado.diarioPilha) estado.diarioPilha = [];
+  const diario = estado.diarioPilha;
+  const guardar = () => ({ atual: estado.atual, marca: diario.length });
+  const devolver = (g) => {
+    while (diario.length > g.marca) {
+      const tirado = diario.pop();
+      if (tirado === null) estado.pilhaPushd.pop();
+      else estado.pilhaPushd.push(tirado);
     }
-
-    // `git -C <dir>` — o argumento de `-C` vence o cwd do shell (o de `env -C`
-    // incluso, se houver: `mov.cwd` já é o alvo do `env -C` deste segmento).
-    // Usa o ÚLTIMO se houver múltiplos. `comandoEhGit` (K2): só lê o `-C`
-    // quando o COMANDO do segmento é `git` de verdade, nunca por substring.
-    // #530 (D4): `{git,-C,X,commit}` expande para `git -C X commit`; o git e o
-    // -C saem da palavra normalizada. Um git de caminho Windows sem aspas
-    // (`C:\Git\cmd\git.exe -C X status`) e lido cru: a normalizacao apaga as barras,
-    // o git deixa de ser reconhecido e o `-C` se perde (rodada 3, achado 3).
-    const segGit = comandoEhGit(seg) ? seg : normalizarComando(seg).seg;
-    if (comandoEhGit(segGit)) {
-      const p = extrairUltimoDirGit(segGit);
-      if (p) {
-        // `-C` com variável: não dá para resolver — fica INCERTO.
-        if (/[$`]/.test(p)) {
-          estado.incerto = true;
-          resultado.push({ seg, cwd: estado.atual, incerto: estado.incerto, estouro: estado.estouro });
-        } else {
-          // O caminho de `-C` é o cwd efetivo DESTE segmento — NÃO persiste
-          // em `estado.atual` para os segmentos seguintes (K2, item b):
-          // `git -C X status && codex exec` roda o `codex` no cwd do shell,
-          // nunca em X.
-          const cwdSegmento = path.resolve(mov.cwd, p);
-          resultado.push({ seg, cwd: cwdSegmento, incerto: estado.incerto, estouro: estado.estouro });
-        }
-        continue;
+    estado.atual = g.atual;
+  };
+  let lista = null, pipe = null;
+  return {
+    antes(k) {
+      if (trechos[k].abreLista) lista = guardar();
+      pipe = trechos[k].pipe ? guardar() : null;
+    },
+    depois(k) {
+      if (pipe) {
+        // `path.resolve` dos dois lados: o cwd do chamador pode vir com `/` (`cd . | cat`).
+        // O `path.resolve` só quando o texto mudou: com o cwd fundo, ele custa a cada pipe.
+        const moveu = diario.length > pipe.marca ||
+          (estado.atual !== pipe.atual && path.resolve(estado.atual) !== path.resolve(pipe.atual));
+        devolver(pipe);
+        if (moveu && !dialetoConhecido) estado.incerto = true;
+        pipe = null;
       }
-    }
+      if (trechos[k].fechaLista && lista) {
+        devolver(lista);
+        lista = null;
+      }
+    },
+  };
+}
 
-    resultado.push({ seg, cwd: mov.cwd, incerto: mov.incerto, estouro: estado.estouro });
+/**
+ * #746 (D1): para cada segmento, se ele é elemento de pipeline (só no bash: no PowerShell o
+ * pipeline roda no mesmo runspace e move) e se abre ou fecha uma lista em segundo plano (o
+ * `&` pega a lista E/OU inteira, desde a última fronteira `;`, quebra de linha ou `&`).
+ *
+ * @param {string[]} fins - separador que fechou cada segmento (ver `segmentosComAspas`)
+ * @param {number} n - quantidade de segmentos
+ * @param {boolean} ehPowerShell
+ * @returns {{pipe: boolean, abreLista: boolean, fechaLista: boolean}[]}
+ */
+function trechosIsolados(fins, n, ehPowerShell) {
+  const trechos = Array.from({ length: n }, () => ({ pipe: false, abreLista: false, fechaLista: false }));
+  let inicio = 0;
+  for (let k = 0; k < n; k++) {
+    if (!ehPowerShell && (fins[k] === "|" || (k > 0 && fins[k - 1] === "|"))) trechos[k].pipe = true;
+    if (fins[k] === "&") {
+      trechos[inicio].abreLista = true;
+      trechos[k].fechaLista = true;
+    }
+    if (fins[k] !== "e" && fins[k] !== "|") inicio = k + 1;
+  }
+  return trechos;
+}
+
+/** O cwd de um segmento, com o efeito dele no `estado` (o corpo de antes do laço). */
+function cwdDeUmSegmento(seg, estado, ehPowerShell) {
+  const mov = resolverMovedor(seg, estado, ehPowerShell);
+  if (mov.soMovedor) {
+    return { seg, cwd: mov.cwd, incerto: mov.incerto, estouro: estado.estouro };
   }
 
-  return resultado;
+  // `git -C <dir>` — o argumento de `-C` vence o cwd do shell (o de `env -C`
+  // incluso, se houver: `mov.cwd` já é o alvo do `env -C` deste segmento).
+  // Usa o ÚLTIMO se houver múltiplos. `comandoEhGit` (K2): só lê o `-C`
+  // quando o COMANDO do segmento é `git` de verdade, nunca por substring.
+  // #530 (D4): `{git,-C,X,commit}` expande para `git -C X commit`; o git e o
+  // -C saem da palavra normalizada. Um git de caminho Windows sem aspas
+  // (`C:\Git\cmd\git.exe -C X status`) e lido cru: a normalizacao apaga as barras,
+  // o git deixa de ser reconhecido e o `-C` se perde (rodada 3, achado 3).
+  const segGit = comandoEhGit(seg) ? seg : normalizarComando(seg).seg;
+  if (comandoEhGit(segGit)) {
+    const p = extrairUltimoDirGit(segGit);
+    if (p) {
+      // `-C` com variável: não dá para resolver — fica INCERTO.
+      if (/[$`]/.test(p)) {
+        estado.incerto = true;
+        return { seg, cwd: estado.atual, incerto: estado.incerto, estouro: estado.estouro };
+      }
+      // O caminho de `-C` é o cwd efetivo DESTE segmento — NÃO persiste
+      // em `estado.atual` para os segmentos seguintes (K2, item b):
+      // `git -C X status && codex exec` roda o `codex` no cwd do shell,
+      // nunca em X.
+      const cwdSegmento = path.resolve(mov.cwd, p);
+      return { seg, cwd: cwdSegmento, incerto: estado.incerto, estouro: estado.estouro };
+    }
+  }
+
+  return { seg, cwd: mov.cwd, incerto: mov.incerto, estouro: estado.estouro };
 }
 
 /**
@@ -1175,6 +1325,7 @@ module.exports = {
   resolverCwdEfetivo,
   cwdPorSegmento,
   resolverMovedor,
+  isoladorDeTrechos,
   toplevelConfinado,
   normalizarMsys,
   segmentosComAspas,

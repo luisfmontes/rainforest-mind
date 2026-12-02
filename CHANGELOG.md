@@ -10,6 +10,18 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.18.2 — 2026-12-01
+
+Os gates param de ler um `cd` que o shell não aplica como se ele mudasse de pasta (#746).
+
+- **`cd` em pipeline ou em segundo plano não move o shell.** Em `cd X | cat`, `cd X &` e `cd X && true &`, o bash roda o `cd` num subshell, e o comando seguinte continua na pasta de antes. Os gates passam a julgá-lo ali. Do checkout principal, `cd <worktree> & git add -A` agora é barrado pelo gate de staging, e `cd <worktree> & git commit` de um subagente, pelo gate de worktree. No PowerShell, o pipeline continua movendo, como o shell faz.
+- **Destino com barra no fim fica incerto.** No bash, `cd X\ ` vai para `X ` (com espaço), e o gate não trata mais isso como `X`.
+- **Branco estranho dentro de comentário não atrapalha.** Um NBSP depois de `#` em `cd -P X # nota` não impede mais o gate de seguir o `cd`.
+- **`>|` é redirecionamento.** Em `echo a >| cd X; git add -A`, o `cd` é o nome do arquivo, e o gate de staging julga o `git add -A` na pasta de antes. `\>|` continua sendo pipeline.
+- **No PowerShell, `} & x` é o call operator.** Em `if ($true) { 1 } & $g add -A`, o gate de staging vê o `git` dinâmico e barra. No bash, `{ true; } & git add -A` continua sendo segundo plano.
+- **O gate de fechamento de Issue sabe de qual ferramenta veio o comando.** `Set-Location X | Out-Null` antes de `--body-file` relativo passa a ler o corpo em `X`, em vez de barrar por pasta incerta.
+- **Revisor e tester não abrem janela de terminal.** Quando rodam um harness próprio, os dois passam `windowsHide: true` a todo processo que disparam e rodam uma bateria por vez. Antes, um revisor chegou a abrir dezenas de janelas do Windows Terminal ao mesmo tempo.
+
 ## 2.18.1 — 2026-12-01
 
 A barra do mod só diz "pronto" quando nada mais está rodando.

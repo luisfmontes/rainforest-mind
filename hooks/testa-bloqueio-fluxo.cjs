@@ -374,7 +374,8 @@ caso('protheus: estado.cjs leve libera a branch, sem fluxo aberto', () => {
   } finally { limparSandbox(s); }
 });
 
-// D10: no trilho protheus, o campo `branch` do .gates.json decide; sem ele, vale o mtime < 24 h.
+// D10: no trilho protheus, o campo `branch` do .gates.json decide; sem ele, vale a recência
+// pelo git (zerar-issues-21 D1: data do commit, ou o mtime quando o arquivo está sujo).
 caso('protheus: gates.json recente de outra branch nao abre o fluxo desta', () => {
   const s = criarSandbox();
   try {

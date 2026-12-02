@@ -813,7 +813,7 @@ function gera(fr, sondas) {
 }
 function roda(dir, gate, ferramenta, cmd) {
   const ev = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: ferramenta, tool_input: { command: cmd }, cwd: REPO });
-  return spawnSync(process.execPath, [path.join(dir, "hooks", gate)], { input: ev, encoding: "utf8" }).status;
+  return spawnSync(process.execPath, [path.join(dir, "hooks", gate)], { input: ev, encoding: "utf8", windowsHide: true }).status;
 }
 let total = 0, baseBarra = 0, violacoes = 0;
 for (const [gate, sonda, n] of [["gate-staging-total.cjs", ["git add -A", "git add {F} -A", "git commit -m {F} -a"], N], ["gate-mensagem-commit.cjs", ['git commit -m "x."', 'git commit {F} -m "x."'], Math.ceil(N / 2)]]) {
@@ -916,6 +916,29 @@ gate "743-st1: do worktree, cd -P <principal> && git add -A barra" 2 "$(bml "cd 
 gate "743-st2: do worktree, pushd -- <principal> && git add -A barra" 2 "$(bml "pushd -- $R && git add -A" "$WT")"
 gate "743-st3: do principal, cd -P <worktree> && git add -A passa (mao dupla: o shell esta no worktree)" 0 "$(bml "cd -P $WT && git add -A" "$R")"
 gate "743-st4: do worktree, cd -L <principal>; git add -A barra (PowerShell)" 2 "$(pml "cd -L $R; git add -A" "$WT")"
+
+echo
+echo "== #746: cd em pipeline ou em segundo plano nao move o shell =="
+gate "746-st1: do principal, cd <worktree> & git add -A barra" 2 "$(bml "cd $WT & git add -A" "$R")"
+gate "746-st2: do principal, cd <worktree> && true & git add -A barra" 2 "$(bml "cd $WT && true & git add -A" "$R")"
+gate "746-st3: do principal, cd <worktree> | cat; git add -A barra" 2 "$(bml "cd $WT | cat; git add -A" "$R")"
+gate "746-st4: do worktree, cd <principal> | cat; git add -A passa (mao dupla: o shell fica no worktree)" 0 "$(bml "cd $R | cat; git add -A" "$WT")"
+gate "746-st5: do worktree, cd <principal> | Out-Null; git add -A barra (PowerShell: o pipeline move)" 2 "$(pml "cd $R | Out-Null; git add -A" "$WT")"
+# Revisor do fluxo, volta 1.
+gate "746-st6: do worktree, cd <principal> >| /dev/null; git add -A barra (>| nao e pipeline)" 2 "$(bml "cd $R >| /dev/null; git add -A" "$WT")"
+gate "746-st7: do principal, { true; } & git add -A barra (o & fecha o grupo)" 2 "$(bml "{ true; } & git add -A" "$R")"
+gate "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A passa (PowerShell, as duas leituras)" 0 "$(pml "Push-Location $WT | Out-Null; git add -A" "$R")"
+# Revisor do fluxo, volta 2.
+gate "746-st9: do principal, if (\$true) { 1 }; & \$g add -A barra (call operator do PowerShell)" 2 "$(pml 'if ($true) { 1 }; & $g add -A' "$R")"
+gate "746-st10: do principal, cd <worktree>\\; git add -A passa (PowerShell: a barra no fim nao escapa)" 0 "$(pml "cd $WT\\; git add -A" "$R")"
+gate "746-st11: do worktree, cd <principal> >& /dev/null; git add -A barra (>& arquivo e redirecionamento)" 2 "$(bml "cd $R >& /dev/null; git add -A" "$WT")"
+gate "746-st12: do principal, echo a >| cd <worktree>; git add -A barra (cd e o arquivo do >|)" 2 "$(bml "echo a >| cd $WT; git add -A" "$R")"
+gate "746-st13: controle, do principal, cd <worktree> >| /dev/null; git add -A passa" 0 "$(bml "cd $WT >| /dev/null; git add -A" "$R")"
+gate "746-st14: >|git add echo -A barra (a leitura antiga corta em >|, como a base; D4)" 2 "$(bml ">|git add echo -A" "$R")"
+gate "746-st15: do principal, if (\$true) { 1 } & \$g add -A barra (call operator com so espaco depois do }, volta 3)" 2 "$(pml 'if ($true) { 1 } & $g add -A' "$R")"
+gate "746-st16: controle, do principal no Bash, { true; } & git add -A continua barrando" 2 "$(bml "{ true; } & git add -A" "$R")"
+gate "746-st17: do principal no PowerShell, (cd <worktree>) & git add -A barra (cd em grupo fica incerto; no pwsh 7 o & poe o grupo em segundo plano)" 2 "$(pml "(cd $WT) & git add -A" "$R")"
+gate "746-st18: do worktree, cd <principal>\\ ; git add -A barra (barra dupla: o bash vai para <principal>\\, 4a volta)" 2 "$(bml "cd $R\\\\ ; git add -A" "$WT")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
