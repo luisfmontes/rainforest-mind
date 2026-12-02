@@ -76,12 +76,17 @@ function montarBlocoAssuntoComIds(linhas) {
   if (!Array.isArray(linhas) || linhas.length === 0) return { bloco: '', ids: [] };
   let bloco = CABECALHO + MOLDURA_MEMORIA;
   const ids = [];
+  const linhaFora = (n) => `\n(+${n} memória(s) do assunto fora do teto — node scripts/memoria.cjs buscar --texto "<termo>")`;
+  const reserva = Buffer.byteLength(linhaFora(linhas.length), 'utf8');
   for (const l of linhas) {
     const proxima = bloco + '\n' + formatarObservacao(l, null, 300);
-    if (Buffer.byteLength(proxima, 'utf8') > TETO_BYTES) break;
+    const resto = linhas.length - ids.length - 1;
+    if (Buffer.byteLength(proxima, 'utf8') + (resto > 0 ? reserva : 0) > TETO_BYTES) break;
     bloco = proxima;
     ids.push(l.id);
   }
+  const fora = linhas.length - ids.length;
+  if (fora > 0) bloco += linhaFora(fora);
   return ids.length > 0 ? { bloco, ids } : { bloco: '', ids: [] };
 }
 

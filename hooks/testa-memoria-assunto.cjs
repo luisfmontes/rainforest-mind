@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { criarSchema } = require(path.join(__dirname, '..', 'scripts', 'memoria.cjs'));
-const { LIMIAR_BM25, TETO_DF_FRACAO, construirQueryAssunto, buscarPorAssunto, montarBlocoAssunto } = require('./lib/memoria-assunto.cjs');
+const { LIMIAR_BM25, TETO_DF_FRACAO, construirQueryAssunto, buscarPorAssunto, montarBlocoAssunto, montarBlocoAssuntoComIds } = require('./lib/memoria-assunto.cjs');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'testa-memoria-assunto-'));
 const caminho = path.join(tmp, 'teste.db');
@@ -102,7 +102,34 @@ caso('bloco comeca por cabecalho e cabe em 1500 bytes', () => {
   const bloco = montarBlocoAssunto(linhas);
   const partes = bloco.split('\n');
   return bloco.startsWith('## Memória do assunto') && Buffer.byteLength(bloco, 'utf8') <= 1500 &&
-    partes.length > 1 && partes.slice(1).every((p) => p.startsWith('['));
+    partes.length > 1 && partes.slice(1).filter((p) => !p.startsWith('(+')).every((p) => p.startsWith('['));
+});
+caso('bloco do assunto diz quantas memorias ficaram fora do teto', () => {
+  const linhas = [];
+  for (let i = 0; i < 40; i++) {
+    linhas.push({ id: i + 1, projeto: 'p1', criada_em: '2026-10-01T10:00:00.000Z', bm25: -20,
+      conteudo: 'Titulo ' + i + '\n\n' + 'a'.repeat(300) });
+  }
+  const { bloco, ids } = montarBlocoAssuntoComIds(linhas);
+  const fora = 40 - ids.length;
+  return fora > 0 && ids.length > 0 &&
+    bloco.endsWith(`\n(+${fora} memória(s) do assunto fora do teto — node scripts/memoria.cjs buscar --texto "<termo>")`) &&
+    Buffer.byteLength(bloco, 'utf8') <= 1500 &&
+    JSON.stringify(ids) === JSON.stringify(linhas.slice(0, ids.length).map((l) => l.id));
+});
+caso('bloco que cabe inteiro nao ganha linha de fora', () => {
+  const linhas = [
+    { id: 1, projeto: 'p1', criada_em: '2026-10-01T10:00:00.000Z', bm25: -20, conteudo: 'Curta um\n\numa' },
+    { id: 2, projeto: 'p1', criada_em: '2026-10-01T10:00:00.000Z', bm25: -20, conteudo: 'Curta dois\n\ndois' },
+  ];
+  const r = montarBlocoAssuntoComIds(linhas);
+  return r.ids.length === 2 && !r.bloco.includes('(+') && !r.bloco.includes('fora do teto');
+});
+caso('nenhuma cabendo segue vazio', () => {
+  // Linha de 1600 bytes so no nome do projeto: o corte de 300 caracteres do texto nao a encolhe.
+  const grande = [{ id: 1, projeto: 'p'.repeat(1600), criada_em: '2026-10-01T10:00:00.000Z', bm25: -20, conteudo: 'Titulo\n\nsubtitulo' }];
+  const r = montarBlocoAssuntoComIds(grande);
+  return r.bloco === '' && r.ids.length === 0;
 });
 caso('lista vazia vira string vazia', () => montarBlocoAssunto([]) === '');
 // Corpus do briefing longo: 150 palavras comuns, cada uma em COMUNS memorias — um pouco acima do
