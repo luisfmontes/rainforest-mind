@@ -161,10 +161,12 @@ A partir da rodada 2, o builder parte do **artefato do melhor guardado**
 materializado pelo orquestrador através de `git show`, não do último commit. O
 melhor guardado é um SHA registrado no log de rodadas versionado,
 `docs/rainforest/reguas/<slug>-rodadas.tsv`, com as colunas `rodada`, `commit`,
-`venceu_regua`, `venceu_interno`, `status` (em `keep|discard|abortado`) e `lacuna`,
+`venceu_regua`, `venceu_interno`, `status` (em `keep|discard|manter|abortado`) e `lacuna`,
 e atualizado pela comparação interna a cada rodada. A rodada 1 entra como `keep`
 — é o primeiro melhor guardado —, e cada linha entra depois do commit que fecha
 a rodada, que é de onde sai o SHA.
+
+**Refazer, não criar: a versão atual é o primeiro melhor guardado.** Quando o artefato já existe antes da régua, o crítico interno roda já na rodada 1 e compara a versão nova com a atual, como `A` e `B` em ordem sorteada, sem dizer qual é qual. Se ele escolher a atual, a rodada fecha com status `manter`: a linha do `rodadas.tsv` leva o commit da versão atual, `venceu_regua` vazio e `venceu_interno` com o veredito dele, e a régua para sem trocar o artefato. Mudança que a comparação não pede é regressão. Artefato novo, sem versão anterior, segue como está: a rodada 1 entra `keep`.
 
 **O limite do `git show`: artefato que só existe renderizado.** `git show` devolve
 o versionado, e basta para texto. Quando se julga um render — print, filmstrip,
@@ -212,8 +214,9 @@ a régua, e aprova cedo por simpatia acumulada — no crítico interno isso vira
 
 ## Condição de parada
 
-Quatro saídas, não três:
+Cinco saídas:
 
+- **Manter** — num refazer, o crítico interno da rodada 1 escolheu a versão atual. Fim: o artefato não muda, e a linha entra `manter`.
 - **Venceu** — o crítico da régua escolheu o nosso. Fim, sem mais uma rodada,
   e **mesmo com discard do interno**: o novo é o único que venceu, entra `keep`.
   Mais uma rodada depois de vencer é a regra 9 sendo violada com método.
