@@ -105,11 +105,11 @@ console abre uma janela do terminal padrão. Bateria longa ou lote de casos roda
 um de cada vez, nunca em paralelo nem em várias cópias. Em 2026-12-01 isso
 abriu 72 janelas que o usuário não conseguia fechar.
 
-<!-- perfil-de-trabalho:inicio -->
 ## Navegador: o alvo antes da árvore
 
 No Playwright a árvore da página vai para um arquivo `.yml`. Antes de ler a árvore inteira, confira o alvo: `grep` no `.yml` gravado, ou `browser_evaluate` devolvendo a contagem ou o texto do seletor. Print só como evidência do passo, nunca para achar o elemento.
 
+<!-- perfil-de-trabalho:inicio -->
 ## O padrão de evidência de quem recebe este trabalho
 
 As linhas abaixo saíram de erro real e registrado. Elas valem para você como
