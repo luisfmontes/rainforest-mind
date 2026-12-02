@@ -25,7 +25,7 @@ node scripts/territorio.cjs estagio revisar
 `sem territorio` = só o revisor do rainforest. Com território (formato em
 `docs/rainforest/referencia/contrato-territorio.md`):
 
-- `modo: soma` com `agente: <tipo>`: os revisores declarados vão **em paralelo** ao `rainforest-mind:revisor`, na mesma resposta (várias chamadas de `Agent`), com o mesmo escopo por diff e o mesmo briefing sem relato (D4).
+- `modo: soma` com `agente: <tipo>`: os revisores declarados vão **em paralelo** ao `rainforest-mind:revisor`, na mesma resposta (várias chamadas de `Agent`), com o mesmo escopo por diff e o mesmo briefing sem relato (D4). Área no briefing: procedimento (nosso), domínio (território).
 - O veredito binário considera os achados de **todos** os revisores; achado de revisor declarado pesa como o do rainforest.
 - `aviso: ...`: revisor indisponível, segue só o do rainforest; anuncie em uma linha (regra 14, D5). Exit 2 é item obrigatório ausente: pare.
 

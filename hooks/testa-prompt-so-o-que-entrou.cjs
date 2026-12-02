@@ -59,7 +59,8 @@ function rodar(sessao) {
 }
 function linhas(saida) {
   const ctx = JSON.parse(saida).hookSpecificOutput.additionalContext;
-  return ctx.split('\n').slice(1);
+  // A linha "(+N memória(s) do assunto fora do teto" (D9) diz quantas ficaram de fora; não é memória servida.
+  return ctx.split('\n').slice(1).filter((l) => !l.startsWith('(+'));
 }
 function marcadoresDe(ls) { return MARCADORES.filter((m) => ls.some((l) => l.includes(m))); }
 function idsDoArquivo(sessao) {

@@ -93,6 +93,37 @@ esperado "arquivo rastreado apagado como dano colateral" 1 "${CONF_CMD[@]}" --wo
 contem "  ... nomeando a falha N3" "N3" "${CONF_CMD[@]}" --worktree "$WT" --base "$BASE"
 git -C "$WT" checkout -q -- rastreado.txt
 
+# N3 com contagem (plano 9): acima de 5 apagados a falha diz quantos e "e mais N"
+apagados_wt() { # $1 = nome, $2 = quantos rastreados apagar; imprime o worktree
+  local WT="$RAIZ/wt-$1" R i
+  R=$(novo_repo "$1-repo")
+  git -C "$R" worktree add -q -b "$1" "$WT" >/dev/null 2>&1
+  for i in $(seq 1 "$2"); do echo v > "$WT/rastreado-$i.txt"; done
+  git -C "$WT" add . >/dev/null 2>&1; git -C "$WT" commit -qm "rastreados" >/dev/null 2>&1
+  for i in $(seq 1 "$2"); do rm "$WT/rastreado-$i.txt"; done
+  echo "$WT"
+}
+
+WT_AP7=$(apagados_wt apagados-7 7)
+BASE_AP7=$(git -C "$WT_AP7" rev-parse HEAD~1)
+saida_ap7=$("${CONF_CMD[@]}" --worktree "$WT_AP7" --base "$BASE_AP7" 2>&1); got_ap7=$?
+if [ "$got_ap7" = 1 ] && echo "$saida_ap7" | grep -q "7 arquivo(s) RASTREADO" && echo "$saida_ap7" | grep -q "e mais 2"; then
+  ok=$((ok+1)); echo "  ok   sete apagados dizem e mais 2"
+else
+  falhou=$((falhou+1)); echo "  FALHA sete apagados dizem e mais 2: exit $got_ap7"
+  echo "$saida_ap7" | sed 's/^/         /' | tail -12
+fi
+
+WT_AP3=$(apagados_wt apagados-3 3)
+BASE_AP3=$(git -C "$WT_AP3" rev-parse HEAD~1)
+saida_ap3=$("${CONF_CMD[@]}" --worktree "$WT_AP3" --base "$BASE_AP3" 2>&1); got_ap3=$?
+if [ "$got_ap3" = 1 ] && echo "$saida_ap3" | grep -q "3 arquivo(s) RASTREADO" && ! echo "$saida_ap3" | grep -q "e mais"; then
+  ok=$((ok+1)); echo "  ok   tres apagados sem e mais"
+else
+  falhou=$((falhou+1)); echo "  FALHA tres apagados sem e mais: exit $got_ap3"
+  echo "$saida_ap3" | sed 's/^/         /' | tail -12
+fi
+
 # 5 — mexeu no diretorio principal (N1)
 # Captura porcelain ANTES (deve estar vazio neste ponto)
 PORCELAIN_ANTES_5="$RAIZ/porcelain-antes-5.txt"

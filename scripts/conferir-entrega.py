@@ -450,7 +450,8 @@ def main() -> int:
     apagados = [l for l in st.splitlines() if l[:2].strip() == "D" or l[:2] == " D"]
     if apagados:
         c.falha(f"{len(apagados)} arquivo(s) RASTREADO(S) apagado(s) — dano colateral (falha N3): "
-                + ", ".join(l[3:] for l in apagados[:5]))
+                + ", ".join(l[3:] for l in apagados[:5])
+                + (f" e mais {len(apagados) - 5}" if len(apagados) > 5 else ""))
     if st and not a.permite_sujeira:
         c.falha(f"{len(st.splitlines())} entrada(s) nao commitada(s) — a entrega nao esta no commit")
     elif st:

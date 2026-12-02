@@ -147,7 +147,8 @@ Cada rodada tem três peças: **builder**, **crítico da régua** e **crítico
 interno** — nunca no mesmo contexto. As duas primeiras rodam desde a rodada 1
 (é o crítico da rodada 1 que a calibragem acima usa); o **crítico interno só
 existe a partir da rodada 2**, porque antes disso não há rodada anterior com
-que comparar.
+que comparar — exceto num refazer, em que a versão atual faz esse papel e ele
+roda já na rodada 1 (veja "Refazer, não criar" abaixo).
 
 **Builder.** Recebe a tarefa e **a lacuna única** que o crítico da régua
 apontou — uma, não uma lista. Lista faz o builder espalhar esforço e não fechar
@@ -161,10 +162,12 @@ A partir da rodada 2, o builder parte do **artefato do melhor guardado**
 materializado pelo orquestrador através de `git show`, não do último commit. O
 melhor guardado é um SHA registrado no log de rodadas versionado,
 `docs/rainforest/reguas/<slug>-rodadas.tsv`, com as colunas `rodada`, `commit`,
-`venceu_regua`, `venceu_interno`, `status` (em `keep|discard|abortado`) e `lacuna`,
+`venceu_regua`, `venceu_interno`, `status` (em `keep|discard|manter|abortado`) e `lacuna`,
 e atualizado pela comparação interna a cada rodada. A rodada 1 entra como `keep`
 — é o primeiro melhor guardado —, e cada linha entra depois do commit que fecha
 a rodada, que é de onde sai o SHA.
+
+**Refazer, não criar: a versão atual é o primeiro melhor guardado.** Quando o artefato já existe antes da régua, o crítico interno roda já na rodada 1 e compara a versão nova com a atual, como `A` e `B` em ordem sorteada, sem dizer qual é qual. Se ele escolher a atual, a rodada fecha com status `manter`: a linha do `rodadas.tsv` leva o commit da versão atual, `venceu_regua` vazio e `venceu_interno` com o veredito dele, e a régua para sem trocar o artefato. Mudança que a comparação não pede é regressão. Artefato novo, sem versão anterior, segue como está: a rodada 1 entra `keep`.
 
 **O limite do `git show`: artefato que só existe renderizado.** `git show` devolve
 o versionado, e basta para texto. Quando se julga um render — print, filmstrip,
@@ -189,7 +192,7 @@ mostrar --slug <slug>`. Devolve:
    `lacuna` no TSV): a do descartado aponta para artefato de que o builder não
    parte.
 
-**Crítico interno.** `Agent` novo toda rodada **a partir da 2ª**, cego como o crítico
+**Crítico interno.** `Agent` novo toda rodada **a partir da 2ª** (num refazer, desde a 1ª), cego como o crítico
 da régua. Recebe nosso-novo e nosso-melhor **sem rótulo** e sem saber qual é
 mais recente — mais o mesmo arquivo de mecanismos, pelo mesmo comando
 `conferir-regua.cjs mostrar`. Devolve **só** o binário: guardar (keep) ou
@@ -212,10 +215,14 @@ a régua, e aprova cedo por simpatia acumulada — no crítico interno isso vira
 
 ## Condição de parada
 
-Quatro saídas, não três:
+Cinco saídas:
 
+- **Manter** — num refazer, o crítico interno da rodada 1 escolheu a versão atual. Fim: o artefato não muda, e a linha entra `manter`.
 - **Venceu** — o crítico da régua escolheu o nosso. Fim, sem mais uma rodada,
   e **mesmo com discard do interno**: o novo é o único que venceu, entra `keep`.
+  Exceção: na rodada 1 de um refazer, a **Manter** vem antes. Se o interno
+  escolheu a versão atual, a régua para com ela, mesmo que o crítico da régua
+  tenha preferido a nova.
   Mais uma rodada depois de vencer é a regra 9 sendo violada com método.
 - **Teto** — acabaram as rodadas do `## Freios`. Você entrega o **melhor
   guardado** do log, materializado via `git show`, com a distância para a régua

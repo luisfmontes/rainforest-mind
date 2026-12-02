@@ -60,6 +60,8 @@ de ferramenta seguem na memória, fora do glossário (D3, D12).
 > tratar de FORMA um problema de CATEGORIA: o fato não pertencia ali em forma
 > nenhuma.
 
+**Colher não prova que a regra ajudou.** Observação colhida leva três campos, e o `colher` recusa sem eles: `cue` (o formato da situação em que a lição dispara, não o fato do caso), `evidencia` (as ocorrências datadas em que ela se apoia) e `confianca` (`alta`, `media` ou `baixa`). Uma ocorrência só, ou várias regras mudadas juntas sem execução que separe o efeito de cada uma, é `confianca: baixa`. Observação sem lição que transfira para outro caso não vira regra: sai por `ideias.cjs descartar` com `motivo`.
+
 **Observação prescrita três vezes sem `colhida_em` é sinal de trava ausente,
 não de disciplina fraca.** Registrar de novo o mesmo `ao_colher` não fecha o
 laço: se uma checagem barata já foi prescrita em duas observações anteriores e

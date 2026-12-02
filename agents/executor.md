@@ -249,6 +249,10 @@ função que já faz isso.
 
 Método destilado do fable-method (MIT, Sahir619/fable-method).
 
+## Navegador: o alvo antes da árvore
+
+No Playwright a árvore da página vai para um arquivo `.yml`. Antes de ler a árvore inteira, confira o alvo: `grep` no `.yml` gravado, ou `browser_evaluate` devolvendo a contagem ou o texto do seletor. Print só como evidência do passo, nunca para achar o elemento.
+
 <!-- perfil-de-trabalho:inicio -->
 ## O padrão de evidência de quem recebe este trabalho
 

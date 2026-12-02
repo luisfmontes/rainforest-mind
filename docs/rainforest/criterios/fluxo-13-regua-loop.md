@@ -1,5 +1,11 @@
 # Critério — fluxo 13, parte 2: o loop, keep/discard e as paradas
 
+> Nota de 2026-12-02: este critério descreve a `regua` até a 2.19.0. Desde a 2.20.0
+> (fluxo `2026-12-02-enxerto-harness2-obscura`, D5) são **cinco** saídas, com
+> **Manter**; o `status` aceita também `manter`; e, num refazer, o crítico interno
+> roda já na rodada 1. Reaplicar este critério a um diff posterior da skill exige
+> ajustar as afirmações 1, 6 e 7.
+
 O diff altera `skills/regua/SKILL.md`. Julgue **só** se as sete afirmações abaixo
 são verdadeiras sobre o texto que o diff deixa no arquivo. Cada uma é
 falsificável: se o texto disser o contrário, ou não disser nada, a afirmação é

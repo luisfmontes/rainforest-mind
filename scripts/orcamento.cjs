@@ -20,8 +20,9 @@
  * Exit: 0 dentro dos tetos, 1 quando estoura qualquer um.
  *
  * Modo --agregado: mede o teto AGREGADO real do SessionStart inteiro — os
- * cinco comandos declarados em hooks/hooks.json (foco, memória, marca de
- * memória, transferência do Codex, observador), executados de fato via
+ * oito comandos declarados em hooks/hooks.json (foco, memória, marca de
+ * memória, transferência do Codex, observador, manutenção da memória, idioma,
+ * aviso de conta), executados de fato via
  * scripts/exporta-hooks-sessao-start.cjs (reaproveitado, nunca duplicado).
  * Soma os bytes de additionalContext de cada um (hook que não emite
  * additionalContext contribui 0, isso é esperado) e compara com a soma dos
@@ -295,6 +296,20 @@ function medirAgentes() {
   return totalBytes;
 }
 
+function nucleoPorRegra(caminhoSkill, opcoes = {}) {
+  let lib;
+  try { lib = require('../hooks/lib/contexto-sessao.cjs'); } catch (e) { return null; }
+  if (typeof lib.extrairNucleo !== 'function' || typeof lib.filtrarRegras !== 'function') return null;
+  // A abertura sem a chave `foco` tira as regras 3, 8 e 17 (montarContexto, semRegrasDeFoco).
+  // O bloco mede o que ela injeta, então segue a mesma chave.
+  const regras = lib.filtrarRegras(fs.readFileSync(caminhoSkill, 'utf8'));
+  const semFoco = opcoes.foco === false && typeof lib.semRegrasDeFoco === 'function';
+  const nucleo = lib.extrairNucleo(semFoco ? lib.semRegrasDeFoco(regras) : regras);
+  return nucleo.split(/\n(?=\*\*\d+\.)/).map((b) => b.trim()).filter(Boolean)
+    .map((b) => { const m = /^\*\*(\d+)\./.exec(b); return { regra: m ? m[1] : '?', bytes: Buffer.byteLength(b, 'utf8') }; })
+    .sort((a, b) => b.bytes - a.bytes);
+}
+
 function main() {
   if (process.argv.includes('--agregado')) {
     modoAgregado();
@@ -348,6 +363,18 @@ function main() {
   console.log(`Agentes (descriptions): ${bytesAgentes} B`);
   console.log(`Total: ${totalBytes} B`);
 
+  // Núcleo por regra: quanto cada regra da injeção pesa. Só o modo padrão imprime
+  // (o --agregado volta antes, por isso não muda). Sem a lib ou sem o SKILL.md,
+  // o bloco simplesmente não sai.
+  const caminhoSkillRegras = path.join(LOCAL, 'skills', 'rainforest-mind', 'SKILL.md');
+  let focoLigado = false;
+  try { focoLigado = require('../hooks/lib/config.cjs').focoLigado({ projeto: process.env.CLAUDE_PROJECT_DIR || process.cwd() }); } catch (e) { focoLigado = false; }
+  const porRegra = fs.existsSync(caminhoSkillRegras) ? nucleoPorRegra(caminhoSkillRegras, { foco: focoLigado }) : null;
+  if (porRegra) {
+    console.log('Núcleo por regra:');
+    for (const r of porRegra) console.log(`  regra ${r.regra}: ${r.bytes} B`);
+  }
+
   // Verifica tetos e acusa estouros/avisos
   let tetoExcedido = false;
 
@@ -399,4 +426,6 @@ function main() {
   process.exit(tetoExcedido ? 1 : 0);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { nucleoPorRegra };

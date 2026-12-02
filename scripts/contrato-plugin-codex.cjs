@@ -57,9 +57,11 @@ const ANCORA_CORPOS_SKILLS = {
   // a linha do substituir.cjs.
   'modo-dev': { bytes: 15164, sha256: '0bb8052fbadc56addbf9ac484ecc0b479f8e5c23a0727339c456c552981cf1d4' },
   'montar-corpus': { bytes: 2935, sha256: 'f21d9af8be400bd8222f272b98ece70c1d01c92865e41f418340410b69bb11ab' },
+  // regua re-medido em 2026-12-02: o fluxo enxerto-harness2-obscura (tarefa 3, D5) acrescentou de proposito a saida manter.
+  // regua re-medido de novo em 2026-12-02: volta 2 do revisar (precedencia da Manter na rodada 1 de um refazer).
   // regua re-medido em 2026-10-30: a secao "O que falsificaria esta skill" foi para
   // references/o-que-falsificaria.md (folga no teto de 16 KB, 2.2.2).
-  regua: { bytes: 13304, sha256: '3c932ec1d950fb87edff01ce3932c3aab0b09d53c7606f2738d8f3ab9f0cc2b8' },
+  regua: { bytes: 14381, sha256: 'eb2df6431bafaabb7ce79015787a5ad1dd782aaca81da8d20e30421acc874bb3' },
 };
 
 class FalhaContrato extends Error {}

@@ -397,6 +397,16 @@ function cmdColher(args) {
     if (obj.status === "colhida") {
       throw new Erro(`'${args.id}' ja esta colhida em ${obj.colhida_em}`);
     }
+    // Campo só conta preenchido com texto não vazio, ou lista com pelo menos um texto não vazio (evidencia).
+    const preenchido = (v) => (typeof v === "string" && v.trim() !== "") ||
+      (Array.isArray(v) && v.some((x) => typeof x === "string" && x.trim() !== ""));
+    const faltam = ["cue", "evidencia", "confianca"].filter((k) => !preenchido(k in entrada ? entrada[k] : obj[k]));
+    if (obj.tipo === "observacao" && faltam.length > 0) {
+      throw new Erro(`observacao colhida exige ${faltam.join(", ")} — cue = formato da situacao, evidencia = ocorrencias datadas, confianca = alta|media|baixa (regra 13)`);
+    }
+    if (obj.tipo === "observacao" && !["alta", "media", "baixa"].includes(entrada.confianca || obj.confianca)) {
+      throw new Erro(`confianca invalida: '${entrada.confianca || obj.confianca}' — use alta, media ou baixa`);
+    }
     for (const [k, v] of Object.entries(entrada)) {
       if (k !== "resultado") obj[k] = v;
     }

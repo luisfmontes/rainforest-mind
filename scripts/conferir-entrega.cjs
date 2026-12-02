@@ -538,7 +538,7 @@ function main() {
   if (apagados.length) {
     c.falha(
       `${apagados.length} arquivo(s) RASTREADO(S) apagado(s) — dano colateral (falha N3): ` +
-        apagados.slice(0, 5).map((l) => l.slice(3)).join(", ")
+        apagados.slice(0, 5).map((l) => l.slice(3)).join(", ") + (apagados.length > 5 ? ` e mais ${apagados.length - 5}` : "")
     );
   }
   if (linhasSt.length && !a.permite_sujeira) {

@@ -1,0 +1,215 @@
+{
+  "slug": "2026-12-02-enxerto-harness2-obscura",
+  "titulo": "Enxerto das peças do harness2 e do obscura",
+  "criado_em": "2026-12-02",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-02-enxerto-harness2-obscura.md",
+    "em": "2026-12-02"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-02-enxerto-harness2-obscura.md",
+    "tarefas": 10,
+    "paralelas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "em": "2026-12-02"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-02",
+    "tarefas_ok": 10,
+    "tarefas": 10,
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "55ca0602",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:50:51.259Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "55ca0602",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:50:51.259Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "55ca0602",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:50:51.259Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "31afcf4b",
+        "iteracao": 1,
+        "sessao": "de1f11c7-bd4b-4eab-9025-faf8ade832ca",
+        "ts": "2026-12-02T18:57:04.326Z"
+      }
+    ],
+    "em": "2026-12-02",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "comando": "node hooks/testa-prompt-so-o-que-entrou.cjs; node scripts/conferir-caixas.cjs --base origin/main; bash scripts/testa-orcamento.sh",
+    "saida": "3 ok 0 falha; 0 achado novo; ok: 59 falhou: 0",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "colher observacao com cue em branco recusa"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "texto de regra, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "texto de skill e nota em criterio historico; ancora binaria conferida pelo testa-plugin-codex"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "briefing montado pela janela a partir do texto; sem codigo"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "nucleo por regra sai em ordem decrescente"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "dois commits com o trailer da mesma tarefa recusam"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "vermelho",
+        "fixture": "limitar diz quantos caracteres ficaram de fora"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "bloco do assunto diz quantas memorias ficaram fora do teto"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "sete apagados dizem e mais 2"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "n/a",
+        "motivo": "versao e documentacao"
+      }
+    ],
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "37cc3c92d150973f4aafe635c4c2408209989b07",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "adba76b133ad91431",
+        "veredito": "ok",
+        "em": "2026-12-02",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-adba76b133ad91431.jsonl"
+      }
+    ],
+    "em": "2026-12-02",
+    "achados": 0,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a98c15d76bb8dde36",
+            "veredito": "reprovado",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a98c15d76bb8dde36.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7f6a62bcf4983c58",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a7f6a62bcf4983c58.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a081b15cbb85de09a",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a081b15cbb85de09a.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "a7cc4a6b",
+    "head": "37cc3c92d150973f4aafe635c4c2408209989b07"
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-02",
+    "comando": "bash scripts/testa-ideias.sh; bash scripts/testa-orcamento.sh; bash scripts/testa-integrar-tarefa.sh; bash hooks/testa-contexto-sessao.sh; node hooks/testa-memoria-assunto.cjs; node hooks/testa-prompt-so-o-que-entrou.cjs; node hooks/testa-memoria-assunto-prompt.cjs; node hooks/testa-memoria-assunto-agente.cjs; bash scripts/testa-conferir-entrega.sh (cjs e py); bash scripts/testa-perfil.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh; bash scripts/testa-conferir-versao.sh; node scripts/conferir-caixas.cjs --base origin/main",
+    "sensor_externo": "bash scripts/testa-ideias.sh",
+    "saida": "ver verif2.txt da sessao: todas exit 0 (resumo colado no relato ao usuario)",
+    "head": "37cc3c92d150973f4aafe635c4c2408209989b07"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-02"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-02",
+      "de": "revisar",
+      "motivo": "revisao 2 ok com 2 achados [baixa] que cabem no PR: falta caso do CLI com foco true (testa-orcamento); criterio historico fluxo-13-regua-loop.md fala em quatro saidas"
+    },
+    {
+      "em": "2026-12-02",
+      "de": "verificar",
+      "motivo": "CI do PR 759 vermelho: conferir-caixas (testa-orcamento sem caixa-sem para config.cjs e contexto-sessao.cjs) e hooks/testa-prompt-so-o-que-entrou.cjs (conta a linha de fora da T8 como linha do bloco)"
+    }
+  ]
+}

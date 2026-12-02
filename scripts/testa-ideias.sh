@@ -268,6 +268,63 @@ ok(igual(b.absorveu,["teste-tres"]) && b.titulo==="Fundida");
 ok(l.length===Number(process.env.BASE)+4);'
 
 echo
+# Regra 13: observacao so se colhe com cue, evidencia e confianca; ideia comum nao.
+# A recusa precisa NOMEAR o que falta (checado na mensagem, nao so no exit). Plantio
+# e preparo da fixture rodam sem nome: se falharem, o caso nomeado cai sozinho.
+# Fica DEPOIS das asserções de contagem (BASE+k), que contam as linhas da fixture.
+echo '{"resultado":"x"}' > rx.json
+echo "{\"id\":\"obs-sem-cue\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo "{\"id\":\"ideia-sem-cue\",$base,\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+esperado "colher observacao sem cue recusa" 1 bash -c 'a=$(md5sum ideias.jsonl | cut -d" " -f1); o=$($IDEIAS colher --id obs-sem-cue < rx.json 2>&1); st=$?; echo "$o" | grep -q "cue, evidencia, confianca" || exit 98; [ "$a" = "$(md5sum ideias.jsonl | cut -d" " -f1)" ] || exit 97; exit $st'
+esperado "colher ideia comum sem cue passa" 0 bash -c '$IDEIAS colher --id ideia-sem-cue < rx.json'
+
+echo "{\"id\":\"obs-com-cue\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo '{"resultado":"x","cue":"c","evidencia":"2026-11-01, 2026-11-20","confianca":"media"}' > rc.json
+$IDEIAS colher --id obs-com-cue < rc.json >/dev/null 2>&1
+prova "colher observacao completa grava os tres campos" '
+const o=acha(O("ideias.jsonl"),"obs-com-cue");
+ok(o.status==="colhida", "nao colheu: "+o.status);
+ok(o.cue==="c" && o.evidencia==="2026-11-01, 2026-11-20" && o.confianca==="media", JSON.stringify(o));'
+
+echo "{\"id\":\"obs-confianca\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo '{"resultado":"x","cue":"c","evidencia":"e","confianca":"talvez"}' > rv.json
+esperado "colher observacao com confianca invalida recusa" 1 bash -c 'o=$($IDEIAS colher --id obs-confianca < rv.json 2>&1); st=$?; echo "$o" | grep -q "confianca invalida" || exit 98; exit $st'
+
+# Dois casos de campo vazio e um de ordem: status antes dos campos (achado 5 da revisao).
+echo "{\"id\":\"obs-ja-colhida\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+$IDEIAS colher --id obs-ja-colhida < rc.json >/dev/null 2>&1
+esperado "colher observacao ja colhida diz que ja esta colhida" 1 bash -c 'o=$($IDEIAS colher --id obs-ja-colhida < rx.json 2>&1); st=$?; echo "$o" | grep -q "ja esta colhida" || exit 98; exit $st'
+
+echo "{\"id\":\"obs-cue-branco\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo '{"resultado":"x","cue":"   ","evidencia":"e","confianca":"media"}' > rb.json
+esperado "colher observacao com cue em branco recusa" 1 bash -c 'o=$($IDEIAS colher --id obs-cue-branco < rb.json 2>&1); st=$?; echo "$o" | grep -q "exige cue" || exit 98; exit $st'
+
+echo "{\"id\":\"obs-evid-vazia\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
+$IDEIAS plantar < f.json >/dev/null 2>&1
+echo '{"resultado":"x","cue":"c","evidencia":[],"confianca":"media"}' > re.json
+esperado "colher observacao com evidencia lista vazia recusa" 1 bash -c 'o=$($IDEIAS colher --id obs-evid-vazia < re.json 2>&1); st=$?; echo "$o" | grep -q "exige evidencia" || exit 98; exit $st'
+
+# Observacao colhida ANTES da regra (sem cue/evidencia/confianca) nao pode virar
+# problema no conferir: a regra vale na hora de colher, nao retroativamente.
+node - <<'JS'
+const fs = require("fs");
+const d = new Date(), p = (n) => String(n).padStart(2, "0");
+const hj = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+fs.appendFileSync("ideias.jsonl", JSON.stringify({
+  id: "obs-antiga", titulo: "Observacao antiga", descricao: "d", contexto: "c",
+  projeto: "sandbox", tipo: "observacao", gancho: "g", status: "colhida",
+  plantada_em: hj, colhida_em: hj, resultado: "colhida antes da regra 13",
+}) + "\n", "utf8");
+JS
+esperado "conferir nao cobra observacao colhida antiga" 0 $IDEIAS conferir
+
+echo
 echo "== 2.5 reparar: linha que entrou no arquivo sem passar pelo script =="
 # O caso real: em 2026-08-10 uma observacao foi gravada a mao, sem status nem
 # plantada_em, e so apareceu no conferir. O editar nao conserta (status e

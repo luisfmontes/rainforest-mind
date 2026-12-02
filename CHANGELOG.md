@@ -10,6 +10,19 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.20.0 — 2026-12-02
+
+Lição só entra com evidência, "manter como está" passa a ser resposta da régua, e o que é cortado do texto mostrado ao modelo diz quanto saiu.
+
+- **`ideias.cjs colher` de observação exige `cue`, `evidencia` e `confianca`.** Ideia com `"tipo": "observacao"` só é colhida com os três campos: o formato da situação em que a lição dispara, as ocorrências datadas em que ela se apoia, e `alta`, `media` ou `baixa`. Faltando algum, sai com exit 1 e diz qual. Ideia comum não muda, e observação já colhida não é cobrada.
+- **Regra 13 diz como julgar a própria colheita.** Colher não prova que a regra ajudou: uma ocorrência só, ou várias mudanças de regra juntas, é `confianca: baixa`, e observação sem lição transferível se descarta com `ideias.cjs descartar` e `motivo`.
+- **Régua: num refazer, a versão atual entra na rodada 1.** O crítico interno compara a nova com a atual, sem saber qual é qual. Se escolher a atual, a rodada fecha `manter`, o artefato não muda e a régua para. Artefato novo segue com a rodada 1 em `keep`.
+- **Revisar: cada revisor declarado tem área.** No `modo: soma`, o briefing nomeia procedimento para o `rainforest-mind:revisor` e domínio para o revisor do território. Achado fora da própria área sai como `para a outra frente: <achado>`, sem veredito.
+- **`orcamento.cjs` mostra o núcleo por regra.** Além do total, lista `Núcleo por regra:` com os bytes de cada regra injetada, do maior para o menor. O cabeçalho do modo `--agregado` passa a contar os oito comandos do `hooks.json`, e não cinco.
+- **`integrar-tarefa.cjs` recusa tarefa integrada duas vezes.** Com mais de um commit com o trailer `Rainforest-Tarefa: <slug>#<N>` depois da base, sai com exit 2 e `duplicada`, citando os hashes, em vez de tratar como retomada.
+- **Corte diz quanto saiu.** O bloco truncado da abertura diz `ficaram de fora N de M` e que o arquivo em disco está inteiro. A memória do assunto ganha a linha `(+N memória(s) do assunto fora do teto — ...)` com o comando de busca, e a falha N3 do `conferir-entrega` diz `e mais N` quando há mais de cinco apagados.
+- **Navegador: o alvo antes da árvore.** `executor` e `tester` conferem o alvo com `grep` no `.yml` gravado ou com `browser_evaluate` antes de ler a árvore inteira, e usam print só como evidência do passo.
+
 ## 2.19.1 — 2026-12-02
 
 Os gates de `gh` param de tomar a palavra depois de `>|` por comando (#752).

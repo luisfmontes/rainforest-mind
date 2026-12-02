@@ -2946,6 +2946,35 @@ fi
 rm -f "$RAIZ_POSIX/lib-mut-rodape.cjs"
 
 echo
+echo
+echo "23. TETO DUPLO — limitar e limitarBytes dizem quantos ficaram de fora"
+# O aviso de corte tem de NOMEAR quanto saiu, e o total tem de caber no teto. Lib real,
+# dois textos de tamanho conhecido: 5.000 caracteres com teto 1.000 (saem 4.000) e
+# 20.000 bytes com teto 3.000 (N = 20000 menos os bytes do trecho mantido).
+cat > "$RAIZ_POSIX/driver-limitar.cjs" <<'EOF'
+const lib = require(process.env.LIB_PATH);
+const c = lib.limitar('a'.repeat(5000), 1000, 'FOCO.md');
+const b = lib.limitarBytes('a'.repeat(20000), 3000, 'FOCO.md');
+const mantido = b.slice(0, b.indexOf('\n\n['));
+const nB = 20000 - Buffer.byteLength(mantido, 'utf8');
+process.stdout.write(JSON.stringify({
+  caracteres: c.includes('ficaram de fora 4000 de 5000'),
+  bytes: b.includes(`ficaram de fora ${nB} de 20000`) && Buffer.byteLength(b, 'utf8') <= 3000,
+}));
+EOF
+R23="$(LIB_PATH="$LIB" node "$RAIZ_POSIX/driver-limitar.cjs" 2>&1)"
+if echo "$R23" | grep -qF '"caracteres":true'; then
+  ok=$((ok+1)); echo "  ok    limitar diz quantos caracteres ficaram de fora"
+else
+  falhou=$((falhou+1)); echo "  FALHA limitar diz quantos caracteres ficaram de fora — saida: $R23"
+fi
+if echo "$R23" | grep -qF '"bytes":true'; then
+  ok=$((ok+1)); echo "  ok    limitarBytes diz quantos bytes ficaram de fora e cabe no teto"
+else
+  falhou=$((falhou+1)); echo "  FALHA limitarBytes diz quantos bytes ficaram de fora e cabe no teto — saida: $R23"
+fi
+
+echo
 echo "-----------------------------------------"
 echo "ok: $ok   falhou: $falhou"
 [ "$falhou" = "0" ] || exit 1

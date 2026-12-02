@@ -34,6 +34,8 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # criada com `mktemp -d` entra em SANDBOXES e o trap de EXIT varre todas —
 # registrado ANTES da primeira sandbox, para nao deixar janela de risco.
 SANDBOXES=()
+# caixa-sem: hooks/lib/config.cjs — require tardio em try/catch no main; sem ele o foco vale desligado, o padrao
+# caixa-sem: hooks/lib/contexto-sessao.cjs — as caixas gravam uma lib falsa so com TETOS; nucleoPorRegra devolve null e o bloco por regra nao sai
 novo_sandbox() { local tmpdir; tmpdir=$(mktemp -d); SANDBOXES+=("$tmpdir"); echo "$tmpdir"; }
 MUT="$SRC/scripts/.orcamento-mutante-teste.cjs"
 cleanup() { for dir in "${SANDBOXES[@]}"; do rm -rf "$dir" 2>/dev/null || true; done; rm -f "$MUT"; }
@@ -357,6 +359,85 @@ tem "7c nomeia o destino recusado" "$SAIDA7C" "desconhecido"
 
 echo "7d. --agregado sem --destino segue sem falar de mod"
 nao_tem "7d saida do 6e nao menciona mod" "$SAIDA6E" "SessionStart mod"
+
+# ------------------------------------------------- 8. nucleo por regra (Tarefa 5)
+echo; echo "8. nucleo por regra — fixture com tres regras de tamanhos distintos, detalhe fora do nucleo"
+FIXDIR="$(novo_sandbox)"
+cat > "$FIXDIR/SKILL.md" <<'FIXTURE'
+---
+name: fixture-regras
+---
+
+## As regras
+
+**1. Primeira curta.** Texto curto.
+<!-- detalhe -->
+Elaboracao da regra um, que nao entra no nucleo.
+
+**2. Segunda, a maior de todas.** Texto longo do nucleo da regra dois, com bastante palavra para pesar mais que as outras duas em bytes.
+<!-- detalhe -->
+Detalhe grande da regra dois, que tambem nao entra no nucleo.
+
+**3. Terceira, de tamanho medio.** Texto do nucleo medio.
+<!-- detalhe -->
+Detalhe da regra tres.
+
+## Comando
+
+fixture
+FIXTURE
+ORDEM_REGRAS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2]); console.log(r.map((x) => x.regra).join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXDIR/SKILL.md")"
+igual "nucleo por regra sai em ordem decrescente" "$ORDEM_REGRAS" "2 3 1"
+NUMEROS_REGRAS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2]); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXDIR/SKILL.md")"
+igual "nucleo por regra traz o numero de cada regra" "$NUMEROS_REGRAS" "1 2 3"
+
+# Achado 2 do revisor: o bloco tem que seguir a chave `foco`, como a abertura segue.
+FIXFOCO="$(novo_sandbox)"
+cat > "$FIXFOCO/SKILL.md" <<'FIXTURE'
+---
+name: fixture-foco
+---
+
+## As regras
+
+**1. Regra base.** Nucleo da um.
+<!-- detalhe -->
+Detalhe da um.
+
+**3. Regra de foco tres.** Nucleo da tres.
+<!-- detalhe -->
+Detalhe da tres.
+
+**8. Regra de foco oito.** Nucleo da oito.
+<!-- detalhe -->
+Detalhe da oito.
+
+**17. Regra de foco dezessete.** Nucleo da dezessete.
+<!-- detalhe -->
+Detalhe da dezessete.
+
+## Comando
+
+fixture
+FIXTURE
+SEM_FOCO_NUMEROS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2], JSON.parse(process.argv[3])); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXFOCO/SKILL.md" '{"foco": false}')"
+igual "nucleo por regra sem foco tira as regras 3, 8 e 17" "$SEM_FOCO_NUMEROS" "1"
+COM_FOCO_NUMEROS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2], JSON.parse(process.argv[3])); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXFOCO/SKILL.md" '{"foco": true}')"
+igual "nucleo por regra com foco traz as quatro" "$COM_FOCO_NUMEROS" "1 17 3 8"
+
+# Achado 3 do revisor: o CLI real, com a lib real, imprime o bloco que a abertura injeta.
+RAIZ_FOCO_OFF="$(novo_sandbox)"
+printf '{"foco": false}' > "$RAIZ_FOCO_OFF/config.json"
+SAIDA8B="$(RFM_ROOT="$RAIZ_FOCO_OFF" CLAUDE_PROJECT_DIR="$RAIZ_FOCO_OFF" node "$SRC/scripts/orcamento.cjs" 2>&1)"
+tem "CLI imprime o nucleo por regra com a lib real" "$SAIDA8B" "Núcleo por regra:"
+tem "CLI sem foco lista a regra 6" "$SAIDA8B" "  regra 6: "
+nao_tem "CLI sem foco nao lista a regra 3" "$SAIDA8B" "  regra 3: "
+
+# Revisao 2: o CLI com foco ligado mostra as regras 3, 8 e 17, que a abertura entao injeta.
+RAIZ_FOCO_ON="$(novo_sandbox)"
+printf '{"foco": true}' > "$RAIZ_FOCO_ON/config.json"
+SAIDA8C="$(RFM_ROOT="$RAIZ_FOCO_ON" CLAUDE_PROJECT_DIR="$RAIZ_FOCO_ON" node "$SRC/scripts/orcamento.cjs" 2>&1)"
+tem "CLI com foco lista a regra 3" "$SAIDA8C" "  regra 3: "
 
 echo; echo "-----------------------------------------"
 echo "ok: $ok   falhou: $falhou"
