@@ -177,8 +177,12 @@
     "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6"
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-02"
+    "status": "ok",
+    "em": "2026-12-02",
+    "comando": "bash scripts/testa-ideias.sh; bash scripts/testa-orcamento.sh; bash scripts/testa-integrar-tarefa.sh; bash hooks/testa-contexto-sessao.sh; node hooks/testa-memoria-assunto.cjs; bash scripts/testa-conferir-entrega.sh (cjs e py); bash scripts/testa-perfil.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh; bash scripts/testa-conferir-versao.sh",
+    "sensor_externo": "bash scripts/testa-ideias.sh",
+    "saida": "155 ok; 59 ok; 86 ok; 307 ok; 17 ok; 93 ok (cjs) e 93 ok (py); 4 ok; 21 OK 0 FALHA; 20 ok; exit 0; 5 ok; 38 ok — todas exit 0. Criterios de texto T2/T4/T10 conferidos por grep (1 linha cada, revisar 16353 B, versao 2.20.0 2.20.0, README sem harness2/obscura).",
+    "head": "6d9922ed5d40c9b2b6fec134585f0ae1b46317d7"
   },
   "fechar": {
     "status": "pendente",
