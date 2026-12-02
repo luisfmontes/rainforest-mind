@@ -147,7 +147,8 @@ Cada rodada tem três peças: **builder**, **crítico da régua** e **crítico
 interno** — nunca no mesmo contexto. As duas primeiras rodam desde a rodada 1
 (é o crítico da rodada 1 que a calibragem acima usa); o **crítico interno só
 existe a partir da rodada 2**, porque antes disso não há rodada anterior com
-que comparar.
+que comparar — exceto num refazer, em que a versão atual faz esse papel e ele
+roda já na rodada 1 (veja "Refazer, não criar" abaixo).
 
 **Builder.** Recebe a tarefa e **a lacuna única** que o crítico da régua
 apontou — uma, não uma lista. Lista faz o builder espalhar esforço e não fechar
@@ -191,7 +192,7 @@ mostrar --slug <slug>`. Devolve:
    `lacuna` no TSV): a do descartado aponta para artefato de que o builder não
    parte.
 
-**Crítico interno.** `Agent` novo toda rodada **a partir da 2ª**, cego como o crítico
+**Crítico interno.** `Agent` novo toda rodada **a partir da 2ª** (num refazer, desde a 1ª), cego como o crítico
 da régua. Recebe nosso-novo e nosso-melhor **sem rótulo** e sem saber qual é
 mais recente — mais o mesmo arquivo de mecanismos, pelo mesmo comando
 `conferir-regua.cjs mostrar`. Devolve **só** o binário: guardar (keep) ou
@@ -219,6 +220,9 @@ Cinco saídas:
 - **Manter** — num refazer, o crítico interno da rodada 1 escolheu a versão atual. Fim: o artefato não muda, e a linha entra `manter`.
 - **Venceu** — o crítico da régua escolheu o nosso. Fim, sem mais uma rodada,
   e **mesmo com discard do interno**: o novo é o único que venceu, entra `keep`.
+  Exceção: na rodada 1 de um refazer, a **Manter** vem antes. Se o interno
+  escolheu a versão atual, a régua para com ela, mesmo que o crítico da régua
+  tenha preferido a nova.
   Mais uma rodada depois de vencer é a regra 9 sendo violada com método.
 - **Teto** — acabaram as rodadas do `## Freios`. Você entrega o **melhor
   guardado** do log, materializado via `git show`, com a distância para a régua
