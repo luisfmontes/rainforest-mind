@@ -5029,14 +5029,14 @@ caso_cwd_bash 746-fi4 "shopt -s lastpipe; echo | cd $SBP_WIN_DIRB; gh pr create 
 # #752: o `>|` e redirecionamento com noclobber. Em `echo a >| cd <principal>` o `cd` e o nome
 # do arquivo, o shell fica no wt e o corpo lido e o do wt (`closes #12`, sem evidencia: barra).
 # Em `cd <principal> >| /dev/null` o `cd` move, e o corpo do principal nao fecha nada (passa).
-caso_752() { # $1 rotulo, $2 comando (ferramenta Bash, cwd no wt), $3 exit esperado, $4 trecho do stderr
-  local rot="$1" cmd="$2" esp="$3" pad="${4:-}" ex
+caso_752() { # $1 rotulo, $2 comando (ferramenta Bash, cwd em $C752, padrao o wt), $3 exit esperado, $4 trecho do stderr
+  local rot="$1" cmd="$2" esp="$3" pad="${4:-}" ex cwd752="${C752:-$SBP_WIN_WT}"
   echo
-  echo "== ($rot) Bash, cwd wt: $cmd =="
+  echo "== ($rot) Bash, cwd $cwd752: $cmd =="
   (
     export PATH="$SBP/bin:$PATH"
     export GH_COM_MARCADOR=""
-    PAYLOAD=$(node -e 'const [cwd,cmd]=process.argv.slice(1);process.stdout.write(JSON.stringify({cwd,tool_name:"Bash",tool_input:{command:cmd}}))' "$SBP_WIN_WT" "$cmd")
+    PAYLOAD=$(node -e 'const [cwd,cmd]=process.argv.slice(1);process.stdout.write(JSON.stringify({cwd,tool_name:"Bash",tool_input:{command:cmd}}))' "$cwd752" "$cmd")
     echo "$PAYLOAD" | node "$SRC/hooks/gate-fechar-issue.cjs"
   ) 2>"$SBP/err-$rot"
   ex=$?
@@ -5045,6 +5045,10 @@ caso_752() { # $1 rotulo, $2 comando (ferramenta Bash, cwd no wt), $3 exit esper
 }
 caso_752 752-fi1 "echo a >| cd $SBP_WIN_PRINCIPAL; gh pr create -t x --body-file corpo.txt" 2 "#12"
 caso_752 752-fi2 "cd $SBP_WIN_PRINCIPAL >| /dev/null; gh pr create -t x --body-file corpo.txt" 0
+# Volta 1 do revisor: o `>|` no fim do proprio `gh` nao pode descasar o texto do gate e o da lib.
+C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi3 "gh pr create -t x --body-file corpo.txt >| log.txt" 0
+caso_752 752-fi4 "cd $SBP_WIN_PRINCIPAL && gh pr create -t x --body-file corpo.txt >| /dev/null" 0
+C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi5 "cd $SBP_WIN_WT && gh pr create -t x --body-file corpo.txt 2>| err.txt" 2 "#12"
 
 # Resultado final
 echo

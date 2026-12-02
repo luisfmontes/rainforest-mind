@@ -506,6 +506,13 @@ fs.mkdirSync(d752b, { recursive: true });
 fs.writeFileSync(path.join(d752a, "s.sh"), "gh issue close 12\n");
 caso("(#752) echo a >| cd d752b; bash ./s.sh lê o s.sh do cwd do evento → 2", rodarComCwd(`echo a >| cd '${d752b}'; bash ./s.sh`, d752a).status, 2);
 caso("(#752) cd d752a >| /dev/null; bash ./s.sh lê o s.sh de d752a → 2", rodarComCwd(`cd '${d752a}' >| /dev/null; bash ./s.sh`, d752b).status, 2);
+// Volta 1 do revisor: o `>|` no fim do próprio comando não pode descasar o texto do gate e o da lib.
+caso("(#752) cd d752a && bash ./s.sh >| out.txt lê o s.sh de d752a → 2", rodarComCwd(`cd '${d752a}' && bash ./s.sh >| out.txt`, d752b).status, 2);
+caso("(#752) cd d752a && bash ./s.sh 2>| err.txt lê o s.sh de d752a → 2", rodarComCwd(`cd '${d752a}' && bash ./s.sh 2>| err.txt`, d752b).status, 2);
+const seg752 = require(HOOK).segmentosParaGate;
+caso("(#752) segmentosParaGate: >| não corta no Bash", JSON.stringify(seg752("bash ./s.sh >| out.txt").map((s) => s.trim())), JSON.stringify(["bash ./s.sh >| out.txt"]));
+caso("(#752) segmentosParaGate: \\>| corta (pipeline)", JSON.stringify(seg752("echo a" + String.fromCharCode(92) + ">| gh issue close 12").map((s) => s.trim())), JSON.stringify(["echo a" + String.fromCharCode(92) + ">", "gh issue close 12"]));
+caso("(#752) segmentosParaGate: linha do PowerShell segue cortando", seg752("bash ./s.sh >| out.txt", { powershell: true }).length, 2);
 
 // --- #706: o último segmento não pode colar o último caractere do delimitador ---
 console.log("== gate-subagente-sem-gh (#706: delimitador do heredoc) ==");

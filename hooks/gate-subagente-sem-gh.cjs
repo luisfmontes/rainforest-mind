@@ -39,7 +39,7 @@ const {
   OPERADORES_DE_DOIS, colapsaContinuacaoDeLinhaNoTopo, semContrabarra,
 } = require("./lib/tokens-comando.cjs");
 const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc } = require("./lib/heredoc.cjs");
-const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga } = require("./lib/cwd-efetivo.cjs");
+const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma da base (ver comLeituraAntiga).
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
 
@@ -208,7 +208,7 @@ let TEXTOS_DE_HEREDOC = [];
  * tarefa 1 não inclui mover esta função — `gate-bateria-sem-timeout.cjs` já
  * segue o mesmo precedente de manter a própria segmentação.
  */
-function segmentosParaGate(cmd) {
+function segmentosParaGate(cmd, opcoes = {}) {
   // D3 (rodada 14), revisao 2: o bash divide a palavra no `$IFS` tambem aqui
   // (`gh${IFS}issue${IFS}close${IFS}12`). Mesma troca do gate-fechar-issue,
   // inclusive o `_` quando colado num `#` (o comentario e decidido antes da expansao).
@@ -243,6 +243,13 @@ function segmentosParaGate(cmd) {
     }
     if (c === '"' || c === "'") {
       aspa = c;
+      atual += c;
+      continue;
+    }
+    // #752: o `|` de `>|` (noclobber) é redirecionamento e não separa, pela regra da lib
+    // (`pipeDeNoclobber`), para o texto casar com o do mapa de cwd. Linha vinda do PowerShell
+    // (`opcoes.powershell`, passado pelo gate-publicacao-destino) segue cortando.
+    if (opcoes.powershell !== true && pipeDeNoclobber(cmd, i)) {
       atual += c;
       continue;
     }

@@ -17,7 +17,7 @@
     "em": "2026-12-02"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-02",
     "tarefas_ok": 6,
     "tarefas": 6,
@@ -63,10 +63,37 @@
         "motivo": "versao e changelog, sem comportamento a inverter"
       }
     ],
-    "em": "2026-12-02"
+    "em": "2026-12-02",
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-02"
+    },
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "dc981ac881a32857fb1034f5788f670172992d74",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "acc47b3c4530a0c26",
+        "veredito": "reprovado",
+        "em": "2026-12-02",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-zerar-issues-23/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-acc47b3c4530a0c26.jsonl"
+      }
+    ],
+    "achados": 4,
+    "pendentes": [
+      "[alta] gate-subagente-sem-gh: cmd >| arquivo no fim do segmento descasa o texto da lib e do gate; cd A && bash ./s.sh >| out.txt de B passou de 2 para 0",
+      "[media] gate-fechar-issue: o mesmo descasamento barra gh pr create --body-file corpo.txt >| log.txt (0 para 2, falso positivo)",
+      "[media] nenhum caso cobre cmd >| arquivo no fim do segmento executado",
+      "[baixa] a linha RUNNER~1 de testa-gate-fechar-issue.sh foi reescrita sem estar no plano (comando identico, provado byte a byte)"
+    ],
+    "em": "2026-12-02",
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"

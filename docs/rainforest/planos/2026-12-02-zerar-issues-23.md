@@ -4,10 +4,10 @@ Design: docs/rainforest/design/2026-12-02-zerar-issues-23.md
 
 ## O que não pode quebrar
 
-- Todo caso existente de `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-fechar-issue.sh`, `hooks/testa-gate-subagente-sem-gh.cjs` e `hooks/testa-gate-publicacao-destino.sh` mantém o resultado esperado. Nenhum caso é apagado nem reescrito.
+- Todo caso existente de `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-fechar-issue.sh`, `hooks/testa-gate-subagente-sem-gh.cjs` e `hooks/testa-gate-publicacao-destino.sh` mantém o resultado esperado. Nenhum caso é apagado. Única reescrita: a linha da `RUNNER~1` em `hooks/testa-gate-fechar-issue.sh` passa a montar a pasta por variável (o verificador de publicação lia `C:/Users/<nome>` como pasta pessoal e barrava o commit do arquivo). O comando entregue ao gate é o mesmo, byte a byte, conferido pelo revisor da volta 1.
 - Sem a opção `noclobber`, a leitura antiga segmenta como hoje: a referência da invariante D4 da bateria de staging (`hooks/testa-gate-staging-total.sh`) não muda.
 - Na ferramenta PowerShell, nada muda.
-- Os `segmentosParaGate` do `gate-fechar-issue` e do `gate-subagente-sem-gh` não mudam (D2).
+- Os `segmentosParaGate` do `gate-fechar-issue` e do `gate-subagente-sem-gh` só mudam no `>|` (emenda da volta 1 da D2); na ferramenta PowerShell, não mudam.
 
 ## Forma da peça
 
@@ -157,3 +157,54 @@ O que fazer:
 mutacao: n/a
   motivo: troca de número de versão e texto de changelog, sem comportamento a inverter
 pronto quando: `node scripts/conferir-versao.cjs` sai 0, e `grep '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json` mostra 2.18.3 nos dois.
+
+### 7. O segmentador do `gate-fechar-issue` não corta no `>|` (revisor, volta 1) [tipo: implementar]
+atende: D2
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/gate-fechar-issue.cjs`, `hooks/testa-gate-fechar-issue.sh`
+depende de: 6
+busca:
+- repo | grep -n "function pipeDeNoclobber" hooks/lib/cwd-efetivo.cjs | nenhuma; a regra nasce aqui, sobre a `barrasAntesDe` da tarefa 2
+- catalogo | pulado: a regra do ramo noclobber da lib, exportada para os gates casarem o texto
+desfecho: estender
+O que fazer:
+- `hooks/lib/cwd-efetivo.cjs`: exporta `pipeDeNoclobber(cmd, i)`. O `|` em `i` é de `>|` quando está colado num `>` com número par de contrabarras antes.
+- `hooks/gate-fechar-issue.cjs`: em `segmentosParaGate`, fora do PowerShell, o `|` que `pipeDeNoclobber` reconhece não separa.
+- `hooks/testa-gate-fechar-issue.sh`: `caso_752` aceita o cwd em `C752`.
+  - 752-fi3: do principal, a criação de PR com `--body-file corpo.txt >| log.txt` sai 0;
+  - 752-fi4: do wt, `cd <principal> &&` a mesma criação de PR com `>| /dev/null` sai 0;
+  - 752-fi5: do principal, `cd <wt> &&` a mesma criação de PR com `2>| err.txt` sai 2 citando `#12`.
+mutacao:
+  arquivo: `hooks/gate-fechar-issue.cjs`
+  de: `    if (FERRAMENTA !== "PowerShell" && pipeDeNoclobber(cmd, i)) {`
+  para: `    if (false) {`
+  bateria: `bash hooks/testa-gate-fechar-issue.sh`
+  fixture: testa-gate-fechar-issue.sh, caso "752-fi3"
+  timeout: 1200000
+prova-na-base: verde — caso novo. No HEAD `dc981ac8`, 752-fi3 sai 2 por cwd incerto (medido pelo revisor da volta 1); na base `17cc196a` sai 0.
+pronto quando: `bash hooks/testa-gate-fechar-issue.sh` imprime `ok` em 752-fi1 a 752-fi5, com `0 falha(s)` na linha final.
+
+### 8. O segmentador do `gate-subagente-sem-gh` não corta no `>|` (revisor, volta 1) [tipo: implementar]
+atende: D2
+arquivos: `hooks/gate-subagente-sem-gh.cjs`, `hooks/testa-gate-subagente-sem-gh.cjs`, `hooks/gate-publicacao-destino.cjs`, `hooks/testa-gate-publicacao-destino.sh`
+depende de: 7
+busca:
+- repo | grep -n "function segmentosParaGate" hooks/gate-subagente-sem-gh.cjs | o segmentador que o gate-publicacao-destino reusa
+- catalogo | pulado: a `pipeDeNoclobber` da tarefa 7
+desfecho: estender
+O que fazer:
+- `hooks/gate-subagente-sem-gh.cjs`: `segmentosParaGate(cmd, opcoes = {})`. Sem `opcoes.powershell`, o `|` que `pipeDeNoclobber` reconhece não separa.
+- `hooks/gate-publicacao-destino.cjs`: chama `segmentosParaGate(texto, { powershell: ps })`.
+- `hooks/testa-gate-subagente-sem-gh.cjs`:
+  - de `d752b`, `cd <d752a> && bash ./s.sh >| out.txt` e a forma com `2>| err.txt` saem 2;
+  - `segmentosParaGate` não corta `bash ./s.sh >| out.txt`; corta o `\>|` seguido de um fechamento de Issue; com `{ powershell: true }`, corta.
+- `hooks/testa-gate-publicacao-destino.sh`:
+  - 752-pd3: de `R702P`, `cd <R702> &&` a criação de Issue com `>| out.txt` sai 2;
+  - 752-pd4: de `R702`, `cd <R702P> &&` a mesma criação com `>| out.txt` sai 0.
+mutacao:
+  arquivo: `hooks/gate-subagente-sem-gh.cjs`
+  de: `    if (opcoes.powershell !== true && pipeDeNoclobber(cmd, i)) {`
+  para: `    if (false) {`
+  bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "(#752) cd d752a && bash ./s.sh >| out.txt lê o s.sh de d752a → 2"
+prova-na-base: verde — caso novo. No HEAD `dc981ac8`, de B, `cd A && bash ./s.sh >| out.txt` sai 0 (medido pelo revisor da volta 1); na base `17cc196a` sai 2.
+pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` imprime os casos `#752` como ok e `falhou: 0`, e `bash hooks/testa-gate-publicacao-destino.sh` imprime `ok` em 752-pd1 a 752-pd4, sem falha na linha final.

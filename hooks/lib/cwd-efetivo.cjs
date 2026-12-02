@@ -122,6 +122,12 @@ function barrasAntesDe(cmd, pos) {
   while (pos - n - 1 >= 0 && cmd[pos - n - 1] === "\\") n += 1;
   return n;
 }
+
+// O `|` em `i` é o de um `>|` (noclobber): colado num `>` com número par de contrabarras antes.
+// Os segmentadores dos gates de `gh` usam a mesma regra, para casar o texto com o desta lib (#752).
+function pipeDeNoclobber(cmd, i) {
+  return cmd[i] === "|" && cmd[i - 1] === ">" && barrasAntesDe(cmd, i - 1) % 2 === 0;
+}
 const paraPowerShell = (re) => new RegExp(re.source.split("(?<![\\\\`])").join("(?<!`)"), re.flags);
 const MOVEDORES_BASH = { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION };
 const MOVEDORES_POWERSHELL = Object.fromEntries(Object.entries(MOVEDORES_BASH).map(([k, re]) => [k, paraPowerShell(re)]));
@@ -1334,6 +1340,7 @@ function toplevelConfinado(dir) {
 module.exports = {
   resolverCwdEfetivo,
   cwdPorSegmento,
+  pipeDeNoclobber,
   resolverMovedor,
   isoladorDeTrechos,
   toplevelConfinado,

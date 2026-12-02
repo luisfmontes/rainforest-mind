@@ -39,7 +39,7 @@ const {
   WRAPPERS_DE_COMANDO, desempacotarWrapperDeString, OPERADORES_DE_DOIS,
   colapsaContinuacaoDeLinhaNoTopo, semContrabarra, reduzEscapeAspasDuplas, contemConstrucaoIlegivel,
 } = require("./lib/tokens-comando.cjs");
-const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga } = require("./lib/cwd-efetivo.cjs");
+const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma do `segmentosParaGate` deste gate.
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
 const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc } = require("./lib/heredoc.cjs");
@@ -550,6 +550,12 @@ function segmentosParaGate(cmd) {
     }
     if (c === '"' || c === "'") {
       aspa = c === "'" && FERRAMENTA !== "PowerShell" && abreAnsiC(cmd, i) ? "$'" : c;
+      atual += c;
+      continue;
+    }
+    // #752: no Bash, o `|` de `>|` (noclobber) é redirecionamento e não separa. A regra é a da
+    // lib (`pipeDeNoclobber`), para o texto deste segmento casar com o do mapa de cwd.
+    if (FERRAMENTA !== "PowerShell" && pipeDeNoclobber(cmd, i)) {
       atual += c;
       continue;
     }

@@ -27,7 +27,7 @@ Para quem e quando: para o agente que escreve um comando `gh` com `>|` no Bash, 
 - **D1 — Opção `noclobber` na leitura antiga da lib.** `cwdPorSegmento(comando, cwd, ehPowerShell, { noclobber: true })` faz a leitura antiga deixar de cortar no `|` colado depois de `>`. Também faz o movedor seguido de `>| arquivo` (`cd <P> >| /dev/null`) tirar o redirecionamento antes de ler o destino. Sem a opção, nada muda.
   - **Porquê:** a leitura antiga é a referência da invariante D4 da bateria de staging ("o que a base `e9d2b14e` barra, o head barra"), e por isso continua cortando em `>|` para quem não pede a opção. Os gates de `gh` usam a leitura antiga para casar o texto dos segmentos com o próprio segmentador, e a opção mantém esse casamento.
   - Só vale fora da ferramenta PowerShell: lá o `>|` não é operador, e a linha segue como hoje.
-- **D2 — Os três gates passam `{ noclobber: true }` à lib; os segmentadores próprios ficam como estão.** O `gate-fechar-issue` (mapa do comando e mapa do arquivo de `source`), o `gate-subagente-sem-gh` e o `gate-publicacao-destino` pedem a opção. Os `segmentosParaGate` do `gate-fechar-issue` e do `gate-subagente-sem-gh` continuam cortando no `|` do `>|`.
+- **D2 — Os três gates passam `{ noclobber: true }` à lib, e os segmentadores próprios deixam de cortar no `>|` (forma corrigida na emenda da volta 1, abaixo).** O texto a seguir é a forma refutada, mantida como registro: O `gate-fechar-issue` (mapa do comando e mapa do arquivo de `source`), o `gate-subagente-sem-gh` e o `gate-publicacao-destino` pedem a opção. Os `segmentosParaGate` do `gate-fechar-issue` e do `gate-subagente-sem-gh` continuam cortando no `|` do `>|`.
   - **Porquê:** o cwd do segmento do `gh` é achado pelo texto, e esse texto é o mesmo com ou sem o corte no `>|`. Em `echo a >| cd <P>; gh pr create ...`, o gate tem `echo a >`, `cd <P>` e `gh pr create ...`; a lib com a opção tem `echo a >| cd <P>` e `gh pr create ...`. O `gh` casa nos dois e recebe o cwd do evento.
   - Os textos que deixam de casar (`echo a >`, `cd <P>`) não são de `gh`, e o gate não busca cwd para eles. Com o `gh` logo depois do `>|` (`echo a >| gh pr create`), o gate continua conferindo o `gh` como comando, embora o bash o tome por nome de arquivo. É falso positivo, e conservador.
   - Mudar os segmentadores tiraria do gate o texto depois do `>|`. Um erro na leitura do escape esconderia um `gh` de verdade (`echo a\>| gh issue close 1`, em que o bash roda o `gh` no pipeline).
@@ -36,6 +36,20 @@ Para quem e quando: para o agente que escreve um comando `gh` com `>|` no Bash, 
   - Fora: ofuscação deliberada (montar o `>|` por variável, `eval` de texto calculado) e qualquer forma do `>|` além de `>|` colado, com ou sem espaço depois. Isso inclui `> |` com espaço no meio, que no bash é erro de sintaxe (medido: exit 2, nada da linha roda) e por isso não tem cwd a acertar.
 - **D4 — Prova por gate.** Cada gate ganha na bateria o caso da #752, vermelho com a leitura de hoje, e o caso `cd <P> >| /dev/null`, que continua movendo. A lib ganha os dois em `testa-cwd-efetivo.sh`, com a opção e sem ela (sem ela, o corte de hoje fica fixado).
 - **D5 — Versão PATCH, 2.18.3.** Conserto de leitura nos gates, sem contrato novo.
+
+## Emenda da volta 1 do revisor do fluxo (2026-12-02)
+
+A segunda forma da D2 ("os segmentadores próprios ficam como estão") foi refutada pelo revisor, e a D2 volta à forma original: **os segmentadores dos gates também deixam de cortar no `|` do `>|`, com a mesma regra de escape da lib.**
+
+- **O que a premissa esqueceu:** a D2 olhou só o texto que vem depois do `>|`. O caso comum é o comando antes dele, como `cmd >| log`. A lib devolve `bash ./s.sh >| out.txt` inteiro, enquanto o gate procura `bash ./s.sh >`. Sem casar o texto:
+  - o `gate-subagente-sem-gh` cai no cwd do evento. Medido: de B, `cd A && bash ./s.sh >| out.txt` passou de 2 para 0, e o `s.sh` de A fecha a Issue;
+  - o `gate-fechar-issue` barra por cwd incerto. `gh pr create --body-file corpo.txt >| log.txt` passou de 0 para 2.
+- **A regra única:** o `|` colado num `>` é redirecionamento quando o número de contrabarras logo antes do `>` é par. A lib exporta `pipeDeNoclobber(cmd, i)`, e os dois segmentadores e a leitura antiga com a opção usam a mesma função.
+  - Com isso, `echo a\>| gh issue close 1` continua cortado: o `gh` roda no pipeline, e o gate o confere.
+  - `echo a >| gh issue close 1` deixa de ser cortado: ali o `gh` é o nome do arquivo e não roda.
+- **Na ferramenta PowerShell, nenhum dos segmentadores muda:**
+  - o do `gate-fechar-issue` olha a ferramenta (`FERRAMENTA`);
+  - o do `gate-subagente-sem-gh` recebe `{ powershell: true }` do `gate-publicacao-destino` quando a linha vem do PowerShell.
 
 ## Avaliado e descartado
 
@@ -46,6 +60,7 @@ Para quem e quando: para o agente que escreve um comando `gh` com `>|` no Bash, 
 
 - `\>|` com contrabarra lida por escape na leitura antiga: o resultado dos gates já sai certo (D2), e a leitura antiga continua sem escape.
 - PowerShell: o `>|` não é operador lá.
+- O `cwdDoSegmento` do `gate-subagente-sem-gh` cai no cwd do evento quando o texto não casa (`return projeto`), mesmo depois de um `cd`. Isso é preexistente; a emenda da volta 1 só tira o `>|` dos descasamentos.
 
 ## Varredura
 
