@@ -34,6 +34,8 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # criada com `mktemp -d` entra em SANDBOXES e o trap de EXIT varre todas —
 # registrado ANTES da primeira sandbox, para nao deixar janela de risco.
 SANDBOXES=()
+# caixa-sem: hooks/lib/config.cjs — require tardio em try/catch no main; sem ele o foco vale desligado, o padrao
+# caixa-sem: hooks/lib/contexto-sessao.cjs — as caixas gravam uma lib falsa so com TETOS; nucleoPorRegra devolve null e o bloco por regra nao sai
 novo_sandbox() { local tmpdir; tmpdir=$(mktemp -d); SANDBOXES+=("$tmpdir"); echo "$tmpdir"; }
 MUT="$SRC/scripts/.orcamento-mutante-teste.cjs"
 cleanup() { for dir in "${SANDBOXES[@]}"; do rm -rf "$dir" 2>/dev/null || true; done; rm -f "$MUT"; }
