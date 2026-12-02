@@ -150,22 +150,22 @@
     "reaberturas": 4
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "f7a336037302d5fc0e027e2f4428f8e5fef5e986",
+      "head": "18987bc7f0053e21480de268fcf4363fb0d3903f",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a0bfa5ea53b38dd4b",
+        "agente_id": "a42ba26b9c666125a",
         "veredito": "ok",
         "em": "2026-12-01",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a0bfa5ea53b38dd4b.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a42ba26b9c666125a.jsonl"
       }
     ],
     "em": "2026-12-01",
-    "achados": 1,
+    "achados": 0,
     "voltas": [
       {
         "volta": 1,
@@ -212,6 +212,18 @@
             "veredito": "reprovado",
             "em": "2026-12-01",
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab9ad844f94bd4984.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a0bfa5ea53b38dd4b",
+            "veredito": "ok",
+            "em": "2026-12-01",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a0bfa5ea53b38dd4b.jsonl"
           }
         ]
       }
@@ -299,11 +311,15 @@
       }
     ],
     "base": "c4bff912f4d59bcd9f47b73ea8e05cd9bf72019e",
-    "head": "f7a336037302d5fc0e027e2f4428f8e5fef5e986"
+    "head": "18987bc7f0053e21480de268fcf4363fb0d3903f",
+    "escopo": "sexta revisao, so o caso sem dialeto do 746h (a910ee5f)"
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-01"
+    "status": "ok",
+    "em": "2026-12-02",
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-staging-total.sh; bash hooks/testa-gate-worktree.sh; bash hooks/testa-gate-fechar-issue.sh; node hooks/testa-bloqueio-fluxo.cjs; grep -n \"mtime < 24 h\" hooks/testa-bloqueio-fluxo.cjs; node scripts/conferir-versao.cjs; grep -c \"windowsHide: true\" agents/revisor.md agents/tester.md; baterias dos agentes",
+    "saida": "cwd-efetivo 129 ok 0 falha (a910ee5f, com a forma sem dialeto do 746h; catraca 11 vermelha); staging 407 ok 0 falha e worktree 935 ok 0 falha (caa2afa1, codigo igual ao HEAD); fechar-issue 678 ok 0 falha (f7a33603); bloqueio-fluxo ok 37 falhou 0; grep mtime sem saida (exit 1); conferir-versao exit 0, 2.18.2 nos dois plugin.json; windowsHide 1 e 1; agentes-folha, agentes-effort, perfil, orcamento e portaria-nucleo exit 0",
+    "head": "18987bc7f0053e21480de268fcf4363fb0d3903f"
   },
   "fechar": {
     "status": "pendente",
