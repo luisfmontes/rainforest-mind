@@ -263,7 +263,7 @@ O `total` dimensiona o pior caso: o número real nunca tem mais dígitos que ele
 
 ### 8. Memória do assunto avisa quantas ficaram fora do teto [tipo: implementar]
 atende: D9
-arquivos: `hooks/lib/memoria-assunto.cjs`, `hooks/testa-memoria-assunto.cjs`
+arquivos: `hooks/lib/memoria-assunto.cjs`, `hooks/testa-memoria-assunto.cjs`, `hooks/testa-prompt-so-o-que-entrou.cjs` (emenda do CI do PR 759: a bateria do hook conta linhas do bloco, e a linha de fora não é memória)
 depende de: nenhuma
 paralela: sim
 busca:
