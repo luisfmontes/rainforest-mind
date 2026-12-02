@@ -394,6 +394,13 @@ function cmdColher(args) {
     const antes = lerVivo();
     const i = indicePorId(antes, args.id);
     const obj = JSON.parse(antes[i]);
+    const faltam = ["cue", "evidencia", "confianca"].filter((k) => !(entrada[k] || obj[k]));
+    if (obj.tipo === "observacao" && faltam.length > 0) {
+      throw new Erro(`observacao colhida exige ${faltam.join(", ")} — cue = formato da situacao, evidencia = ocorrencias datadas, confianca = alta|media|baixa (regra 13)`);
+    }
+    if (obj.tipo === "observacao" && !["alta", "media", "baixa"].includes(entrada.confianca || obj.confianca)) {
+      throw new Erro(`confianca invalida: '${entrada.confianca || obj.confianca}' — use alta, media ou baixa`);
+    }
     if (obj.status === "colhida") {
       throw new Erro(`'${args.id}' ja esta colhida em ${obj.colhida_em}`);
     }
