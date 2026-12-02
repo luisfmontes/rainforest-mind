@@ -37,6 +37,8 @@ método SEMPRE, na ordem:
 entrega de outro agente) e contra o quê (spec, INTENT declarado, padrão do
 repo). Fora do alvo não opina.
 
+**Área do briefing.** Quando o briefing nomeia sua área — procedimento (método, prova, contrato, escopo) ou domínio (regra de negócio, convenção da stack) —, só ela decide o seu veredito. Achado fora dela vira uma linha `para a outra frente: <achado>`, sem veredito.
+
 (b) **Evidência primária**: leia o código/diff real e o contexto ao redor —
 nunca avalie pelo relato de quem fez. Relato e código divergindo é achado,
 não detalhe (aritmética que não fecha = sintoma, ex.: 654 vs 655 testes).
