@@ -131,18 +131,18 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6",
+      "head": "37cc3c92d150973f4aafe635c4c2408209989b07",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a081b15cbb85de09a",
+        "agente_id": "adba76b133ad91431",
         "veredito": "ok",
         "em": "2026-12-02",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a081b15cbb85de09a.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-adba76b133ad91431.jsonl"
       }
     ],
     "em": "2026-12-02",
@@ -171,18 +171,30 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a7f6a62bcf4983c58.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a081b15cbb85de09a",
+            "veredito": "ok",
+            "em": "2026-12-02",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/de1f11c7-bd4b-4eab-9025-faf8ade832ca/subagents/agent-a081b15cbb85de09a.jsonl"
+          }
+        ]
       }
     ],
-    "base": "4bafac9bcb7fd17cc1c6228ee716523107d340da",
-    "head": "3c707df4eb474f1f3dfee2679dab6b104c23ecf6"
+    "base": "a7cc4a6b",
+    "head": "37cc3c92d150973f4aafe635c4c2408209989b07"
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "em": "2026-12-02",
-    "comando": "bash scripts/testa-ideias.sh; bash scripts/testa-orcamento.sh; bash scripts/testa-integrar-tarefa.sh; bash hooks/testa-contexto-sessao.sh; node hooks/testa-memoria-assunto.cjs; bash scripts/testa-conferir-entrega.sh (cjs e py); bash scripts/testa-perfil.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh; bash scripts/testa-conferir-versao.sh",
+    "comando": "bash scripts/testa-ideias.sh; bash scripts/testa-orcamento.sh; bash scripts/testa-integrar-tarefa.sh; bash hooks/testa-contexto-sessao.sh; node hooks/testa-memoria-assunto.cjs; node hooks/testa-prompt-so-o-que-entrou.cjs; node hooks/testa-memoria-assunto-prompt.cjs; node hooks/testa-memoria-assunto-agente.cjs; bash scripts/testa-conferir-entrega.sh (cjs e py); bash scripts/testa-perfil.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh; bash scripts/testa-conferir-versao.sh; node scripts/conferir-caixas.cjs --base origin/main",
     "sensor_externo": "bash scripts/testa-ideias.sh",
-    "saida": "155 ok; 59 ok; 86 ok; 307 ok; 17 ok; 93 ok (cjs) e 93 ok (py); 4 ok; 21 OK 0 FALHA; 20 ok; exit 0; 5 ok; 38 ok — todas exit 0. Criterios de texto T2/T4/T10 conferidos por grep (1 linha cada, revisar 16353 B, versao 2.20.0 2.20.0, README sem harness2/obscura).",
-    "head": "6d9922ed5d40c9b2b6fec134585f0ae1b46317d7"
+    "saida": "ver verif2.txt da sessao: todas exit 0 (resumo colado no relato ao usuario)",
+    "head": "37cc3c92d150973f4aafe635c4c2408209989b07"
   },
   "fechar": {
     "status": "pendente",
