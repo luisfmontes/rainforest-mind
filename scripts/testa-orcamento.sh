@@ -358,6 +358,37 @@ tem "7c nomeia o destino recusado" "$SAIDA7C" "desconhecido"
 echo "7d. --agregado sem --destino segue sem falar de mod"
 nao_tem "7d saida do 6e nao menciona mod" "$SAIDA6E" "SessionStart mod"
 
+# ------------------------------------------------- 8. nucleo por regra (Tarefa 5)
+echo; echo "8. nucleo por regra — fixture com tres regras de tamanhos distintos, detalhe fora do nucleo"
+FIXDIR="$(novo_sandbox)"
+cat > "$FIXDIR/SKILL.md" <<'FIXTURE'
+---
+name: fixture-regras
+---
+
+## As regras
+
+**1. Primeira curta.** Texto curto.
+<!-- detalhe -->
+Elaboracao da regra um, que nao entra no nucleo.
+
+**2. Segunda, a maior de todas.** Texto longo do nucleo da regra dois, com bastante palavra para pesar mais que as outras duas em bytes.
+<!-- detalhe -->
+Detalhe grande da regra dois, que tambem nao entra no nucleo.
+
+**3. Terceira, de tamanho medio.** Texto do nucleo medio.
+<!-- detalhe -->
+Detalhe da regra tres.
+
+## Comando
+
+fixture
+FIXTURE
+ORDEM_REGRAS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2]); console.log(r.map((x) => x.regra).join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXDIR/SKILL.md")"
+igual "nucleo por regra sai em ordem decrescente" "$ORDEM_REGRAS" "2 3 1"
+NUMEROS_REGRAS="$(node -e 'const r = require(process.argv[1]).nucleoPorRegra(process.argv[2]); console.log(r.map((x) => x.regra).sort().join(" "))' "$SRC/scripts/orcamento.cjs" "$FIXDIR/SKILL.md")"
+igual "nucleo por regra traz o numero de cada regra" "$NUMEROS_REGRAS" "1 2 3"
+
 echo; echo "-----------------------------------------"
 echo "ok: $ok   falhou: $falhou"
 [ "$falhou" -eq 0 ] || exit 1
