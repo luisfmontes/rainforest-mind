@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.19.1 — 2026-12-02
+
+Os gates de `gh` param de tomar a palavra depois de `>|` por comando (#752).
+
+- **`>|` é redirecionamento também nos gates de `gh`.** Em `echo a >| cd X; gh pr create --body-file corpo.txt`, o `cd` é o nome do arquivo e o shell não sai da pasta. O gate de fechamento de Issue passa a ler o corpo ali, o de subagente procura ali o script que o comando roda, e o de publicação julga ali o repositório de destino. Antes, os três seguiam o `cd` como se ele mudasse de pasta. `cd X >| /dev/null` continua mudando de pasta, e `\>|` continua sendo pipeline.
+
 ## 2.19.0 — 2026-12-02
 
 A vigia de WhatsApp aceita o chamado em que as respostas automáticas contam hora.
