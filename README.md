@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.20.0-1e5c3f?style=flat-square" alt="versão 2.20.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.21.0-1e5c3f?style=flat-square" alt="versão 2.21.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -212,8 +212,8 @@ de ADVPL/TLPP, sem caixa) e, quando o mesmo nome já está definido em outro arq
 repetida colide no RPO. A chave `aviso-duplicata` desliga.
 
 Dois hooks avisam sem barrar (exit 0 com `additionalContext`). O `idioma-session-start.cjs`
-(`SessionStart` na compactação) reinjeta o idioma da chave `idioma` do config,
-que escorregava depois de compactar. O `conta-aviso-sessao.cjs` (`SessionStart` e
+(`SessionStart` na compactação) reinjeta o idioma da chave `idioma` do config
+(padrão `português do Brasil`; `null` desliga), que escorregava depois de compactar. O `conta-aviso-sessao.cjs` (`SessionStart` e
 `UserPromptSubmit`) lê só o `<dados>/contas/eventos.jsonl`, sem rede, e injeta os problemas
 de conta abertos que a sessão ainda não viu, uma vez por sessão e problema, até 7 dias, no
 máximo 5 linhas de 200 caracteres mais a linha de excedente
