@@ -14,7 +14,7 @@ Design: docs/rainforest/design/2026-12-03-revisao-bimestral-dez.md
 
 ### 1. `iniciar` recusa repo do trilho protheus [tipo: implementar]
 atende: D2, D3, D11
-arquivos: `scripts/estado.cjs`, `scripts/testa-estado-principal.sh`
+arquivos: `scripts/estado.cjs`, `scripts/testa-estado-principal.sh`, `hooks/lib/caminho-leve.cjs`, `hooks/lib/aviso-fluxo-comum.cjs` (emenda da volta 2 do revisor: o `detectarTrilho` passa do aviso-fluxo-comum para o caminho-leve, e o `iniciar` o reusa)
 depende de: nenhuma
 busca:
 - repo | grep -n "temGates\|gates.json" scripts/estado.cjs | a detecção do `leve` (linhas ~2606-2608), reaproveitada
@@ -71,7 +71,7 @@ pronto quando: a bateria imprime ok em S5-a e S5-b, e a linha final não tem fal
 
 ### 3. Idioma padrão `português do Brasil` [tipo: implementar]
 atende: D2, D3, D8
-arquivos: `hooks/lib/config.cjs`, `hooks/testa-idioma-session-start.cjs`, `hooks/testa-config.sh`, `scripts/testa-setup-entrevista.sh` (as duas últimas afirmavam o padrão nulo da chave `idioma`)
+arquivos: `hooks/lib/config.cjs`, `hooks/idioma-session-start.cjs` (comentários, volta 2), `hooks/testa-idioma-session-start.cjs`, `hooks/testa-config.sh`, `scripts/testa-setup-entrevista.sh` (as duas últimas afirmavam o padrão nulo da chave `idioma`)
 depende de: nenhuma
 busca:
 - repo | grep -rn "idioma" hooks/testa-*.cjs hooks/testa-*.sh scripts/testa-*.sh | os casos que leem a chave
@@ -166,7 +166,7 @@ pronto quando: `test -f skills/rainforest-mind/references/regra-16-decisao.md`, 
 
 ### 8. Regras 12, 15 e 17 e regra 11 irmã [tipo: docs]
 atende: D7
-arquivos: `skills/rainforest-mind/references/regra-12-prova.md`, `skills/rainforest-mind/references/regra-15.md`, `skills/rainforest-mind/references/regra-17.md`, `skills/rainforest-mind/references/regra-11-atividade.md`, `skills/rainforest-mind/references/regra-17-sessoes.md`, `hooks/testa-abertura-mod-config.sh` (emenda do executar: a regra 17 é injetada inteira, então o texto novo foi para o irmão, e a bateria da abertura fixa os bytes novos das elaborações, 33912 B, e do total, 39834 B)
+arquivos: `skills/rainforest-mind/references/regra-11.md`, `skills/rainforest-mind/references/regra-12.md` (ponteiros, volta 2), `skills/rainforest-mind/references/regra-12-prova.md`, `skills/rainforest-mind/references/regra-15.md`, `skills/rainforest-mind/references/regra-17.md`, `skills/rainforest-mind/references/regra-11-atividade.md`, `skills/rainforest-mind/references/regra-17-sessoes.md`, `hooks/testa-abertura-mod-config.sh` (emenda do executar: a regra 17 é injetada inteira, então o texto novo foi para o irmão, e a bateria da abertura fixa os bytes novos das elaborações, 34086 B, e do total, 40008 B)
 depende de: nenhuma
 mutacao: n/a
   motivo: texto de regra e de skill, sem comportamento de código a inverter; a prova é o grep e as baterias de teto do critério

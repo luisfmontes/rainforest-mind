@@ -1105,7 +1105,10 @@ confere702 "726 campo de org com termo barra" 2 "$PRIV" Bash "$R702P" 'gh api or
 # aqui, com a arroba por printf, porque o próprio gate barra e-mail literal em arquivo versionado.
 EM761="fulano$(printf "@")termo702.com.br"
 confere702 "761-a convite de org por e-mail passa" 0 "$PUB" Bash "$R702P" "gh api -X POST orgs/termo702/invitations -f email=$EM761 -f role=direct_member"
-confere702 "761-b filiação a time passa" 0 "$PUB" Bash "$R702P" 'gh api -X PUT orgs/termo702/teams/t/memberships/login'
+confere702 "761-b filiação a time passa" 0 "$PUB" Bash "$R702P" 'gh api -X PUT orgs/termo702/teams/t/memberships/login -f role=termo702'
+confere702 "761-b2 filiação à org passa" 0 "$PUB" Bash "$R702P" 'gh api -X PUT orgs/termo702/memberships/login -f role=termo702'
+confere702 "761-d segmento .. no login segue barrando" 2 "$PUB" Bash "$R702P" 'gh api -X PATCH orgs/x/memberships/.. -f description=termo702'
+confere702 "761-e segmento %2e%2e no login segue barrando" 2 "$PUB" Bash "$R702P" 'gh api -X PATCH orgs/x/memberships/%2e%2e -f description=termo702'
 confere702 "761-c endpoint de org fora dos três segue barrando" 2 "$PUB" Bash "$R702P" 'gh api -X POST orgs/termo702/invitations/x/teams -f description=termo702'
 confere702 "726 contents/<termo> no publico barra" 2 "$PUB" Bash "$R702P" 'gh api -X PUT repos/dono/x/contents/termo702.md -f message=ok -f content=eA=='
 confere702 "726 query string com termo barra" 2 "$PRIV" Bash "$R702P" "gh api 'orgs/x/teams?q=termo702' -X POST -f name=y"

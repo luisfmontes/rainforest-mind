@@ -202,6 +202,10 @@ mkdir -p "$REPO/docs/rainforest/estado"
 esperado "S7-b iniciar sai 0 com docs/rainforest/estado/ criado" 0 $E iniciar --slug s7b
 rm -rf "$REPO/docs/rainforest/estado" "$REPO/docs/plans"
 esperado "S7-c iniciar sai 0 sem gates e sem estado" 0 $E iniciar --slug s7c
+# Volta 2 do revisor: docs/plans como ARQUIVO nao derruba o iniciar (a copia antiga dava ENOTDIR, exit 1).
+rm -rf "$REPO/docs/rainforest/estado"; mkdir -p "$REPO/docs"; echo x > "$REPO/docs/plans"
+esperado "S7-d iniciar sai 0 com docs/plans como arquivo" 0 $E iniciar --slug s7d
+rm -f "$REPO/docs/plans"
 
 echo
 echo "== resultado: $ok ok, $falhou falhou =="

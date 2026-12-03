@@ -48,7 +48,7 @@ const ANCORA_CORPOS_SKILLS = {
   // skill `pr` (mattpocock v1.3) acrescentou o template do corpo do PR.
   // fechar re-medido em 2026-12-03: a revisao bimestral de dezembro acrescentou de proposito a conferencia
   // de versao antes do PR e o aviso do CI refeito pelo commit de estado (tarefa 9).
-  fechar: { bytes: 15635, sha256: 'fce03f7378cf1420f504a18a6f4058a92c0f742672de9f05637d476ec96effb7' },
+  fechar: { bytes: 15756, sha256: 'd58c93af27559a0524042b64418769b4391ca7f3930b0e779f722157c23a0d69' },
   // fechar, modo-dev e regua re-medidos em 2026-10-05: a revisao bimestral
   // acrescentou texto de proposito (E4, E25, E27, E30).
   // modo-dev re-medido em 2026-11-13: o fluxo reuso-antes-de-criar (tarefa 10)

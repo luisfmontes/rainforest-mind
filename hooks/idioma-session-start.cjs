@@ -3,8 +3,9 @@
 /**
  * Hook SessionStart: injeta idioma preferido na compactação.
  *
- * Com a chave `idioma` no config do projeto, emite uma linha de
- * additionalContext para o modelo responder no idioma preferido.
+ * Emite uma linha de additionalContext para o modelo responder no idioma
+ * da chave `idioma` (padrão "português do Brasil" desde a 2.21.0, D8).
+ * `"idioma": null` explícito no config desliga.
  * Matcher: "compact" — só dispara na compactação de contexto.
  *
  * Qualquer exceção sai 0 — SessionStart não pode derrubar a sessão.
@@ -37,7 +38,7 @@ function main() {
     const config = resolverConfig({ projeto: cwd });
     const idioma = config.valores.idioma;
 
-    // Sem idioma configurado, sai silencioso
+    // `idioma: null` explícito desliga: sai silencioso
     if (!idioma) process.exit(0);
 
     // Monta o texto do aviso cortado em 200 B

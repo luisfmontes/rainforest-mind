@@ -79,7 +79,7 @@ nunca um grep de substring — bateria que exercita mutação imprime o vermelho
 esperado no meio do verde, e quem grepa `FALHA` lê defeito onde há prova.
 Prova colada pode medir outra coisa: pergunte *esta saída cairia igual sem o
 defeito?*, em quantos ambientes rodou, e se a mutação **alarga o padrão**, não
-só desliga o ramo (`regra-12-prova.md`).
+só desliga o ramo; relatório alheio que não lista X pede controle positivo (`regra-12-prova.md`).
 (acervo: 2026-08-11, 2026-08-22, 2026-08-26)
 
 (7) **campo vazio não é campo ok.** Instrumento que responde por registro —

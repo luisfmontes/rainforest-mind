@@ -209,7 +209,7 @@ a configuração: quem clonar liga com
 
 ## 6. Conferir se a versão ficou para trás
 
-No repositório do plugin, **todo PR sobe versão, inclusive o só de doc**, e a conferência roda **antes** de abrir o PR que toca README ou `plugin.json`: `node scripts/conferir-versao.cjs` e `bash hooks/testa-versao.sh`. O CI pega o mesmo defeito 20 minutos depois. Número de versão escrito no README como fato histórico ("congelado na 2.5.2") quebra o `testa-versao` no PR seguinte (obs-2026-11-07-pr-so-de-doc-tambem-sobe-versao).
+No repositório do plugin, PR que toca README ou `plugin.json`, **inclusive o só de doc**, passa pelo `conferir-versao` também **antes** de abrir: `node scripts/conferir-versao.cjs` e `bash scripts/testa-versao.sh`. O CI pega o mesmo defeito 20 minutos depois. Quem decide se a versão sobe continua sendo o `conferir-versao`, que isenta de propósito o PR só de estado e de relatório. Número de versão escrito no README como fato histórico ("congelado na 2.5.2") quebra o `testa-versao` no PR seguinte (obs-2026-11-07-pr-so-de-doc-tambem-sobe-versao).
 
 Depois do PR aberto, no repositório do **plugin**:
 

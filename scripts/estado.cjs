@@ -77,7 +77,7 @@ const { extrairUltimaLinha, validarVocabulario } = require(path.join(__dirname, 
 // Leitor do caminho leve (D6, D7): o predicado de "só leve", o casamento de branch e o
 // mapa do trilho protheus moram lá, uma cópia só, para o leitor do hook e o gravador
 // daqui não divergirem.
-const { soLeve, casaComBranch, caminhoMapaProtheus } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
+const { soLeve, casaComBranch, caminhoMapaProtheus, detectarTrilho } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
 // Defensivo, igual ao require de config.cjs mais abaixo: plugin antigo ou
 // cópia parcial não pode derrubar o script inteiro por um efeito colateral
 // best-effort. Sem o ledger, carimbarFluxo vira no-op.
@@ -915,10 +915,13 @@ function capturarSnapshot() {
 // nao muda o codigo revisado, e nao invalida o snapshot. Erro do git: false.
 function soEstadoDoFluxo(slug, de, ate) {
   try {
-    const saida = execFileSync(caminhoExecutavel('git'), ['diff', '--name-only', de, ate], { cwd: RAIZ, encoding: 'utf8' });
+    // --no-renames: um rename para o JSON do estado lista também o caminho de origem.
+    const saida = execFileSync(caminhoExecutavel('git'), ['diff', '--name-only', '--no-renames', de, ate], { cwd: RAIZ, encoding: 'utf8' });
+    // O diff lista caminhos a partir da raiz do repo; RAIZ pode ser uma subpasta dele.
+    const prefixo = execFileSync(caminhoExecutavel('git'), ['rev-parse', '--show-prefix'], { cwd: RAIZ, encoding: 'utf8' }).trim();
     const caminhos = saida.split(/\r?\n/).map((c) => c.trim().replace(/\\/g, '/')).filter(Boolean);
     const pastaEstado = path.relative(RAIZ, DIR_ESTADO).replace(/\\/g, '/');
-    const proprio = `${pastaEstado}/${slug}.json`;
+    const proprio = `${prefixo}${pastaEstado}/${slug}.json`;
     return caminhos.length > 0 && caminhos.every((c) => c === proprio);
   } catch (_) {
     return false;
@@ -1905,15 +1908,12 @@ function conferirFechamento(estagio, slug, extra, estado) {
 // A chave `principal-livre` desliga a recusa para clones dedicados a uma frente.
 
 // S7 (revisao-bimestral-dez, D11): repo do trilho protheus (docs/plans/*.gates.json,
-// sem docs/rainforest/estado/) não abre fluxo do rainforest. A raiz vem do git a
-// partir de `cwd`; sem git, devolve false (não recusa por suposição).
+// sem docs/rainforest/estado/) não abre fluxo do rainforest. Reusa o `detectarTrilho`
+// do aviso-fluxo, que tolera `docs/plans` ilegível; sem git, devolve false.
 function repoDoTrilhoProtheus(cwd) {
-  const top = spawnSync(caminhoExecutavel('git'), ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: 'pipe' });
-  if (top.status !== 0) return false;
-  const raizRepo = top.stdout.trim();
-  const pastaPlanos = path.join(raizRepo, 'docs', 'plans');
-  const temGates = fs.existsSync(pastaPlanos) && fs.readdirSync(pastaPlanos).some((f) => f.endsWith('.gates.json'));
-  return temGates && !fs.existsSync(path.join(raizRepo, 'docs', 'rainforest', 'estado'));
+  const r = spawnSync(caminhoExecutavel('git'), ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: 'pipe', windowsHide: true });
+  const top = r.status === 0 ? r.stdout.trim() : '';
+  return top ? detectarTrilho(top) === 'protheus' : false;
 }
 
 /**
@@ -2739,6 +2739,7 @@ function main() {
     if (repoDoTrilhoProtheus(process.cwd())) {
       console.error('RECUSADO: este repositório segue o trilho protheus (docs/plans/*.gates.json, sem docs/rainforest/estado/).');
       console.error('Abra o trabalho pelo plugin protheus (/protheus:trabalhar), não pelo fluxo do rainforest.');
+      console.error('Se este repositório também usa o fluxo do rainforest, crie docs/rainforest/estado/ e rode de novo.');
       process.exit(2);
     }
     const e = novo(slug, arg('titulo', false));
