@@ -60,8 +60,6 @@ task com vários commits, ou trazem mudança alheia que chegou em paralelo
 na base. Sem diff (branch igual à base, ou `head` inexistente), **não há
 revisão**: pare e reporte em vez de revisar de memória da conversa.
 
-**Traga a base antes da revisão que vai fechar.** Antes de despachar o revisor da última volta, rode `git fetch` e, se a `origin/main` andou nos arquivos do diff, traga-a (merge ou rebase) para a revisão cobrir também a resolução. Trazer a base depois do `revisar ok` faz o `verificar` recusar por código alterado depois da revisão, e custa uma volta inteira (obs-2026-11-07-merge-da-main-depois-do-revisar-custa-uma-rodada).
-
 Funções que o diff cria são comparadas com o catálogo do repo; duplicata HIGH reprova: `references/duplicata-das-novas.md`.
 
 ## Achado exige cenário

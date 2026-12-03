@@ -131,3 +131,7 @@ pare e reporte à janela principal.
 **Não protegem**, na ordem do D3: bateria **determinística** que mede a coisa
 errada (é da catraca de mutação, não do flaky) e agente despachado **fora de
 fluxo** (é da portaria; o teto nem o conta).
+
+## Base antes da última volta
+
+Antes de despachar o revisor da última volta, rode `git fetch` e, se a `origin/main` andou nos arquivos do diff, traga-a (merge ou rebase) para a revisão cobrir também a resolução. Trazer a base depois do `revisar ok` faz o `verificar` recusar por código alterado depois da revisão, e custa uma volta inteira (obs-2026-11-07-merge-da-main-depois-do-revisar-custa-uma-rodada).
