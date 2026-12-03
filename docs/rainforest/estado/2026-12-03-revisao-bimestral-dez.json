@@ -82,7 +82,12 @@
     "em": "2026-12-03"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "651d42a34138679378e6ef58f87a7a21450d372b",
+      "caminhos_sujos": []
+    },
+    "vereditos": []
   },
   "verificar": {
     "status": "pendente"
