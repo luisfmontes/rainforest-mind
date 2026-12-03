@@ -165,7 +165,7 @@ pronto quando: `test -f skills/rainforest-mind/references/regra-16-decisao.md`, 
 
 ### 8. Regras 12, 15 e 17 e regra 11 irmã [tipo: docs]
 atende: D7
-arquivos: `skills/rainforest-mind/references/regra-12-prova.md`, `skills/rainforest-mind/references/regra-15.md`, `skills/rainforest-mind/references/regra-17.md`, `skills/rainforest-mind/references/regra-11-atividade.md`
+arquivos: `skills/rainforest-mind/references/regra-12-prova.md`, `skills/rainforest-mind/references/regra-15.md`, `skills/rainforest-mind/references/regra-17.md`, `skills/rainforest-mind/references/regra-11-atividade.md`, `skills/rainforest-mind/references/regra-17-sessoes.md`, `hooks/testa-abertura-mod-config.sh` (emenda do executar: a regra 17 é injetada inteira, então o texto novo foi para o irmão, e a bateria da abertura fixa os bytes novos das elaborações, 33912 B, e do total, 39834 B)
 depende de: nenhuma
 mutacao: n/a
   motivo: texto de regra e de skill, sem comportamento de código a inverter; a prova é o grep e as baterias de teto do critério
