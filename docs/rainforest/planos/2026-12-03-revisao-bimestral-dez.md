@@ -45,7 +45,7 @@ pronto quando: `bash scripts/testa-estado-principal.sh` imprime ok em S7-a, S7-b
 
 ### 2. Commit só do estado do fluxo não invalida a revisão [tipo: implementar]
 atende: D2, D3, D10
-arquivos: `scripts/estado.cjs`, `scripts/testa-estado-reabrir.sh`
+arquivos: `scripts/estado.cjs`, `scripts/testa-estado.sh`
 depende de: 1
 busca:
 - repo | grep -n "function verificarMutacao\|head_agora !== snapshot_anterior.head" scripts/estado.cjs | a comparação do HEAD inteiro
@@ -56,21 +56,21 @@ O que fazer:
   ```js
     if (head_agora !== snapshot_anterior.head && !soEstadoDoFluxo(slug, snapshot_anterior.head, head_agora)) {
   ```
-- `scripts/testa-estado-reabrir.sh` (ou a bateria que hoje exercita `exigir --estagio revisar` e `marcar --estagio revisar`, se for outra), casos novos:
+- `scripts/testa-estado.sh`, junto dos casos backstop do instantâneo de revisar, casos novos (emenda do executar: é ali que a bateria exercita `exigir` e `marcar` de revisar):
   - `S5-a`: depois de `exigir --estagio revisar`, um commit que toca só `docs/rainforest/estado/<slug>.json`. O `marcar --estagio revisar --status ok` não sai com "HEAD mudou durante a revisao".
   - `S5-b`: um commit que toca também `docs/x.md`. A saída cita "HEAD mudou durante a revisao", com exit 2.
 mutacao:
   arquivo: `scripts/estado.cjs`
   de: `    if (head_agora !== snapshot_anterior.head && !soEstadoDoFluxo(slug, snapshot_anterior.head, head_agora)) {`
   para: `    if (head_agora !== snapshot_anterior.head) {`
-  bateria: `bash scripts/testa-estado-reabrir.sh`
-  fixture: caso "S5-a"
+  bateria: `bash scripts/testa-estado.sh`
+  fixture: testa-estado.sh, caso "S5-a"
 prova-na-base: verde — caso novo. Na base `9b44016a`, um commit só do estado recusa o `marcar revisar` (memória "Commitar o estado entre a volta do revisor e o 'marcar revisar ok'").
 pronto quando: a bateria imprime ok em S5-a e S5-b, e a linha final não tem falha.
 
 ### 3. Idioma padrão `português do Brasil` [tipo: implementar]
 atende: D2, D3, D8
-arquivos: `hooks/lib/config.cjs`, `hooks/testa-idioma-session-start.cjs`, e as baterias que afirmam o padrão nulo da chave `idioma`, se houver
+arquivos: `hooks/lib/config.cjs`, `hooks/testa-idioma-session-start.cjs`, `hooks/testa-config.sh`, `scripts/testa-setup-entrevista.sh` (as duas últimas afirmavam o padrão nulo da chave `idioma`)
 depende de: nenhuma
 busca:
 - repo | grep -rn "idioma" hooks/testa-*.cjs hooks/testa-*.sh scripts/testa-*.sh | os casos que leem a chave
