@@ -1101,6 +1101,12 @@ confere702 "726 orgs/<termo>/teams passa" 0 "$PUB" Bash "$R702P" 'gh api orgs/te
 confere702 "726 users/<termo> passa" 0 "$PUB" Bash "$R702P" 'gh api users/termo702/x -X POST -f a=b'
 confere702 "726 repos/<termo>/x publico passa" 0 "$PUB" Bash "$R702P" 'gh api repos/termo702/x/issues -X POST -f title=ok'
 confere702 "726 campo de org com termo barra" 2 "$PRIV" Bash "$R702P" 'gh api orgs/termo702/teams -X POST -f description=termo702'
+# #761 (revisao-bimestral-dez, D12): convite e filiação a org não publicam texto. O e-mail se monta
+# aqui, com a arroba por printf, porque o próprio gate barra e-mail literal em arquivo versionado.
+EM761="x$(printf '@')exemplo.invalid"
+confere702 "761-a convite de org por e-mail passa" 0 "$PUB" Bash "$R702P" "gh api -X POST orgs/termo702/invitations -f email=$EM761 -f role=direct_member"
+confere702 "761-b filiação a time passa" 0 "$PUB" Bash "$R702P" 'gh api -X PUT orgs/termo702/teams/t/memberships/login'
+confere702 "761-c endpoint de org fora dos três segue barrando" 2 "$PUB" Bash "$R702P" 'gh api -X POST orgs/termo702/invitations/x/teams -f description=termo702'
 confere702 "726 contents/<termo> no publico barra" 2 "$PUB" Bash "$R702P" 'gh api -X PUT repos/dono/x/contents/termo702.md -f message=ok -f content=eA=='
 confere702 "726 query string com termo barra" 2 "$PRIV" Bash "$R702P" "gh api 'orgs/x/teams?q=termo702' -X POST -f name=y"
 # Revisao 1: so o token do endpoint se neutraliza; corpo por pipe, <<< e echo > arquivo seguem conferidos.
