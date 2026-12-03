@@ -11,6 +11,13 @@ janela principal diante de qualquer instalação: é ação no ambiente, pergunt
 antes. E decisão que vive só na cabeça da janela principal não vale — se ela
 decidiu não instalar, isso vai **no briefing**.
 
+**Ligar o que já está instalado e só está parado não é alterar o ambiente.**
+Docker Desktop fechado ou Postgres local parado, que a própria janela principal
+consegue ligar, é pré-requisito a cumprir: liga, avisa em uma linha e segue,
+sem `Q`. Se foi a sessão que ligou, desliga ao terminar de usar. Instalar,
+desinstalar e mudar config continuam perguntando
+(servico-local-parado-subir-antes-de-perguntar, 2026-11).
+
 **Dado fora do repositório é a outra metade de "isola o repositório, não a
 máquina", e é a que passa desapercebida.** Diretório de estado do usuário
 (`~/.rainforest`, `~/.claude/<coisa>`, cache, banco local) fica **fora** do

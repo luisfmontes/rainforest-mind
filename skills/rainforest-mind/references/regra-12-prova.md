@@ -52,3 +52,11 @@ dela sai da reprodução literal do achado, antes de qualquer variação minha.
 > padrão casava qualquer cabeçalho com a palavra e a revisão seguinte reprovou.
 > A mutação que alarga o padrão só ficou vermelha com os fixtures copiados da
 > reprodução do revisor; com os meus, sobreviveu.
+
+**Relatório de ferramenta alheia que não lista X não prova que X não existe.**
+O item (6) da regra 12 cobre o medidor improvisado. O relatório pronto do
+produto (painel de licença, health check) pede o mesmo controle positivo:
+antes de afirmar ausência, confira que ele lista um item que você sabe que
+existe, e meça de novo depois de qualquer mudança de estado, como um restart.
+A ausência afirmada leva o controle ao lado
+(conclui-ausencia-de-licenca-por-relatorio-de-filtro-nao-conferido, 2026-12).
