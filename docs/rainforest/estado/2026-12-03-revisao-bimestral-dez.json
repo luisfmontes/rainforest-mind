@@ -117,15 +117,18 @@
     ]
   },
   "verificar": {
-    "status": "pendente",
-    "pendentes": [],
+    "status": "ok",
     "destinos": [
       {
         "pendente": "revisar volta 2 [baixa]: regex RE_API_SO_MEMBRO aceita contrabarra; docstrings deslocados em caminho-leve.cjs e gate-publicacao-destino.cjs:838; S5 sem caso de rename/subpasta; leve (preexistente) com readdirSync sem guarda em docs/plans arquivo",
         "destino": "plantada",
         "ref": "ideia:gates-novos-da-revisao-bimestral-dez"
       }
-    ]
+    ],
+    "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-03-revisao-bimestral-dez; bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; node hooks/testa-idioma-session-start.cjs; bash hooks/testa-ferramentas-nao-toca-abertura.sh; node hooks/testa-gate-pergunta-memoria.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash hooks/testa-contexto-sessao.sh; bash scripts/testa-plugin-codex.sh; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; bash hooks/testa-config.sh; bash scripts/testa-setup-entrevista.sh; bash scripts/testa-estado-leve.sh; node hooks/testa-aviso-fluxo.cjs; node hooks/testa-aviso-fluxo-shell.cjs",
+    "saida": "catraca: tarefas 1-5 vermelho, 6-11 n/a com motivo, EXIT=0. Criterios: bash scripts/testa-estado-principal.sh exit=0; bash scripts/testa-estado.sh exit=0; node hooks/testa-idioma-session-start.cjs exit=0; bash hooks/testa-ferramentas-nao-toca-abertura.sh exit=0; node hooks/testa-gate-pergunta-memoria.cjs exit=0; bash hooks/testa-gate-publicacao-destino.sh exit=0; bash scripts/testa-teto-skills.sh exit=0; bash hooks/testa-abertura-mod-config.sh exit=0; bash hooks/testa-contexto-sessao.sh exit=0; bash scripts/testa-plugin-codex.sh exit=0; node scripts/conferir-versao.cjs exit=0; bash scripts/testa-versao.sh exit=0; bash hooks/testa-config.sh exit=0; bash scripts/testa-setup-entrevista.sh exit=0; bash scripts/testa-estado-leve.sh exit=0; node hooks/testa-aviso-fluxo.cjs exit=0; node hooks/testa-aviso-fluxo-shell.cjs exit=0. Greps das tarefas 6-10 >= 1 e \"Ultima revisao: 2026-12-03\" = 1; ideia gates-novos-da-revisao-bimestral-dez plantada com gancho.",
+    "em": "2026-12-03",
+    "head": "29fd0314122b8f0b396b3d1c34fdb208f33e56e9"
   },
   "fechar": {
     "status": "pendente"
