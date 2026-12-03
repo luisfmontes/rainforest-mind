@@ -1103,7 +1103,7 @@ confere702 "726 repos/<termo>/x publico passa" 0 "$PUB" Bash "$R702P" 'gh api re
 confere702 "726 campo de org com termo barra" 2 "$PRIV" Bash "$R702P" 'gh api orgs/termo702/teams -X POST -f description=termo702'
 # #761 (revisao-bimestral-dez, D12): convite e filiação a org não publicam texto. O e-mail se monta
 # aqui, com a arroba por printf, porque o próprio gate barra e-mail literal em arquivo versionado.
-EM761="x$(printf '@')exemplo.invalid"
+EM761="fulano$(printf "@")termo702.com.br"
 confere702 "761-a convite de org por e-mail passa" 0 "$PUB" Bash "$R702P" "gh api -X POST orgs/termo702/invitations -f email=$EM761 -f role=direct_member"
 confere702 "761-b filiação a time passa" 0 "$PUB" Bash "$R702P" 'gh api -X PUT orgs/termo702/teams/t/memberships/login'
 confere702 "761-c endpoint de org fora dos três segue barrando" 2 "$PUB" Bash "$R702P" 'gh api -X POST orgs/termo702/invitations/x/teams -f description=termo702'

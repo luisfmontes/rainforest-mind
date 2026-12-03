@@ -65,6 +65,7 @@ mutacao:
   para: `    if (head_agora !== snapshot_anterior.head) {`
   bateria: `bash scripts/testa-estado.sh`
   fixture: testa-estado.sh, caso "S5-a"
+  timeout: 1200000
 prova-na-base: verde — caso novo. Na base `9b44016a`, um commit só do estado recusa o `marcar revisar` (memória "Commitar o estado entre a volta do revisor e o 'marcar revisar ok'").
 pronto quando: a bateria imprime ok em S5-a e S5-b, e a linha final não tem falha.
 
