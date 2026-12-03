@@ -178,7 +178,7 @@ pronto quando: `grep -c "controle positivo" skills/rainforest-mind/references/re
 
 ### 9. Skills do fluxo, comando de Issue e CONTRIBUTING [tipo: docs]
 atende: D7, D9
-arquivos: `skills/modo-dev/SKILL.md`, `skills/executar/SKILL.md`, `skills/executar/references/modo-autonomo.md`, `skills/revisar/SKILL.md`, `skills/revisar/references/laco.md`, `skills/fechar/SKILL.md`, `skills/verificar/SKILL.md`, `skills/depurar/SKILL.md`, `commands/issue.md`, `CONTRIBUTING.md`
+arquivos: `scripts/contrato-plugin-codex.cjs` (emenda do executar: âncoras dos corpos de fechar e modo-dev, mudados de propósito), `skills/modo-dev/SKILL.md`, `skills/executar/SKILL.md`, `skills/executar/references/modo-autonomo.md`, `skills/revisar/SKILL.md`, `skills/revisar/references/laco.md`, `skills/fechar/SKILL.md`, `skills/verificar/SKILL.md`, `skills/depurar/SKILL.md`, `commands/issue.md`, `CONTRIBUTING.md`
 depende de: nenhuma
 mutacao: n/a
   motivo: texto de regra e de skill, sem comportamento de código a inverter; a prova é o grep e as baterias de teto do critério
