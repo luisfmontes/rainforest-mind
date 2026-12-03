@@ -20,8 +20,8 @@
     "catraca_mutacao": "2026-12-03",
     "tarefas_ok": 11,
     "tarefas": 11,
-    "comando": "bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; bash scripts/testa-estado-leve.sh; node hooks/testa-aviso-fluxo.cjs; node hooks/testa-aviso-fluxo-shell.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-teto-skills.sh",
-    "saida": "32 ok; 340 ok; 74 ok; 12 ok; 48 ok; 345 ok; bateria passou; exit 0; 21 OK",
+    "comando": "bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; bash scripts/testa-estado-leve.sh; node hooks/testa-aviso-fluxo.cjs; node hooks/testa-aviso-fluxo-shell.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-teto-skills.sh; bash scripts/testa-indice-referencias.sh; node scripts/conferir-indice-referencias.cjs skills",
+    "saida": "32 ok; 340 ok; 74 ok; 12 ok; 48 ok; 345 ok; bateria passou; exit 0; 21 OK; 8 OK 0 FALHA; 13 reference(s) longa(s), 0 reprovada(s)",
     "mutacao": [
       {
         "tarefa": 1,
@@ -85,21 +85,23 @@
   "revisar": {
     "status": "ok",
     "snapshot": {
-      "head": "76998c5fca464055c200599103145dc803083524",
-      "caminhos_sujos": []
+      "head": "8e4befa3238e90a19c5e51c2c5f3df1064d865a8",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-03-revisao-bimestral-dez.json"
+      ]
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a6c25d6d8ce6ed3c1",
+        "agente_id": "a057dab67c41762ce",
         "veredito": "ok",
         "em": "2026-12-03",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a6c25d6d8ce6ed3c1.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a057dab67c41762ce.jsonl"
       }
     ],
     "achados": 4,
     "base": "9b44016a7190cdb021bf890850a860597439c731",
-    "head": "HEAD",
+    "head": "8e4befa3238e90a19c5e51c2c5f3df1064d865a8",
     "em": "2026-12-03",
     "voltas": [
       {
@@ -111,6 +113,25 @@
             "veredito": "reprovado",
             "em": "2026-12-03",
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a5eedb902d49f8c8f.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a6c25d6d8ce6ed3c1",
+            "veredito": "ok",
+            "em": "2026-12-03",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a6c25d6d8ce6ed3c1.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a057dab67c41762ce",
+            "veredito": "ok",
+            "em": "2026-12-03",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a057dab67c41762ce.jsonl"
           }
         ]
       }
@@ -125,12 +146,20 @@
         "ref": "ideia:gates-novos-da-revisao-bimestral-dez"
       }
     ],
-    "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-03-revisao-bimestral-dez; bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; node hooks/testa-idioma-session-start.cjs; bash hooks/testa-ferramentas-nao-toca-abertura.sh; node hooks/testa-gate-pergunta-memoria.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash hooks/testa-contexto-sessao.sh; bash scripts/testa-plugin-codex.sh; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; bash hooks/testa-config.sh; bash scripts/testa-setup-entrevista.sh; bash scripts/testa-estado-leve.sh; node hooks/testa-aviso-fluxo.cjs; node hooks/testa-aviso-fluxo-shell.cjs",
-    "saida": "catraca: tarefas 1-5 vermelho, 6-11 n/a com motivo, EXIT=0. Criterios: bash scripts/testa-estado-principal.sh exit=0; bash scripts/testa-estado.sh exit=0; node hooks/testa-idioma-session-start.cjs exit=0; bash hooks/testa-ferramentas-nao-toca-abertura.sh exit=0; node hooks/testa-gate-pergunta-memoria.cjs exit=0; bash hooks/testa-gate-publicacao-destino.sh exit=0; bash scripts/testa-teto-skills.sh exit=0; bash hooks/testa-abertura-mod-config.sh exit=0; bash hooks/testa-contexto-sessao.sh exit=0; bash scripts/testa-plugin-codex.sh exit=0; node scripts/conferir-versao.cjs exit=0; bash scripts/testa-versao.sh exit=0; bash hooks/testa-config.sh exit=0; bash scripts/testa-setup-entrevista.sh exit=0; bash scripts/testa-estado-leve.sh exit=0; node hooks/testa-aviso-fluxo.cjs exit=0; node hooks/testa-aviso-fluxo-shell.cjs exit=0. Greps das tarefas 6-10 >= 1 e \"Ultima revisao: 2026-12-03\" = 1; ideia gates-novos-da-revisao-bimestral-dez plantada com gancho.",
+    "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-03-revisao-bimestral-dez; bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; node hooks/testa-idioma-session-start.cjs; bash hooks/testa-ferramentas-nao-toca-abertura.sh; node hooks/testa-gate-pergunta-memoria.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash hooks/testa-contexto-sessao.sh; bash scripts/testa-plugin-codex.sh; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; bash hooks/testa-config.sh; bash scripts/testa-setup-entrevista.sh; bash scripts/testa-estado-leve.sh; node hooks/testa-aviso-fluxo.cjs; node hooks/testa-aviso-fluxo-shell.cjs; node scripts/conferir-indice-referencias.cjs skills; bash scripts/testa-indice-referencias.sh",
+    "saida": "catraca: tarefas 1-5 vermelho, 6-11 n/a com motivo, EXIT=0. Criterios: bash scripts/testa-estado-principal.sh exit=0; bash scripts/testa-estado.sh exit=0; node hooks/testa-idioma-session-start.cjs exit=0; bash hooks/testa-ferramentas-nao-toca-abertura.sh exit=0; node hooks/testa-gate-pergunta-memoria.cjs exit=0; bash hooks/testa-gate-publicacao-destino.sh exit=0; bash scripts/testa-teto-skills.sh exit=0; bash hooks/testa-abertura-mod-config.sh exit=0; bash hooks/testa-contexto-sessao.sh exit=0; bash scripts/testa-plugin-codex.sh exit=0; node scripts/conferir-versao.cjs exit=0; bash scripts/testa-versao.sh exit=0; bash hooks/testa-config.sh exit=0; bash scripts/testa-setup-entrevista.sh exit=0; bash scripts/testa-estado-leve.sh exit=0; node hooks/testa-aviso-fluxo.cjs exit=0; node hooks/testa-aviso-fluxo-shell.cjs exit=0. Greps das tarefas 6-10 >= 1 e \"Ultima revisao: 2026-12-03\" = 1; ideia gates-novos-da-revisao-bimestral-dez plantada com gancho. Volta 3 (CI shard 2): conferir-indice 13 longas, 0 reprovadas, exit 0; testa-indice-referencias 8 OK 0 FALHA; abertura-mod-config e teto-skills de novo exit 0.",
     "em": "2026-12-03",
-    "head": "29fd0314122b8f0b396b3d1c34fdb208f33e56e9"
+    "head": "8e4befa3238e90a19c5e51c2c5f3df1064d865a8"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-03"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-03",
+      "de": "verificar",
+      "motivo": "CI shard 2: testa-indice-referencias reprovou regra-15.md e regra-16-decisao.md sem bloco de indice; indice adicionado"
+    }
+  ]
 }
