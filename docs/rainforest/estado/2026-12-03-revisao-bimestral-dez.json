@@ -20,8 +20,8 @@
     "catraca_mutacao": "2026-12-03",
     "tarefas_ok": 11,
     "tarefas": 11,
-    "comando": "bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; node hooks/testa-idioma-session-start.cjs; node hooks/testa-gate-pergunta-memoria.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh",
-    "saida": "31 ok; 340 ok; 8 ok; 25 ok; 342 ok; 21 OK 0 FALHA; bateria passou; exit 0; 5 ok 0 falhou",
+    "comando": "bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; bash scripts/testa-estado-leve.sh; node hooks/testa-aviso-fluxo.cjs; node hooks/testa-aviso-fluxo-shell.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-teto-skills.sh",
+    "saida": "32 ok; 340 ok; 74 ok; 12 ok; 48 ok; 345 ok; bateria passou; exit 0; 21 OK",
     "mutacao": [
       {
         "tarefa": 1,
@@ -79,15 +79,29 @@
         "motivo": "acervo fora do repo"
       }
     ],
-    "em": "2026-12-03"
+    "em": "2026-12-03",
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "reprovado",
     "snapshot": {
       "head": "651d42a34138679378e6ef58f87a7a21450d372b",
       "caminhos_sujos": []
     },
-    "vereditos": []
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a5eedb902d49f8c8f",
+        "veredito": "reprovado",
+        "em": "2026-12-03",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a5eedb902d49f8c8f.jsonl"
+      }
+    ],
+    "achados": 9,
+    "base": "9b44016a7190cdb021bf890850a860597439c731",
+    "head": "HEAD",
+    "em": "2026-12-03",
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"
