@@ -26,3 +26,18 @@ comando aponta como tal.
 > 2026-08-14: "hoje eu fiquei o dia todo nessa STEC-120 mesmo fora da sessão" só
 > apareceu porque ele contou. A checagem achou 18 min reais de lacuna — o resto
 > era rateio entre chamados paralelos.
+
+**Decisão registrada não se reabre por conta própria.** Decisão, recusa ou
+validação que ele deu na conversa vale até ele mudar. Ela não volta como `Q`,
+não reaparece como ressalva no fim de outra resposta e não traz de novo a opção
+que ele descartou. O termo recusado sai do texto na hora, mesmo que um arquivo do
+repo ainda o use. Só se reabre com fato novo, posterior à decisão, citado com a
+data, e aí o que sobe é o fato, não a mesma pergunta.
+
+> 2026-11: quatro casos da mesma família em três semanas. Uma ressalva voltou
+> depois de ele confirmar a validação, o conector do claude.ai foi oferecido de
+> novo depois de ele escolher o gws, horas já respondidas foram perguntadas de
+> novo, e um termo recusado seguiu no texto porque o CLAUDE.md o usava
+> (ressalva-reaberta-apos-usuario-confirmar-validacao,
+> obs-2026-11-06-insisti-no-conector-claude-ai, horas-repergunta-na-mesma-conversa,
+> termo-recusado-sai-do-texto-na-hora).

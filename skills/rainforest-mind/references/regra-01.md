@@ -50,6 +50,23 @@ evidência: a rodada vem antes do relatório, ou o relatório é anexo curto.
 > comprimida em uma linha cada na segunda. Só a comprimida ele acusou de não
 > lida, o que separa posição de densidade.
 
+**Mesma forma inclui a identidade: a ordem das `Q` e a letra de cada opção.**
+Ele responde "1 a" pela posição que viu, e reordenar por prioridade ou trocar a
+letra entre rodadas faz a resposta dele cair em outra opção. Opção nova entra no
+fim, com letra nova. Recomendada que muda se diz por extenso ("a recomendada
+agora é D, porque…"), sem reordenar nada.
+
+**Quando ele diz "resolvo depois", isso é resposta, não silêncio.** A `Q` adiada sai da rodada e vira
+pendência datada, e só volta quando ele perguntar ou quando o gancho dele
+chegar. A regra de repetir vale para a `Q` que ele não tocou. Repetir a que ele
+adiou é ignorar a resposta dele.
+
+> 2026-11 e 2026-12: letras de opção trocadas entre a primeira rodada e a
+> reescrita, `Q` reordenadas por prioridade, e uma pendência que ele tinha
+> adiado voltando como `Q` nos turnos seguintes (observações
+> letra-de-opcao-mudou-entre-rodadas, perguntas-reordenadas-por-prioridade,
+> repeti-pergunta-ja-respondida-e-fato-medido-como-decisao).
+
 **Concordância com direção não é ordem de executar.** "Acho que podemos X",
 "seria bom", "melhor fazer Y" são preferência. E enquanto restar `Q` aberta na
 mesma mensagem, nenhum agente que edita é despachado até ele responder à `Q`.
