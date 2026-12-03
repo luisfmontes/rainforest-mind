@@ -209,6 +209,8 @@ a configuração: quem clonar liga com
 
 ## 6. Conferir se a versão ficou para trás
 
+No repositório do plugin, **todo PR sobe versão, inclusive o só de doc**, e a conferência roda **antes** de abrir o PR que toca README ou `plugin.json`: `node scripts/conferir-versao.cjs` e `bash hooks/testa-versao.sh`. O CI pega o mesmo defeito 20 minutos depois. Número de versão escrito no README como fato histórico ("congelado na 2.5.2") quebra o `testa-versao` no PR seguinte (obs-2026-11-07-pr-so-de-doc-tambem-sobe-versao).
+
 Depois do PR aberto, no repositório do **plugin**:
 
 ```
@@ -283,6 +285,8 @@ feito, não para justificar.
 O `marcar ... fechar ok` grava o estado no JSON, sujando o `git status`. Se
 houver pendência, o commit se repete: os passos 1 a 4 fizeram sua parte, e o
 estágio só termina com a árvore limpa.
+
+Com o PR aberto e o merge esperando o CI, o push desse commit de estado **refaz o CI** e o PR volta a instável. Grave o `fechar ok` antes do último push, ou diga no fim do `fechar` que o CI vai rodar de novo e que o merge espera o novo verde (obs-2026-11-06-estado-empurrado-depois-do-ci-verde). Neste repositório, com a chave `fechar-mergear` ligada, o estado vai num PR próprio depois do merge.
 
 ## Conferir de fora se o fluxo fechou: `concluido`
 

@@ -97,6 +97,8 @@ O título é o que decide se alguém abre a Issue.
 
 Comando e saída esperada que **prova** que o defeito foi consertado — não adjetivo como "funciona" ou "sem erro".
 
+<!-- Issue aberta à mão, fora deste comando, leva a mesma seção desde o primeiro texto (ou `Pronto quando:`): o `fechar-issue` recusa outra forma. Retitular a Issue reescreve o critério no mesmo passo. -->
+
 ## Correção sugerida
 
 (Opcional — marcada como sugestão, porque quem mantém o repo pode conhecer restrição que você não conhece.)
