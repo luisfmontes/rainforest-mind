@@ -6,7 +6,9 @@
     "status": "pendente"
   },
   "design": {
-    "status": "pendente"
+    "status": "aprovado",
+    "design": "docs/rainforest/design/2026-12-03-revisao-bimestral-dez.md",
+    "em": "2026-12-03"
   },
   "plano": {
     "status": "pendente"
