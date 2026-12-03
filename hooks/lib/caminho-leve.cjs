@@ -240,8 +240,32 @@ function protheusAberto({ gitTop, branch, agora = Date.now() }) {
 
 /** Há alguma pasta `docs/plans` que `protheusAberto` leria? Só para a mensagem de recusa falar do
  *  trilho protheus onde ele existe (revisão de 2026-11-18, achado 4). */
+// Qual trilho de fluxo o repositório segue: `rainforest`, `protheus` ou null. Mora aqui
+// (e não no aviso-fluxo-comum) porque o estado.cjs também usa, e esta lib já vai junto
+// dele nas baterias com sandbox (revisao-bimestral-dez, volta 2).
+function detectarTrilho(gitTop) {
+  // Rainforest: docs/rainforest/estado/ existe
+  const dirEstado = path.join(gitTop, 'docs', 'rainforest', 'estado');
+  if (fs.existsSync(dirEstado)) {
+    return 'rainforest';
+  }
+
+  // Protheus: algum docs/plans/*.gates.json existe
+  const dirPlans = path.join(gitTop, 'docs', 'plans');
+  try {
+    if (fs.existsSync(dirPlans)) {
+      const arquivos = fs.readdirSync(dirPlans);
+      if (arquivos.some(f => f.endsWith('.gates.json'))) {
+        return 'protheus';
+      }
+    }
+  } catch {}
+
+  return null;
+}
+
 function temPastaDePlans(gitTop) {
   return [path.join(gitTop, 'docs', 'plans'), ...pastasDePlans(gitTop)].some((d) => fs.existsSync(d));
 }
 
-module.exports = { leveDaBranch, leveValido, casaComBranch, soLeve, caminhoMapaProtheus, protheusAberto, temPastaDePlans };
+module.exports = { leveDaBranch, leveValido, casaComBranch, soLeve, caminhoMapaProtheus, protheusAberto, temPastaDePlans, detectarTrilho };

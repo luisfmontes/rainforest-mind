@@ -15,7 +15,10 @@ superpowers, karpathy, mattpocock; procedência item a item no README).
    fluxo real de ponta a ponta. Preguiça na solução, nunca na leitura.
 2. **Pensar antes de construir.** Pedido criativo/ambíguo → alinhar intenção
    e abordagem com o usuário antes do código (1 pergunta certa > 100 linhas
-   erradas).
+   erradas). Antes de construir ferramenta para um pedido, confronte o verbo
+   dele (buscar, enviar, achar) com o que a ferramenta entrega de fato; se a
+   limitação devolve o trabalho ao usuário, diga isso antes e proponha outra rota
+   (obs-2026-11-06-picker-nao-entrega-busca).
 3. **Plano com verificação por passo.** Tarefa de 3+ etapas declara a rota
    antes de começar, no formato `1. [passo] → verifica: [checagem]`.
    Critério forte deixa o trabalho rodar sozinho até o fim; critério fraco
@@ -88,7 +91,9 @@ nesta ordem:
    real. Regra geral em prosa não basta: o caminho tem que estar escrito.
    **Arquivo temporário nunca tem nome genérico** (`$TEMP/msg.txt`): dois agentes
    gravaram a mensagem de commit no mesmo caminho e um commitou a do outro. O
-   briefing manda gerar o nome com sufixo único por comando (`mktemp`), e a
+   briefing já escreve o caminho com sufixo único, **literal** (o gate de worktree
+   barra redirecionamento cujo destino começa com variável, como `> "$(mktemp)"`
+   ou `> "$S/x"`); nome que só se sabe na hora vai pela ferramenta Write. A
    mensagem de commit e o corpo de PR vão no scratchpad da sessão. E **lista de
    detecção de um checker nunca vira lista de prescrição**: o que ele sabe
    reconhecer não é o que o agente deve escrever (uma lista colada assim gravou

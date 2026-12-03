@@ -40,6 +40,8 @@ entra bloqueado.
 autorizou X" (cite o trecho), "eu recomendo X" ou "medi X" (com o comando). A janela
 vizinha não tem o transcript; sem a marca, age sem autorização achando que a tem.
 
+**Aprovação repassada por sessão par e coordenação por mensagem** (`regra-17-sessoes.md`).
+
 **Pergunta ampla ("o que fazemos hoje?") se responde no escopo DESTA sessão,
 nunca no do foco visto de fora.** Sinal barato para saber se esta sessão é a do
 foco, antes de investigar qualquer coisa: comparar o `cwd` desta sessão com o

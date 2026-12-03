@@ -322,8 +322,8 @@ const CHAVES = {
   },
   idioma: {
     tipo: 'texto',
-    padrao: null,
-    descricao: 'idioma preferido para respostas na compactação (ex.: "português do Brasil")',
+    padrao: 'português do Brasil', // S2 (revisao-bimestral-dez, D8)
+    descricao: 'idioma preferido para respostas na compactação (padrão: "português do Brasil")',
     entrevista: { grupo: 'idioma', detectar: {} },
   },
   pastas: {

@@ -159,6 +159,9 @@ teste('P1 memoria-responde: exit 2, Q1, o arquivo, a description e a sessão do 
   assert(r.stderr.includes(DESCRICAO), 'stderr sem a description');
   assert(r.stderr.includes(c.outro), 'stderr sem a sessão do outro repositório');
   assert(!r.stderr.includes(c.proj), 'stderr traz a sessão do MESMO repositório');
+  // D13-uma-so (revisao-bimestral-dez): a lista de sessões não manda perguntar a todas.
+  assert(r.stderr.includes('nunca a todas'), 'D13-uma-so: stderr sem "nunca a todas"');
+  assert(!r.stderr.includes('pergunte a elas antes'), 'D13-uma-so: stderr ainda manda perguntar a todas');
 });
 
 teste('P2 marcador **Q2 -** (hífen): exit 2 e Q2 no stderr', () => {

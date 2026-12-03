@@ -10,6 +10,17 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.21.0 — 2026-12-03
+
+Revisão bimestral das regras. As 138 observações abertas desde 2026-10-05 foram lidas uma a uma: 28 já estavam cobertas pelo texto, 38 viraram lição nova nas regras e nas skills do fluxo, 3 eram defeito de script e foram consertadas aqui mesmo, e 56 eram de outro projeto.
+
+- **Idioma na compactação tem padrão.** A chave `idioma` passa a valer `português do Brasil` quando não está no config, e o aviso depois da compactação dispara sem configurar nada. Antes o hook existia, mas sem a chave gravada saía mudo. `"idioma": null` no config desliga.
+- **`estado.cjs iniciar` recusa repositório do trilho protheus** (`docs/plans/*.gates.json` sem `docs/rainforest/estado/`), com exit 2, e aponta o plugin protheus. Repositório sem nenhum dos dois inicia como antes.
+- **Commit só do estado do fluxo não invalida a revisão.** O `marcar --estagio revisar` aceita HEAD novo quando o diff toca apenas `docs/rainforest/estado/<slug>.json` do próprio fluxo. Qualquer outro caminho continua recusando.
+- **`gate-publicacao-destino`: convite e filiação a organização deixam de ser publicação** (#761). `gh api` em `orgs/<org>/invitations`, `orgs/<org>/memberships/<login>` e `orgs/<org>/teams/<time>/memberships/<login>` passa. O campo de time da org com termo privado continua barrando.
+- **`gate-pergunta-memoria`** deixa de mandar perguntar a todas as sessões vivas: pergunte só à que cuida do assunto, ou ao usuário.
+- **Regras e skills (texto).** Decisão que ele deu não se reabre, e `Q` reescrita conserva ordem e letras (1, 5, brainstorm). Ordem explícita já é decisão, "não existe" exige varredura, fato antigo tem data, e decisão pessoal pergunta a opinião antes da recomendada (16, no arquivo irmão `regra-16-decisao.md`). Controle positivo em relatório alheio (12), ligar serviço parado é fato (15), uma mensagem para a sessão certa (17), entregável ignorado pelo git some com o worktree (11). Nas skills: caminho literal em redirecionamento do briefing, trazer a `main` antes da última revisão, achado da mesma classe pede caso pela classe, PR só de doc também sobe versão, item não executado é critério não cumprido, e sondar o endereço que o código consome.
+
 ## 2.20.0 — 2026-12-02
 
 Lição só entra com evidência, "manter como está" passa a ser resposta da régua, e o que é cortado do texto mostrado ao modelo diz quanto saiu.

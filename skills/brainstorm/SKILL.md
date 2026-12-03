@@ -31,6 +31,8 @@ E então **pare e espere**. Cada rodada de respostas remodela a árvore:
 decisão fechada empurra a fronteira para fora — recalcule e faça a rodada
 seguinte. Você nunca responde as próprias perguntas.
 
+Antes de montar a rodada seguinte, releia a **resposta literal** da anterior. Decisão que ela fecha não volta como `Q`. Resposta ambígua se resolve confirmando a leitura em uma linha ("entendi: uma conta de aplicação por projeto, certo?"), nunca com `Q` nova sobre o mesmo ponto (obs-repergunta-decisao-ja-dada-brainstorm, 2026-11-13).
+
 **Exceção: delegação explícita prévia.** Se ele disse, antes das perguntas, que
 pode seguir como recomendado, a rodada vira design escrito: as respostas
 recomendadas entram como decisões, com uma linha por decisão relatando o que

@@ -24,3 +24,10 @@ Dois editores do mesmo fluxo em worktrees criados à mão (sessão fora de repo,
 > partido até consolidar. 2026-09-08: chamei `EnterWorktree` com dois
 > planejadores em voo e o guard recusou qualquer comando de shell deles, até
 > `pwd` — cerca de 365 mil tokens de agente sem rodar bateria alguma.
+
+**Entregável que o git ignora não mora sozinho no worktree isolado.** Arquivo em
+`.git/info/exclude` ou no `.gitignore` não conta como alteração: o worktree é
+tido como inalterado, removido ao fim do agente, e o arquivo vai junto. O
+briefing diz onde esse entregável fica: fora do worktree (scratchpad) ou
+commitado numa branch descartável
+(obs-2026-11-16-worktree-de-agente-com-arquivo-ignorado-some).

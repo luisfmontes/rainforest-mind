@@ -11,7 +11,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { caminhoExecutavel } = require(path.join(__dirname, 'resolver-executavel.cjs'));
 const { resolver } = require('./estagio-ativo.cjs');
-const { protheusAberto, temPastaDePlans } = require('./caminho-leve.cjs');
+const { protheusAberto, temPastaDePlans, detectarTrilho } = require('./caminho-leve.cjs');
 
 // Caminho absoluto do estado.cjs do plugin, com barras normais: o comando da mensagem
 // cola em bash sem escapar contrabarra. Em PowerShell, linha que começa por string entre
@@ -91,26 +91,6 @@ function barras(p) {
   return p.split(path.sep).join('/');
 }
 
-function detectarTrilho(gitTop) {
-  // Rainforest: docs/rainforest/estado/ existe
-  const dirEstado = path.join(gitTop, 'docs', 'rainforest', 'estado');
-  if (fs.existsSync(dirEstado)) {
-    return 'rainforest';
-  }
-
-  // Protheus: algum docs/plans/*.gates.json existe
-  const dirPlans = path.join(gitTop, 'docs', 'plans');
-  try {
-    if (fs.existsSync(dirPlans)) {
-      const arquivos = fs.readdirSync(dirPlans);
-      if (arquivos.some(f => f.endsWith('.gates.json'))) {
-        return 'protheus';
-      }
-    }
-  } catch {}
-
-  return null;
-}
 
 function fluXoAberto(gitTop, trilho) {
   if (trilho === 'rainforest') {

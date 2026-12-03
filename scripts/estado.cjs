@@ -77,7 +77,7 @@ const { extrairUltimaLinha, validarVocabulario } = require(path.join(__dirname, 
 // Leitor do caminho leve (D6, D7): o predicado de "só leve", o casamento de branch e o
 // mapa do trilho protheus moram lá, uma cópia só, para o leitor do hook e o gravador
 // daqui não divergirem.
-const { soLeve, casaComBranch, caminhoMapaProtheus } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
+const { soLeve, casaComBranch, caminhoMapaProtheus, detectarTrilho } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
 // Defensivo, igual ao require de config.cjs mais abaixo: plugin antigo ou
 // cópia parcial não pode derrubar o script inteiro por um efeito colateral
 // best-effort. Sem o ledger, carimbarFluxo vira no-op.
@@ -911,6 +911,23 @@ function capturarSnapshot() {
   }
 }
 
+// S5 (revisao-bimestral-dez, D10): commit que toca SO o estado do proprio fluxo
+// nao muda o codigo revisado, e nao invalida o snapshot. Erro do git: false.
+function soEstadoDoFluxo(slug, de, ate) {
+  try {
+    // --no-renames: um rename para o JSON do estado lista também o caminho de origem.
+    const saida = execFileSync(caminhoExecutavel('git'), ['diff', '--name-only', '--no-renames', de, ate], { cwd: RAIZ, encoding: 'utf8' });
+    // O diff lista caminhos a partir da raiz do repo; RAIZ pode ser uma subpasta dele.
+    const prefixo = execFileSync(caminhoExecutavel('git'), ['rev-parse', '--show-prefix'], { cwd: RAIZ, encoding: 'utf8' }).trim();
+    const caminhos = saida.split(/\r?\n/).map((c) => c.trim().replace(/\\/g, '/')).filter(Boolean);
+    const pastaEstado = path.relative(RAIZ, DIR_ESTADO).replace(/\\/g, '/');
+    const proprio = `${prefixo}${pastaEstado}/${slug}.json`;
+    return caminhos.length > 0 && caminhos.every((c) => c === proprio);
+  } catch (_) {
+    return false;
+  }
+}
+
 function verificarMutacao(slug, snapshot_anterior) {
   if (!snapshot_anterior || typeof snapshot_anterior !== 'object') {
     // Instantâneo não existe: slug que fechou revisar sem ter passado pelo
@@ -924,7 +941,7 @@ function verificarMutacao(slug, snapshot_anterior) {
     const head_agora = execFileSync(caminhoExecutavel('git'), ['rev-parse', 'HEAD'], { cwd: RAIZ, encoding: 'utf8' }).trim();
 
     // Verificar se HEAD mudou
-    if (head_agora !== snapshot_anterior.head) {
+    if (head_agora !== snapshot_anterior.head && !soEstadoDoFluxo(slug, snapshot_anterior.head, head_agora)) {
       return `RECUSADO: HEAD mudou durante a revisao: ${snapshot_anterior.head} -> ${head_agora}.\n`
         + `A base do diff foi alterada. A revisao foi feita contra outra arvore e nao e mais valida.\n`
         + `Outra janela commitou, ou voce commitou sem querer no diretorio principal.\n`
@@ -1890,6 +1907,15 @@ function conferirFechamento(estagio, slug, extra, estado) {
 // Fora de repositório git ou em worktree linkado, nunca recusa.
 // A chave `principal-livre` desliga a recusa para clones dedicados a uma frente.
 
+// S7 (revisao-bimestral-dez, D11): repo do trilho protheus (docs/plans/*.gates.json,
+// sem docs/rainforest/estado/) não abre fluxo do rainforest. Reusa o `detectarTrilho`
+// do aviso-fluxo, que tolera `docs/plans` ilegível; sem git, devolve false.
+function repoDoTrilhoProtheus(cwd) {
+  const r = spawnSync(caminhoExecutavel('git'), ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: 'pipe', windowsHide: true });
+  const top = r.status === 0 ? r.stdout.trim() : '';
+  return top ? detectarTrilho(top) === 'protheus' : false;
+}
+
 /**
  * Detecta checkout principal fora da branch padrão.
  * @param {string} raiz - diretório do projeto
@@ -2707,6 +2733,13 @@ function main() {
       console.error(`git worktree add .claude/worktrees/${slug} ${branch}`);
       console.error(`git checkout ${padrao}`);
       console.error(`Clone dedicado a uma frente? Desligue a trava em .rainforest/config.json: "principal-livre": true`);
+      process.exit(2);
+    }
+    // S7 (revisao-bimestral-dez, D11): repo do trilho protheus nao abre fluxo do rainforest.
+    if (repoDoTrilhoProtheus(process.cwd())) {
+      console.error('RECUSADO: este repositório segue o trilho protheus (docs/plans/*.gates.json, sem docs/rainforest/estado/).');
+      console.error('Abra o trabalho pelo plugin protheus (/protheus:trabalhar), não pelo fluxo do rainforest.');
+      console.error('Se este repositório também usa o fluxo do rainforest, crie docs/rainforest/estado/ e rode de novo.');
       process.exit(2);
     }
     const e = novo(slug, arg('titulo', false));

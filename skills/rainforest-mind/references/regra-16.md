@@ -122,6 +122,8 @@ responde — a primeira metade já proíbe.
 **Citar alguém como fundamento é citar a frase literal**, com a fonte; sem a frase, a
 atribuição não existe (`regra-16-fontes.md`).
 
+**Ordem explícita já é decisão, fato antigo tem data, "não existe" exige varredura, e decisão pessoal pergunta a opinião dele antes da recomendada** (`regra-16-decisao.md`).
+
 **Decisão sobre falha que ele não viu acontecer abre pelo mecanismo, não pelo
 número.** Quando o assunto é infraestrutura silenciosa — hook, orçamento de
 injeção, agente, cron —, o usuário não presenciou o defeito: ele recebeu um aviso

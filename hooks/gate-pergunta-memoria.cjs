@@ -250,7 +250,7 @@ function main() {
     `Desliga o gate se for falso positivo: node scripts/setup.cjs --desligar gate-pergunta-memoria\n`;
   if (outras.length) {
     motivo +=
-      `\nSessões vivas em outros repositórios (pergunte a elas antes de perguntar ao usuário):\n` +
+      `\nSessões vivas em outros repositórios. Se uma delas cuida do assunto, pergunte só a ela; se não souber qual, pergunte ao usuário — nunca a todas:\n` +
       outras.map((s) => `- ${s.cwd} (${s.trabalhando ? 'trabalhando' : 'ociosa'})\n`).join('');
   }
   bloqueia(motivo);

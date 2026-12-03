@@ -1,0 +1,159 @@
+Data: 2026-12-03
+Termos: idioma, iniciar, verificarMutacao, gh api, revisao bimestral, broadcast
+
+$ gh issue list --state all --search "idioma" --limit 200 --json number,title,state
+[{"number":401,"state":"CLOSED","title":"Idioma da resposta escorrega depois da compactação ou do retorno de agente"},{"number":216,"state":"CLOSED","title":"1.252 sandboxes orfas no temp: rm -rf no fim do bloco nao sobrevive a saida antecipada, e so o primeiro mktemp tem trap"},{"number":303,"state":"CLOSED","title":"Gemeo Python de conferir-entrega congelou: 21 falhas na main e o portao do CONTRIBUTING esta vermelho"},{"number":272,"state":"CLOSED","title":"Hooks de SessionEnd quebram com exit 1 quando o payload e o JSON null"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"},{"number":210,"state":"CLOSED","title":"Entrega vazia + --paralelo: o conjunto do agente e vazio, entao a checagem 4 nunca reprova"},{"number":260,"state":"CLOSED","title":"conferir-publicacao: 'token' sozinho vira credencial, e a mensagem nao mostra o trecho casado"}]
+
+
+$ gh issue list --state all --search "iniciar" --limit 200 --json number,title,state
+[{"number":632,"state":"CLOSED","title":"testa-rodar-longo.sh intermitente no CI Windows: filho do vigia morto sobrevive ao caso final"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":645,"state":"CLOSED","title":"Regra 11: receita manda fluxo/<slug> e a portaria exige o slug sem a data"},{"number":474,"state":"CLOSED","title":"Portaria imprime comandos com aspas duplas: $(...) num nome de pasta executa ao colar"},{"number":438,"state":"CLOSED","title":"Mensagens dos gates de fluxo: caminho com espaço e doc da portaria com 4 casos"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":195,"state":"CLOSED","title":"Nada exige que o checkout principal fique na main, e os vigias agendados rodam contra ele"},{"number":442,"state":"CLOSED","title":"Comando impresso pelos gates de fluxo nao cola em PowerShell"},{"number":613,"state":"CLOSED","title":"Tarefas paralelas do plano não rodam em paralelo: o fluxo só é reconhecido na branch exata `fluxo/<slug>`"},{"number":373,"state":"CLOSED","title":"Menores da revisão da rodada 14: docstring do desempate e slug com curinga"},{"number":329,"state":"CLOSED","title":"veredito-revisor nao grava quando o estado do fluxo mora so no worktree"},{"number":238,"state":"CLOSED","title":"estado.cjs marcar reabre executar por baixo do revisar em voo e aceita carimbo de tarefa inexistente"},{"number":100,"state":"CLOSED","title":"execSync com valor interpolado em setup.cjs e slug sem validacao em estado.cjs — vizinhos da #89"},{"number":377,"state":"CLOSED","title":"CI das baterias encostou no teto de 35 min: a suite precisa ficar mais barata"},{"number":340,"state":"CLOSED","title":"veredito grava caminho absoluto do transcrito (pasta pessoal) no estado versionado — repo público"}]
+
+
+$ gh issue list --state all --search "verificarMutacao" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "gh api" --limit 200 --json number,title,state
+[{"number":761,"state":"OPEN","title":"gate-publicacao barra gh api em endpoint que não publica texto (convite de org por e-mail)"},{"number":707,"state":"CLOSED","title":"gate-publicacao não confere gh api, gh release e gh gist"},{"number":726,"state":"CLOSED","title":"gate-publicacao barra gh api orgs/<org> quando o nome da org esta na lista privada"},{"number":694,"state":"CLOSED","title":"gate-fechar-issue: builtin eval e $IFS escondem gh de escrita"},{"number":692,"state":"CLOSED","title":"gate-fechar-issue: ${...} em \"$(...)\", here-string com $'...' e crase do PowerShell escondem gh issue close"},{"number":685,"state":"CLOSED","title":"gate-fechar-issue: gh issue close dentro de crases passa sem checagem"},{"number":587,"state":"CLOSED","title":"esperar-ci le queda de rede como CI vermelho (exit 5 em vez de 69)"},{"number":591,"state":"CLOSED","title":"Segue #576: esperar-ci sai 5 em repositório cujo único workflow não dispara em PR"},{"number":496,"state":"CLOSED","title":"gate-fechar-issue descarta o --repo de gh pr merge e lê a descrição do PR no repo da sessão"},{"number":576,"state":"CLOSED","title":"esperar-ci: repositório sem CI sai 5 (como CI vermelho) e trava o merge"},{"number":466,"state":"CLOSED","title":"Painel de PR e plugins-em-dia: achados menores da revisao do PR #464"},{"number":414,"state":"CLOSED","title":"gate-fechar-issue barra comando sem gh que carrega env com set -a e ponto"},{"number":419,"state":"CLOSED","title":"gate-publicacao-destino: remoto GitLab sempre sai 'desconhecida' e barra repo privado de trabalho"},{"number":175,"state":"CLOSED","title":"limpar-branches --remoto ignora a classe mergeada-por-squash e afirma que nao havia remoto para apagar"}]
+
+
+$ gh issue list --state all --search "revisao bimestral" --limit 200 --json number,title,state
+[{"number":407,"state":"CLOSED","title":"gate-fechar-issue barra --body-file criado por heredoc no mesmo comando"},{"number":401,"state":"CLOSED","title":"Idioma da resposta escorrega depois da compactação ou do retorno de agente"},{"number":404,"state":"CLOSED","title":"/saude: avisar skill de usuário divergente entre os dois config dirs"},{"number":403,"state":"CLOSED","title":"Baterias de hook montam payload JSON com printf e ficam verdes sem o gate olhar"},{"number":397,"state":"CLOSED","title":"conferir-fluxo cobertura aceita plano que o executar não consegue consumir"},{"number":402,"state":"CLOSED","title":"Gate: subagente não instala pacote nem cria a chave de desligar gate"},{"number":400,"state":"CLOSED","title":"conferir-entrega: stderr do git conta como sujeira, snapshot de outra árvore e regressão vizinha"},{"number":399,"state":"CLOSED","title":"limpar e leitor de estado tratam o inventário como retrato do presente"},{"number":398,"state":"CLOSED","title":"Baterias: runner sem suíte obrigatória, bash do WSL, mutação concorrente e destino real"},{"number":396,"state":"CLOSED","title":"Aviso de fluxo no primeiro Write/Edit de código da sessão"},{"number":3,"state":"CLOSED","title":"conferir esta vermelho desde 11/08 e nao tem como ficar verde: 35 abertas sem gancho, e o reparar recusa sem texto a mao"}]
+
+
+$ gh issue list --state all --search "broadcast" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "idioma" --limit 200 --json number,title,state
+[{"number":416,"state":"MERGED","title":"Zerar as 12 Issues da revisao bimestral (1.42.0)"},{"number":597,"state":"MERGED","title":"Apoio ao dev, lote 5: harness (1.79.0)"},{"number":151,"state":"MERGED","title":"O retorno do Write-LinhaEmLf vazava um True por linha no stdout"},{"number":236,"state":"MERGED","title":"Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)"},{"number":242,"state":"MERGED","title":"Zerar Issues, rodada 2: as 6 que faltavam e as 6 novas (1.12.0)"},{"number":164,"state":"MERGED","title":"Scripts entregues derivam o home de quem roda, com trava"},{"number":5,"state":"MERGED","title":"Premissa nao-olhada ganha contrapeso, e a Issue #4 ganha a checagem que faltava"},{"number":188,"state":"MERGED","title":"Lote 4: instrumento que mede o codigo, e nao a maquina de quem roda"},{"number":60,"state":"MERGED","title":"Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture"}]
+
+
+$ gh pr list --state all --search "iniciar" --limit 200 --json number,title,state
+[{"number":478,"state":"MERGED","title":"Portaria e aviso imprimem comandos com aspas simples (#474), 1.57.2"},{"number":453,"state":"MERGED","title":"Um nome por projeto no banco de memoria (#435), versao 1.53.0"},{"number":228,"state":"MERGED","title":"Statusline com tempo até o reset; checkout principal fica na main (regra 11, closes #195) — 1.10.0"},{"number":136,"state":"MERGED","title":"Fluxo 5 fase 0 — poda: proxy passthrough + medicao"},{"number":274,"state":"MERGED","title":"Titulo da sessao marca se o fluxo fechou ou onde parou"},{"number":106,"state":"MERGED","title":"Fecha #100: execFileSync em setup.cjs, validarSlug em estado.cjs — e o teste que separa os dois"},{"number":108,"state":"MERGED","title":"Fecha #101: catraca de comparação — ela RODA os dois lados em vez de ler o relato"},{"number":17,"state":"MERGED","title":"Nenhuma bateria roda sozinha: CI que roda as 20 baterias a cada PR (#16)"}]
+
+
+$ gh pr list --state all --search "verificarMutacao" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "gh api" --limit 200 --json number,title,state
+[{"number":720,"state":"MERGED","title":"Gate de publicação confere gh api, gh release e gh gist (2.16.1)"},{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":687,"state":"MERGED","title":"fechar-issue aceita Pronto quando e o gate deixa passar a ajuda do gh (2.12.1)"},{"number":715,"state":"MERGED","title":"Gate de publicação confere o texto de gh issue e gh pr (2.14.1)"},{"number":548,"state":"MERGED","title":"Painel de PR: achados menores do #464 (#466, 1.67.8)"},{"number":15,"state":"MERGED","title":"A limpeza que nao limpava: squash com remoto vivo, --base <ref>, e um nome de branch que virava comando"},{"number":105,"state":"MERGED","title":"CI: so no PR, e run superado se cancela — a cota de Actions bateu 90%"}]
+
+
+$ gh pr list --state all --search "revisao bimestral" --limit 200 --json number,title,state
+[{"number":416,"state":"MERGED","title":"Zerar as 12 Issues da revisao bimestral (1.42.0)"},{"number":406,"state":"MERGED","title":"Revisao bimestral 2026-10-05: 214 observacoes triadas, v1.41.0"},{"number":601,"state":"MERGED","title":"Versão 2.0.1: a skill diz o papel de apoio ao desenvolvimento"},{"number":643,"state":"MERGED","title":"Órfão da /conta, Repo: no revisor e vigias no /saude (2.3.2)"},{"number":154,"state":"MERGED","title":"README: porta de entrada em vez de diario de bordo"}]
+
+
+$ gh pr list --state all --search "broadcast" --limit 200 --json number,title,state
+[]
+
+
+$ git ls-remote --heads origin | grep -F "idioma"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "iniciar"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "verificarMutacao"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "gh api"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "revisao bimestral"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "broadcast"
+(vazio)
+
+$ git log --all --grep="idioma" --oneline
+89dbf3b8 Apoio ao dev, lote 5: harness (1.79.0) (#597)
+8840ba4b setup: entrevista guiada e chaves vigia-* (1.68.0) (#562)
+dd2aa020 Zerar as Issues #409-#414, #417, #419 (1.46.0) (#426)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+44b1f508 livro: avalia o upstream NandhaKishorM/laya
+da34851b testa-conferir-invariantes: caixas nascem dentro de uma raiz com trap
+3a9e88c6 sensor: avisa na abertura quando FOCO.md esta 7+ dias sem avanco (tarefa 4)
+8737a9ff Tarefa 26 (D22): converter as duas baterias que a guarda reprovou
+63228ff8 Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)
+3378f623 Tarefa 10: guarda estatica de sandbox-com-trap e idioma SANDBOXES nas baterias
+6a303404 Segunda rodada de revisao: dois consertos tinham efeito colateral que o texto nao dizia
+3c8a8542 Scripts entregues derivam o home de quem roda, com trava
+2a5149d8 Scripts entregues derivam o home de quem roda, com trava
+4266d68b 0.81.1 — o retorno do Write-LinhaEmLf nao vaza mais para o stdout
+931bcf02 0.81.1 — o retorno do Write-LinhaEmLf nao vaza mais para o stdout
+f8dc7599 Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture (#60)
+13acf85e Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture (#60)
+8badb9c1 Issue #4: a checagem 6 pergunta ao COMMIT, e as outras duas frentes ganham caminho
+cc8d542d Issue #4: a checagem 6 pergunta ao COMMIT, e as outras duas frentes ganham caminho
+
+$ git log --all --grep="iniciar" --oneline
+4e9ad5c5 Estado: iniciar revisao-bimestral-dez
+b13a86bb Modo autonomo: do plano aprovado ao PR mergeado (1.66.0) (#520)
+f83d24b7 Fluxo pulado: estado.cjs leve --motivo e o leitor caminho-leve (tarefa 1, #430)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+2622f1bd plano: dependencia entre ideias em 8 tarefas
+bf15e546 Plano rodada 2 e achado A4: titulo deixa de nomear o mecanismo descartado
+039e1d04 fluxo memoria-reconciliacao: verificar fecha ok, 9 de 9 criterios
+a8fcfd6f Conclui contraprova do hook e restaura instalacao final 1.13.2
+655ea6cd manutencao: garante esquema antes de rodar e nao morre no meio
+20ec41e4 Plano: a manutencao precisa migrar o esquema e registrar falha no log
+74e99672 memoria: colunas substituida_por e reconciliada_em em observacoes
+9ec76d3b conferir-mutacao: copia de worktree vinculado continua vinculada
+13b552c6 Titulo da sessao marca se o fluxo fechou ou onde parou (#274)
+5e6bb410 Tarefa 31 (D28): marcar respeita a ordem dos estagios e valida o carimbo
+46b41d05 Versao 1.10.0 (MINOR): statusline com tempo ate o reset e principal na main
+82f63ec9 Catraca de verificar le plano.arquivo, nao <slug>.md; fixture t6b honesta
+2ba92952 Estado: recusa flag desconhecida ANTES de gravar (Issue #218)
+4eb56571 Trava do iniciar não vale em CI: o runner é o clone dedicado por definição
+569a2883 Versão 1.9.0: statusline com tempo até o reset; estado.cjs iniciar recusa checkout principal fora da main
+84eddec1 Revisão rodada 1: NaN/Infinity não derrubam a barra; trava do iniciar olha o cwd real; núcleo cita a chave
+43e40b71 T2: estado.cjs iniciar recusa checkout principal fora da branch padrão
+8ca499ce T3: regra 11 — checkout principal fica na branch padrão, todo trabalho nasce em worktree
+2a58b133 Tarefa 3 da poda: proxy passthrough + ciclo de vida iniciar/parar/status
+8b67b4f9 Tarefa 3 da poda: proxy passthrough + ciclo de vida iniciar/parar/status
+ccccd3a9 O padrao de evidencia do usuario chega ao subagente (#28)
+c77ac53c O padrao de evidencia do usuario chega ao subagente (#28)
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+056cc4ba O estado da esteira mora no projeto do trabalho, e o radar para de contar agente
+f8516a0c O estado da esteira mora no projeto do trabalho, e o radar para de contar agente
+b2b22b14 ideias.py ganha 'editar', porque ideia muda antes de ser colhida
+4f9a803a ideias.py ganha 'editar', porque ideia muda antes de ser colhida
+eaaa585e ideias.py: andamento no iniciar, e backup que nao se sobrescreve
+24f77503 ideias.py: andamento no iniciar, e backup que nao se sobrescreve
+b6e97315 A escrita segura do ideias.jsonl vira codigo: scripts/ideias.py
+2120dba6 A escrita segura do ideias.jsonl vira codigo: scripts/ideias.py
+
+$ git log --all --grep="verificarMutacao" --oneline
+(vazio)
+
+$ git log --all --grep="gh api" --oneline
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+1a87ee94 Gate de publicação confere gh api, gh release e gh gist (2.16.1) (#720)
+e69ef6f7 Painel de PR: achados menores do #464 (#466, 1.67.8) (#548)
+6b276c32 Gates de repo alheio e de PR em outro repo, e livro anti-slop (1.60.2) (#497)
+0464a955 gate-subagente-sem-gh: --eval= e flags agrupadas (revisao 2)
+b141118a gate-subagente-sem-gh: flag global e -XPOST colado nao escondem escrita
+02d5d99a gate-subagente-sem-gh: nega gh de escrita em subagente (tarefa 1)
+398b8451 Sete repos entram no livro, e o que promete ler o codigo manda o agente nao perguntar
+e69bb2b2 Sete repos entram no livro, e o que promete ler o codigo manda o agente nao perguntar
+
+$ git log --all --grep="revisao bimestral" --oneline
+69d0b313 Ancora do fechar re-medida e regra 16 fora do enxerto
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+e8c5e6fa Merge origin/main na revisao bimestral; versao 1.41.0
+b0dfda28 Vigia da revisao bimestral passa a ser por ciclo
+
+$ git log --all --grep="broadcast" --oneline
+b47e60d5e Vigias: JID multi-dispositivo tambem — e ali o JID E o telefone
+d73c5913c Vigias: JID multi-dispositivo tambem — e ali o JID E o telefone
+
+$ cat <dados>/ideias.jsonl
+{"id":"config-mudada-sem-reiniciar-processo","titulo":"Mudanca de config declarada pronta sem reiniciar o processo que a le"}
+{"id":"obs-2026-09-25-idioma-apos-agentes","titulo":"Respostas saíram em inglês numa sessão em português"}
+{"id":"qualidade-de-codigo-nao-e-quebrar-em-funcoes","titulo":"Pedido de qualidade de codigo virou quebra em funcoes preservando os idiomas ruins"}
+{"id":"broadcast-entre-sessoes-sem-necessidade","titulo":"Mandei a mesma pergunta para varias sessoes vivas em vez de perguntar ao Luis"}
+
+

@@ -1,5 +1,15 @@
 # Regra 15 — Ninguém altera o ambiente do usuário
 
+<!-- indice -->
+**Índice** — arquivo longo: quem parou no meio não leu a regra inteira. Seções na ordem; cada item é o começo da seção, sem a marcação:
+
+- Ligar o que já está instalado e só está parado não é alterar o ambiente.
+- Dado fora do repositório é a outra metade
+- Reescrita de histórico em rede de fork
+- Inspecionar ambiente nunca por dump filtrado.
+- Processo de fundo: parar não é parar
+<!-- /indice -->
+
 O worktree da regra 11 isola o
 repositório, não a máquina — e a proibição de git destrutivo foi lida como
 "cuidado com o repo", deixando a máquina descoberta. Subagente **não**
@@ -10,6 +20,13 @@ decide é a janela principal, com a palavra do usuário. O mesmo vale para a
 janela principal diante de qualquer instalação: é ação no ambiente, pergunta
 antes. E decisão que vive só na cabeça da janela principal não vale — se ela
 decidiu não instalar, isso vai **no briefing**.
+
+**Ligar o que já está instalado e só está parado não é alterar o ambiente.**
+Docker Desktop fechado ou Postgres local parado, que a própria janela principal
+consegue ligar, é pré-requisito a cumprir: liga, avisa em uma linha e segue,
+sem `Q`. Se foi a sessão que ligou, desliga ao terminar de usar. Instalar,
+desinstalar e mudar config continuam perguntando
+(servico-local-parado-subir-antes-de-perguntar, 2026-11).
 
 **Dado fora do repositório é a outra metade de "isola o repositório, não a
 máquina", e é a que passa desapercebida.** Diretório de estado do usuário

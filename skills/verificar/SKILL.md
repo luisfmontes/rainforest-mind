@@ -42,6 +42,8 @@ Quem verifica não afrouxa a régua. Critério que não passou é **reprovado**,
 nunca "passou com ressalva", "não afeta o essencial" ou renomeado para
 observação. A régua é do plano; quem verifica só lê o resultado dela.
 
+Item definido no plano e **não executado** também é critério não cumprido. Ele só sai como "não executado" com decisão do usuário. "O código não mudou" não basta quando o risco é dado ou chave nova sobre código antigo (regressao-e2e-dispensada-por-codigo-nao-mudou).
+
 ## Baterias locais pelo diff
 
 Para escolher quais baterias rodar localmente, use `node scripts/baterias-do-diff.cjs --base <base do fluxo>`: ele lista as `testa-*` que o diff toca. Exit 3 significa dúvida (arquivo que nenhuma bateria cita, ou biblioteca compartilhada) e manda rodar a varredura completa, `bash scripts/varrer-baterias.sh`.

@@ -27,6 +27,7 @@ O fluxo só para e chama o usuário nestes casos. Qualquer outro tropeço é res
 | 3ª reprovação seguida | `exigir --estagio executar` recusa pelo teto de tentativas |
 | `flaky` terminal | o estágio fecha `flaky` (`laco.md`, Flaky) |
 | teto de despachos | o `gate-teto-despachos` nega o `Agent` |
+| conta sem fôlego | `node scripts/conta.cjs status`, rodado em cada fronteira de estágio, mostra pasta sem credencial, renovação falhando ou reserva ausente: cada linha se lê como defeito possível antes do próximo despacho (obs-2026-11-12-run-longo-sem-conta-status) |
 | ambiente quebrado | exit 69 de qualquer `conferir-*`, `integrar-tarefa`, `publicar-branch` (gh ausente, sem auth, rede) ou `rodar-longo`; `estado` do `rodar-longo` com `morto` (exit 4) |
 | conflito real com a `main` | `publicar-branch.cjs publicar` sai 3 listando um arquivo fora destes: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, ou o `README.md` com conflito fora da linha do selo |
 

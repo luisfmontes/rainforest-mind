@@ -46,7 +46,9 @@ const ANCORA_CORPOS_SKILLS = {
   // o destino padrao `resolvida`. Antes, no mesmo dia: a Issue #449 acrescentou a secao
   // "Deixado para depois" e o verbo `destinar`. Antes (2026-10-07): o enxerto da
   // skill `pr` (mattpocock v1.3) acrescentou o template do corpo do PR.
-  fechar: { bytes: 14793, sha256: '829a9869c54d6ec942039039f35a634d8af5748a59a477e48fc693c53e978e0c' },
+  // fechar re-medido em 2026-12-03: a revisao bimestral de dezembro acrescentou de proposito a conferencia
+  // de versao antes do PR e o aviso do CI refeito pelo commit de estado (tarefa 9).
+  fechar: { bytes: 15756, sha256: 'd58c93af27559a0524042b64418769b4391ca7f3930b0e779f722157c23a0d69' },
   // fechar, modo-dev e regua re-medidos em 2026-10-05: a revisao bimestral
   // acrescentou texto de proposito (E4, E25, E27, E30).
   // modo-dev re-medido em 2026-11-13: o fluxo reuso-antes-de-criar (tarefa 10)
@@ -55,7 +57,9 @@ const ANCORA_CORPOS_SKILLS = {
   // acrescentou de proposito o degrau 2b, que aponta para o campo `busca:` do plano.
   // Antes, em 2026-09-30: o fluxo semear-travas (tarefa 9) acrescentou de proposito
   // a linha do substituir.cjs.
-  'modo-dev': { bytes: 15164, sha256: '0bb8052fbadc56addbf9ac484ecc0b479f8e5c23a0727339c456c552981cf1d4' },
+  // modo-dev re-medido em 2026-12-03: a revisao bimestral de dezembro trocou de proposito o mktemp pelo
+  // caminho literal e acrescentou o verbo do pedido (tarefa 9, D9).
+  'modo-dev': { bytes: 15604, sha256: 'ec2f0cb6b808be13c7bcc6889f06caabf0587943bb4ed31ebb621a6a74542627' },
   'montar-corpus': { bytes: 2935, sha256: 'f21d9af8be400bd8222f272b98ece70c1d01c92865e41f418340410b69bb11ab' },
   // regua re-medido em 2026-12-02: o fluxo enxerto-harness2-obscura (tarefa 3, D5) acrescentou de proposito a saida manter.
   // regua re-medido de novo em 2026-12-02: volta 2 do revisar (precedencia da Manter na rodada 1 de um refazer).
