@@ -83,17 +83,24 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
       "head": "76998c5fca464055c200599103145dc803083524",
       "caminhos_sujos": []
     },
-    "vereditos": [],
-    "achados": 9,
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a6c25d6d8ce6ed3c1",
+        "veredito": "ok",
+        "em": "2026-12-03",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a6c25d6d8ce6ed3c1.jsonl"
+      }
+    ],
+    "achados": 4,
     "base": "9b44016a7190cdb021bf890850a860597439c731",
     "head": "HEAD",
     "em": "2026-12-03",
-    "tentativas": 1,
     "voltas": [
       {
         "volta": 1,
@@ -110,7 +117,15 @@
     ]
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "pendentes": [],
+    "destinos": [
+      {
+        "pendente": "revisar volta 2 [baixa]: regex RE_API_SO_MEMBRO aceita contrabarra; docstrings deslocados em caminho-leve.cjs e gate-publicacao-destino.cjs:838; S5 sem caso de rename/subpasta; leve (preexistente) com readdirSync sem guarda em docs/plans arquivo",
+        "destino": "plantada",
+        "ref": "ideia:gates-novos-da-revisao-bimestral-dez"
+      }
+    ]
   },
   "fechar": {
     "status": "pendente"
