@@ -189,5 +189,20 @@ esperado "mutante deixa iniciar passar em fluxo/x (a trava e load-bearing)" 0 no
 rm -f scripts/estado-mutante.cjs
 
 echo
+echo "== S7. repo do trilho protheus (gates.json, sem docs/rainforest/estado/): iniciar recusa =="
+git checkout -q main
+rm -rf "$REPO/docs/rainforest/estado"  # casos anteriores criaram a pasta; o S7-a precisa do repo sem ela
+mkdir -p "$REPO/docs/plans"
+echo '{}' > "$REPO/docs/plans/a.gates.json"
+saida=$($E iniciar --slug s7 2>&1); got=$?
+esperado "S7-a iniciar sai 2 no trilho protheus" 2 bash -c "exit $got"
+contem "S7-a saida cita o trilho protheus" "trilho protheus" "$saida"
+nao_existe "S7-a s7.json nao foi gravado" "$REPO/docs/rainforest/estado/s7.json"
+mkdir -p "$REPO/docs/rainforest/estado"
+esperado "S7-b iniciar sai 0 com docs/rainforest/estado/ criado" 0 $E iniciar --slug s7b
+rm -rf "$REPO/docs/rainforest/estado" "$REPO/docs/plans"
+esperado "S7-c iniciar sai 0 sem gates e sem estado" 0 $E iniciar --slug s7c
+
+echo
 echo "== resultado: $ok ok, $falhou falhou =="
 [ "$falhou" -eq 0 ]

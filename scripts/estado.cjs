@@ -1890,6 +1890,18 @@ function conferirFechamento(estagio, slug, extra, estado) {
 // Fora de repositório git ou em worktree linkado, nunca recusa.
 // A chave `principal-livre` desliga a recusa para clones dedicados a uma frente.
 
+// S7 (revisao-bimestral-dez, D11): repo do trilho protheus (docs/plans/*.gates.json,
+// sem docs/rainforest/estado/) não abre fluxo do rainforest. A raiz vem do git a
+// partir de `cwd`; sem git, devolve false (não recusa por suposição).
+function repoDoTrilhoProtheus(cwd) {
+  const top = spawnSync(caminhoExecutavel('git'), ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: 'pipe' });
+  if (top.status !== 0) return false;
+  const raizRepo = top.stdout.trim();
+  const pastaPlanos = path.join(raizRepo, 'docs', 'plans');
+  const temGates = fs.existsSync(pastaPlanos) && fs.readdirSync(pastaPlanos).some((f) => f.endsWith('.gates.json'));
+  return temGates && !fs.existsSync(path.join(raizRepo, 'docs', 'rainforest', 'estado'));
+}
+
 /**
  * Detecta checkout principal fora da branch padrão.
  * @param {string} raiz - diretório do projeto
@@ -2707,6 +2719,12 @@ function main() {
       console.error(`git worktree add .claude/worktrees/${slug} ${branch}`);
       console.error(`git checkout ${padrao}`);
       console.error(`Clone dedicado a uma frente? Desligue a trava em .rainforest/config.json: "principal-livre": true`);
+      process.exit(2);
+    }
+    // S7 (revisao-bimestral-dez, D11): repo do trilho protheus nao abre fluxo do rainforest.
+    if (repoDoTrilhoProtheus(process.cwd())) {
+      console.error('RECUSADO: este repositório segue o trilho protheus (docs/plans/*.gates.json, sem docs/rainforest/estado/).');
+      console.error('Abra o trabalho pelo plugin protheus (/protheus:trabalhar), não pelo fluxo do rainforest.');
       process.exit(2);
     }
     const e = novo(slug, arg('titulo', false));
