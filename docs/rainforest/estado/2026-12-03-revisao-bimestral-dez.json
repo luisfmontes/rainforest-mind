@@ -16,8 +16,70 @@
     "em": "2026-12-03"
   },
   "executar": {
-    "status": "pendente",
-    "catraca_mutacao": "2026-12-03"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-03",
+    "tarefas_ok": 11,
+    "tarefas": 11,
+    "comando": "bash scripts/testa-estado-principal.sh; bash scripts/testa-estado.sh; node hooks/testa-idioma-session-start.cjs; node hooks/testa-gate-pergunta-memoria.cjs; bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh",
+    "saida": "31 ok; 340 ok; 8 ok; 25 ok; 342 ok; 21 OK 0 FALHA; bateria passou; exit 0; 5 ok 0 falhou",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "S7-a"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "S5-a"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "source compact sem idioma no config"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "D13-uma-so"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "761-a"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "texto de regra"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "texto de regra"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "n/a",
+        "motivo": "texto de regra"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "n/a",
+        "motivo": "texto de skill e ancoras de teste"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "n/a",
+        "motivo": "versao e data"
+      },
+      {
+        "tarefa": 11,
+        "resultado": "n/a",
+        "motivo": "acervo fora do repo"
+      }
+    ],
+    "em": "2026-12-03"
   },
   "revisar": {
     "status": "pendente"
