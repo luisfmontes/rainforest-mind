@@ -911,6 +911,20 @@ function capturarSnapshot() {
   }
 }
 
+// S5 (revisao-bimestral-dez, D10): commit que toca SO o estado do proprio fluxo
+// nao muda o codigo revisado, e nao invalida o snapshot. Erro do git: false.
+function soEstadoDoFluxo(slug, de, ate) {
+  try {
+    const saida = execFileSync(caminhoExecutavel('git'), ['diff', '--name-only', de, ate], { cwd: RAIZ, encoding: 'utf8' });
+    const caminhos = saida.split(/\r?\n/).map((c) => c.trim().replace(/\\/g, '/')).filter(Boolean);
+    const pastaEstado = path.relative(RAIZ, DIR_ESTADO).replace(/\\/g, '/');
+    const proprio = `${pastaEstado}/${slug}.json`;
+    return caminhos.length > 0 && caminhos.every((c) => c === proprio);
+  } catch (_) {
+    return false;
+  }
+}
+
 function verificarMutacao(slug, snapshot_anterior) {
   if (!snapshot_anterior || typeof snapshot_anterior !== 'object') {
     // Instantâneo não existe: slug que fechou revisar sem ter passado pelo
@@ -924,7 +938,7 @@ function verificarMutacao(slug, snapshot_anterior) {
     const head_agora = execFileSync(caminhoExecutavel('git'), ['rev-parse', 'HEAD'], { cwd: RAIZ, encoding: 'utf8' }).trim();
 
     // Verificar se HEAD mudou
-    if (head_agora !== snapshot_anterior.head) {
+    if (head_agora !== snapshot_anterior.head && !soEstadoDoFluxo(slug, snapshot_anterior.head, head_agora)) {
       return `RECUSADO: HEAD mudou durante a revisao: ${snapshot_anterior.head} -> ${head_agora}.\n`
         + `A base do diff foi alterada. A revisao foi feita contra outra arvore e nao e mais valida.\n`
         + `Outra janela commitou, ou voce commitou sem querer no diretorio principal.\n`

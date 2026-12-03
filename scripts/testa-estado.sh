@@ -353,6 +353,32 @@ esperado "backstop-5: arvore limpa e estado versionado" 0 $E_REPO exigir --slug 
 $E_REPO veredito --slug backstop-5 --estagio revisar --veredito ok --agente rainforest-mind:revisor --agente-id backstop-5-v1 --transcrito "$(transcrito_para backstop-5 ok backstop-5-v1)" >/dev/null
 esperado "backstop-5: marcar ok passa (o exigir sujou o proprio estado)" 0 $E_REPO marcar --slug backstop-5 --estagio revisar --status ok --json '{"achados":0,"base":"HEAD","head":"HEAD"}'
 
+# Caso S5 (revisao-bimestral-dez, D10): commit que toca SO o estado do proprio
+# fluxo depois do exigir nao invalida a revisao (S5-a); com outro caminho junto,
+# continua recusando (S5-b).
+# Um caso por vez: preparar o S5-b antes de fechar o S5-a commitaria o estado do
+# S5-b dentro do intervalo do S5-a, e o diff deixaria de ser so do proprio fluxo.
+prepara_s5() { # slug
+  $E_REPO iniciar --slug "$1" >/dev/null
+  $E_REPO marcar --slug "$1" --estagio design --status aprovado >/dev/null
+  $E_REPO marcar --slug "$1" --estagio plano --status ok >/dev/null
+  $E_REPO exigir --slug "$1" --estagio executar >/dev/null
+  $E_REPO marcar --slug "$1" --estagio executar --status ok --json '{"comando":"node x.cjs","saida":"ok","mutacao":[{"tarefa":1,"resultado":"vermelho","fixture":"teste"}]}' >/dev/null
+  (cd "$SBP/test-repo" && git add -A && git commit -qm "estado $1" >/dev/null 2>&1)
+  $E_REPO exigir --slug "$1" --estagio revisar >/dev/null
+  $E_REPO veredito --slug "$1" --estagio revisar --veredito ok --agente rainforest-mind:revisor --agente-id "$1-v1" --transcrito "$(transcrito_para "$1" ok "$1-v1")" >/dev/null
+}
+prepara_s5 backstop-s5a
+(cd "$SBP/test-repo" && git add docs/rainforest/estado/backstop-s5a.json && git commit -qm "so o estado s5a" >/dev/null 2>&1)
+saida_s5a=$($E_REPO marcar --slug backstop-s5a --estagio revisar --status ok --json '{"achados":0,"base":"HEAD","head":"HEAD"}' 2>&1); rc_s5a=$?
+esperado "S5-a: commit so do estado do fluxo nao invalida a revisao" 0 bash -c "exit $rc_s5a"
+[ "$rc_s5a" = 0 ] || echo "$saida_s5a" | sed "s/^/         /"
+prepara_s5 backstop-s5b
+(cd "$SBP/test-repo" && echo s5b > s5b.txt && git add -A && git commit -qm "estado e outro arquivo" >/dev/null 2>&1)
+saida_s5b=$($E_REPO marcar --slug backstop-s5b --estagio revisar --status ok --json '{"achados":0,"base":"HEAD","head":"HEAD"}' 2>&1); rc_s5b=$?
+esperado "S5-b: commit com outro caminho segue recusado" 2 bash -c "exit $rc_s5b"
+case "$saida_s5b" in *"HEAD mudou durante a revisao"*) ok=$((ok+1)); echo "  ok   S5-b cita HEAD mudou";; *) falhou=$((falhou+1)); echo "  FALHA S5-b nao cita HEAD mudou: $saida_s5b";; esac
+
 # Caso 6: sujeira que MUDA DE POSICAO na saida do porcelain nao vira mutacao.
 # Porcelain de rastreado-modificado vem com espaco na frente (` M caminho`).
 # A primeira versao dava `.trim()` no bloco inteiro antes do split, o que comia
