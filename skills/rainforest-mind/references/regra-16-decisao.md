@@ -1,5 +1,15 @@
 # Regra 16 — o que já é decisão, o que é fato com data, e o que só ele sabe
 
+<!-- indice -->
+**Índice** — arquivo longo: quem parou no meio não leu a regra inteira. Seções na ordem; cada item é o começo da seção, sem a marcação:
+
+- Ordem explícita já é a decisão
+- Varrer antes de dizer que não existe
+- Fato com data
+- Texto que sai em nome dele ou para terceiros
+- Decisão pessoal pede a opinião dele antes da recomendada
+<!-- /indice -->
+
 Arquivo irmão de `regra-16.md`, criado na revisão de 2026-12-03 (fluxo
 `2026-12-03-revisao-bimestral-dez`). A elaboração principal é injetada inteira na
 abertura e vive perto do teto. Isto aqui se lê sob demanda, quando a decisão de

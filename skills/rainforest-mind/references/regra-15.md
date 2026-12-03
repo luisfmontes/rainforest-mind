@@ -1,5 +1,15 @@
 # Regra 15 — Ninguém altera o ambiente do usuário
 
+<!-- indice -->
+**Índice** — arquivo longo: quem parou no meio não leu a regra inteira. Seções na ordem; cada item é o começo da seção, sem a marcação:
+
+- Ligar o que já está instalado e só está parado não é alterar o ambiente.
+- Dado fora do repositório é a outra metade
+- Reescrita de histórico em rede de fork
+- Inspecionar ambiente nunca por dump filtrado.
+- Processo de fundo: parar não é parar
+<!-- /indice -->
+
 O worktree da regra 11 isola o
 repositório, não a máquina — e a proibição de git destrutivo foi lida como
 "cuidado com o repo", deixando a máquina descoberta. Subagente **não**
