@@ -92,8 +92,17 @@ function main() {
   const frases = semCodigo(texto).split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
 
   for (const t of termos) {
-    const reUso = new RegExp(t.uso, t.flags);
-    const reExclusoes = t.exclusoes.map((e) => new RegExp(e, t.flags));
+    // Regex inválida na lista não derruba o Stop: avisa no stderr e pula o termo.
+    let reUso;
+    let reExclusoes;
+    try {
+      reUso = new RegExp(t.uso, t.flags);
+      reExclusoes = (t.exclusoes || []).map((e) => new RegExp(e, t.flags));
+    } catch (e) {
+      process.stderr.write(`[aviso-termo-recusado] AVISO: regex inválida no termo ${t.termo}: ${e.message}
+`);
+      continue;
+    }
     for (const frase of frases) {
       const casou = reUso.test(frase) && !reExclusoes.some((r) => r.test(frase));
       if (casou) {

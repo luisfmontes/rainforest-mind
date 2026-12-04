@@ -101,6 +101,35 @@ teste('B: "O SmartClient foi removido da premissa." → nada', () => {
   assert(decisao(r) === null, `não devia bloquear: ${r.stdout}`);
 });
 
+// B2/B3: a frase casa o `uso` e uma exclusão. Sem estes casos, apagar a exclusão
+// de negação ou a de meta deixava a bateria verde (revisão do fluxo, achado 1).
+teste('B2: "Rode no SmartClient, que foi removido da premissa." → nada (exclusão de negação)', () => {
+  const t = transcrito('b2.jsonl', [linhaUsuario('x'), linhaAssistente('Rode no SmartClient, que foi removido da premissa.')]);
+  const r = rodaStop(t);
+  assert(r.status === 0, `esperava exit 0, veio ${r.status}`);
+  assert(decisao(r) === null, `não devia bloquear: ${r.stdout}`);
+});
+
+teste('B3: "Abra o SmartClient na porta :8080." → nada (exclusão de meta, link e porta)', () => {
+  const t = transcrito('b3.jsonl', [linhaUsuario('x'), linhaAssistente('Abra o SmartClient na porta :8080.')]);
+  const r = rodaStop(t);
+  assert(r.status === 0, `esperava exit 0, veio ${r.status}`);
+  assert(decisao(r) === null, `não devia bloquear: ${r.stdout}`);
+});
+
+teste('F2: regex inválida na lista → sai 0, sem decision e sem stack', () => {
+  const t = transcrito('f2.jsonl', [linhaUsuario('x'), linhaAssistente('Rode a rotina no SmartClient do P12.')]);
+  const copia = path.join(caixa, 'copia-regex-invalida');
+  fs.mkdirSync(path.join(copia, 'hooks'), { recursive: true });
+  fs.copyFileSync(hookPath, path.join(copia, 'hooks', 'aviso-termo-recusado.cjs'));
+  fs.cpSync(path.join(__dirname, 'lib'), path.join(copia, 'hooks', 'lib'), { recursive: true });
+  fs.writeFileSync(path.join(copia, 'hooks', 'termos-recusados.json'), JSON.stringify([{ termo: 'X', uso: '(', exclusoes: [], flags: 'i', motivo: 'm', fonte: 'f' }]));
+  const r = rodaStop(t, {}, path.join(copia, 'hooks'));
+  assert(r.status === 0, `esperava exit 0, veio ${r.status} (stderr: ${r.stderr})`);
+  assert(decisao(r) === null, `não devia bloquear: ${r.stdout}`);
+  assert(!/at .*aviso-termo-recusado/.test(r.stderr), `stack no stderr: ${r.stderr}`);
+});
+
 teste('C: o termo só em bloco de código → nada', () => {
   const texto = 'Veja o trecho:\n```\nAbra o SmartClient do P12\n```\nFim.';
   const t = transcrito('c.jsonl', [linhaUsuario('x'), linhaAssistente(texto)]);
