@@ -1,6 +1,6 @@
 ---
 description: Acompanha uma conversa de WhatsApp sem gastar token e avisa quando a pessoa escreve
-argument-hint: <contato> [--conta pessoal|trabalho] [--auto]
+argument-hint: <contato> [--conta pessoal|trabalho] [--auto [--chamado <chave>] [--com-aviso|--sem-aviso]]
 ---
 
 Carregue `Skill(vigiar)` e siga-a para `$ARGUMENTS`.

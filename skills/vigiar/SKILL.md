@@ -39,7 +39,8 @@ níveis acima do diretório base desta skill.
 Leia o arquivo `vigiar_md` do JSON e siga-o do passo 1 ao 7, com os
 argumentos do usuário (contato e, se ele pediu, `--auto`, com o `--chamado <chave>`
 quando ele o deu — o passo 6 do `vigiar.md` registra a hora de cada resposta
-enviada nesse chamado). No passo 3, use o
+enviada nesse chamado —, e `--com-aviso` ou `--sem-aviso` quando ele o deu, que
+escolhe o rodapé da resposta automática no passo 6). No passo 3, use o
 `script`, o `db` e o `status_url` do JSON **como vieram** — o `status_url` é
 o da bridge da conta checada, e é ele que faz a linha `BRIDGE:` avisar quando
 a espera fica cega.
