@@ -13,8 +13,8 @@ Design: docs/rainforest/design/2026-12-04-memoria-ranking.md
 
 ### 1. O foco desligado não decide a memória, e só o próprio projeto entra [tipo: implementar]
 atende: D1, D2
-prova: `bash hooks/testa-memoria-session-start.sh`
-arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-session-start.sh`
+prova: `node hooks/testa-memoria-abertura-projeto.cjs`
+arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-session-start.sh`, `hooks/testa-memoria-abertura-projeto.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova)
 depende de: nenhuma
 busca:
 - repo | grep -n "FOCO.md\|lerObservacoesComFTS\|completar\|NOT IN" hooks/memoria-session-start.cjs | o título do foco é lido em :427 sem checar a chave; a perna FTS (:96-108) não filtra projeto; o completar com outros está em :134-152 e :237-255
@@ -28,19 +28,22 @@ desfecho: estender
 - **Testes, em `hooks/testa-memoria-session-start.sh`:**
   - O item que fixa "exatamente 12 de outros projetos" (perto de :515-538) passa a afirmar que nenhuma linha é de outro projeto e que entram só as próprias.
   - O item 17.a-d (perto de :929-996), que espera 9 recentes + 5 casadas, liga `"foco": true` no `config.json` do sandbox.
-  - Item novo: sandbox sem `foco: true`, `FOCO.md` com um título cujos termos casam com uma observação de outro projeto. Nenhuma linha de outro projeto entra.
+- **Bateria nova `hooks/testa-memoria-abertura-projeto.cjs`** (sandbox com `RFM_ROOT` temporário, banco montado pelo `criarSchema` de `scripts/memoria.cjs`, hook rodado com `spawnSync` e `windowsHide: true`):
+  - Sandbox sem `foco: true` e com `FOCO.md` cujo título casa uma observação de outro projeto: nenhuma linha de outro projeto entra.
+  - Projeto com 3 observações vivas e outro projeto com 20: entram só as 3.
+  - Com `foco: true`, a casada por FTS de outro projeto também não entra.
 
 mutacao:
   arquivo: `hooks/memoria-session-start.cjs`
   de: `  const focoText = FOCO_LIGADO ? readSafe(path.join(ROOT, 'FOCO.md')) : '';`
   para: `  const focoText = readSafe(path.join(ROOT, 'FOCO.md'));`
-  bateria: `bash hooks/testa-memoria-session-start.sh`
-pronto quando: `bash hooks/testa-memoria-session-start.sh` sai 0. Com a mutação, o item novo do foco desligado falha porque entra a linha de outro projeto.
+  bateria: `node hooks/testa-memoria-abertura-projeto.cjs`
+pronto quando: `node hooks/testa-memoria-abertura-projeto.cjs` e `bash hooks/testa-memoria-session-start.sh` saem 0. Com a mutação, o caso do foco desligado falha porque entra a linha de outro projeto.
 
 ### 2. Ranking: recência normalizada mais a nota média prévia [tipo: implementar]
 atende: D3
-prova: `bash hooks/testa-memoria-session-start.sh`
-arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-session-start.sh`
+prova: `node hooks/testa-memoria-abertura-ranking.cjs`
+arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-abertura-ranking.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova)
 depende de: 1
 busca:
 - repo | grep -n "uso_memoria" scripts/lib/utilidade.cjs scripts/memoria.cjs | tabela `uso_memoria(origem, ref_id, sessao, servida, nota, canal, posicao)`, gravada em `utilidade.cjs:611-618`
@@ -60,16 +63,16 @@ desfecho: estender
   - sem repetir id.
 - **Corte final.** A ordenação por data e o corte em 14 (:441-443) passam a usar `ranquear(...).slice(0, 14)`. As linhas saem em ordem de pontuação.
 - **Sem `projetosList`,** o comportamento de hoje continua.
-- **Testes, em `hooks/testa-memoria-session-start.sh`:**
-  - Item novo: sandbox com 25 observações próprias e uma tabela `uso_memoria` em que a observação mais antiga tem nota 1,0 em duas sessões. Ela entra na abertura, na primeira linha, e a mais nova sem histórico também entra.
-  - Item novo: sem `uso_memoria`, as 14 que entram são as 14 mais recentes.
+- **Bateria nova `hooks/testa-memoria-abertura-ranking.cjs`**, no mesmo molde da tarefa 1:
+  - Sandbox com 25 observações próprias e uma tabela `uso_memoria` em que a observação mais antiga tem nota 1,0 em duas sessões. Ela entra na abertura, na primeira linha, e a mais nova sem histórico também entra.
+  - Sem `uso_memoria`, as 14 que entram são as 14 mais recentes.
 
 mutacao:
   arquivo: `hooks/memoria-session-start.cjs`
   de: `const PESO_NOTA = 1;`
   para: `const PESO_NOTA = 0;`
-  bateria: `bash hooks/testa-memoria-session-start.sh`
-pronto quando: `bash hooks/testa-memoria-session-start.sh` sai 0. Com a mutação, o item da observação antiga com nota 1,0 falha porque ela fica de fora. E `CLAUDE_PROJECT_DIR=<raiz do rainforest-mind> node hooks/memoria-session-start.cjs --destino mod` no banco real não imprime linha com rótulo de outro projeto.
+  bateria: `node hooks/testa-memoria-abertura-ranking.cjs`
+pronto quando: `node hooks/testa-memoria-abertura-ranking.cjs` e `bash hooks/testa-memoria-session-start.sh` saem 0. Com a mutação, o caso da observação antiga com nota 1,0 falha porque ela fica de fora. E `CLAUDE_PROJECT_DIR=<raiz do rainforest-mind> node hooks/memoria-session-start.cjs --destino mod` no banco real não imprime linha com rótulo de outro projeto.
 
 ### 3. Versão 2.22.0, notas e documentação [tipo: docs]
 atende: D1, D2, D3
