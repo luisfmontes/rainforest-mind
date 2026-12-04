@@ -22,18 +22,22 @@ const LIMITE_SQL = 50;
 // subagente (relatório de 2026-12-04, design 2026-12-04-memoria-assunto-acerto, D2).
 const MAX_ASSUNTO = 2;
 // Palavras de instrução de briefing: entram na consulta do subagente só como ruído (memória de
-// processo, não de assunto), e por isso saem junto com dígitos e tokens curtos.
+// processo, não de assunto), e por isso saem junto com números, hashes e tokens de 1 caractere.
 const PALAVRAS_DE_BRIEFING = new Set([
   'rode', 'rodar', 'cole', 'colada', 'colado', 'destrutivo', 'edite', 'commite', 'toque', 'evite',
   'faça', 'severidade', 'veredito', 'alta', 'media', 'média', 'baixa', 'achados', 'literal', 'briefing',
 ]);
 
-// Texto do briefing sem o que não é assunto: tokens com dígito (hash, linha, versão), tokens com
-// menos de 3 caracteres e as PALAVRAS_DE_BRIEFING. Devolve tokens separados por espaço.
+// Texto do briefing sem o que não é assunto: número puro (linha, contagem), hash (7+ hexadecimais
+// com ao menos um dígito), token de 1 caractere e as PALAVRAS_DE_BRIEFING (sem diferenciar caixa).
+// Fica o vocabulário curto com dígito que é assunto (bm25, fts5, utf8) e as siglas de 2 letras (df,
+// CI): palavra comum de 2 letras já sai pelo teto de df da consulta. Devolve tokens separados por espaço.
+const ehNumero = (t) => /^\p{N}+$/u.test(t);
+const ehHash = (t) => /^[0-9a-f]{7,}$/i.test(t) && /[0-9]/.test(t);
 function limparBriefing(texto) {
   const brutos = String(texto || '').match(/[\p{L}\p{N}]+/gu) || [];
   return brutos
-    .filter((t) => !/\p{N}/u.test(t) && t.length >= 3 && !PALAVRAS_DE_BRIEFING.has(t.toLowerCase()))
+    .filter((t) => !ehNumero(t) && !ehHash(t) && t.length >= 2 && !PALAVRAS_DE_BRIEFING.has(t.toLowerCase()))
     .join(' ');
 }
 

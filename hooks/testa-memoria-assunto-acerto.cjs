@@ -42,6 +42,8 @@ for (let i = 0; i < 400; i++) {
 ins.run('outro-projeto', 'ALVOZARQ zarquon\n\n' + 'zarquon '.repeat(12), '2026-10-02T10:00:00.000Z', 'alvo-zarq');
 // Armadilha de B: casa so se a limpeza do briefing falhar (rode, cole, destrutivo, severidade, hash 3478f06).
 ins.run('outro-projeto', 'TRAPMARCA rode cole destrutivo severidade 3478f06\n\n' + 'rode cole destrutivo severidade 3478f06 '.repeat(4), '2026-10-03T10:00:00.000Z', 'armadilha');
+// G: o pedido busca cru (D1/D4): o hash do pedido acha a memoria dele; a limpeza o tiraria.
+ins.run('outro-projeto', 'ALVOHASH a1b2c3d4e\n\n' + 'a1b2c3d4e '.repeat(12), '2026-10-08T10:00:00.000Z', 'alvo-hash');
 // C e D: quatro memorias casam o mesmo par de termos raros; o teto de 2 corta as outras duas.
 ['Alfa', 'Bravo', 'Charlie', 'Delta'].forEach((nome, i) => ins.run(
   nome === 'Alfa' ? PROJ_ATUAL : 'outro-projeto',
@@ -87,10 +89,15 @@ function caso(nome, fn) {
 }
 
 // ---- casos ----
-caso('A: limparBriefing tira hash, numero de linha e palavras de instrucao, e mantem o assunto', () => {
-  const tokens = limparBriefing('Rode o diff 3478f06 e cole a saída; régua utilidade linha 284').split(' ');
-  return ['3478f06', '284', 'rode', 'cole', 'o', 'e'].every((p) => !tokens.includes(p)) &&
-    tokens.includes('régua') && tokens.includes('utilidade');
+caso('A: limparBriefing tira hash, numero, token de 1 letra e palavras de instrucao (qualquer caixa), e mantem o assunto', () => {
+  const tokens = limparBriefing('Rode o diff 3478f06 e Cole a saída; Evite o df do bm25 no FTS5; régua utilidade linha 284, SEVERIDADE')
+    .split(' ').map((t) => t.toLowerCase());
+  return ['3478f06', '284', 'rode', 'cole', 'evite', 'severidade', 'o', 'e', 'a'].every((p) => !tokens.includes(p)) &&
+    ['régua', 'utilidade', 'df', 'bm25', 'fts5'].every((p) => tokens.includes(p));
+});
+caso('G: pedido busca com o texto cru: o hash colado no pedido acha a memoria dele', () => {
+  const r = rodarPedido('o que aconteceu no commit a1b2c3d4e', 'sessao-g');
+  return r.codigo === 0 && r.saida.includes('ALVOHASH');
 });
 caso('B: briefing com instrucao, hash e assunto injeta so a memoria do assunto (a armadilha fica de fora)', () => {
   const r = rodarAgente('Rode, cole a saída, git destrutivo proibido, severidade alta. Hash 3478f06. Assunto: zarquon', 'sessao-b');

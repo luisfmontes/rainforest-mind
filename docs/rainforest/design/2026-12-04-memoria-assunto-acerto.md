@@ -55,3 +55,4 @@ Pelo mesmo relatório, 14 dias depois de a versão estar viva no cache:
 
 ## Decidido na execução
 - **Sem banco, a linha da D3 não sai** (2026-12-04): o comando que ela sugere falharia, e o plano manda a falha calada continuar (exit 0 e nada). Com banco e sem memória a injetar, a linha sai.
+- **A limpeza da D1 ficou mais estreita** (revisão 1, 2026-12-04): tirar todo token com dígito e todo token de 2 letras levava junto assunto real (`bm25`, `fts5`, `df`). Agora saem só número puro, hash (7+ hexadecimais com dígito) e token de 1 caractere, além da lista; palavra comum de 2 letras já sai pelo teto de df.
