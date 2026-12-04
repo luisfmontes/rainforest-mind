@@ -14,10 +14,10 @@
     "em": "2026-12-04"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-04",
-    "comando": "node hooks/testa-memoria-abertura-ranking.cjs; node hooks/testa-memoria-abertura-projeto.cjs; bash hooks/testa-memoria-session-start.sh; bash scripts/testa-memoria-somente-leitura.sh; bash hooks/testa-abertura-mod-memoria.sh",
-    "saida": "7 ok / 7 ok / 85 ok / 29 ok / passou, exit 0; mutacao catch de lerComNota relancando: caso D FALHA, exit 1",
+    "comando": "bash hooks/testa-memoria-session-start.sh; node hooks/testa-leitores-canonicos.cjs; TMPDIR=<pasta 8.3> bash hooks/testa-memoria-session-start.sh; TMPDIR=<pasta 8.3> node hooks/testa-leitores-canonicos.cjs",
+    "saida": "85 ok exit 0 / 12 ok exit 0 / 85 ok exit 0 / 12 ok exit 0; antes do conserto, TMPDIR 8.3: 83 ok 2 falha(s) no item 12, e leitores 11 ok 1 falha (0 !== 2 de beta)",
     "mutacao": [
       {
         "tarefa": 1,
