@@ -35,18 +35,18 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "88644c37120d37f93f366d394479df3054c55a8c",
+      "head": "61a16605e4ef674e70f86ffb9356bf89690c6e01",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ad08c482ea7f61814",
+        "agente_id": "ae56c2b20e4e924c7",
         "veredito": "ok",
         "em": "2026-12-04",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ad08c482ea7f61814.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae56c2b20e4e924c7.jsonl"
       }
     ],
     "voltas": [
@@ -61,24 +61,33 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a0a5f28212d78360e.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad08c482ea7f61814",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ad08c482ea7f61814.jsonl"
+          }
+        ]
       }
     ],
     "base": "410fa6b4",
-    "head": "88644c37120d37f93f366d394479df3054c55a8c",
+    "head": "61a16605e4ef674e70f86ffb9356bf89690c6e01",
     "achados": [
-      "[media] volta 1: README com tres memorias — resolvido em 88644c3",
-      "[media] volta 1: limpeza tirava bm25/fts5/df — resolvido (so numero puro, hash e 1 caractere)",
-      "[media] volta 1: mutacoes de caixa, lista, tamanho e pedido limpo passavam verdes — resolvido (casos A e G, 8 mutacoes vermelhas)",
-      "[baixa] volta 2: ehHash tira dec2024/feb2025 — aceito",
-      "[baixa] volta 2: filtro de 1 caractere tira c e r — aceito, decisao do design"
+      "volta 3 (conserto de CI, testa-versao): [baixa] README cita PR #776 em vez da versao — aceito",
+      "voltas 1-2: tres [media] resolvidos na branch; dois [baixa] aceitos"
     ],
     "em": "2026-12-04"
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "comando": "node hooks/testa-memoria-assunto-acerto.cjs",
     "sensor_externo": "node hooks/testa-memoria-assunto-acerto.cjs",
-    "saida": "7 ok exit 0; agente 18 ok, glossario 12 ok, prompt 14 ok, lib 17 ok; conferir-versao 2.24.0 exit 0",
+    "saida": "7 ok exit 0; testa-versao exit 0 (selo 2.24.0); conferir-versao 2.24.0",
     "tarefas": [
       {
         "tarefa": 1,
@@ -90,7 +99,7 @@
       }
     ],
     "em": "2026-12-04",
-    "head": "88644c37120d37f93f366d394479df3054c55a8c"
+    "head": "61a16605e4ef674e70f86ffb9356bf89690c6e01"
   },
   "fechar": {
     "status": "pendente",
