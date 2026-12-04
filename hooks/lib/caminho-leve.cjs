@@ -265,7 +265,9 @@ function detectarTrilho(gitTop) {
 }
 
 function temPastaDePlans(gitTop) {
-  return [path.join(gitTop, 'docs', 'plans'), ...pastasDePlans(gitTop)].some((d) => fs.existsSync(d));
+  return [path.join(gitTop, 'docs', 'plans'), ...pastasDePlans(gitTop)].some((d) => {
+    try { return fs.statSync(d).isDirectory(); } catch { return false; }
+  });
 }
 
 module.exports = { leveDaBranch, leveValido, casaComBranch, soLeve, caminhoMapaProtheus, protheusAberto, temPastaDePlans, detectarTrilho };

@@ -2631,7 +2631,14 @@ function main() {
     const dirEstadoLeve = path.join(raizLeve, 'docs', 'rainforest', 'estado');
     const temEstado = fs.existsSync(dirEstadoLeve);
     const pastaPlanos = path.join(raizLeve, 'docs', 'plans');
-    const temGates = fs.existsSync(pastaPlanos) && fs.readdirSync(pastaPlanos).some((f) => f.endsWith('.gates.json'));
+    // `docs/plans` pode ser ARQUIVO: readdirSync dá ENOTDIR. Nesse caso não há gates,
+    // e a recusa abaixo diz o que falta (2026-12-04-verificar-baratas, D3).
+    let temGates = false;
+    try {
+      temGates = fs.existsSync(pastaPlanos) && fs.readdirSync(pastaPlanos).some((f) => f.endsWith('.gates.json'));
+    } catch (e) {
+      if (e.code !== 'ENOTDIR') throw e;
+    }
     if (!temEstado && !temGates) {
       console.error('RECUSADO: nem docs/rainforest/estado/ nem docs/plans/*.gates.json neste repositório. Sem trilho de fluxo não há o que pular.');
       process.exit(2);
