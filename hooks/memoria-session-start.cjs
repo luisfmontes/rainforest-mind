@@ -91,6 +91,10 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
         const placeholdersIds = idsRecentes.map(() => '?').join(', ');
         const termoFTS = termos.join(' OR '); // FTS5: termos separados por OR
 
+        // #762 D2: com projetosList, a casada também é só do próprio projeto.
+        const temProjetos = !!(projetosList && projetosList.length > 0);
+        const placeholdersProjeto = temProjetos ? projetosList.map(() => '?').join(', ') : '';
+
         // A consulta FTS deve descartar as linhas que já estão em recentes
         // E também descartar consolidadas (C3) e substituídas (Tarefa 3, D3)
         const queryCasadas = `
@@ -102,15 +106,15 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
             SELECT rowid FROM observacoes_fts
             WHERE observacoes_fts MATCH ?
           )
+          ${temProjetos ? `AND o.projeto COLLATE NOCASE IN (${placeholdersProjeto})` : ''}
           ${idsRecentes.length > 0 ? `AND o.id NOT IN (${placeholdersIds})` : ''}
           ORDER BY o.criada_em DESC
           LIMIT 5
         `;
 
+        const parametrosCasadas = [termoFTS, ...(temProjetos ? projetosList : []), ...idsRecentes];
         const stmtCasadas = conexao.prepare(queryCasadas);
-        casadas = idsRecentes.length > 0
-          ? stmtCasadas.all(termoFTS, ...idsRecentes) || []
-          : stmtCasadas.all(termoFTS) || [];
+        casadas = stmtCasadas.all(...parametrosCasadas) || [];
       } catch (e) {
         // FTS indisponível (tabela não existe ou corrompida): fallback para 14 recentes
         // Retorna 14 recentes SEM aplicar FTS (comportamento byte-idêntico ao fallback sem foco)
@@ -128,28 +132,9 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
             ORDER BY criada_em DESC
             LIMIT 14
           `;
+          // #762 D2: só o próprio projeto; a vaga que sobra fica vazia, sem completar com outros.
           const stmtFallback = conexao.prepare(queryFallback);
-          const resultado = stmtFallback.all(...projetosList) || [];
-
-          // Se temos 14, devolver. Senão, completar com outros
-          if (resultado.length >= 14) {
-            return resultado.slice(0, 14);
-          }
-
-          const vagas = 14 - resultado.length;
-          const placeholdersNot = projetosList.map(() => '?').join(', ');
-          const queryOutros = `
-            SELECT id, projeto, conteudo, criada_em
-            FROM observacoes
-            WHERE ${PROJETO_NOCASE} NOT IN (${placeholdersNot})
-            AND consolidada_em IS NULL
-            ${filtroVivas()}
-            ORDER BY criada_em DESC
-            LIMIT ?
-          `;
-          const stmtOutros = conexao.prepare(queryOutros);
-          const outros = stmtOutros.all(...projetosList, vagas) || [];
-          return resultado.concat(outros);
+          return stmtFallback.all(...projetosList) || [];
         } else {
           const queryFallback = `
             SELECT id, projeto, conteudo, criada_em
@@ -229,30 +214,9 @@ function lerObservacoes(caminhoDb, projetosList, limiteTotal = 5) {
       const stmtPropio = conexao.prepare(queryPropio);
       const obsProprio = stmtPropio.all(...projetosList, limiteTotal) || [];
 
-      // Se temos o limite, devolver só as próprias.
-      if (obsProprio.length >= limiteTotal) {
-        return obsProprio.slice(0, limiteTotal);
-      }
-
-      // Senão, completar com outras mais recentes (de outros projetos).
-      const vagas = limiteTotal - obsProprio.length;
-      const placeholdersNot = projetosList.map(() => '?').join(', ');
-      const queryOutros = `
-        SELECT id, projeto, conteudo, criada_em
-        FROM observacoes
-        WHERE ${PROJETO_NOCASE} NOT IN (${placeholdersNot})
-        AND consolidada_em IS NULL
-        ${filtroVivas()}
-        ORDER BY criada_em DESC
-        LIMIT ?
-      `;
-      const stmtOutros = conexao.prepare(queryOutros);
-      const obsOutros = stmtOutros.all(...projetosList, vagas) || [];
-
-      // Combinar: próprias primeiro (mais importantes), depois outros.
-      // O projeto já está marcado no campo `projeto`, então formatarObservacao
-      // vai mostrar [data (projeto)] para observações de outros projetos.
-      return obsProprio.concat(obsOutros);
+      // #762 D2: só o próprio projeto entra. Com menos de `limiteTotal` observações vivas, a vaga
+      // que sobra fica vazia: não se completa com linhas de outros projetos.
+      return obsProprio;
     } finally {
       conexao.close();
     }
@@ -352,6 +316,13 @@ const { raiz: RAIZ_RESOLVIDA } = resolverRaiz({
 const ROOT = RAIZ_RESOLVIDA || path.resolve(__dirname, '..');
 const caminhoDb = path.join(ROOT, 'rainforest.db');
 
+// Foco desligado (padrão desde 2026-10-24): o FOCO.md não decide a memória que a abertura serve,
+// nem os termos da busca FTS (#762, D1). Mesma leitura de config que hooks/foco-session-start.cjs.
+const FOCO_LIGADO = require('./lib/config.cjs').focoLigado({
+  projeto: process.env.CLAUDE_PROJECT_DIR || process.cwd(),
+  ...(RAIZ_RESOLVIDA ? { dados: RAIZ_RESOLVIDA } : {}),
+});
+
 // Projeto da sessão atual para filtro (#435, D4): só o canônico (slug do repositório principal).
 // Se não conseguir resolver, usa null e a consulta devolve todas.
 let projetosList = null;
@@ -424,7 +395,7 @@ function buscarResumosRecentes(caminhoDb, projetosList, limite = 5) {
 let observacoes = [];
 try {
   // Extrai os termos do foco ativo para FTS
-  const focoText = readSafe(path.join(ROOT, 'FOCO.md'));
+  const focoText = FOCO_LIGADO ? readSafe(path.join(ROOT, 'FOCO.md')) : '';
   const tituloFoco = tituloDoFocoAtivo(focoText);
   const termosBusca = extrairTermosDoBuscar(tituloFoco);
 
