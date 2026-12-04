@@ -1,0 +1,91 @@
+Data: 2026-12-04
+Termos: issue create, termos-recusados, SmartClient, Fora deste PR, gate-pergunta-memoria
+
+$ gh issue list --state all --search "issue create" --limit 200 --json number,title,state
+[{"number":682,"state":"CLOSED","title":"gate-fechar-issue barra 'gh pr create --help' e 'gh help pr create'"},{"number":752,"state":"CLOSED","title":"Gates de gh ainda leem >| como separador (leitura antiga do cwd-efetivo)"},{"number":702,"state":"CLOSED","title":"gate-publicacao não confere o corpo de gh issue/pr em repositório público"},{"number":761,"state":"CLOSED","title":"gate-publicacao barra gh api em endpoint que não publica texto (convite de org por e-mail)"},{"number":707,"state":"CLOSED","title":"gate-publicacao não confere gh api, gh release e gh gist"},{"number":664,"state":"CLOSED","title":"gate-fechar-issue não reconhece -F (atalho de --body-file) e recusa como editor interativo"},{"number":708,"state":"CLOSED","title":"gate-fechar-issue: palavra mista em argumento posicional do bash -c barra sem gh"},{"number":706,"state":"CLOSED","title":"segmentosParaGate cola no último token o último caractere do delimitador de heredoc"},{"number":703,"state":"CLOSED","title":"Gate: bash -c com --, exec -a e cmd //c escondem o gh"},{"number":699,"state":"CLOSED","title":"Gate: argumento posicional depois do script de bash -c esconde o gh"},{"number":692,"state":"CLOSED","title":"gate-fechar-issue: ${...} em \"$(...)\", here-string com $'...' e crase do PowerShell escondem gh issue close"},{"number":694,"state":"CLOSED","title":"gate-fechar-issue: builtin eval e $IFS escondem gh de escrita"},{"number":685,"state":"CLOSED","title":"gate-fechar-issue: gh issue close dentro de crases passa sem checagem"},{"number":594,"state":"CLOSED","title":"gate-fechar-issue: temMarcadorEvidencia consulta a Issue no cwd do hook e lê erro como falta de evidência"},{"number":614,"state":"CLOSED","title":"gate-fechar-issue: Issue citada por URL de outro repo é consultada no repo do comando"},{"number":592,"state":"CLOSED","title":"/feedback prescreve 'CORRIGE #<n>:' e o gate-fechar-issue barra essa forma"},{"number":736,"state":"CLOSED","title":"Segmentação: gate-bateria-sem-timeout e cd X #comentário ainda perdem a linha (resto da #736 após #741)"},{"number":344,"state":"CLOSED","title":"gate-fechar-issue: --body-file com caminho MSYS (/c/...) vira ilegivel"},{"number":339,"state":"CLOSED","title":"Tres contrabarras dentro das aspas duplas do wrapper ainda escondem o comando (residuo da #313)"},{"number":407,"state":"CLOSED","title":"gate-fechar-issue barra --body-file criado por heredoc no mesmo comando"},{"number":552,"state":"CLOSED","title":"gate-worktree: remoção (rm/Remove-Item), New-Object de IO e redirecionamento com variável passam"},{"number":565,"state":"CLOSED","title":"Sessão fora de repo git: regra 10 sem saída para agente que escreve"},{"number":174,"state":"CLOSED","title":"Nada barra \"Fecha #N\" no corpo do PR — a regra está escrita há 10 dias e o erro repetiu"},{"number":269,"state":"CLOSED","title":"gate-fechar-issue dita '--saida <saida-ou-arquivo>', e --saida cola o caminho como se fosse a saida"},{"number":221,"state":"CLOSED","title":"saude.cjs quebra com 'path argument undefined' quando ha duas config dirs e a versao do repo esta a frente da instalada"},{"number":350,"state":"CLOSED","title":"gate-worktree ignora git -C <outro-repo> e barra switch num clone descartavel como se fosse o checkout da sessao"},{"number":258,"state":"CLOSED","title":"gate-staging-total: bloqueia texto que cita comando git, e resolve o repo errado com -C"},{"number":239,"state":"CLOSED","title":"gate-fechar-issue bloqueia heredoc cujo texto fecha frase com parentese: \").\" e lido como subshell + source"},{"number":253,"state":"CLOSED","title":"Gate de publicacao bloqueia repo PRIVADO citando \"repo publico\" — nao checa visibilidade"}]
+
+
+$ gh issue list --state all --search "termos-recusados" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "SmartClient" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "Fora deste PR" --limit 200 --json number,title,state
+[{"number":594,"state":"CLOSED","title":"gate-fechar-issue: temMarcadorEvidencia consulta a Issue no cwd do hook e lê erro como falta de evidência"},{"number":498,"state":"CLOSED","title":"rodar-gate.cjs não é chamado por nenhum estágio: o flaky depende da janela lembrar"},{"number":571,"state":"CLOSED","title":"conferir-fluxo creep recusa plano com sufixo de marco e o revisor mede creep à mão"},{"number":514,"state":"CLOSED","title":"gate-worktree barra comando só de leitura quando a linha junta 2>/dev/null com expansão de chaves {a,b}"},{"number":530,"state":"CLOSED","title":"gate-worktree: três formas de cd para o principal passam a partir do worktree ({cd,X}, A=1 cd X, then cd X)"},{"number":241,"state":"CLOSED","title":"Decisao pendente: a portaria vale so neste repo, mas a regra 10 promete portao em toda sessao"},{"number":258,"state":"CLOSED","title":"gate-staging-total: bloqueia texto que cita comando git, e resolve o repo errado com -C"},{"number":120,"state":"CLOSED","title":"testa-contexto-sessao.sh esta vermelha na main: 5 falhas em dentroDoExpediente, focoAtivoEmOutraJanela e co-locada"},{"number":277,"state":"CLOSED","title":"foco.cjs nao tem comando para registrar avanco: a regra 5 obriga o que a 17 proibe"},{"number":14,"state":"CLOSED","title":"limpar-branches.cjs da branch de PR mergeado por squash: classificada 'viva', nunca limpa"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"},{"number":27,"state":"CLOSED","title":"testa-saude.sh fica vermelha por rodar de worktree, nao por defeito no codigo — e e onde a esteira roda"},{"number":173,"state":"CLOSED","title":"O gate de publicacao barra merge de conteudo que ja esta na main — e engole o git add da mesma chamada"}]
+
+
+$ gh issue list --state all --search "gate-pergunta-memoria" --limit 200 --json number,title,state
+[{"number":730,"state":"CLOSED","title":"gate-pergunta-memoria barra pergunta que so repete o nome da branch"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":25,"state":"CLOSED","title":"A regra de branch so conhece `main`, e nao tem nocao de dono — commitei em cima de outra sessao"},{"number":51,"state":"CLOSED","title":"As tres travas de isolamento falharam na borda: retomada de agente, janela principal, e o rastro da propria esteira"}]
+
+
+$ gh pr list --state all --search "issue create" --limit 200 --json number,title,state
+[{"number":720,"state":"MERGED","title":"Gate de publicação confere gh api, gh release e gh gist (2.16.1)"},{"number":687,"state":"MERGED","title":"fechar-issue aceita Pronto quando e o gate deixa passar a ajuda do gh (2.12.1)"},{"number":680,"state":"MERGED","title":"gate-fechar-issue: -F, valor colado e flag curta com caixa (2.11.1)"},{"number":757,"state":"MERGED","title":"Gates de gh leem >| como redirecionamento (#752)"},{"number":715,"state":"MERGED","title":"Gate de publicação confere o texto de gh issue e gh pr (2.14.1)"},{"number":665,"state":"MERGED","title":"gate-fechar-issue: recusas do corpo do PR com uma receita só (2.8.2)"},{"number":630,"state":"MERGED","title":"Colheita: carimbo com hash real, exemplos prescritos contra o gate e regra 6 com sessao dona viva (2.2.0)"},{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"},{"number":376,"state":"MERGED","title":"Versao 1.35.2: recusa do gate de PR nomeia o marcador de evidencia"},{"number":506,"state":"MERGED","title":"Versao 1.64.0: fechar com push conferido e merge confirmado pelo state"},{"number":554,"state":"MERGED","title":"gate-worktree: {cd,X} e cmdlets de escrita do PowerShell (#530, #533)"},{"number":188,"state":"MERGED","title":"Lote 4: instrumento que mede o codigo, e nao a maquina de quem roda"}]
+
+
+$ gh pr list --state all --search "termos-recusados" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "SmartClient" --limit 200 --json number,title,state
+[{"number":678,"state":"MERGED","title":"Livro de repos: agent-desktop avaliado e testado no Windows"},{"number":679,"state":"MERGED","title":"Livro de repos: agent-desktop fora da ancora e agent-browser revisitado"}]
+
+
+$ gh pr list --state all --search "Fora deste PR" --limit 200 --json number,title,state
+[{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":710,"state":"MERGED","title":"Reuso antes de criar: catálogo lê Method TLPP, plano confere reuso, revisar acha duplicata (2.14.0)"},{"number":690,"state":"MERGED","title":"gate-fechar-issue confere o comando dentro de crases (2.12.2)"},{"number":672,"state":"MERGED","title":"Verificar recusa teste apagado ou pulado sem declarar (2.10.0)"},{"number":637,"state":"MERGED","title":"Release do GitHub sai sozinha a cada versão nova (2.3.0)"},{"number":464,"state":"MERGED","title":"Mods: painel de PR e plugins-em-dia (1.55.0)"},{"number":630,"state":"MERGED","title":"Colheita: carimbo com hash real, exemplos prescritos contra o gate e regra 6 com sessao dona viva (2.2.0)"},{"number":615,"state":"MERGED","title":"Lote A: saude, gate-fechar-issue e esperar-ci sem falso alarme (2.0.5)"},{"number":725,"state":"MERGED","title":"Gates sem ruído: menos bloqueio falso como hook error (2.17.0)"},{"number":537,"state":"MERGED","title":"Livro: revisita do ruflo com o ruflo-mods lido no codigo"},{"number":639,"state":"MERGED","title":"Actions dos workflows em Node 24 (2.3.1)"},{"number":520,"state":"MERGED","title":"Modo autonomo: do plano aprovado ao PR mergeado (1.66.0)"},{"number":418,"state":"MERGED","title":"Abertura inteira na conta de trabalho via session.append"},{"number":353,"state":"MERGED","title":"1.28.1 — vigia que nao chega ao claude nao sai mais com sucesso"},{"number":535,"state":"MERGED","title":"Versao 1.67.3: gate nao barra leitura com chaves (#514), buscar por bm25"},{"number":598,"state":"MERGED","title":"Apoio ao dev, lote 6: ferramentas do fluxo (1.80.0)"},{"number":256,"state":"MERGED","title":"repo: ignora o cache de marketplace e registra o erro do sentinela de 11/09"},{"number":267,"state":"MERGED","title":"portaria: deixa de admitir agente e passa a registrar (ver #264)"},{"number":324,"state":"MERGED","title":"prompts: tira arqueologia datada e drift da regra 10"},{"number":304,"state":"MERGED","title":"Notas de atualizacao (CHANGELOG) e o adendo que mede o D2 do contrato de territorio"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":191,"state":"MERGED","title":"Plano da camada Obsidian: a skill montar-corpus, com dois cortes de escopo"},{"number":306,"state":"MERGED","title":"Invariante de comportamento nas skills: 15 frases travadas em 7 SKILL.md"},{"number":59,"state":"MERGED","title":"O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas"},{"number":154,"state":"MERGED","title":"README: porta de entrada em vez de diario de bordo"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":255,"state":"MERGED","title":"A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241)"},{"number":217,"state":"MERGED","title":"Contrato de territorio: AdvPL vira o primeiro, e o repo publico perde os identificadores de trabalho"},{"number":139,"state":"MERGED","title":"Gate de worktree: decidir escrita por token, e isentar o scratchpad da sessao"},{"number":205,"state":"MERGED","title":"Issue #189: conferir-versao olha o numero declarado e nao sai 0 sem ter medido"},{"number":117,"state":"MERGED","title":"Tres defeitos achados apurando as observacoes abertas da regra 13"},{"number":183,"state":"MERGED","title":"Lote 3 — guardas medem o repositorio da operacao; backup fora da maquina; fechar Issue exige criterio rodado"},{"number":213,"state":"MERGED","title":"Skill montar-corpus: wiki em markdown vira acervo, com o grafo tratado como entrada nao confiavel"},{"number":9,"state":"MERGED","title":"As tres costuras da esteira: decisao, opcao morta e creep deixam de evaporar"},{"number":15,"state":"MERGED","title":"A limpeza que nao limpava: squash com remoto vivo, --base <ref>, e um nome de branch que virava comando"},{"number":49,"state":"MERGED","title":"A memoria volta a ler o que ela mesma escreve"},{"number":65,"state":"MERGED","title":"Fecha a #63: a identidade do foco e cortada por dentro, e pastasDoFoco le a continuacao indentada"},{"number":11,"state":"MERGED","title":"Tres ajustes pos-merge: a regra que convidava o erro, a trava de versao, e o teste que herdava dado quebrado"},{"number":186,"state":"MERGED","title":"R1 (frente 2) + R8: o fluxo nao mente sobre ter terminado, e o executor nao pula verificacao"},{"number":36,"state":"MERGED","title":"O ramo 'avancou' da checagem 5 nao tinha guarda fora do --paralelo"},{"number":204,"state":"MERGED","title":"Issue #187: o vazamento e do transporte, nao da bateria — matarDescendencia no rodarCli"},{"number":58,"state":"MERGED","title":"Fecha a #51: as tres travas de isolamento passam a valer na borda"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"}]
+
+
+$ gh pr list --state all --search "gate-pergunta-memoria" --limit 200 --json number,title,state
+[{"number":734,"state":"MERGED","title":"Rodada 16: integrar-tarefa com arquivo grande, pergunta-memória sem a branch, remoto público nomeado (2.17.2)"},{"number":763,"state":"MERGED","title":"Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0)"},{"number":626,"state":"MERGED","title":"gate-pergunta-memoria sem o canal do banco: 11 de 11 bloqueios eram falso positivo (2.1.2)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":624,"state":"MERGED","title":"Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e preflight da catraca (2.1.1)"},{"number":600,"state":"MERGED","title":"Versão 2.0.0: apoio ao desenvolvimento, foco opcional"},{"number":188,"state":"MERGED","title":"Lote 4: instrumento que mede o codigo, e nao a maquina de quem roda"}]
+
+
+$ git ls-remote --heads origin | grep -F "issue create"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "termos-recusados"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "SmartClient"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "Fora deste PR"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "gate-pergunta-memoria"
+(vazio)
+
+$ git log --all --grep="issue create" --oneline
+77ff9113 gate-fechar-issue: -F, valor colado e flag curta com caixa (2.11.1) (#680)
+c21547fe Tarefa 3: o gate reconhece a palavra-chave falsa em portugues, e olha gh issue create|comment (Issue #174)
+57ef8982 Tarefa 3: gate-fechar-issue — bloquear palavras-chave falsas em português
+1427619b O /relatorio vira gerador de Issue, e a anonimizacao vira exit code
+54d9fed9 O /relatorio vira gerador de Issue, e a anonimizacao vira exit code
+
+$ git log --all --grep="termos-recusados" --oneline
+(vazio)
+
+$ git log --all --grep="SmartClient" --oneline
+7882b947 Livro de repos: agent-desktop fora da ancora e agent-browser revisitado (#679)
+
+$ git log --all --grep="Fora deste PR" --oneline
+(vazio)
+
+$ git log --all --grep="gate-pergunta-memoria" --oneline
+dd3fa83a Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0) (#763)
+5f11d083 Rodada 16: integrar-tarefa com arquivo grande, pergunta-memória sem a branch, remoto público nomeado (2.17.2) (#734)
+1426ca72 gate-pergunta-memoria sem o canal do banco: 11 de 11 bloqueios eram falso positivo (2.1.2) (#626)
+d871ca93 Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e preflight da catraca (2.1.1) (#624)
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+
+$ cat <dados>/ideias.jsonl
+{"id":"obs-webapp-webagent-20261006","titulo":"Pergunta errada: Webapp x SmartClient"}
+{"id":"gate-pergunta-memoria-marcador-cabecalho-e-lista","titulo":"gate-pergunta-memoria: marcador Q<n> aceitar cabecalho, lista numerada e bullet"}
+{"id":"gate-pergunta-memoria-filtro-de-projeto-antes-do-corte","titulo":"gate-pergunta-memoria: filtrar o projeto atual antes do corte de 10 do banco"}
+{"id":"obs-2026-11-10-smartclient-premissa-sem-perguntar","titulo":"Recomendei teste no SmartClient desktop sem perguntar se ele ainda existe"}
+{"id":"obs-2026-11-28-smartclient-nao-existe","titulo":"Chamei de SmartClient a exportacao que o Luis fez pelo webapp"}
+{"id":"obs-smartclient-citado-com-memoria-so-webapp","titulo":"Citei SmartClient com memoria dizendo que so existe WebApp"}
+{"id":"obs-pergunta-smartclient-com-memoria-so-webapp","titulo":"Perguntei WebApp ou SmartClient com a memoria dizendo que so existe WebApp"}
+
+

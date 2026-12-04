@@ -1,0 +1,116 @@
+{
+  "slug": "2026-12-04-gates-comportamento",
+  "titulo": "Gates de comportamento do semear: S6 barra Issue que cabia no PR, S8 avisa termo recusado; S1 e S4 descartados com medicao",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-gates-comportamento.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-gates-comportamento.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-04",
+    "comando": "node hooks/testa-gate-issue-no-pr.cjs; node hooks/testa-aviso-termo-recusado.cjs; bash scripts/testa-conferir-categoria.sh; node scripts/conferir-setup.cjs; bash scripts/testa-git-por-nome.sh; bash hooks/testa-config.sh; node hooks/testa-gate-turno-prometido.cjs",
+    "saida": "10 ok exit 0 / 8 ok exit 0 / 14 ok exit 0 / 53 chaves exit 0 / 9 ok exit 0 / 78 ok exit 0 / 45 ok exit 0; conferir-caixas 0 novos; checagens baratas null",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-issue-no-pr casos A, G e H"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-aviso-termo-recusado caso A"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-04"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "f2d373fba3ca3414ba12715fcc78c0eb7f5fd236",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "acd90b197962f1c06",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-acd90b197962f1c06.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ac55e26ec63f677e0",
+            "veredito": "reprovado",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ac55e26ec63f677e0.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aabd767015781716a",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aabd767015781716a.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "db2a392b3479",
+    "head": "f2d373fba3ca3414ba12715fcc78c0eb7f5fd236",
+    "achados": [
+      "[baixa] S8 dispara em frases de negacao sem palavra da lista; custo de um turno, aceito no D3",
+      "[baixa] S6 nao le corpo de --body-file com variavel nem heredoc em $(...); declarado em Nao protege contra"
+    ],
+    "em": "2026-12-04"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-gate-issue-no-pr.cjs",
+    "sensor_externo": "node hooks/testa-gate-issue-no-pr.cjs",
+    "saida": "gate-issue-no-pr 10 ok exit 0; aviso-termo-recusado 11 ok exit 0; conferir-categoria 14 ok exit 0; conferir-setup 53 chaves exit 0; conferir-versao 2.23.0 exit 0; travas-mecanicas cita os dois gates (2); S6 contra o proprio repo: cita arquivo do diff sai 2, URL/docs/Fora deste PR saem 0",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      },
+      {
+        "tarefa": 3,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "f2d373fba3ca3414ba12715fcc78c0eb7f5fd236"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

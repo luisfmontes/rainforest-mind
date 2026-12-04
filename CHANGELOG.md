@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.23.0 — 2026-12-04
+
+Dois gates sobre o comportamento do modelo: Issue de defeito que cabe no PR é barrada, e termo que o Luís recusou, quando reaparece no texto, vira aviso.
+
+- **`gh issue create` que cita código já mudado na branch é barrado.** Se o corpo cita um arquivo de código (`.cjs`, `.js`, `.ts`, `.sh`, `.py`, `.ps1`, `.prw`, `.tlpp`, fora de `docs/` e de bateria) que o PR em curso já muda, a criação sai com exit 2 e nomeia o arquivo. O defeito se corrige na branch. Se a Issue é de outro assunto, uma linha `Fora deste PR: <motivo>` no corpo libera. Fora da branch de trabalho (branch padrão, `--repo` de outro repositório, corpo ilegível) o gate não age. Desligável pela chave `gate-issue-no-pr`.
+- **Termo recusado que reaparece no texto vira aviso.** Um Stop lê o texto do turno e, quando uma frase usa o termo de um jeito que a recusa cobre, devolve o motivo ao modelo, uma vez por turno. A lista inicial tem só SmartClient ("o Protheus é só web"). O aviso não trava: o turno seguinte segue. Desligável pela chave `aviso-termo-recusado`; a lista mora em `hooks/termos-recusados.json`.
+- **Medido e descartado.** Dois candidatos não entraram. Cobrar `Q<n>` sem `Já conferi:` (S1) dispararia em 4.535 turnos, e 11 de 15 amostras eram decisões legítimas. Barrar briefing com destino de `>` iniciado por `$` (S4) teria 38% de falso positivo. A medição está em `docs/rainforest/pesquisas/2026-12-04-gates-comportamento-medicao.md`.
+
 ## 2.22.1 — 2026-12-04
 
 O `verificar` recusa quando uma checagem barata do CI falha, antes de o PR subir (`verificar-baratas`).

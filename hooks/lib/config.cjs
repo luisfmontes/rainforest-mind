@@ -68,6 +68,12 @@ const CHAVES = {
     descricao: 'barra `gh issue close` direto, palavras-chave falsas em português, e `gh pr create/edit/merge`, `gh issue create/comment` sem evidência/com falsa chave',
     entrevista: null,
   },
+  'gate-issue-no-pr': {
+    tipo: 'boolean',
+    padrao: true,
+    descricao: 'barra `gh issue create` cujo corpo cita código que a branch em curso já muda (o erro se corrige na branch, sem Issue)',
+    entrevista: null,
+  },
   'gate-merge-auto': {
     tipo: 'boolean',
     padrao: true,
@@ -84,6 +90,12 @@ const CHAVES = {
     tipo: 'boolean',
     padrao: true,
     descricao: 'barra turno que promete despacho ou espera de máquina sem concretizar',
+    entrevista: null,
+  },
+  'aviso-termo-recusado': {
+    tipo: 'boolean',
+    padrao: true,
+    descricao: 'avisa o modelo, uma vez por turno, quando o texto reaparece com termo que o Luís já recusou (hooks/termos-recusados.json)',
     entrevista: null,
   },
   'gate-pergunta-memoria': {
