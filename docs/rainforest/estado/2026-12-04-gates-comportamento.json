@@ -1,0 +1,30 @@
+{
+  "slug": "2026-12-04-gates-comportamento",
+  "titulo": "Gates de comportamento do semear: S6 barra Issue que cabia no PR, S8 avisa termo recusado; S1 e S4 descartados com medicao",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-gates-comportamento.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-gates-comportamento.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
