@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.23.2 — 2026-12-04
+
+Conserto: a régua D7 compara o canal do assunto com a abertura na mesma janela, e perdas saem da régua.
+
+- **Régua D7 por comparação.** O canal do assunto (`pedido` e `subagente`) fica se a fração de sessões com memória útil dele for maior ou igual à da abertura, na mesma janela. Antes, a régua exigia 40% de útil em qualquer canal e perdas de até 1/3, números que a abertura dominava. Com menos de 30 sessões de um dos lados, diz `sem dado`.
+- **Perdas fora da régua D7.** A linha de perdas segue no relatório e decide só a régua D9. O relatório ganha a linha `régua D7 na janela` antes do veredito. (#762)
+
 ## 2.23.1 — 2026-12-04
 
 Conserto: `marcar plano ok` passa a recusar o caminho declarado que não existe, como o `design` já fazia.

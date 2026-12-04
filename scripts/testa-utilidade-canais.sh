@@ -324,18 +324,7 @@ function relatorioCli(dir) {
 }
 const ultima = (txt) => txt.trimEnd().split('\n').pop();
 
-function casoRegua(titulo, nUtil, nPerda, veredito) {
-  caso('regua D7 exige as duas condicoes: ' + titulo, () => {
-    const { dir } = bancoRegua('regua-' + nUtil + '-' + nPerda, 20, nUtil, nPerda);
-    const txt = relatorioCli(dir);
-    console.log(txt.trimEnd().split('\n').map((l) => '  | ' + l).join('\n'));
-    afirma(ultima(txt).indexOf('régua D7: ' + veredito + ' o canal do assunto') === 0, 'ultima linha: ' + ultima(txt));
-    afirma(U.REGUA_D7.util === 0.4 && U.REGUA_D7.perda === 1 / 3, 'REGUA_D7 exportada com os limites do design');
-  });
-}
-casoRegua('45% util + 50% perdas -> SAI', 9, 10, 'SAI');
-casoRegua('45% util + 30% perdas -> FICA', 9, 6, 'FICA');
-casoRegua('35% util + 20% perdas -> SAI', 7, 4, 'SAI');
+// o veredito da regua D7 (FICA/SAI/sem dado) mora em scripts/testa-regua-d7.cjs
 
 caso('regua D7 sem sessao do canal novo diz sem dado, nunca FICA', () => {
   const { dir } = bancoRegua('regua-so-abertura', 20, 20, 0, { soAbertura: true });
@@ -348,7 +337,6 @@ caso('regua D7 conta so a janela desde o canal novo', () => {
   const { dir } = bancoRegua('regua-janela', 20, 7, 4, { antigas: 30 });
   const txt = relatorioCli(dir);
   afirma(txt.indexOf('janela da régua D7: 20 sessão(ões)') >= 0, 'janela deveria ter 20 sessoes');
-  afirma(ultima(txt).indexOf('régua D7: SAI o canal do assunto') === 0, 'ultima linha: ' + ultima(txt));
 });
 
 caso('relatorio traz uma linha por canal, a base e as duas fracoes', () => {
@@ -365,7 +353,7 @@ caso('relatorio traz uma linha por canal, a base e as duas fracoes', () => {
   afirma(txt.indexOf('em qualquer canal: 9 de 20 (45%)') >= 0, 'fracao util');
   afirma(txt.indexOf('sessões com perda: 6 de 20 (30%)') >= 0, 'fracao perda');
   const linhas = txt.trimEnd().split('\n');
-  afirma(/^régua D7/.test(linhas[linhas.length - 1]) && /^sessões com perda/.test(linhas[linhas.length - 2]), 'ordem: as duas fracoes imediatamente antes da regua D7');
+  afirma(/^régua D7/.test(linhas[linhas.length - 1]) && /^régua D7 na janela/.test(linhas[linhas.length - 2]), 'ordem: a linha "régua D7 na janela" logo antes da régua D7');
 });
 
 caso('buscas ativas conta 2 no principal e 1 no subagente', () => {

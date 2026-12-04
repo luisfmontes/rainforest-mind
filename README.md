@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.23.1-1e5c3f?style=flat-square" alt="versão 2.23.1">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.23.2-1e5c3f?style=flat-square" alt="versão 2.23.2">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -528,9 +528,9 @@ subagente segue como se o canal não existisse.
 **Régua D7: o canal novo tem que se pagar.** A medição de 2026-10-08 deu base de
 **27%** das sessões com memória útil (nota ≥ 0,5) e **171** de 255 sessões
 com perda para a recência. Catorze dias depois de a versão estar viva no
-cache, o canal fica se as sessões com memória útil (em qualquer canal)
-chegarem a **≥ 40%** e as perdas caírem para **≤ 1/3**; abaixo disso, o canal
-sai. Para ler:
+cache, o canal do assunto (pedido e subagente) fica se a fração de sessões com
+memória útil dele chegar à da abertura, na mesma janela; abaixo disso, sai. As
+perdas não decidem a régua (quem decide é a D9). Para ler:
 
 ```bash
 node scripts/memoria.cjs utilidade --relatorio

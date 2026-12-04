@@ -225,6 +225,7 @@
   "scripts/testa-recibo-mostrar.sh": 1,
   "scripts/testa-recibo-portoes.sh": 2,
   "scripts/testa-registrar-erro.sh": 17,
+  "scripts/testa-regua-d7.cjs": 5,
   "scripts/testa-relatorio-fora-da-conta.cjs": 3,
   "scripts/testa-relatorio-poda.sh": 1,
   "scripts/testa-relogio-sessoes.sh": 2,
