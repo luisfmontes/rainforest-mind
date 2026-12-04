@@ -100,6 +100,8 @@ function caso(nome, fn) {
   if (passou) { ok++; console.log('ok ' + nome); } else { falha++; console.log('FALHA ' + nome); }
 }
 const vazioSaiu0 = (r) => r.codigo === 0 && r.saida === '';
+// D3 (design 2026-12-04-memoria-assunto-acerto): a linha de busca ativa sai sempre, fora do modo cego.
+const LINHA_BUSCA = 'Memória de outro assunto: node "' + path.join(__dirname, '..', 'scripts', 'memoria.cjs').replace(/\\/g, '/') + '" buscar --texto "<termos>"';
 
 // ---- casos ----
 caso('briefing com termo do glossario ganha o verbete no fim do prompt', () => {
@@ -107,7 +109,7 @@ caso('briefing com termo do glossario ganha o verbete no fim do prompt', () => {
   if (r.codigo !== 0 || !r.saida) return false;
   const p = saidaJson(r.saida).updatedInput.prompt;
   const bloco = '## Glossário do repo\n' + BLOCO_GLOSSARIO_LINHA;
-  return p === PEDIDO_ESTEIRA + '\n\n' + bloco && p.includes('**fluxo**');
+  return p === PEDIDO_ESTEIRA + '\n\n' + bloco + '\n\n' + LINHA_BUSCA && p.includes('**fluxo**');
 });
 
 caso('campos do tool_input (description, subagent_type, model, extras) ficam iguais; so prompt muda', () => {
@@ -159,11 +161,15 @@ caso('com banco: glossario antes da memoria; memoria fica por ultimo, separada p
 
 caso('briefing com termo do glossario e a linha "Contexto: cego" sai vazio (D11 do leitores-cegos)', () =>
   vazioSaiu0(rodar(payload({ session_id: 'sessao-cego', prompt: 'Contexto: cego\n' + PEDIDO_ESTEIRA }), raizVazia)));
-caso('briefing sem termo do glossario sai vazio (sem banco)', () =>
-  vazioSaiu0(rodar(payload({ session_id: 'sessao-f', prompt: PEDIDO_SEM_TERMO }), raizVazia)));
+caso('briefing sem termo do glossario: sem verbete, so a linha de busca ativa (D3, sem banco)', () => {
+  const r = rodar(payload({ session_id: 'sessao-f', prompt: PEDIDO_SEM_TERMO }), raizVazia);
+  return r.codigo === 0 && saidaJson(r.saida).updatedInput.prompt === PEDIDO_SEM_TERMO + '\n\n' + LINHA_BUSCA;
+});
 
-caso('repo sem GLOSSARIO.md sai vazio mesmo com o termo no briefing (sem banco)', () =>
-  vazioSaiu0(rodar(payload({ session_id: 'sessao-g', cwd: caixaSem }), raizVazia)));
+caso('repo sem GLOSSARIO.md: sem verbete mesmo com o termo no briefing, so a linha de busca ativa (D3, sem banco)', () => {
+  const r = rodar(payload({ session_id: 'sessao-g', cwd: caixaSem }), raizVazia);
+  return r.codigo === 0 && saidaJson(r.saida).updatedInput.prompt === PEDIDO_ESTEIRA + '\n\n' + LINHA_BUSCA;
+});
 
 caso('tool_name diferente de Agent/Task nao injeta', () =>
   vazioSaiu0(rodar(payload({ session_id: 'sessao-h', tool_name: 'Bash' }), raizVazia)) &&

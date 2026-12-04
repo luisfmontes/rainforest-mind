@@ -238,7 +238,8 @@ caso('a linha da abertura e a legenda usam o apelido mesmo com a caixa do slug d
     assert.strictEqual(r.codigo, 0, r.erro);
     const novo = JSON.parse(r.saida).hookSpecificOutput.updatedInput.prompt;
     const linhas = novo.split('\n').filter((l) => l.startsWith('[20'));
-    assert.strictEqual(linhas.length, 3, novo);
+    // Teto de 2 do canal do assunto (design 2026-12-04-memoria-assunto-acerto, D2): antes era 3.
+    assert.strictEqual(linhas.length, 2, novo);
     assert.ok(linhas.every((l) => l.includes(`(${GRAFIA_OUTRA})`)), novo);
   });
 }

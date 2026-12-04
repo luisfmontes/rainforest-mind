@@ -107,11 +107,11 @@ function caso(nome, fn) {
 const vazioSaiu0 = (r) => r.codigo === 0 && r.saida === '';
 
 // ---- casos ----
-caso('injeta com cabecalho e no maximo 3 linhas', () => {
+caso('injeta com cabecalho e no maximo 2 linhas', () => {
   const r = rodar(payload({ session_id: 'sessao-a' }));
   const ctx = contexto(r.saida);
   const linhas = linhasDe(ctx);
-  return r.codigo === 0 && ctx.startsWith('## Memória do assunto') && linhas.length >= 1 && linhas.length <= 3 &&
+  return r.codigo === 0 && ctx.startsWith('## Memória do assunto') && linhas.length >= 1 && linhas.length <= 2 &&
     linhas.every((l) => l.startsWith('['));
 });
 caso('segunda chamada na mesma sessao nao repete o que ja serviu', () => {
@@ -120,12 +120,12 @@ caso('segunda chamada na mesma sessao nao repete o que ja serviu', () => {
   const l1 = linhasDe(contexto(r1.saida));
   const l2 = linhasDe(contexto(r2.saida));
   const r3 = rodar(payload({ session_id: 'sessao-b' }));
-  return l1.length === 3 && l2.length === 1 && l2.every((l) => !l1.includes(l)) && vazioSaiu0(r3);
+  return l1.length === 2 && l2.length === 2 && l2.every((l) => !l1.includes(l)) && vazioSaiu0(r3);
 });
 caso('sessao diferente recebe de novo', () => {
   const a = rodar(payload({ session_id: 'sessao-c1' }));
   const b = rodar(payload({ session_id: 'sessao-c2' }));
-  return linhasDe(contexto(a.saida)).length === 3 && linhasDe(contexto(b.saida)).length === 3;
+  return linhasDe(contexto(a.saida)).length === 2 && linhasDe(contexto(b.saida)).length === 2;
 });
 caso('primeira chamada nao repete o que a abertura serviu (semeia do transcrito)', () => {
   const transcrito = path.join(tmp, 'sessao-d.jsonl');
@@ -133,12 +133,12 @@ caso('primeira chamada nao repete o que a abertura serviu (semeia do transcrito)
   transcritoComAbertura(transcrito, [servida]);
   const r = rodar(payload({ session_id: 'sessao-d', transcript_path: transcrito }));
   const linhas = linhasDe(contexto(r.saida));
-  return linhas.length === 3 && !linhas.includes(servida) && !/Alfa/.test(linhas.join('\n'));
+  return linhas.length === 2 && !linhas.includes(servida) && !/Alfa/.test(linhas.join('\n'));
 });
 caso('arquivo da sessao so tem ids (inclui o semeado pela abertura)', () => {
   const arq = path.join(raiz, 'memoria-assunto', 'sessao-d.json');
   const dado = JSON.parse(fs.readFileSync(arq, 'utf8'));
-  return Array.isArray(dado) && dado.length === 4 && dado.every((n) => Number.isInteger(n)) &&
+  return Array.isArray(dado) && dado.length === 3 && dado.every((n) => Number.isInteger(n)) &&
     dado.includes(alvos.Alfa) && !/[A-Za-z]/.test(fs.readFileSync(arq, 'utf8'));
 });
 caso('pedido sem acerto grava o arquivo da sessao e o segundo nao rele o transcrito', () => {
@@ -164,7 +164,7 @@ caso('pedido sem acerto grava o arquivo da sessao e o segundo nao rele o transcr
   const r3 = rodar(payload({ session_id: 'sessao-m', transcript_path: grande }));
   const linhas3 = linhasDe(contexto(r3.saida));
   return vazioSaiu0(r1) && vazioSaiu0(r2) && teto1 !== null && d1 < teto1 && d2 < 1500 && existeApos1 &&
-    ids.includes(alvos.Alfa) && linhas3.length === 3 && !linhas3.includes(servida);
+    ids.includes(alvos.Alfa) && linhas3.length === 2 && !linhas3.includes(servida);
 });
 caso('pedido que comeca por barra nao injeta', () => vazioSaiu0(rodar(payload({ session_id: 'sessao-e', prompt: '/zarquon flibbertigibbet quasar reconciliacao' }))));
 caso('pedido curto (menos de 3 termos uteis) nao injeta', () => vazioSaiu0(rodar(payload({ session_id: 'sessao-f', prompt: 'zarquon flibbertigibbet' }))));

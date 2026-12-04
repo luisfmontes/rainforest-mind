@@ -45,6 +45,7 @@
   "hooks/testa-idioma-session-start.cjs": 1,
   "hooks/testa-ledger-fluxos.sh": 8,
   "hooks/testa-leitores-canonicos.cjs": 5,
+  "hooks/testa-memoria-assunto-acerto.cjs": 5,
   "hooks/testa-memoria-assunto-agente.cjs": 3,
   "hooks/testa-memoria-assunto-prompt.cjs": 3,
   "hooks/testa-memoria-assunto.cjs": 8,

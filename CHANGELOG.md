@@ -10,6 +10,17 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.24.0 — 2026-12-04
+
+Melhoria: a memória do assunto acerta mais no subagente e no pedido.
+
+- **Consulta do subagente sem o texto fixo do briefing.** Dígitos (hash, linha, versão), palavras de 1 e 2 letras e as palavras de instrução (`rode`, `cole`, `severidade`…) saem da consulta. Antes, esse texto ocupava a consulta e puxava memória de processo no lugar da do assunto.
+- **Até 2 memórias por canal, não 3.** Pedido e subagente servem no máximo 2 memórias do assunto. A terceira acertava 4% das vezes no pedido e nenhuma no subagente.
+- **Linha de busca ativa no subagente.** Todo briefing que não é cego ganha `Memória de outro assunto: node "<plugin>/scripts/memoria.cjs" buscar --texto "<termos>"`, mesmo sem memória a injetar, para o subagente buscar sozinho. Antes, só 2 de 130 subagentes buscavam.
+- Com o banco ausente, o subagente ainda recebe a linha de busca, mas não o bloco de memória.
+
+A abertura não mudou.
+
 ## 2.23.2 — 2026-12-04
 
 Conserto: a régua D7 compara o canal do assunto com a abertura na mesma janela, e perdas saem da régua.

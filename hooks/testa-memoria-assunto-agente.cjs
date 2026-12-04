@@ -71,7 +71,13 @@ function payload(o, extraEntrada) {
   }, o));
 }
 function saidaJson(saida) { return JSON.parse(saida).hookSpecificOutput; }
-function blocoDe(prompt) { return prompt.slice(prompt.indexOf('\n\n## Memória do assunto') + 2); }
+// Corta antes da linha D3 (busca ativa, design 2026-12-04-memoria-assunto-acerto): ela nao e memoria, e a
+// contagem de memorias do bloco nao pode inclui-la.
+function blocoDe(prompt) {
+  const b = prompt.slice(prompt.indexOf('\n\n## Memória do assunto') + 2);
+  const fim = b.indexOf('\n\nMemória de outro assunto:');
+  return fim < 0 ? b : b.slice(0, fim);
+}
 
 let ok = 0, falha = 0;
 function caso(nome, fn) {
@@ -94,13 +100,13 @@ caso('updatedInput preserva description, subagent_type, model e qualquer campo e
     JSON.stringify(u.campo_futuro) === JSON.stringify(extra.campo_futuro) &&
     Object.keys(u).sort().join() === Object.keys(o).sort().join();
 });
-caso('prompt = original + \\n\\n + bloco "## Memória do assunto" (ate 3 linhas)', () => {
+caso('prompt = original + \\n\\n + bloco "## Memória do assunto" (ate 2 linhas)', () => {
   const r = rodar(payload({ session_id: 'sessao-b' }));
   const p = saidaJson(r.saida).updatedInput.prompt;
   const i = p.indexOf('\n\n## Memória do assunto');
-  const linhas = p.slice(i + 2).split('\n').slice(1);
+  const linhas = blocoDe(p).split('\n').slice(1);
   return i === PEDIDO.length && p.startsWith(PEDIDO + '\n\n## Memória do assunto') &&
-    linhas.length >= 1 && linhas.length <= 3 && linhas.every((l) => l.startsWith('['));
+    linhas.length >= 1 && linhas.length <= 2 && linhas.every((l) => l.startsWith('['));
 });
 // D11 do design 2026-11-07-leitores-cegos: briefing cego (leitor do plano, diagnostico do depurar)
 // nao pode receber resumo de outra sessao, que carrega a hipotese que o passo quer esconder.
@@ -123,14 +129,19 @@ caso('nao emite permissionDecision', () => {
   const h = saidaJson(r.saida);
   return !('permissionDecision' in h) && !/permissionDecision/.test(r.saida) && Object.keys(h).sort().join() === 'hookEventName,updatedInput';
 });
-caso('sem candidata nao emite nada', () =>
-  vazioSaiu0(rodar(payload({ session_id: 'sessao-d' }, { prompt: 'qual a previsao do tempo amanha cedo' }))));
+// D3: sem candidata o bloco de memoria nao sai, mas a linha de busca ativa sai sempre (fora do modo cego).
+caso('sem candidata: nenhum bloco de memoria, so a linha de busca ativa (D3)', () => {
+  const r = rodar(payload({ session_id: 'sessao-d' }, { prompt: 'qual a previsao do tempo amanha cedo' }));
+  const p = saidaJson(r.saida).updatedInput.prompt;
+  return r.codigo === 0 && !p.includes('## Memória do assunto') &&
+    p.split('\n').some((l) => l.startsWith('Memória de outro assunto: node "'));
+});
 caso('segunda chamada na sessao recebe as mesmas memorias (subagente nao deduplica)', () => {
   const r1 = rodar(payload({ session_id: 'sessao-e' }));
   const r2 = rodar(payload({ session_id: 'sessao-e' }));
   const l1 = blocoDe(saidaJson(r1.saida).updatedInput.prompt).split('\n').slice(1);
   const l2 = blocoDe(saidaJson(r2.saida).updatedInput.prompt).split('\n').slice(1);
-  return l1.length === 3 && l1.join('\n') === l2.join('\n');
+  return l1.length === 2 && l1.join('\n') === l2.join('\n');
 });
 caso('pedido e depois Agent do mesmo assunto: o subagente recebe as memorias do pedido e o arquivo da sessao nao muda', () => {
   const PROMPT_HOOK = path.join(__dirname, 'memoria-assunto-prompt.cjs');
@@ -144,7 +155,7 @@ caso('pedido e depois Agent do mesmo assunto: o subagente recebe as memorias do 
   const ra = rodar(payload({ session_id: 'sessao-k' }));
   const la = blocoDe(saidaJson(ra.saida).updatedInput.prompt).split('\n').slice(1);
   const depois = fs.readFileSync(arq, 'utf8');
-  return lp.length === 3 && la.join('\n') === lp.join('\n') && antes === depois;
+  return lp.length === 2 && la.join('\n') === lp.join('\n') && antes === depois;
 });
 caso('subagente nao cria o arquivo da sessao', () => {
   rodar(payload({ session_id: 'sessao-l' }));
@@ -159,10 +170,13 @@ caso('tool_name Task (nome antigo do Agent) tambem injeta', () => {
   const r = rodar(payload({ session_id: 'sessao-h', tool_name: 'Task' }));
   return r.codigo === 0 && saidaJson(r.saida).updatedInput.prompt.includes('## Memória do assunto');
 });
-caso('falha sai 0 e calada (banco ausente)', () => {
+// D3: banco ausente nao tira a linha de busca ativa (ponteiro, nao memoria). Sem bloco, exit 0.
+caso('banco ausente: exit 0 e sem bloco de memoria; so a linha de busca ativa (D3)', () => {
   const vazia = path.join(tmp, 'raiz-sem-banco');
   fs.mkdirSync(vazia);
-  return vazioSaiu0(rodar(payload({ session_id: 'sessao-i' }), vazia));
+  const r = rodar(payload({ session_id: 'sessao-i' }), vazia);
+  const p = saidaJson(r.saida).updatedInput.prompt;
+  return r.codigo === 0 && !p.includes('## Memória do assunto') && p.includes('Memória de outro assunto: node "');
 });
 caso('stdin invalido sai 0 e calado', () => vazioSaiu0(rodar('isto nao e json {')) && vazioSaiu0(rodar('')));
 caso('session_id fora do padrao nao escreve fora da raiz e sai calado', () => {

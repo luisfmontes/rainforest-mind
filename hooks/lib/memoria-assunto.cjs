@@ -18,6 +18,24 @@ const CABECALHO = '## Memória do assunto';
 const TETO_DF_FRACAO = 0.02;
 const LIMITE_TERMOS = 30;
 const LIMITE_SQL = 50;
+// Teto dos dois canais do assunto (pedido e subagente): a posição 3 rendia 4% no pedido e 0% no
+// subagente (relatório de 2026-12-04, design 2026-12-04-memoria-assunto-acerto, D2).
+const MAX_ASSUNTO = 2;
+// Palavras de instrução de briefing: entram na consulta do subagente só como ruído (memória de
+// processo, não de assunto), e por isso saem junto com dígitos e tokens curtos.
+const PALAVRAS_DE_BRIEFING = new Set([
+  'rode', 'rodar', 'cole', 'colada', 'colado', 'destrutivo', 'edite', 'commite', 'toque', 'evite',
+  'faça', 'severidade', 'veredito', 'alta', 'media', 'média', 'baixa', 'achados', 'literal', 'briefing',
+]);
+
+// Texto do briefing sem o que não é assunto: tokens com dígito (hash, linha, versão), tokens com
+// menos de 3 caracteres e as PALAVRAS_DE_BRIEFING. Devolve tokens separados por espaço.
+function limparBriefing(texto) {
+  const brutos = String(texto || '').match(/[\p{L}\p{N}]+/gu) || [];
+  return brutos
+    .filter((t) => !/\p{N}/u.test(t) && t.length >= 3 && !PALAVRAS_DE_BRIEFING.has(t.toLowerCase()))
+    .join(' ');
+}
 
 // Query OR dos LIMITE_TERMOS termos MAIS RAROS do texto: menor document frequency > 0 em
 // observacoes_fts (termo com df 0 nao casa nada e nao entra). Briefing longo nao dilui a
@@ -94,4 +112,7 @@ function montarBlocoAssunto(linhas) {
   return montarBlocoAssuntoComIds(linhas).bloco;
 }
 
-module.exports = { LIMIAR_BM25, TETO_DF_FRACAO, construirQueryAssunto, buscarPorAssunto, montarBlocoAssunto, montarBlocoAssuntoComIds };
+module.exports = {
+  LIMIAR_BM25, TETO_DF_FRACAO, MAX_ASSUNTO, PALAVRAS_DE_BRIEFING, limparBriefing,
+  construirQueryAssunto, buscarPorAssunto, montarBlocoAssunto, montarBlocoAssuntoComIds,
+};

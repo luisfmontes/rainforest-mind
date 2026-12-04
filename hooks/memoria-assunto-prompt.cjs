@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { resolverRaiz } = require('./lib/raiz.cjs');
-const { buscarPorAssunto, montarBlocoAssuntoComIds } = require('./lib/memoria-assunto.cjs');
+const { buscarPorAssunto, montarBlocoAssuntoComIds, MAX_ASSUNTO } = require('./lib/memoria-assunto.cjs');
 const { lerVerbetes, verbeteValido, acharGlossario, casarVerbetes, montarBlocoGlossario, chaveDe } = require('./lib/glossario.cjs');
 const { abrirBancoSomenteLeitura, resolverCaminhos } = require(path.join(__dirname, '..', 'scripts', 'memoria.cjs'));
 const { extrairLinhasServidas, acharAlvo } = require(path.join(__dirname, '..', 'scripts', 'lib', 'utilidade.cjs'));
@@ -124,7 +124,7 @@ function memoriaDoPedido(entrada, prompt, sessao, raiz, cwd) {
       persistirServidos(arquivo, servidos);
     }
 
-    const achadas = buscarPorAssunto(conexao, prompt, { projetoAtual: canonico, jaServidos: servidos, max: 3 });
+    const achadas = buscarPorAssunto(conexao, prompt, { projetoAtual: canonico, jaServidos: servidos, max: MAX_ASSUNTO });
     const { bloco, ids } = montarBlocoAssuntoComIds(achadas);
     if (!bloco) return '';
 
