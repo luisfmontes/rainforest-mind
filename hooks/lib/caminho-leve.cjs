@@ -238,8 +238,6 @@ function protheusAberto({ gitTop, branch, agora = Date.now() }) {
   return false;
 }
 
-/** Há alguma pasta `docs/plans` que `protheusAberto` leria? Só para a mensagem de recusa falar do
- *  trilho protheus onde ele existe (revisão de 2026-11-18, achado 4). */
 // Qual trilho de fluxo o repositório segue: `rainforest`, `protheus` ou null. Mora aqui
 // (e não no aviso-fluxo-comum) porque o estado.cjs também usa, e esta lib já vai junto
 // dele nas baterias com sandbox (revisao-bimestral-dez, volta 2).
@@ -264,6 +262,8 @@ function detectarTrilho(gitTop) {
   return null;
 }
 
+/** Há alguma pasta `docs/plans` que `protheusAberto` leria? Só para a mensagem de recusa falar do
+ *  trilho protheus onde ele existe (revisão de 2026-11-18, achado 4). */
 function temPastaDePlans(gitTop) {
   return [path.join(gitTop, 'docs', 'plans'), ...pastasDePlans(gitTop)].some((d) => {
     try { return fs.statSync(d).isDirectory(); } catch { return false; }
