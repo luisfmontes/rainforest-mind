@@ -13,7 +13,7 @@ Design: docs/rainforest/design/2026-12-04-gates-comportamento.md
 ### 1. S6: `gh issue create` é barrado quando o corpo cita código que está no diff da branch [tipo: implementar]
 atende: D1, D2
 prova: `node hooks/testa-gate-issue-no-pr.cjs`
-arquivos: `hooks/gate-issue-no-pr.cjs` (novo), `hooks/testa-gate-issue-no-pr.cjs` (novo), `hooks/hooks.json`, `hooks/lib/config.cjs`, `skills/setup/SKILL.md` (linha da chave nova na tabela), `scripts/testa-conferir-categoria.sh` (contagem e comentário), `scripts/tempos-baterias.json` (se exigir)
+arquivos: `hooks/gate-issue-no-pr.cjs` (novo), `hooks/testa-gate-issue-no-pr.cjs` (novo), `hooks/hooks.json`, `hooks/lib/config.cjs`, `skills/setup/SKILL.md` (linha da chave nova na tabela), `scripts/testa-conferir-categoria.sh` (contagem e comentário), `hooks/testa-titulo-sessao-registro.sh` (emenda do executar: conta PreToolUse e Stop por evento), `scripts/tempos-baterias.json` (se exigir)
 depende de: nenhuma
 busca:
 - repo | grep -n "issue create" hooks/gate-fechar-issue.cjs | como o corpo de `gh issue create` é lido (`--body`, `--body-file`, `-b`, `-F`) e como o corpo ilegível é tratado; reusar a leitura se ela for exportada, senão copiar o mínimo
