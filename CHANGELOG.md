@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.22.1 — 2026-12-04
+
+O `verificar` recusa quando uma checagem barata do CI falha, antes de o PR subir (`verificar-baratas`).
+
+- **`marcar verificar ok` roda as três checagens que o CI roda antes das baterias.** No repositório que tem `.github/workflows/baterias.yml`, rodam `conferir-versao`, `conferir-glossario --exigir --caminhos` e `conferir-caixas --base <merge-base com origin/main>`. A primeira que falha recusa com exit 2 e mostra o comando e as últimas 20 linhas da saída. Repositório de cliente e caixa de bateria seguem como antes, e com `--raiz` nada roda.
+- **`leve` não cai quando `docs/plans` é arquivo.** Antes, o caminho leve saía com `ENOTDIR`. Agora recusa dizendo que falta `docs/rainforest/estado/`.
+- **Convite e filiação a org não passam com contrabarra no nome.** `gh api` com `..\x` no login ou na org deixa de ser liberado pela isenção de membro, e a publicação com termo privado no corpo volta a ser barrada.
+
 ## 2.22.0 — 2026-12-04
 
 A memória da abertura serve só o projeto atual e passa a ranquear pela utilidade (#762).
