@@ -16,7 +16,7 @@
     "em": "2026-12-04"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-04",
     "comando": "node scripts/testa-regua-d7.cjs; bash scripts/testa-utilidade-canais.sh; node scripts/testa-relatorio-fora-da-conta.cjs",
     "saida": "10 ok exit 0 / 19 ok exit 0 / 4 ok exit 0; volta 3 so troca texto em docs/runtime-e-orcamento.md",
@@ -35,7 +35,7 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "74cf6ef1f2d8714be902402aeeb9cc1008b92674",
       "caminhos_sujos": []
@@ -86,7 +86,7 @@
     "em": "2026-12-04"
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "comando": "node scripts/testa-regua-d7.cjs",
     "sensor_externo": "node scripts/testa-regua-d7.cjs",
     "saida": "10 ok exit 0; relatorio real (memoria.cjs utilidade --relatorio): regua D7 na janela assunto 135 de 350 (39%) abertura 29 de 299 (10%) -> FICA; conferir-versao 2.23.2 exit 0",
@@ -104,6 +104,14 @@
     "head": "74cf6ef1f2d8714be902402aeeb9cc1008b92674"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI shard 2: testa-varrer-baterias (n) le comentario com testa-regua-d7.cjs como casca executando bateria"
+    }
+  ]
 }

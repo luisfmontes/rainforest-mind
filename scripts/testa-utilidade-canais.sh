@@ -281,7 +281,7 @@ const toolBash = (cmd) => linhaAssistant({ type: 'tool_use', id: 'toolu_x' + cmd
 // tambem uma nao-servida com nota 0.95 (acima da melhor servida => perda).
 // Perda e util sao independentes (nUtil/nPerda contam a partir do indice 0 e
 // do fim, respectivamente); as duas fracoes sao impressas, mas o veredito da
-// regua D7 compara assunto e abertura (scripts/testa-regua-d7.cjs).
+// regua D7 compara assunto e abertura (a bateria testa-regua-d7, em scripts/).
 // As linhas de uso_memoria nascem no mesmo instante da sessao (pontuarSessao
 // grava as duas juntas); a primeira sessao serve pelo canal pedido, entao a
 // janela da regua D7 cobre as nSess. A opcao antigas acrescenta sessoes so de
@@ -325,7 +325,7 @@ function relatorioCli(dir) {
 }
 const ultima = (txt) => txt.trimEnd().split('\n').pop();
 
-// o veredito da regua D7 (FICA/SAI/sem dado) mora em scripts/testa-regua-d7.cjs
+// o veredito da regua D7 (FICA/SAI/sem dado) mora na bateria testa-regua-d7, em scripts/
 
 caso('regua D7 sem sessao do canal novo diz sem dado, nunca FICA', () => {
   const { dir } = bancoRegua('regua-so-abertura', 20, 20, 0, { soAbertura: true });
@@ -334,7 +334,7 @@ caso('regua D7 sem sessao do canal novo diz sem dado, nunca FICA', () => {
 });
 
 caso('regua D7 conta so a janela desde o canal novo', () => {
-  // 30 sessoes antigas, so de abertura, ficam fora da janela; o veredito e da testa-regua-d7.cjs (caso G)
+  // 30 sessoes antigas, so de abertura, ficam fora da janela; o veredito e da bateria testa-regua-d7 (caso G)
   const { dir } = bancoRegua('regua-janela', 20, 7, 4, { antigas: 30 });
   const txt = relatorioCli(dir);
   afirma(txt.indexOf('janela da régua D7: 20 sessão(ões)') >= 0, 'janela deveria ter 20 sessoes');
