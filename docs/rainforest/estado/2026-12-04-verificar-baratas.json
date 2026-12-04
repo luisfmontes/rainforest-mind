@@ -16,10 +16,10 @@
     "em": "2026-12-04"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-04",
-    "comando": "node scripts/testa-checagens-baratas.cjs; bash scripts/testa-leve-plans-arquivo.sh; bash hooks/testa-gate-membro-contrabarra.sh; bash scripts/testa-estado-so-estado.sh; bash hooks/testa-gate-publicacao-destino.sh; node scripts/conferir-caixas.cjs --base origin/main",
-    "saida": "6 casos ok exit 0 / 2 de 2 exit 0 / 4 de 4 exit 0 / 5 de 5 exit 0 / 345 ok exit 0 / 229 baterias, 0 achados novos exit 0; rodarChecagensBaratas no repo real: antes do conserto da caixa RECUSADO com 14 achados novos, depois null",
+    "comando": "bash scripts/testa-git-por-nome.sh; node scripts/testa-checagens-baratas.cjs; node scripts/conferir-caixas.cjs --base origin/main",
+    "saida": "git-por-nome 9 ok exit 0 (CI vermelho antes: spawnSync(git) por nome na lib); checagens-baratas 6 ok exit 0; conferir-caixas 0 achados novos (antes do cp do resolver: 1 novo em testa-registrar-erro.sh)",
     "mutacao": [
       {
         "tarefa": 1,
