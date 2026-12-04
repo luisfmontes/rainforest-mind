@@ -3517,6 +3517,21 @@ function main() {
           }
         }
       }
+      // As três checagens baratas do CI (2026-12-04-verificar-baratas, D1 e D2): rodam
+      // só sem `--raiz` e só onde há `.github/workflows/baterias.yml`. Sem a lib ao lado
+      // (instalação antiga), nada muda, como o `territorio.cjs` logo abaixo.
+      const libChecagensBaratas = path.join(__dirname, 'lib', 'checagens-baratas.cjs');
+      if (estagio === 'verificar' && !raizCodigo && fs.existsSync(libChecagensBaratas)) {
+        const { rodarChecagensBaratas } = require(libChecagensBaratas);
+        const topo = spawnSync(caminhoExecutavel('git'), ['rev-parse', '--show-toplevel'], { cwd: RAIZ, encoding: 'utf8', windowsHide: true });
+        if (topo.status === 0) {
+          const recusaBarata = rodarChecagensBaratas({ raiz: topo.stdout.trim() });
+          if (recusaBarata) {
+            console.error(recusaBarata);
+            process.exit(2);
+          }
+        }
+      }
       // O gate tem de enxergar o `--json` DESTA chamada, não só o que já estava
       // gravado. Sem esta fusão, declarar `arquivo` no mesmo `marcar` que fecha
       // o estágio — que é a única forma de fazê-lo, porque `design` não tem
