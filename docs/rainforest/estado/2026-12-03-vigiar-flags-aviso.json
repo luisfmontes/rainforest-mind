@@ -28,10 +28,38 @@
     "em": "2026-12-03"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "ok",
+    "snapshot": {
+      "head": "99f2bfdb4afac5f7a77473b6236b49932a76cfd3",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a083c637ed31260d9",
+        "veredito": "ok",
+        "em": "2026-12-03",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a083c637ed31260d9.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "1caf97ad",
+    "head": "99f2bfdb4afac5f7a77473b6236b49932a76cfd3",
+    "em": "2026-12-03"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "bash scripts/testa-teto-skills.sh",
+    "sensor_externo": "bash scripts/testa-teto-skills.sh",
+    "saida": "greps com-aviso 1, sem-aviso 1, chamado 1; testa-teto-skills exit 0 (Resultado: 21 OK, 0 FALHA); testa-abertura-mod-config exit 0; testa-plugin-codex exit 0",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-03",
+    "head": "99f2bfdb4afac5f7a77473b6236b49932a76cfd3"
   },
   "fechar": {
     "status": "pendente"
