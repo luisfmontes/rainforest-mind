@@ -512,7 +512,7 @@ cache, the subject channel (request and subagent) stays if its share of sessions
 with useful memory reaches the opening's, in the same window; below that, it goes.
 The count is per channel: a session that received both enters both sides. With
 fewer than 30 sessions on either side, the ruler says `sem dado suficiente`.
-Losses do not decide the ruler (D9 does). Since 2.23.2
+Losses do not decide the ruler (D9 does). Since PR #776
 ([design](docs/rainforest/design/2026-12-04-regua-d7.md)). To read it:
 
 ```bash

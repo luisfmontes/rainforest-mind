@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.23.2-1e5c3f?style=flat-square" alt="versão 2.23.2">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.24.0-1e5c3f?style=flat-square" alt="versão 2.24.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -532,7 +532,7 @@ cache, o canal do assunto (pedido e subagente) fica se a fração de sessões co
 memória útil dele chegar à da abertura, na mesma janela; abaixo disso, sai. A
 conta é por canal: uma sessão que recebeu os dois entra nos dois lados. Com
 menos de 30 sessões em qualquer lado, a régua diz `sem dado suficiente`. As
-perdas não decidem a régua (quem decide é a D9). Desde 2.23.2
+perdas não decidem a régua (quem decide é a D9). Desde o PR #776
 ([design](docs/rainforest/design/2026-12-04-regua-d7.md)). Para ler:
 
 ```bash

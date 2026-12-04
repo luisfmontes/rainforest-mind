@@ -16,7 +16,7 @@
     "em": "2026-12-04"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-04",
     "comando": "node hooks/testa-memoria-assunto-acerto.cjs; node hooks/testa-memoria-assunto-agente.cjs; node hooks/testa-glossario-agente.cjs; node hooks/testa-memoria-assunto-prompt.cjs; node hooks/testa-memoria-assunto.cjs",
     "saida": "6 ok / 18 ok / 12 ok / 14 ok / 17 ok, todos exit 0; mutacoes: sem limpeza derruba B, linha sem banco derruba banco ausente, teto 3 derruba C",
@@ -35,7 +35,7 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "88644c37120d37f93f366d394479df3054c55a8c",
       "caminhos_sujos": []
@@ -75,7 +75,7 @@
     "em": "2026-12-04"
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "comando": "node hooks/testa-memoria-assunto-acerto.cjs",
     "sensor_externo": "node hooks/testa-memoria-assunto-acerto.cjs",
     "saida": "7 ok exit 0; agente 18 ok, glossario 12 ok, prompt 14 ok, lib 17 ok; conferir-versao 2.24.0 exit 0",
@@ -93,6 +93,14 @@
     "head": "88644c37120d37f93f366d394479df3054c55a8c"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI shard 1: testa-versao.sh, README com 2.23.2 no selo e na linha 535"
+    }
+  ]
 }
