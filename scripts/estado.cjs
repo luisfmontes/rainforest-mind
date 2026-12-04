@@ -3390,7 +3390,7 @@ function main() {
     if (status === (FECHADO[estagio] || 'ok')) {
       // D1 — Tarefa 1: Validar que arquivo/doc declarado existe antes de gravar
       if (estagio === 'plano' || estagio === 'design') {
-        const campo = estagio === 'plano' ? 'arquivo' : (extra['doc'] ? 'doc' : 'arquivo');
+        const campo = extra['doc'] ? 'doc' : 'arquivo';
         const declarado = extra[campo];
         if (declarado && !fs.existsSync(path.resolve(RAIZ, declarado))) {
           console.error(`RECUSADO: ${estagio} declarado em '${campo}' não existe: ${path.resolve(RAIZ, declarado)}`);
