@@ -38,23 +38,75 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "4836cb2267a5b287853f98c8674bd85fba01bd05",
-      "caminhos_sujos": []
+      "head": "a71edee06c456923456c789b20636b192beeb5b9",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-04-memoria-ranking.json"
+      ]
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "adc5d77d797230153",
+        "agente_id": "ae43ec340a33a9a72",
         "veredito": "ok",
         "em": "2026-12-04",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-adc5d77d797230153.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae43ec340a33a9a72.jsonl"
       }
-    ]
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "adc5d77d797230153",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-adc5d77d797230153.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a24fa264add33436b",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a24fa264add33436b.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 2,
+    "base": "7a7013cd",
+    "head": "a71edee06c456923456c789b20636b192beeb5b9",
+    "resumo": "Volta 1 ok com [media] e 4 [baixa], consertados. Volta 2 ok com 2 [baixa] deixados no PR. Volta 3 conferiu a emenda do plano.",
+    "em": "2026-12-04"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-memoria-abertura-projeto.cjs",
+    "sensor_externo": "node hooks/testa-memoria-abertura-projeto.cjs",
+    "saida": "testa-memoria-abertura-projeto 7 ok exit 0; testa-memoria-abertura-ranking 7 ok exit 0; testa-memoria-session-start 85 ok exit 0; testa-plugin-codex exit 0; testa-abertura-mod-config 20 ok exit 0; versao 2.22.0 nos dois manifestos; smoke banco real (janela principal): rainforest-mind, projeto-A e projeto-B com 14/14 linhas do proprio projeto",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      },
+      {
+        "tarefa": 3,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "a71edee06c456923456c789b20636b192beeb5b9"
   },
   "fechar": {
     "status": "pendente"
