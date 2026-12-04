@@ -43,7 +43,7 @@ pronto quando: `node hooks/testa-memoria-abertura-projeto.cjs` e `bash hooks/tes
 ### 2. Ranking: recência normalizada mais a nota média prévia [tipo: implementar]
 atende: D3
 prova: `node hooks/testa-memoria-abertura-ranking.cjs`
-arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-abertura-ranking.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova)
+arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-abertura-ranking.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova), `scripts/testa-memoria-somente-leitura.sh` (emenda do executar: a fixture e a mutação seguem o caminho novo do hook, `lerCandidatasRanqueadas`)
 depende de: 1
 busca:
 - repo | grep -n "uso_memoria" scripts/lib/utilidade.cjs scripts/memoria.cjs | tabela `uso_memoria(origem, ref_id, sessao, servida, nota, canal, posicao)`, gravada em `utilidade.cjs:611-618`
