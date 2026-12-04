@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.23.1 — 2026-12-04
+
+Conserto: `marcar plano ok` passa a recusar o caminho declarado que não existe, como o `design` já fazia.
+
+- **`plano ok` com `doc` ausente é recusado.** O `marcar --estagio plano --status ok --json '{"doc": "<caminho>"}'` lia só o campo `arquivo` no plano. Um `doc` com caminho errado gravava `ok` e as checagens do plano (prova, busca, cobertura, portões) eram puladas em silêncio. Agora sai com exit 2 e cita `declarado em 'doc'`. Sem caminho declarado, nada muda: `plano ok` sem `--json` segue gravando.
+
 ## 2.23.0 — 2026-12-04
 
 Dois gates sobre o comportamento do modelo: Issue de defeito que cabe no PR é barrada, e termo que o Luís recusou, quando reaparece no texto, vira aviso.
