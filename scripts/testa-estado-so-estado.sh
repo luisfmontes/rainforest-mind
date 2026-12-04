@@ -27,11 +27,28 @@ SRC_M="$(misto "$SRC")"
 novo_sandbox SBP0
 SBP="$(misto "$SBP0")/caixa"
 mkdir -p "$SBP/scripts/lib" "$SBP/hooks/lib"
-cp "$SRC/scripts/estado.cjs" "$SRC/scripts/conferir-fluxo.cjs" "$SRC/scripts/conferir-mutacao.cjs" "$SBP/scripts/"
-cp "$SRC/scripts/lib/primeiro-prompt-jsonl.cjs" "$SRC/scripts/lib/extrair-veredito.cjs" "$SRC/scripts/lib/camadas.cjs" "$SBP/scripts/lib/"
-cp "$SRC/hooks/lib/raiz.cjs" "$SRC/hooks/lib/config.cjs" "$SRC/hooks/lib/trava-jsonl.cjs" "$SRC/hooks/lib/pastas-docs.cjs" \
-   "$SRC/hooks/lib/resolver-executavel.cjs" "$SRC/hooks/lib/caminho-real.cjs" "$SRC/hooks/lib/contar-ocorrencias.cjs" \
-   "$SRC/hooks/lib/teto-despachos.cjs" "$SRC/hooks/lib/caminho-leve.cjs" "$SRC/hooks/lib/slug-branch.cjs" "$SBP/hooks/lib/"
+# Um cp por arquivo, com tudo o que o estado.cjs exige: o conferir-caixas lê cada cp e confere a caixa.
+cp "$SRC/scripts/estado.cjs" "$SBP/scripts/"
+cp "$SRC/scripts/conferir-fluxo.cjs" "$SBP/scripts/"
+cp "$SRC/scripts/conferir-mutacao.cjs" "$SBP/scripts/"
+cp "$SRC/scripts/conferir-categoria.cjs" "$SBP/scripts/"
+cp "$SRC/scripts/painel-fluxo.cjs" "$SBP/scripts/"
+cp "$SRC/scripts/lib/primeiro-prompt-jsonl.cjs" "$SBP/scripts/lib/"
+cp "$SRC/scripts/lib/extrair-veredito.cjs" "$SBP/scripts/lib/"
+cp "$SRC/scripts/lib/camadas.cjs" "$SBP/scripts/lib/"
+cp "$SRC/scripts/lib/uso-contexto.cjs" "$SBP/scripts/lib/"
+cp "$SRC/hooks/lib/raiz.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/config.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/trava-jsonl.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/pastas-docs.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/resolver-executavel.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/caminho-real.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/contar-ocorrencias.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/teto-despachos.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/caminho-leve.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/slug-branch.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/achados-revisor.cjs" "$SBP/hooks/lib/"
+cp "$SRC/hooks/lib/ledger-fluxos.cjs" "$SBP/hooks/lib/"
 touch "$SBP/FOCO.md"
 
 # Isolamento: o transcrito do revisor é conferido sob CLAUDE_CONFIG_DIR, nunca sob o home real.
