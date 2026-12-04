@@ -1,0 +1,132 @@
+{
+  "slug": "2026-12-04-memoria-ranking",
+  "titulo": "#762: abertura da memoria serve o proprio projeto, ranqueado pela utilidade (regua D9)",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-04",
+    "comando": "bash hooks/testa-memoria-session-start.sh; node hooks/testa-leitores-canonicos.cjs; TMPDIR=<pasta 8.3> bash hooks/testa-memoria-session-start.sh; TMPDIR=<pasta 8.3> node hooks/testa-leitores-canonicos.cjs",
+    "saida": "85 ok exit 0 / 12 ok exit 0 / 85 ok exit 0 / 12 ok exit 0; antes do conserto, TMPDIR 8.3: 83 ok 2 falha(s) no item 12, e leitores 11 ok 1 falha (0 !== 2 de beta)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-memoria-abertura-projeto.cjs caso A"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-memoria-abertura-ranking.cjs casos A e D"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-04"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a600fe5126d3fc7e2",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a600fe5126d3fc7e2.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "adc5d77d797230153",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-adc5d77d797230153.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a24fa264add33436b",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a24fa264add33436b.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae43ec340a33a9a72",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae43ec340a33a9a72.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": [],
+    "base": "7a7013cdb4254680b2d97ca5197dc64dbe827149",
+    "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825",
+    "resumo": "volta 4: conserto do CI (D2 em leitores-canonicos, slug do item 12 pelo resolverCaminhos); falsificacao 8.3 derruba o item 12",
+    "em": "2026-12-04"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-memoria-abertura-projeto.cjs",
+    "sensor_externo": "node hooks/testa-memoria-abertura-projeto.cjs",
+    "saida": "abertura-projeto 7 ok exit 0; abertura-ranking 7 ok exit 0; memoria-session-start 85 ok exit 0; leitores-canonicos 12 ok exit 0; testa-plugin-codex exit 0; testa-abertura-mod-config exit 0; versao 2.22.0 nos dois manifestos; volta pos-CI: item 12 com TMPDIR 8.3 passa (85 ok), falsificacao derruba (83 ok 2 falhas)",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      },
+      {
+        "tarefa": 3,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI vermelho no PR 767: testa-leitores-canonicos fixava a completacao com beta (D2 removeu) e o item 12 de testa-memoria-session-start calculava o slug pelo cygpath, descasando com o hook no temp 8.3 do CI"
+    }
+  ]
+}

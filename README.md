@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.21.1-1e5c3f?style=flat-square" alt="versão 2.21.1">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.22.0-1e5c3f?style=flat-square" alt="versão 2.22.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -504,7 +504,7 @@ A memória chega por três caminhos, cada um com o seu evento:
 
 | Canal | Evento | O que entra |
 |---|---|---|
-| **Abertura** | `SessionStart` (ou o mod) | O bloco `## Memória (corpus residentes)`, escolhido pela recência. **Não mudou.** |
+| **Abertura** | `SessionStart` (ou o mod) | O bloco `## Memória (corpus residentes)`, só do projeto atual. Com o foco desligado (o padrão), entram as 14 de maior pontuação entre as 20 observações mais recentes, até 20 que já foram úteis e os resumos recentes: a recência somada à nota média de utilidade. Com o foco ligado, entram as 9 mais recentes e até 5 que casam com o título do foco. A vaga que sobra fica vazia. |
 | **Pedido** | `UserPromptSubmit` | Até **3 memórias** de qualquer projeto que tratam do assunto do pedido, sob o cabeçalho `## Memória do assunto`. Não repete o que a sessão já recebeu (nem o que a abertura serviu) e só entra o que passa do limiar de relevância (bm25 ≤ -10, buscando pelos 30 termos mais raros do pedido e descartando palavras presentes em mais de 2% das memórias). Pedido que começa por `/` ou com menos de 3 palavras úteis é ignorado. |
 | **Subagente** | `PreToolUse` da ferramenta `Agent` | O mesmo bloco, acrescentado ao **fim do briefing** do subagente, pelo `updatedInput`. O hook só reescreve o texto do briefing; não decide permissão. Cada subagente começa do zero, então recebe a memória do assunto mesmo que a sessão já a tenha recebido. Briefing com a linha `Contexto: cego` sozinha (o leitor cego do `plano` e o diagnóstico cego do `depurar`) não ganha nenhum dos dois blocos, nem memória nem glossário. O que o harness entrega a todo subagente (CLAUDE.md, índice de memória, escada do `SubagentStart`) continua chegando. |
 

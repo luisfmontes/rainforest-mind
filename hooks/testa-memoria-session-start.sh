@@ -378,7 +378,12 @@ PASTA_B="$CAIXA_HOOK/projeto-b"; mkdir -p "$PASTA_B"; git init -q "$PASTA_B"
 PASTA_B_WIN="$(cygpath -m "$PASTA_B" 2>/dev/null || printf '%s' "$PASTA_B")"
 export PROJ_B_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$PASTA_B_WIN")"
 
-# Inserir dados de teste: 8 de projeto-a, 8 de projeto-b
+# #762 D2: projeto-a é a sessão de 10.a (dona das 8 'a'); projeto-b é o outro (8 'b').
+PASTA_A="$CAIXA_HOOK/projeto-a"; mkdir -p "$PASTA_A"; git init -q "$PASTA_A"
+PASTA_A_WIN="$(cygpath -m "$PASTA_A" 2>/dev/null || printf '%s' "$PASTA_A")"
+export PROJ_A_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$PASTA_A_WIN")"
+
+# Inserir dados de teste: 8 de projeto-a (a sessão), 8 de projeto-b (outro projeto)
 node <<'SETUP_HOOK_TEST'
 const { DatabaseSync } = require('node:sqlite');
 
@@ -390,7 +395,7 @@ for (let i = 1; i <= 8; i++) {
     INSERT INTO observacoes (projeto, conteudo, criada_em, origem)
     VALUES (?, ?, ?, ?)
   `).run(
-    'projeto-a',
+    process.env.PROJ_A_SLUG,
     '## Obs A' + i + '\n\nConteúdo projeto A',
     '2026-08-' + String(10 + i).padStart(2, '0') + 'T10:00:00Z',
     'origem-a-' + i
@@ -414,15 +419,10 @@ db.close();
 SETUP_HOOK_TEST
 
 echo
-echo "  10.a — sessão de projeto-a: recebe 8 de projeto-a, depois 6 de projeto-b (total 14)"
+echo "  10.a — sessão de projeto-a: recebe só as 8 próprias, nenhuma de projeto-b (#762 D2)"
 
-# Criar pasta temporária com .git para simular sessão de projeto-a
-PASTA_A="$CAIXA_HOOK/test-projeto-a"
-mkdir -p "$PASTA_A"
-git init -q "$PASTA_A"
-
-# Executar hook de dentro de projeto-a com RFM_ROOT apontando para banco
-SAIDA_A=$(cd "$PASTA_A" && RFM_ROOT="$CAIXA_HOOK" echo '{}' | node "$HOOK" 2>/dev/null)
+# Executar hook na sessão de projeto-a (PASTA_A criada antes da inserção), com o projeto no CLAUDE_PROJECT_DIR
+SAIDA_A=$(cd "$PASTA_A" && echo '{}' | RFM_ROOT="$CAIXA_HOOK" CLAUDE_PROJECT_DIR="$PASTA_A_WIN" node "$HOOK" 2>/dev/null)
 
 # Extrair additionalContext
 BLOCO_A=$(echo "$SAIDA_A" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); process.stdout.write((d.hookSpecificOutput||{}).additionalContext||'')")
@@ -435,13 +435,13 @@ NUM_LINHAS_A=$(echo "$BLOCO_A" | grep -c "\\[2026")
 # porque as 8 estariam lá de qualquer jeito — só que no meio das outras.
 PRIMEIRAS_A=$(echo "$BLOCO_A" | grep "\\[2026" | head -8 | grep -c "(projeto-a)")
 
-# Verificar que tem algumas de projeto-b depois
-TEM_B=$(echo "$BLOCO_A" | grep -c "\\(projeto-b\\)")
+# #762 D2: a sessão só recebe as próprias. Linha que não é de projeto-a é de outro projeto.
+NAO_PROPRIAS_A=$(echo "$BLOCO_A" | grep "\\[2026" | grep -vc "(projeto-a)" || true)
 
-if [ "$NUM_LINHAS_A" = "14" ]; then
-  ok=$((ok+1)); echo "  ok    bloco tem 14 linhas"
+if [ "$NUM_LINHAS_A" = "8" ]; then
+  ok=$((ok+1)); echo "  ok    bloco tem as 8 próprias e nada além"
 else
-  falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_LINHAS_A linhas, esperado 14"
+  falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_LINHAS_A linhas, esperado 8 (só as próprias)"
 fi
 
 if [ "$PRIMEIRAS_A" = "8" ]; then
@@ -450,10 +450,10 @@ else
   falhou=$((falhou+1)); echo "  FALHA das 8 primeiras linhas, $PRIMEIRAS_A são de projeto-a, esperado 8"
 fi
 
-if [ "$TEM_B" -gt "0" ]; then
-  ok=$((ok+1)); echo "  ok    bloco tem observações de projeto-b depois"
+if [ "$NAO_PROPRIAS_A" = "0" ]; then
+  ok=$((ok+1)); echo "  ok    nenhuma observação de projeto-b entra na sessão de projeto-a"
 else
-  falhou=$((falhou+1)); echo "  FALHA nenhuma observação de projeto-b encontrada"
+  falhou=$((falhou+1)); echo "  FALHA $NAO_PROPRIAS_A linha(s) de outro projeto entraram na sessão de projeto-a"
 fi
 
 echo
@@ -473,7 +473,12 @@ else
 fi
 
 echo
-echo "  10.b — projeto com 2 obs próprias: recebe 2 + 12 de outros (total 14)"
+echo "  10.b — projeto com 2 obs próprias: recebe só as 2 próprias (#762 D2)"
+
+# Pasta de projeto-c com .git, e o slug dela: as 2 observações são PRÓPRIAS da sessão de 10.b (#762 D2)
+PASTA_C="$CAIXA_HOOK/projeto-c"; mkdir -p "$PASTA_C"; git init -q "$PASTA_C"
+PASTA_C_WIN="$(cygpath -m "$PASTA_C" 2>/dev/null || printf '%s' "$PASTA_C")"
+export PROJ_C_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$PASTA_C_WIN")"
 
 # Adicionar 2 observações de projeto-c (mais recentes)
 node <<'ADD_C'
@@ -485,7 +490,7 @@ for (let i = 1; i <= 2; i++) {
     INSERT INTO observacoes (projeto, conteudo, criada_em, origem)
     VALUES (?, ?, ?, ?)
   `).run(
-    'projeto-c',
+    process.env.PROJ_C_SLUG,
     '## Obs C' + i + '\n\nConteúdo projeto C',
     '2026-08-25T' + String(i).padStart(2, '0') + ':00:00Z',
     'origem-c-' + i
@@ -494,13 +499,8 @@ for (let i = 1; i <= 2; i++) {
 db.close();
 ADD_C
 
-# Criar pasta com .git para simular sessão de projeto-c
-PASTA_C="$CAIXA_HOOK/test-projeto-c"
-mkdir -p "$PASTA_C"
-git init -q "$PASTA_C"
-
-# Executar hook de dentro de projeto-c
-SAIDA_C=$(cd "$PASTA_C" && RFM_ROOT="$CAIXA_HOOK" echo '{}' | node "$HOOK" 2>/dev/null)
+# Executar hook na sessão de projeto-c, com o projeto no CLAUDE_PROJECT_DIR
+SAIDA_C=$(cd "$PASTA_C" && echo '{}' | RFM_ROOT="$CAIXA_HOOK" CLAUDE_PROJECT_DIR="$PASTA_C_WIN" node "$HOOK" 2>/dev/null)
 
 # Extrair bloco
 BLOCO_C=$(echo "$SAIDA_C" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); process.stdout.write((d.hookSpecificOutput||{}).additionalContext||'')")
@@ -511,13 +511,13 @@ NUM_LINHAS_C=$(echo "$BLOCO_C" | grep -c "\\[2026")
 # Contar de projeto-c
 NUM_C=$(echo "$BLOCO_C" | grep -o "\\(projeto-c\\)" | wc -l)
 
-# Contar de outros
-NUM_OUTROS_C=$(echo "$BLOCO_C" | grep -c "\\(projeto-a\\)\\|\\(projeto-b\\)")
+# Contar linhas que NÃO são de projeto-c (outro projeto): o D2 exige 0
+NUM_OUTROS_C=$(echo "$BLOCO_C" | grep "\\[2026" | grep -vc "(projeto-c)" || true)
 
-if [ "$NUM_LINHAS_C" = "14" ]; then
-  ok=$((ok+1)); echo "  ok    bloco tem 14 linhas"
+if [ "$NUM_LINHAS_C" = "2" ]; then
+  ok=$((ok+1)); echo "  ok    bloco tem só as 2 próprias"
 else
-  falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_LINHAS_C linhas, esperado 14"
+  falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_LINHAS_C linhas, esperado 2 (só as próprias)"
 fi
 
 if [ "$NUM_C" = "2" ]; then
@@ -526,16 +526,11 @@ else
   falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_C de projeto-c, esperado 2"
 fi
 
-# EXATAMENTE 12, não `>= 10`. O bloco tem 14 linhas e 2 são de projeto-c, então
-# aritmeticamente as outras só podem ser 12 — a margem de 10 aceitava duas
-# linhas SEM rótulo de projeto, que é justamente a regressão de formatação que
-# esta seção existe para pegar. A mensagem de erro já dizia "esperado >= 12"
-# enquanto o teste comparava com 10; onde o texto e o número divergem, é o
-# número que manda, e ele estava frouxo.
-if [ "$NUM_OUTROS_C" = "12" ]; then
-  ok=$((ok+1)); echo "  ok    bloco completa com exatamente 12 de outros projetos, todas rotuladas"
+# #762 D2: a vaga que sobra fica vazia; nenhuma linha de outro projeto completa o bloco.
+if [ "$NUM_OUTROS_C" = "0" ]; then
+  ok=$((ok+1)); echo "  ok    nenhuma linha de outro projeto completa o bloco de projeto-c"
 else
-  falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_OUTROS_C rotuladas de outros projetos, esperado exatamente 12"
+  falhou=$((falhou+1)); echo "  FALHA bloco tem $NUM_OUTROS_C linha(s) de outro projeto, esperado 0"
 fi
 
 echo
@@ -552,22 +547,35 @@ cp -r "$(dirname "$HOOK")/../scripts" "$COPIA_MUT/scripts"
 # estourava, caía no catch, e devolvia bloco VAZIO. Aí o teste "passava" porque
 # a primeira linha de um bloco vazio não menciona projeto-a: passaria igual com
 # a função inteira apagada. Medido em 2026-08-20, e é o motivo da guarda abaixo.
-sed -i 's/WHERE projeto = ?/WHERE projeto != ?/' "$COPIA_MUT/hooks/memoria-session-start.cjs"
+# Mutação na consulta das recentes do próprio projeto (lerCandidatasRanqueadas, #762 D3): IN vira
+# NOT IN. SQL continua válido, a aridade é a mesma e o significado inverte. Âncora com o `const
+# recentes` na frente, para casar UMA vez só. Troca de texto por script, com asserção de contagem:
+# se o alvo não existir (ou existir mais de uma vez), a falsificação não vale e a bateria falha.
+node - "$COPIA_MUT/hooks/memoria-session-start.cjs" <<'MUTACAO_10C' || { falhou=$((falhou+1)); echo "  FALHA mutação da 10.c não aplicou no alvo único"; }
+const fs = require('fs');
+const f = process.argv[2];
+const s = fs.readFileSync(f, 'utf8');
+const de = '      const recentes = conexao.prepare(`\n        SELECT id, projeto, conteudo, criada_em\n        FROM observacoes\n        WHERE ${PROJETO_NOCASE} IN (${placeholders})';
+const para = '      const recentes = conexao.prepare(`\n        SELECT id, projeto, conteudo, criada_em\n        FROM observacoes\n        WHERE ${PROJETO_NOCASE} NOT IN (${placeholders})';
+const n = s.split(de).length - 1;
+if (n !== 1) { console.error('alvo achado ' + n + ' vez(es), esperado 1'); process.exit(1); }
+fs.writeFileSync(f, s.split(de).join(para));
+MUTACAO_10C
 
-SAIDA_MUTADA=$(cd "$PASTA_A" && echo '{}' | node "$COPIA_MUT/hooks/memoria-session-start.cjs" 2>/dev/null)
+SAIDA_MUTADA=$(cd "$PASTA_A" && echo '{}' | CLAUDE_PROJECT_DIR="$PASTA_A_WIN" node "$COPIA_MUT/hooks/memoria-session-start.cjs" 2>/dev/null)
 BLOCO_MUTADO=$(echo "$SAIDA_MUTADA" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); process.stdout.write((d.hookSpecificOutput||{}).additionalContext||'')")
 
 LINHAS_MUTADAS=$(echo "$BLOCO_MUTADO" | grep -c "\\[2026")
-PRIMEIRA_MUTADA=$(echo "$BLOCO_MUTADO" | grep "\\[2026" | head -1)
+NAO_PROPRIAS_MUTADAS=$(echo "$BLOCO_MUTADO" | grep "\\[2026" | grep -vc "(projeto-a)" || true)
 
 if [ "$LINHAS_MUTADAS" -lt 1 ]; then
   # Guarda anti-vacuidade: bloco vazio não prova filtro nenhum, prova que a
   # mutação quebrou a consulta. Prova que não pode falhar não é prova.
   falhou=$((falhou+1)); echo "  FALHA a mutação degradou para bloco vazio — a falsificação não vale"
-elif echo "$PRIMEIRA_MUTADA" | grep -q "(projeto-a)"; then
-  falhou=$((falhou+1)); echo "  FALHA filtro invertido e a primeira linha ainda é de projeto-a — a bateria não detecta"
+elif [ "$NAO_PROPRIAS_MUTADAS" -lt 1 ]; then
+  falhou=$((falhou+1)); echo "  FALHA filtro invertido e nenhuma linha de outro projeto apareceu — a bateria não detecta"
 else
-  ok=$((ok+1)); echo "  ok    VERMELHO: com o filtro invertido, a primeira linha é de outro projeto ($LINHAS_MUTADAS linhas, bloco não-vazio)"
+  ok=$((ok+1)); echo "  ok    VERMELHO: com o filtro invertido, $NAO_PROPRIAS_MUTADAS linha(s) de outro projeto entram ($LINHAS_MUTADAS linhas no total)"
 fi
 
 rm -rf "$COPIA_MUT"
@@ -638,7 +646,10 @@ node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
 PASTA_HARNESS="$CAIXA_HARNESS/test-rainforest-mind"
 mkdir -p "$PASTA_HARNESS"
 git init -q "$PASTA_HARNESS"
-export PROJ_HARNESS_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$(cygpath -m "$PASTA_HARNESS" 2>/dev/null || printf '%s' "$PASTA_HARNESS")")"
+# O slug sai do MESMO resolvedor que o hook usa, rodado de dentro da pasta: com o temp em nome 8.3
+# (RUNNER~1 no CI), o cygpath devolve a grafia curta e o hook resolve outra. Até a #762 o "completar
+# com outros projetos" escondia o descasamento.
+export PROJ_HARNESS_SLUG="$(cd "$PASTA_HARNESS" && node -e 'process.stdout.write(require(process.argv[1]).resolverCaminhos(process.cwd()).canonico)' "$SRC/scripts/memoria.cjs")"
 node <<'SETUP_HARNESS_TEST'
 const { DatabaseSync } = require('node:sqlite');
 
@@ -852,16 +863,18 @@ CAIXA_LEGENDA="$(novo_sandbox)"
 PASTA_LEGENDA="$CAIXA_LEGENDA/projeto-legenda"
 mkdir -p "$PASTA_LEGENDA"
 git init -q "$PASTA_LEGENDA"
+PASTA_LEG_WIN="$(cygpath -m "$PASTA_LEGENDA" 2>/dev/null || printf '%s' "$PASTA_LEGENDA")"
+export PROJ_LEG_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$PASTA_LEG_WIN")"
 RFM_ROOT="$CAIXA_LEGENDA" node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
 RFM_ROOT="$CAIXA_LEGENDA" node <<'SETUP_LEGENDA'
 const { DatabaseSync } = require('node:sqlite');
 const db = new DatabaseSync(process.env.RFM_ROOT + '/rainforest.db');
 db.prepare('INSERT INTO observacoes (projeto, conteudo, criada_em, origem) VALUES (?, ?, ?, ?)')
-  .run('projeto-legenda', '## Marca visivel na tela\n\nsubtitulo', '2026-08-25T10:00:00Z', 'teste');
+  .run(process.env.PROJ_LEG_SLUG, '## Marca visivel na tela\n\nsubtitulo', '2026-08-25T10:00:00Z', 'teste');
 db.close();
 SETUP_LEGENDA
 
-SAIDA_HOOK=$(cd "$PASTA_LEGENDA" && echo '{}' | RFM_ROOT="$CAIXA_LEGENDA" node "$HOOK" 2>/dev/null)
+SAIDA_HOOK=$(cd "$PASTA_LEGENDA" && echo '{}' | RFM_ROOT="$CAIXA_LEGENDA" CLAUDE_PROJECT_DIR="$PASTA_LEG_WIN" node "$HOOK" 2>/dev/null)
 TEM_SYS=$(echo "$SAIDA_HOOK" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8'));process.stdout.write(typeof d.systemMessage==='string'&&d.systemMessage?'sim':'nao')" 2>/dev/null || echo "nao")
 SYS_NO_LUGAR=$(echo "$SAIDA_HOOK" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8'));process.stdout.write((d.hookSpecificOutput||{}).systemMessage?'aninhado':'topo')" 2>/dev/null || echo "?")
 
@@ -965,6 +978,9 @@ echo
 echo "  17.a — com foco cujos termos casam observação ANTIGA (fora das 9 recentes), ela entra entre as casadas"
 
 PASTA_FOCO="$CAIXA_FOCO"  # Usar a própria CAIXA como pasta
+
+# Foco ligado na config (#762 D1): sem a chave `foco`, a abertura não lê o FOCO.md.
+printf '{"foco": true}\n' > "$CAIXA_FOCO/config.json"
 
 # Cria FOCO.md com título contendo "buscar teste"
 cat > "$CAIXA_FOCO/FOCO.md" <<'FOCO_CONTENT'
@@ -1249,6 +1265,9 @@ echo "19. Tarefa 3 — aviso de corte ponta a ponta, no hook de verdade (não s�
 # estoura o teto, e o corte precisa vir anunciado no TOPO, como no harness real
 # (JSON no stdin — mesmo formato de invocação que a secao 15 já usa).
 CAIXA_ESTOURO="$(novo_sandbox)"
+git init -q "$CAIXA_ESTOURO"
+CAIXA_ESTOURO_WIN="$(cygpath -m "$CAIXA_ESTOURO" 2>/dev/null || printf '%s' "$CAIXA_ESTOURO")"
+export PROJ_ESTOURO_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$CAIXA_ESTOURO_WIN")"
 RFM_ROOT="$CAIXA_ESTOURO" node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
 RFM_ROOT="$CAIXA_ESTOURO" GRANDE="$GRANDE" node <<'SETUP_ESTOURO'
 const { DatabaseSync } = require('node:sqlite');
@@ -1263,12 +1282,12 @@ const stmt = db.prepare('INSERT INTO observacoes (projeto, conteudo, criada_em, 
 const conteudoGrande = '文字'.repeat(100) + ' ' + process.env.GRANDE + ' ' + process.env.GRANDE;
 for (let i = 0; i < 20; i++) {
   const dia = String(10 + i).padStart(2, '0');
-  stmt.run('proj-estouro', '## Obs grande ' + i + '\n\n' + conteudoGrande, `2026-08-${dia}T10:00:00Z`, 'sessao:teste:offset:' + i);
+  stmt.run(process.env.PROJ_ESTOURO_SLUG, '## Obs grande ' + i + '\n\n' + conteudoGrande, `2026-08-${dia}T10:00:00Z`, 'sessao:teste:offset:' + i);
 }
 db.close();
 SETUP_ESTOURO
 
-SAIDA_ESTOURO="$(echo '{"hook_event_name":"SessionStart","session_id":"teste"}' | RFM_ROOT="$CAIXA_ESTOURO" node "$HOOK" 2>/dev/null)"
+SAIDA_ESTOURO="$(echo '{"hook_event_name":"SessionStart","session_id":"teste"}' | RFM_ROOT="$CAIXA_ESTOURO" CLAUDE_PROJECT_DIR="$CAIXA_ESTOURO_WIN" node "$HOOK" 2>/dev/null)"
 CTX_ESTOURO="$(echo "$SAIDA_ESTOURO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); process.stdout.write((d.hookSpecificOutput||{}).additionalContext||'')")"
 BYTES_CTX_ESTOURO="$(printf '%s' "$CTX_ESTOURO" | wc -c)"
 PRIMEIRA_ESTOURO="$(printf '%s' "$CTX_ESTOURO" | head -1)"
@@ -1298,16 +1317,19 @@ rm -rf "$CAIXA_ESTOURO"
 # 19.b — DB pequeno que NÃO estoura: o additionalContext real não pode ganhar
 # nem um byte de aviso (mesmo comando de invocação da 19.a, dado menor).
 CAIXA_SEMESTOURO="$(novo_sandbox)"
+git init -q "$CAIXA_SEMESTOURO"
+CAIXA_SEMESTOURO_WIN="$(cygpath -m "$CAIXA_SEMESTOURO" 2>/dev/null || printf '%s' "$CAIXA_SEMESTOURO")"
+export PROJ_SEMESTOURO_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$CAIXA_SEMESTOURO_WIN")"
 RFM_ROOT="$CAIXA_SEMESTOURO" node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
 RFM_ROOT="$CAIXA_SEMESTOURO" node <<'SETUP_SEMESTOURO'
 const { DatabaseSync } = require('node:sqlite');
 const db = new DatabaseSync(process.env.RFM_ROOT + '/rainforest.db');
 db.prepare('INSERT INTO observacoes (projeto, conteudo, criada_em, origem) VALUES (?, ?, ?, ?)')
-  .run('proj-semestouro', '## Obs pequena\n\nsubtitulo curto', '2026-08-17T10:00:00Z', 'teste');
+  .run(process.env.PROJ_SEMESTOURO_SLUG, '## Obs pequena\n\nsubtitulo curto', '2026-08-17T10:00:00Z', 'teste');
 db.close();
 SETUP_SEMESTOURO
 
-SAIDA_SEMESTOURO="$(echo '{"hook_event_name":"SessionStart","session_id":"teste"}' | RFM_ROOT="$CAIXA_SEMESTOURO" node "$HOOK" 2>/dev/null)"
+SAIDA_SEMESTOURO="$(echo '{"hook_event_name":"SessionStart","session_id":"teste"}' | RFM_ROOT="$CAIXA_SEMESTOURO" CLAUDE_PROJECT_DIR="$CAIXA_SEMESTOURO_WIN" node "$HOOK" 2>/dev/null)"
 CTX_SEMESTOURO="$(echo "$SAIDA_SEMESTOURO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); process.stdout.write((d.hookSpecificOutput||{}).additionalContext||'')")"
 BYTES_CTX_SEMESTOURO="$(printf '%s' "$CTX_SEMESTOURO" | wc -c)"
 
@@ -1522,6 +1544,9 @@ echo "  21.f — FALSIFICAÇÃO: bloco cheio (corta observação) + marca parada
 # grandes do teste 19.a (força travarOrcamentoMemoria a cortar) MAIS a
 # marca d'água de 60h atrás no mesmo sandbox.
 CAIXA_CHEIO="$(novo_sandbox)"
+git init -q "$CAIXA_CHEIO"
+CAIXA_CHEIO_WIN="$(cygpath -m "$CAIXA_CHEIO" 2>/dev/null || printf '%s' "$CAIXA_CHEIO")"
+export PROJ_CHEIO_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$CAIXA_CHEIO_WIN")"
 RFM_ROOT="$CAIXA_CHEIO" node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
 RFM_ROOT="$CAIXA_CHEIO" GRANDE="$GRANDE" node <<'SETUP_CHEIO'
 const fs = require('fs');
@@ -1535,7 +1560,7 @@ const conteudoGrande = '文字'.repeat(100) + ' ' + process.env.GRANDE + ' ' + p
 const stmt = db.prepare('INSERT INTO observacoes (projeto, conteudo, criada_em, origem) VALUES (?, ?, ?, ?)');
 for (let i = 0; i < 20; i++) {
   const dia = String(10 + i).padStart(2, '0');
-  stmt.run('proj-estouro', '## Obs grande ' + i + '\n\n' + conteudoGrande, `2026-08-${dia}T10:00:00Z`, 'sessao:teste:offset:' + i);
+  stmt.run(process.env.PROJ_CHEIO_SLUG, '## Obs grande ' + i + '\n\n' + conteudoGrande, `2026-08-${dia}T10:00:00Z`, 'sessao:teste:offset:' + i);
 }
 // arquivo real (nao so nome placeholder) — ver comentario da fixture 21.a acima.
 const arquivo = path.join(process.env.RFM_ROOT, 'arq1.jsonl');
@@ -1547,7 +1572,7 @@ db.close();
 SETUP_CHEIO
 
 PAYLOAD_CHEIO='{"hook_event_name":"SessionStart","source":"startup","session_id":"11111111-1111-1111-1111-111111111111","cwd":"'"$CAIXA_CHEIO"'","transcript_path":"'"$CAIXA_CHEIO"'/t.jsonl"}'
-SAIDA_CHEIO="$(printf '%s' "$PAYLOAD_CHEIO" | RFM_ROOT="$CAIXA_CHEIO" node "$HOOK" 2>/dev/null)"
+SAIDA_CHEIO="$(printf '%s' "$PAYLOAD_CHEIO" | RFM_ROOT="$CAIXA_CHEIO" CLAUDE_PROJECT_DIR="$CAIXA_CHEIO_WIN" node "$HOOK" 2>/dev/null)"
 echo "$SAIDA_CHEIO" > "$CAIXA_CHEIO/saida-cheio.json"
 RESULT_CHEIO="$(cat "$CAIXA_CHEIO/saida-cheio.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).hookSpecificOutput.additionalContext;const l=t.split("\n").filter(x=>/captura/i.test(x)&&/60/.test(x)&&x.includes("observar.cjs"));console.log(l.length, Buffer.byteLength(t,"utf8")<=3000)})')"
 echo "  comando: printf '%s' '<payload>' | RFM_ROOT=<sandbox com 20 obs grandes + marca parada> node hooks/memoria-session-start.cjs | node -e '...'"

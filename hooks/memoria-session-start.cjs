@@ -91,6 +91,10 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
         const placeholdersIds = idsRecentes.map(() => '?').join(', ');
         const termoFTS = termos.join(' OR '); // FTS5: termos separados por OR
 
+        // #762 D2: com projetosList, a casada também é só do próprio projeto.
+        const temProjetos = !!(projetosList && projetosList.length > 0);
+        const placeholdersProjeto = temProjetos ? projetosList.map(() => '?').join(', ') : '';
+
         // A consulta FTS deve descartar as linhas que já estão em recentes
         // E também descartar consolidadas (C3) e substituídas (Tarefa 3, D3)
         const queryCasadas = `
@@ -102,15 +106,15 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
             SELECT rowid FROM observacoes_fts
             WHERE observacoes_fts MATCH ?
           )
+          ${temProjetos ? `AND o.projeto COLLATE NOCASE IN (${placeholdersProjeto})` : ''}
           ${idsRecentes.length > 0 ? `AND o.id NOT IN (${placeholdersIds})` : ''}
           ORDER BY o.criada_em DESC
           LIMIT 5
         `;
 
+        const parametrosCasadas = [termoFTS, ...(temProjetos ? projetosList : []), ...idsRecentes];
         const stmtCasadas = conexao.prepare(queryCasadas);
-        casadas = idsRecentes.length > 0
-          ? stmtCasadas.all(termoFTS, ...idsRecentes) || []
-          : stmtCasadas.all(termoFTS) || [];
+        casadas = stmtCasadas.all(...parametrosCasadas) || [];
       } catch (e) {
         // FTS indisponível (tabela não existe ou corrompida): fallback para 14 recentes
         // Retorna 14 recentes SEM aplicar FTS (comportamento byte-idêntico ao fallback sem foco)
@@ -128,28 +132,9 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
             ORDER BY criada_em DESC
             LIMIT 14
           `;
+          // #762 D2: só o próprio projeto; a vaga que sobra fica vazia, sem completar com outros.
           const stmtFallback = conexao.prepare(queryFallback);
-          const resultado = stmtFallback.all(...projetosList) || [];
-
-          // Se temos 14, devolver. Senão, completar com outros
-          if (resultado.length >= 14) {
-            return resultado.slice(0, 14);
-          }
-
-          const vagas = 14 - resultado.length;
-          const placeholdersNot = projetosList.map(() => '?').join(', ');
-          const queryOutros = `
-            SELECT id, projeto, conteudo, criada_em
-            FROM observacoes
-            WHERE ${PROJETO_NOCASE} NOT IN (${placeholdersNot})
-            AND consolidada_em IS NULL
-            ${filtroVivas()}
-            ORDER BY criada_em DESC
-            LIMIT ?
-          `;
-          const stmtOutros = conexao.prepare(queryOutros);
-          const outros = stmtOutros.all(...projetosList, vagas) || [];
-          return resultado.concat(outros);
+          return stmtFallback.all(...projetosList) || [];
         } else {
           const queryFallback = `
             SELECT id, projeto, conteudo, criada_em
@@ -176,7 +161,9 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
 }
 
 // Lê observações recentes do banco de memória, filtrando por lista de projetos.
-// Tarefa 3 (D3): top 5 dos projetos atuais (múltiplas chaves), completa com outros se houver menos.
+// Desde a #762 a abertura só a chama sem projeto resolvido (as candidatas com projeto vêm de
+// `lerCandidatasRanqueadas`). O ramo com `projetosList` fica para quem a chamar com projeto:
+// devolve só o próprio projeto, sem completar com outros (D2).
 // C3: EXCLUIR observações consolidadas (consolidada_em IS NOT NULL) da disputa de vagas.
 // Correção D13b: leitor consulta AMBAS as chaves (harness e curta) para não perder histórico.
 // Banco ausente, vazio ou corrompido: retorna array vazio (degradação graceful).
@@ -229,30 +216,9 @@ function lerObservacoes(caminhoDb, projetosList, limiteTotal = 5) {
       const stmtPropio = conexao.prepare(queryPropio);
       const obsProprio = stmtPropio.all(...projetosList, limiteTotal) || [];
 
-      // Se temos o limite, devolver só as próprias.
-      if (obsProprio.length >= limiteTotal) {
-        return obsProprio.slice(0, limiteTotal);
-      }
-
-      // Senão, completar com outras mais recentes (de outros projetos).
-      const vagas = limiteTotal - obsProprio.length;
-      const placeholdersNot = projetosList.map(() => '?').join(', ');
-      const queryOutros = `
-        SELECT id, projeto, conteudo, criada_em
-        FROM observacoes
-        WHERE ${PROJETO_NOCASE} NOT IN (${placeholdersNot})
-        AND consolidada_em IS NULL
-        ${filtroVivas()}
-        ORDER BY criada_em DESC
-        LIMIT ?
-      `;
-      const stmtOutros = conexao.prepare(queryOutros);
-      const obsOutros = stmtOutros.all(...projetosList, vagas) || [];
-
-      // Combinar: próprias primeiro (mais importantes), depois outros.
-      // O projeto já está marcado no campo `projeto`, então formatarObservacao
-      // vai mostrar [data (projeto)] para observações de outros projetos.
-      return obsProprio.concat(obsOutros);
+      // #762 D2: só o próprio projeto entra. Com menos de `limiteTotal` observações vivas, a vaga
+      // que sobra fica vazia: não se completa com linhas de outros projetos.
+      return obsProprio;
     } finally {
       conexao.close();
     }
@@ -260,6 +226,113 @@ function lerObservacoes(caminhoDb, projetosList, limiteTotal = 5) {
     // Banco corrompido, erro ao abrir, etc.: degradação para array vazio.
     // A invariante do plano: memória indisponível nunca bloqueia a sessão.
     return [];
+  }
+}
+
+// #762 D3 (plano memoria-ranking): a pontuação da abertura é a recência normalizada mais a nota média
+// de uso da observação (`uso_memoria`, origem 'observacao', nota não nula, qualquer canal), com este
+// peso. Peso 1 venceu 0,25 e 4 na avaliação offline de 584 sessões (design 2026-12-04-memoria-ranking).
+const PESO_NOTA = 1;
+
+// Ordena por pontuação: recência de 1 (a mais nova das candidatas) a 0 (a mais velha), mais a nota
+// média vezes PESO_NOTA. Em empate vale a mais recente. Sem notas, a ordem é criada_em decrescente.
+function ranquear(candidatas, notas) {
+  const porData = candidatas.slice().sort((a, b) => (b.criada_em || '').localeCompare(a.criada_em || ''));
+  const n = porData.length;
+  return porData
+    .map((obs, i) => ({ obs, i, pontos: (1 - i / Math.max(1, n - 1)) + (notas.get(obs.id) || 0) * PESO_NOTA }))
+    .sort((a, b) => (b.pontos - a.pontos) || (a.i - b.i))
+    .map((x) => x.obs);
+}
+
+function temTabela(conexao, nome) {
+  return !!conexao.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(nome);
+}
+
+// Média da nota de uso por observação, só dos ids pedidos. Sem a tabela `uso_memoria`, ou com
+// erro ao lê-la, o mapa sai vazio: o ranking cai para a ordem por data, e as recentes continuam
+// entrando (achado da revisão: um erro aqui apagava a abertura inteira).
+function lerNotasMedias(conexao, ids) {
+  const notas = new Map();
+  try {
+    if (!ids.length || !temTabela(conexao, 'uso_memoria')) return notas;
+    const placeholders = ids.map(() => '?').join(', ');
+    const linhas = conexao.prepare(`
+      SELECT ref_id, AVG(nota) AS media
+      FROM uso_memoria
+      WHERE origem = 'observacao' AND nota IS NOT NULL AND ref_id IN (${placeholders})
+      GROUP BY ref_id
+    `).all(...ids) || [];
+    for (const l of linhas) notas.set(l.ref_id, l.media);
+  } catch {
+    notas.clear();
+  }
+  return notas;
+}
+
+// As candidatas com nota média maior que 0. Erro ao ler `uso_memoria` devolve lista vazia,
+// pelo mesmo motivo de `lerNotasMedias`.
+function lerComNota(conexao, projetosList, limite) {
+  try {
+    if (!temTabela(conexao, 'uso_memoria')) return [];
+    const placeholders = projetosList.map(() => '?').join(', ');
+    return conexao.prepare(`
+      SELECT o.id, o.projeto, o.conteudo, o.criada_em
+      FROM observacoes o
+      JOIN (
+        SELECT ref_id, AVG(nota) AS media
+        FROM uso_memoria
+        WHERE origem = 'observacao' AND nota IS NOT NULL
+        GROUP BY ref_id
+        HAVING AVG(nota) > 0
+      ) m ON m.ref_id = o.id
+      WHERE o.projeto COLLATE NOCASE IN (${placeholders})
+      AND o.consolidada_em IS NULL
+      ${filtroVivas('o.')}
+      ORDER BY m.media DESC, o.criada_em DESC
+      LIMIT ?
+    `).all(...projetosList, limite) || [];
+  } catch {
+    return [];
+  }
+}
+
+// Candidatas da abertura com projeto resolvido (#762 D3): as `limite` vivas mais recentes do próprio
+// projeto, mais até `limite` do próprio projeto com nota média maior que 0, de qualquer idade.
+// Devolve também as notas dessas candidatas. Banco ausente ou corrompido: vazio, nunca erro.
+function lerCandidatasRanqueadas(caminhoDb, projetosList, limite = 20) {
+  const vazio = { obs: [], notas: new Map() };
+  try {
+    if (!fs.existsSync(caminhoDb)) return vazio;
+    const conexao = abrirBanco(caminhoDb);
+    if (!conexao) return vazio;
+
+    try {
+      const placeholders = projetosList.map(() => '?').join(', ');
+      const recentes = conexao.prepare(`
+        SELECT id, projeto, conteudo, criada_em
+        FROM observacoes
+        WHERE ${PROJETO_NOCASE} IN (${placeholders})
+        AND consolidada_em IS NULL
+        ${filtroVivas()}
+        ORDER BY criada_em DESC
+        LIMIT ?
+      `).all(...projetosList, limite) || [];
+
+      const comNota = lerComNota(conexao, projetosList, limite);
+
+      const obs = [];
+      const vistos = new Set();
+      for (const o of recentes.concat(comNota)) {
+        if (!vistos.has(o.id)) { vistos.add(o.id); obs.push(o); }
+      }
+      return { obs, notas: lerNotasMedias(conexao, obs.map((o) => o.id)) };
+    } finally {
+      conexao.close();
+    }
+  } catch (e) {
+    // Degradação igual à das outras leituras da abertura: a memória nunca bloqueia a sessão.
+    return vazio;
   }
 }
 
@@ -352,6 +425,13 @@ const { raiz: RAIZ_RESOLVIDA } = resolverRaiz({
 const ROOT = RAIZ_RESOLVIDA || path.resolve(__dirname, '..');
 const caminhoDb = path.join(ROOT, 'rainforest.db');
 
+// Foco desligado (padrão desde 2026-10-24): o FOCO.md não decide a memória que a abertura serve,
+// nem os termos da busca FTS (#762, D1). Mesma leitura de config que hooks/foco-session-start.cjs.
+const FOCO_LIGADO = require('./lib/config.cjs').focoLigado({
+  projeto: process.env.CLAUDE_PROJECT_DIR || process.cwd(),
+  ...(RAIZ_RESOLVIDA ? { dados: RAIZ_RESOLVIDA } : {}),
+});
+
 // Projeto da sessão atual para filtro (#435, D4): só o canônico (slug do repositório principal).
 // Se não conseguir resolver, usa null e a consulta devolve todas.
 let projetosList = null;
@@ -424,28 +504,34 @@ function buscarResumosRecentes(caminhoDb, projetosList, limite = 5) {
 let observacoes = [];
 try {
   // Extrai os termos do foco ativo para FTS
-  const focoText = readSafe(path.join(ROOT, 'FOCO.md'));
+  const focoText = FOCO_LIGADO ? readSafe(path.join(ROOT, 'FOCO.md')) : '';
   const tituloFoco = tituloDoFocoAtivo(focoText);
   const termosBusca = extrairTermosDoBuscar(tituloFoco);
 
   // Se tem termos, usa a consulta com FTS (9 + até 5)
   // Senão, usa o fallback de 14 recentes
   let obsRecentes = [];
+  let notasMedias = new Map();
   if (termosBusca && termosBusca.length > 0) {
+    // Foco ligado: 9 recentes + casadas por FTS, como antes (a bateria 17 fixa essa composição).
     obsRecentes = lerObservacoesComFTS(caminhoDb, projetosList, termosBusca);
+  } else if (projetosList && projetosList.length > 0) {
+    // #762 D3: com projeto resolvido, a disputa é entre as 20 vivas mais recentes do próprio projeto e
+    // até 20 com nota de uso; o ranking por pontuação escolhe as 14.
+    const candidatas = lerCandidatasRanqueadas(caminhoDb, projetosList, 20);
+    obsRecentes = candidatas.obs;
+    notasMedias = candidatas.notas;
   } else {
     obsRecentes = lerObservacoes(caminhoDb, projetosList, 14);
   }
 
-  // C3: Buscar resumos e combinar com observações
-  // Ambos disputam as 14 vagas; ordenar por data descrescente e pegar top 14
+  // C3: resumos recentes disputam as 14 vagas com as observações.
   const resumosRecentes = buscarResumosRecentes(caminhoDb, projetosList, 5);
 
-  // Combinar observações e resumos, ordenar por criada_em DESC, pegar top 14
+  // #762 D3: as 14 de maior pontuação, na ordem da pontuação (o corte por bytes tira da cauda).
+  // Sem notas, a ordem é criada_em decrescente, como sempre foi.
   const combinado = obsRecentes.concat(resumosRecentes);
-  observacoes = combinado
-    .sort((a, b) => (b.criada_em || '').localeCompare(a.criada_em || ''))
-    .slice(0, 14);
+  observacoes = ranquear(combinado, notasMedias).slice(0, 14);
 } catch {
   // Qualquer erro imprevisto: bloco vazio, nunca erro.
   observacoes = [];
@@ -501,7 +587,12 @@ let idsDoBloco = [];
 // A legenda é o MESMO corpus, outro público: `additionalContext` é o que o modelo
 // recebe (14 marcas), `systemMessage` é o que o usuario VÊ (as 2 mais recentes).
 // Até 2026-08-25 só existia o primeiro, e a abertura era muda para ele.
-const legenda = montarLegendaMemoria({ observacoes, apelidos });
+// Desde a #762 o bloco sai em ordem de pontuação; a legenda reordena por data, porque o que ela
+// mostra é onde a pessoa parou, não o que pontuou mais.
+const legenda = montarLegendaMemoria({
+  observacoes: observacoes.slice().sort((a, b) => (b.criada_em || '').localeCompare(a.criada_em || '')),
+  apelidos,
+});
 
 const saida = {
   hookSpecificOutput: {

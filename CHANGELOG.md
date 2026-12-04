@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.22.0 — 2026-12-04
+
+A memória da abertura serve só o projeto atual e passa a ranquear pela utilidade (#762).
+
+- **Só o projeto atual.** A abertura não completa mais as vagas com observações de outros projetos: a vaga que sobra fica vazia. O canal do pedido continua buscando em todos os projetos quando o assunto pede.
+- **O foco desligado não pesa.** O `FOCO.md` só é lido, e a busca pelos termos dele só roda, com a chave `foco` ligada. Antes, um `FOCO.md` antigo trazia as mesmas cinco observações de outros projetos para toda abertura.
+- **Ranking pela utilidade, com o foco desligado.** Entre as 20 observações mais recentes do projeto, até 20 que já foram úteis e os resumos recentes, entram as 14 de maior pontuação: a recência (de 1 a 0) somada à nota média de utilidade que a observação teve nas sessões em que apareceu. Uma observação antiga que costuma ser útil volta para a abertura, e a nova continua entrando pela recência. Com o foco ligado, a seleção continua a de antes (9 recentes e até 5 casadas com o foco), agora só do projeto atual. A legenda que aparece na abertura continua mostrando as duas mais recentes.
+
 ## 2.21.1 — 2026-12-03
 
 A vigia de WhatsApp repassa a escolha do rodapé da resposta automática.

@@ -80,7 +80,8 @@ rodar_abertura() { # raiz [caminho_do_hook_de_memoria]
   local hook_memoria="${2:-$SRC_WIN/hooks/memoria-session-start.cjs}"
 
   # Avaliar script que exporta variaveis de cada hook
-  eval "$(RFM_ROOT="$raiz" node "$SRC_WIN/scripts/exporta-hooks-sessao-start.cjs" "$raiz" 2>&1)"
+  # #762 D2: a sessão tem projeto resolvido (CLAUDE_PROJECT_DIR), e a abertura só serve o próprio projeto.
+  eval "$(CLAUDE_PROJECT_DIR="$SRC_WIN" RFM_ROOT="$raiz" node "$SRC_WIN/scripts/exporta-hooks-sessao-start.cjs" "$raiz" 2>&1)"
 
   # Para compatibilidade com codigo antigo que usava OUT_FOCO, OUT_MEM:
   # mapeamos OUT_1 -> OUT_FOCO, OUT_2 -> OUT_MEM (os dois primeiros hooks)
@@ -90,7 +91,7 @@ rodar_abertura() { # raiz [caminho_do_hook_de_memoria]
 
   # Se hook_memoria foi passado (mutacao no teste 4), reavaliar apenas esse hook
   if [ "$hook_memoria" != "$SRC_WIN/hooks/memoria-session-start.cjs" ]; then
-    OUT_MEM="$(RFM_ROOT="$raiz" node "$hook_memoria" 2>"$DADOS_POSIX/.err-mem")"
+    OUT_MEM="$(CLAUDE_PROJECT_DIR="$SRC_WIN" RFM_ROOT="$raiz" node "$hook_memoria" 2>"$DADOS_POSIX/.err-mem")"
     EXIT_MEM=$?
     ERR_MEM="$(cat "$DADOS_POSIX/.err-mem" 2>/dev/null || true)"
   else
@@ -154,8 +155,11 @@ else
   echo "$INICIAR_SAIDA" | sed 's/^/         /'
 fi
 
+# A fixture é do PROJETO DA SESSÃO (#762 D2): a chave sai do mesmo resolverCaminhos que o hook usa.
+PROJ_SESSAO="$(CLAUDE_PROJECT_DIR="$SRC_WIN" RFM_ROOT="$DADOS" node -e "process.stdout.write(require(process.argv[1]).resolverCaminhos(process.argv[2]).canonico)" "$SRC_WIN/scripts/memoria.cjs" "$SRC_WIN")"
+
 # Inserir observação fixture via adaptador (D8 — driver isolado)
-RFM_ROOT="$DADOS" node "$SRC_WIN/scripts/manipula-tabela.cjs" insere-observacao-fixture "teste-somente-leitura" "FIXTURE-OBSERVACAO-DE-TESTE" > "$DADOS_POSIX/.insere-out" 2>&1
+RFM_ROOT="$DADOS" node "$SRC_WIN/scripts/manipula-tabela.cjs" insere-observacao-fixture "$PROJ_SESSAO" "FIXTURE-OBSERVACAO-DE-TESTE" > "$DADOS_POSIX/.insere-out" 2>&1
 if [ "$?" = "0" ]; then
   ok=$((ok+1)); echo "  ok    setup: observacao fixture inserida"
 else
@@ -244,11 +248,8 @@ cat > "$MUT_CODIGO_POSIX/muta-guarda.cjs" <<'EOF'
 const fs = require('fs');
 const alvo = process.env.ALVO;
 const original = fs.readFileSync(alvo, 'utf8');
-const guarda = `    // Se o banco não existe, array vazio é o resultado esperado.
-    if (!fs.existsSync(caminhoDb)) {
-      return [];
-    }
-
+// #762 D3: o caminho vivo de projeto resolvido é lerCandidatasRanqueadas, com a guarda de ausência dela.
+const guarda = `    if (!fs.existsSync(caminhoDb)) return vazio;
 `;
 if (!original.includes(guarda)) {
   console.error('GUARDA_NAO_ENCONTRADA');

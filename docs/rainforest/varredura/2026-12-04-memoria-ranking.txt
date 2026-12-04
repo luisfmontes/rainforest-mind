@@ -1,0 +1,27 @@
+Data: 2026-12-04
+Termos: memória, ranking, abertura, utilidade
+
+$ gh issue list --state open --search "memória" --limit 200 --json number,title
+[{"number":762,"title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"}]
+
+$ gh pr list --state open --search "memória" --limit 200 --json number,title
+[]
+
+$ gh issue list --state open --search "ranking" --limit 200 --json number,title
+[{"number":762,"title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"}]
+
+$ gh pr list --state open --search "ranking" --limit 200 --json number,title
+[]
+
+$ gh issue list --state open --search "abertura" --limit 200 --json number,title
+[{"number":762,"title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"}]
+
+$ gh pr list --state open --search "abertura" --limit 200 --json number,title
+[]
+
+$ gh issue list --state open --search "utilidade" --limit 200 --json number,title
+[{"number":762,"title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"}]
+
+$ gh pr list --state open --search "utilidade" --limit 200 --json number,title
+[]
+
