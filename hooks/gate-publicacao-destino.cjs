@@ -835,10 +835,10 @@ function decodificarCorpo(buf) {
   return buf.toString("utf8");
 }
 
-/** #707 (D1): flags de `gh api` que levam valor (`gh api --help`). */
 // #761 (revisao-bimestral-dez, D12): convite e filiação a org não publicam texto em lugar nenhum.
 // Segmento de org, time e login: sem `.`/`..` e sem `%` (`memberships/..` subiria para a org).
-const RE_API_SO_MEMBRO = /^orgs\/(?!\.{1,2}(?:[/?#]|$))[^/?#%]+\/(?:invitations|memberships\/(?!\.{1,2}(?:[/?#]|$))[^/?#%]+|teams\/(?!\.{1,2}(?:[/?#]|$))[^/?#%]+\/memberships\/(?!\.{1,2}(?:[/?#]|$))[^/?#%]+)\/?(?:[?#].*)?$/i;
+const RE_API_SO_MEMBRO = /^orgs\/(?!\.{1,2}(?:[/?#]|$))[^/?#%\\]+\/(?:invitations|memberships\/(?!\.{1,2}(?:[/?#]|$))[^/?#%\\]+|teams\/(?!\.{1,2}(?:[/?#]|$))[^/?#%\\]+\/memberships\/(?!\.{1,2}(?:[/?#]|$))[^/?#%\\]+)\/?(?:[?#].*)?$/i;
+/** #707 (D1): flags de `gh api` que levam valor (`gh api --help`). */
 const FLAGS_API_VALOR = new Set(["-f", "-F", "--raw-field", "--field", "--input", "-X", "--method", "-H", "--header", "--hostname", "-q", "--jq", "-t", "--template", "-p", "--preview", "--cache"]);
 // Únicas letras booleanas do `gh api` (`gh api --help`): `-i` (--include) e `-h`.
 const FLAGS_API_BOOLEANAS = new Set(["-i", "-h"]);

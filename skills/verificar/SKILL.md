@@ -70,6 +70,10 @@ Exit code do subcomando:
 
 Quando um mutante sobrevive, `marcar verificar ok` recusa com exit 2, imprime a saída acima e não grava o estado — é a mesma forma do `executar` quando a catraca de mutação falha.
 
+## Checagens baratas do CI
+
+O `marcar verificar ok` roda também as três checagens que o CI roda antes das baterias (`conferir-versao`, `conferir-glossario --exigir --caminhos`, `conferir-caixas --base <merge-base>`), desde que o repositório tenha `.github/workflows/baterias.yml` e a execução não use `--raiz`. Exit diferente de zero em qualquer uma recusa com exit 2 e mostra o comando e as últimas 20 linhas da saída.
+
 ## Teste apagado ou pulado (afrouxa)
 
 O `marcar verificar ok` também roda `conferir-fluxo.cjs afrouxa` sobre o diff que o `revisar` aprovou (da `base` dele ao HEAD medido no `exigir revisar`, na raiz do estado). Recusa com exit 2, listando cada achado, quando um arquivo de teste (`testa-*.sh|cjs|py`, `*.test.*`, `*.spec.*`, `*_test.*`, `test_*.py`) foi apagado, renomeado para um nome que não é de teste, ou ganhou linha com marcador de pulo ou foco (`.skip(`, `.only(`, com `.each` e espaço antes do parêntese; `xit(`, `xdescribe(`, `xtest(`, `@pytest.mark.skip`, `@unittest.skip`, `t.Skip(`, `t.Skipf(`, `t.SkipNow(`, `@Disabled`, `@Ignore`). A lista é fechada: `fit(` e `fdescribe(` ficam de fora, e nome de teste fora daqueles padrões (`FooTest.java`, `foo_spec.rb`) não é visto.

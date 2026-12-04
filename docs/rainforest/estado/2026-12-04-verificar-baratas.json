@@ -1,0 +1,130 @@
+{
+  "slug": "2026-12-04-verificar-baratas",
+  "titulo": "verificar exige as checagens baratas do CI (S3) e as quatro [baixa] da revisao de dezembro",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-verificar-baratas.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-verificar-baratas.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-04",
+    "comando": "bash scripts/testa-git-por-nome.sh; node scripts/testa-checagens-baratas.cjs; node scripts/conferir-caixas.cjs --base origin/main",
+    "saida": "git-por-nome 9 ok exit 0 (CI vermelho antes: spawnSync(git) por nome na lib); checagens-baratas 6 ok exit 0; conferir-caixas 0 achados novos (antes do cp do resolver: 1 novo em testa-registrar-erro.sh)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-checagens-baratas casos B e E"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-leve-plans-arquivo caso temPastaDePlans"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-membro-contrabarra caso org com contrabarra"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-estado-so-estado S5-c"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-04"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "b2b2b5aeab8886bf6dd73b167b0dde1f1cea7518",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a7247d6d3380a1b2b",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a7247d6d3380a1b2b.jsonl"
+      }
+    ],
+    "base": "22a1ce4931caca8046b486e9902565c17367bb7a",
+    "head": "b2b2b5aeab8886bf6dd73b167b0dde1f1cea7518",
+    "achados": [
+      "[baixa] try/catch em volta de caminhoExecutavel e codigo morto (o resolver nao lanca)",
+      "[baixa] cp do resolver na testa-registrar-erro nao e exercitado em runtime (existe pelo conferir-caixas)"
+    ],
+    "em": "2026-12-04",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7f4c95f294521a7a",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a7f4c95f294521a7a.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node scripts/testa-checagens-baratas.cjs",
+    "sensor_externo": "node scripts/testa-checagens-baratas.cjs",
+    "saida": "git-por-nome 9 ok exit 0; checagens-baratas 6 ok exit 0; leve-plans-arquivo 2 de 2 exit 0; gate-membro-contrabarra 4 de 4 exit 0; estado-so-estado 5 de 5 exit 0; o proprio marcar rodou as tres checagens baratas reais; prova CLI anterior: caixa quebrada nao commitada fez o marcar sair 2",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      },
+      {
+        "tarefa": 3,
+        "status": "ok"
+      },
+      {
+        "tarefa": 4,
+        "status": "ok"
+      },
+      {
+        "tarefa": 5,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "b2b2b5aeab8886bf6dd73b167b0dde1f1cea7518"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI vermelho no PR 769: testa-git-por-nome barrou spawnSync('git') por nome em scripts/lib/checagens-baratas.cjs"
+    }
+  ]
+}

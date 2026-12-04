@@ -2631,7 +2631,14 @@ function main() {
     const dirEstadoLeve = path.join(raizLeve, 'docs', 'rainforest', 'estado');
     const temEstado = fs.existsSync(dirEstadoLeve);
     const pastaPlanos = path.join(raizLeve, 'docs', 'plans');
-    const temGates = fs.existsSync(pastaPlanos) && fs.readdirSync(pastaPlanos).some((f) => f.endsWith('.gates.json'));
+    // `docs/plans` pode ser ARQUIVO: readdirSync dá ENOTDIR. Nesse caso não há gates,
+    // e a recusa abaixo diz o que falta (2026-12-04-verificar-baratas, D3).
+    let temGates = false;
+    try {
+      temGates = fs.existsSync(pastaPlanos) && fs.readdirSync(pastaPlanos).some((f) => f.endsWith('.gates.json'));
+    } catch (e) {
+      if (e.code !== 'ENOTDIR') throw e;
+    }
     if (!temEstado && !temGates) {
       console.error('RECUSADO: nem docs/rainforest/estado/ nem docs/plans/*.gates.json neste repositório. Sem trilho de fluxo não há o que pular.');
       process.exit(2);
@@ -3514,6 +3521,21 @@ function main() {
             }
           } else {
             console.error('aviso: revisar sem base/head gravados; a checagem de teste apagado ou pulado não rodou');
+          }
+        }
+      }
+      // As três checagens baratas do CI (2026-12-04-verificar-baratas, D1 e D2): rodam
+      // só sem `--raiz` e só onde há `.github/workflows/baterias.yml`. Sem a lib ao lado
+      // (instalação antiga), nada muda, como o `territorio.cjs` logo abaixo.
+      const libChecagensBaratas = path.join(__dirname, 'lib', 'checagens-baratas.cjs');
+      if (estagio === 'verificar' && !raizCodigo && fs.existsSync(libChecagensBaratas)) {
+        const { rodarChecagensBaratas } = require(libChecagensBaratas);
+        const topo = spawnSync(caminhoExecutavel('git'), ['rev-parse', '--show-toplevel'], { cwd: RAIZ, encoding: 'utf8', windowsHide: true });
+        if (topo.status === 0) {
+          const recusaBarata = rodarChecagensBaratas({ raiz: topo.stdout.trim() });
+          if (recusaBarata) {
+            console.error(recusaBarata);
+            process.exit(2);
           }
         }
       }
