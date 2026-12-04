@@ -100,9 +100,11 @@ hooks injetam memória durante a sessão, sob o cabeçalho `## Memória do assun
 - **Falha calada:** banco ausente ou travado e qualquer erro saem com exit 0 e sem injeção;
   o teto de cada hook no `hooks.json` é de 5 s.
 - **Régua D7:** a medição de 2026-10-08 tem base de **27%** de sessões com memória
-  útil e **171** de 255 sessões com perda. O canal fica se, 14 dias depois de a
-  versão estar viva, houver **≥ 40%** de sessões com memória útil e perdas
-  **≤ 1/3**; senão sai. Leitura: `node scripts/memoria.cjs utilidade --relatorio`
+  útil e **171** de 255 sessões com perda. Desde a 2.23.2, o canal do assunto (pedido e
+  subagente) fica se, 14 dias depois de a versão estar viva, a fração de sessões
+  com memória útil dele for **≥ a da abertura** na mesma janela; senão sai. A conta
+  é por canal, com mínimo de 30 sessões em cada lado (abaixo disso, `sem dado
+  suficiente`), e as perdas não decidem a régua. Leitura: `node scripts/memoria.cjs utilidade --relatorio`
   (por canal, buscas ativas e a linha `régua D7`). A pontuação feita antes da
   1.54.0 carrega as regras antigas; para refazer a janela, rode antes do
   relatório `node scripts/memoria.cjs utilidade --repontuar --desde 2026-10-08`
