@@ -895,10 +895,11 @@ function idadeEmDias(conexao, origem, refId) {
  * @param {object} conexao conexão de banco já aberta (leitura basta)
  * @returns {string} relatório pronto para imprimir
  */
-// Régua D7 (memória por assunto): o canal do assunto FICA só se as duas
-// condições valem — fração de sessões com servida útil >= util E fração de
-// sessões com perda <= perda.
-const REGUA_D7 = { util: 0.4, perda: 1 / 3 };
+// Régua D7 (memória por assunto, #762): compara a fração de sessões da janela
+// com servida útil do canal do assunto (pedido + subagente) com a da abertura,
+// na mesma janela. Perdas não decidem (quem decide é a régua D9). Com menos de
+// `minimo` sessões de qualquer dos dois lados, a régua diz "sem dado".
+const REGUA_D7 = { minimo: 30 };
 const BASE_D7 = { dia: '2026-10-08', util: '27%', perdas: '171 de 255' };
 const NOTA_UTIL = 0.5;
 // D3: servida de nota nula (toda a memória estava no pedido) não foi medida e fica fora da conta.
@@ -1073,14 +1074,43 @@ function gerarRelatorio(conexao) {
     `sessões com perda: ${perdaJanela} de ${totalJanela} (${Math.round(fracaoPerda * 100)}%) — base ${BASE_D7.dia}: ${BASE_D7.perdas} com perda`
   );
 
-  const fica = fracaoUtil >= REGUA_D7.util && fracaoPerda <= REGUA_D7.perda;
-  const zTxt = `${Math.round(fracaoUtil * 100)}%`;
-  const pTxt = `${perdaJanela}/${totalJanela}`;
-  linhas.push(
-    fica
-      ? `régua D7: FICA o canal do assunto (útil ${zTxt} ≥ 40%, perdas ${pTxt} ≤ 1/3)`
-      : `régua D7: SAI o canal do assunto (útil ${zTxt}, perdas ${pTxt})`
-  );
+  // Régua D7 (D1, D2): o canal do assunto contra a abertura, na mesma janela.
+  // Para cada canal: y = sessões da janela com servida medida do canal; x = as com
+  // servida útil (nota >= NOTA_UTIL) do canal. A conta é por canal: sessão que recebeu
+  // os dois entra nos dois denominadores. Valores vão por `?`, nunca no SQL.
+  const contarRegua = (canais) => {
+    const marcas = canais.map(() => '?').join(', ');
+    const medidaNoCanal = conexao.prepare(
+      `SELECT 1 FROM uso_memoria WHERE sessao = ? AND ${SQL_MEDIDA} AND canal IN (${marcas}) LIMIT 1`
+    );
+    const utilNoCanal = conexao.prepare(
+      `SELECT 1 FROM uso_memoria WHERE sessao = ? AND servida = 1 AND nota >= ? AND canal IN (${marcas}) LIMIT 1`
+    );
+    const y = janela.filter((s) => medidaNoCanal.get(s, ...canais)).length;
+    const x = janela.filter((s) => utilNoCanal.get(s, NOTA_UTIL, ...canais)).length;
+    return { x, y };
+  };
+  const pct = (x, y) => (y > 0 ? Math.round((100 * x) / y) : 0);
+  const assunto = contarRegua(['pedido', 'subagente']);
+  const abertura = contarRegua(['abertura']);
+  const xa = assunto.x;
+  const ya = assunto.y;
+  const xb = abertura.x;
+  const yb = abertura.y;
+  const pa = pct(xa, ya);
+  const pb = pct(xb, yb);
+  linhas.push(`régua D7 na janela: assunto ${xa} de ${ya} (${pa}%) · abertura ${xb} de ${yb} (${pb}%)`);
+
+  if (ya < REGUA_D7.minimo || yb < REGUA_D7.minimo) {
+    linhas.push(`régua D7: sem dado suficiente (assunto ${ya}, abertura ${yb} sessões; mínimo ${REGUA_D7.minimo})`);
+  } else {
+    const fica = xa / ya >= xb / yb;
+    linhas.push(
+      fica
+        ? `régua D7: FICA o canal do assunto (assunto ${pa}% ≥ abertura ${pb}%)`
+        : `régua D7: SAI o canal do assunto (assunto ${pa}% < abertura ${pb}%)`
+    );
+  }
 
   return linhas.join('\n');
 }

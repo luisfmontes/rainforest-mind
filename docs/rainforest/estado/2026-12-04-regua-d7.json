@@ -1,0 +1,127 @@
+{
+  "slug": "2026-12-04-regua-d7",
+  "titulo": "Regua D7 compara o canal do assunto com a abertura (#762)",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-regua-d7.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-regua-d7.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-04",
+    "comando": "node scripts/testa-regua-d7.cjs; bash scripts/testa-utilidade-canais.sh; bash scripts/testa-varrer-baterias.sh",
+    "saida": "conserto de CI: comentarios sem nome de arquivo; testa-utilidade-canais 19 ok exit 0; testa-varrer-baterias exit 0 com PASS (n)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-regua-d7 casos B, G, H, I, J"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-04"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "dad15ca47747f1e1c7d9d6dd72422e5e1357b2f5",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ab7fa459c31f0ecb9",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab7fa459c31f0ecb9.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad8ce06502857013b",
+            "veredito": "reprovado",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ad8ce06502857013b.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af5e3cfe26cbed10a",
+            "veredito": "reprovado",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af5e3cfe26cbed10a.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a4eb7f1fcf7d7f3ca",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a4eb7f1fcf7d7f3ca.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "b30d24c3",
+    "head": "dad15ca47747f1e1c7d9d6dd72422e5e1357b2f5",
+    "achados": [
+      "volta 4 (conserto de CI): nenhum achado",
+      "voltas 1-2: tres [media] resolvidos na branch; volta 3: [baixa] linha longa aceita"
+    ],
+    "em": "2026-12-04"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node scripts/testa-regua-d7.cjs",
+    "sensor_externo": "node scripts/testa-regua-d7.cjs",
+    "saida": "10 ok exit 0; testa-varrer-baterias PASS (n) exit 0; relatorio real: assunto 135 de 350 (39%) abertura 29 de 299 (10%) -> FICA",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "dad15ca47747f1e1c7d9d6dd72422e5e1357b2f5"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI shard 2: testa-varrer-baterias (n) le comentario com testa-regua-d7.cjs como casca executando bateria"
+    }
+  ]
+}

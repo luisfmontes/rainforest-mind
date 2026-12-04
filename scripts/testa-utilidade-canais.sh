@@ -280,7 +280,8 @@ const toolBash = (cmd) => linhaAssistant({ type: 'tool_use', id: 'toolu_x' + cmd
 // primeiras nUtil tem nota 0.8 (util), as demais 0.1; as primeiras nPerda tem
 // tambem uma nao-servida com nota 0.95 (acima da melhor servida => perda).
 // Perda e util sao independentes (nUtil/nPerda contam a partir do indice 0 e
-// do fim, respectivamente), para provar que a regua olha as DUAS fracoes.
+// do fim, respectivamente); as duas fracoes sao impressas, mas o veredito da
+// regua D7 compara assunto e abertura (a bateria testa-regua-d7, em scripts/).
 // As linhas de uso_memoria nascem no mesmo instante da sessao (pontuarSessao
 // grava as duas juntas); a primeira sessao serve pelo canal pedido, entao a
 // janela da regua D7 cobre as nSess. A opcao antigas acrescenta sessoes so de
@@ -324,18 +325,7 @@ function relatorioCli(dir) {
 }
 const ultima = (txt) => txt.trimEnd().split('\n').pop();
 
-function casoRegua(titulo, nUtil, nPerda, veredito) {
-  caso('regua D7 exige as duas condicoes: ' + titulo, () => {
-    const { dir } = bancoRegua('regua-' + nUtil + '-' + nPerda, 20, nUtil, nPerda);
-    const txt = relatorioCli(dir);
-    console.log(txt.trimEnd().split('\n').map((l) => '  | ' + l).join('\n'));
-    afirma(ultima(txt).indexOf('régua D7: ' + veredito + ' o canal do assunto') === 0, 'ultima linha: ' + ultima(txt));
-    afirma(U.REGUA_D7.util === 0.4 && U.REGUA_D7.perda === 1 / 3, 'REGUA_D7 exportada com os limites do design');
-  });
-}
-casoRegua('45% util + 50% perdas -> SAI', 9, 10, 'SAI');
-casoRegua('45% util + 30% perdas -> FICA', 9, 6, 'FICA');
-casoRegua('35% util + 20% perdas -> SAI', 7, 4, 'SAI');
+// o veredito da regua D7 (FICA/SAI/sem dado) mora na bateria testa-regua-d7, em scripts/
 
 caso('regua D7 sem sessao do canal novo diz sem dado, nunca FICA', () => {
   const { dir } = bancoRegua('regua-so-abertura', 20, 20, 0, { soAbertura: true });
@@ -344,11 +334,10 @@ caso('regua D7 sem sessao do canal novo diz sem dado, nunca FICA', () => {
 });
 
 caso('regua D7 conta so a janela desde o canal novo', () => {
-  // 30 sessoes antigas, todas uteis, puxariam 7/20 (35%, SAI) para 37/50 (74%, FICA)
+  // 30 sessoes antigas, so de abertura, ficam fora da janela; o veredito e da bateria testa-regua-d7 (caso G)
   const { dir } = bancoRegua('regua-janela', 20, 7, 4, { antigas: 30 });
   const txt = relatorioCli(dir);
   afirma(txt.indexOf('janela da régua D7: 20 sessão(ões)') >= 0, 'janela deveria ter 20 sessoes');
-  afirma(ultima(txt).indexOf('régua D7: SAI o canal do assunto') === 0, 'ultima linha: ' + ultima(txt));
 });
 
 caso('relatorio traz uma linha por canal, a base e as duas fracoes', () => {
@@ -365,7 +354,7 @@ caso('relatorio traz uma linha por canal, a base e as duas fracoes', () => {
   afirma(txt.indexOf('em qualquer canal: 9 de 20 (45%)') >= 0, 'fracao util');
   afirma(txt.indexOf('sessões com perda: 6 de 20 (30%)') >= 0, 'fracao perda');
   const linhas = txt.trimEnd().split('\n');
-  afirma(/^régua D7/.test(linhas[linhas.length - 1]) && /^sessões com perda/.test(linhas[linhas.length - 2]), 'ordem: as duas fracoes imediatamente antes da regua D7');
+  afirma(/^régua D7/.test(linhas[linhas.length - 1]) && /^régua D7 na janela/.test(linhas[linhas.length - 2]), 'ordem: a linha "régua D7 na janela" logo antes da régua D7');
 });
 
 caso('buscas ativas conta 2 no principal e 1 no subagente', () => {
