@@ -35,18 +35,18 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "74cf6ef1f2d8714be902402aeeb9cc1008b92674",
+      "head": "dad15ca47747f1e1c7d9d6dd72422e5e1357b2f5",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a4eb7f1fcf7d7f3ca",
+        "agente_id": "ab7fa459c31f0ecb9",
         "veredito": "ok",
         "em": "2026-12-04",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a4eb7f1fcf7d7f3ca.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ab7fa459c31f0ecb9.jsonl"
       }
     ],
     "voltas": [
@@ -73,23 +73,33 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-af5e3cfe26cbed10a.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a4eb7f1fcf7d7f3ca",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a4eb7f1fcf7d7f3ca.jsonl"
+          }
+        ]
       }
     ],
     "base": "b30d24c3",
-    "head": "74cf6ef1f2d8714be902402aeeb9cc1008b92674",
+    "head": "dad15ca47747f1e1c7d9d6dd72422e5e1357b2f5",
     "achados": [
-      "[media] volta 1: READMEs com a regua antiga — resolvido em 56508b6",
-      "[media] volta 1: bateria sem janela, nota nula, minimo da abertura e nota 0.5 — resolvido (casos G-J, mutacoes vermelhas)",
-      "[media] volta 2: docs/runtime-e-orcamento.md com 40% e 1/3 — resolvido em 098ba6b",
-      "[baixa] volta 3: linha longa em docs/runtime-e-orcamento.md:109 — aceito"
+      "volta 4 (conserto de CI): nenhum achado",
+      "voltas 1-2: tres [media] resolvidos na branch; volta 3: [baixa] linha longa aceita"
     ],
     "em": "2026-12-04"
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "comando": "node scripts/testa-regua-d7.cjs",
     "sensor_externo": "node scripts/testa-regua-d7.cjs",
-    "saida": "10 ok exit 0; relatorio real (memoria.cjs utilidade --relatorio): regua D7 na janela assunto 135 de 350 (39%) abertura 29 de 299 (10%) -> FICA; conferir-versao 2.23.2 exit 0",
+    "saida": "10 ok exit 0; testa-varrer-baterias PASS (n) exit 0; relatorio real: assunto 135 de 350 (39%) abertura 29 de 299 (10%) -> FICA",
     "tarefas": [
       {
         "tarefa": 1,
@@ -101,7 +111,7 @@
       }
     ],
     "em": "2026-12-04",
-    "head": "74cf6ef1f2d8714be902402aeeb9cc1008b92674"
+    "head": "dad15ca47747f1e1c7d9d6dd72422e5e1357b2f5"
   },
   "fechar": {
     "status": "pendente",
