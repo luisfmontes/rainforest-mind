@@ -1,0 +1,81 @@
+{
+  "slug": "2026-12-04-plano-ausente",
+  "titulo": "marcar plano ok recusa doc declarado que nao existe (#771)",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-plano-ausente.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-plano-ausente.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-04",
+    "comando": "bash scripts/testa-plano-doc-ausente.sh; bash scripts/testa-git-por-nome.sh; node scripts/conferir-caixas.cjs --base origin/main",
+    "saida": "7 de 7 exit 0 / 9 ok exit 0 / 0 achados novos; prova ao vivo: marcar plano ok com doc nao-existe-mesmo.md neste fluxo sai RECUSADO declarado em doc",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-plano-doc-ausente caso A"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-04"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "2ef87de3e8c0eb69f11222ada89e23a6897655c9",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a68cd484ea35e3ac0",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a68cd484ea35e3ac0.jsonl"
+      }
+    ],
+    "base": "eb41046b",
+    "head": "2ef87de3e8c0eb69f11222ada89e23a6897655c9",
+    "achados": [
+      "[baixa] caso D nao afirma o exit nem que o doc gravou",
+      "[baixa] doc e arquivo juntos no plano: so o doc e verificado (coerente com docDoEstagio; nenhum chamador usa)"
+    ],
+    "em": "2026-12-04"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "bash scripts/testa-plano-doc-ausente.sh",
+    "sensor_externo": "bash scripts/testa-plano-doc-ausente.sh",
+    "saida": "7 de 7 exit 0; conferir-versao 2.23.1 exit 0; prova ao vivo: marcar plano ok com doc ausente recusou neste fluxo",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "2ef87de3e8c0eb69f11222ada89e23a6897655c9"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
