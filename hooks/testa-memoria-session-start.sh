@@ -547,15 +547,16 @@ cp -r "$(dirname "$HOOK")/../scripts" "$COPIA_MUT/scripts"
 # estourava, caía no catch, e devolvia bloco VAZIO. Aí o teste "passava" porque
 # a primeira linha de um bloco vazio não menciona projeto-a: passaria igual com
 # a função inteira apagada. Medido em 2026-08-20, e é o motivo da guarda abaixo.
-# Mutação na consulta das próprias (lerObservacoes): IN vira NOT IN. SQL continua válido, a
-# aridade é a mesma e o significado inverte. Troca de texto por script, com asserção de contagem:
+# Mutação na consulta das recentes do próprio projeto (lerCandidatasRanqueadas, #762 D3): IN vira
+# NOT IN. SQL continua válido, a aridade é a mesma e o significado inverte. Âncora com o `const
+# recentes` na frente, para casar UMA vez só. Troca de texto por script, com asserção de contagem:
 # se o alvo não existir (ou existir mais de uma vez), a falsificação não vale e a bateria falha.
 node - "$COPIA_MUT/hooks/memoria-session-start.cjs" <<'MUTACAO_10C' || { falhou=$((falhou+1)); echo "  FALHA mutação da 10.c não aplicou no alvo único"; }
 const fs = require('fs');
 const f = process.argv[2];
 const s = fs.readFileSync(f, 'utf8');
-const de = '        WHERE ${PROJETO_NOCASE} IN (${placeholders})\n        AND consolidada_em IS NULL';
-const para = '        WHERE ${PROJETO_NOCASE} NOT IN (${placeholders})\n        AND consolidada_em IS NULL';
+const de = '      const recentes = conexao.prepare(`\n        SELECT id, projeto, conteudo, criada_em\n        FROM observacoes\n        WHERE ${PROJETO_NOCASE} IN (${placeholders})';
+const para = '      const recentes = conexao.prepare(`\n        SELECT id, projeto, conteudo, criada_em\n        FROM observacoes\n        WHERE ${PROJETO_NOCASE} NOT IN (${placeholders})';
 const n = s.split(de).length - 1;
 if (n !== 1) { console.error('alvo achado ' + n + ' vez(es), esperado 1'); process.exit(1); }
 fs.writeFileSync(f, s.split(de).join(para));
