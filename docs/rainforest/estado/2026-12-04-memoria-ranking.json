@@ -119,8 +119,10 @@
     "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825"
   },
   "fechar": {
-    "status": "pendente",
-    "em": "2026-12-04"
+    "status": "ok",
+    "em": "2026-12-04",
+    "acao": "merge",
+    "pr": 767
   },
   "reaberturas": [
     {
