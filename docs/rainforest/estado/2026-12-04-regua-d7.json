@@ -1,0 +1,30 @@
+{
+  "slug": "2026-12-04-regua-d7",
+  "titulo": "Regua D7 compara o canal do assunto com a abertura (#762)",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-regua-d7.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-regua-d7.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

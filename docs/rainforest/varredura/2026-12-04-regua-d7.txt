@@ -1,0 +1,50 @@
+Data: 2026-12-04
+Termos: regua D7, canal do assunto, REGUA_D7
+
+$ gh issue list --state all --search "regua D7" --limit 200 --json number,title,state
+[{"number":762,"state":"OPEN","title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"},{"number":436,"state":"CLOSED","title":"memoria-assunto: medicao da regua D7 com 3 distorcoes antes da colheita"},{"number":379,"state":"CLOSED","title":"verificar não fecha em monorepo: a catraca roda toda bateria com --raiz na raiz do repo"},{"number":299,"state":"CLOSED","title":"Rota com emoji de status por etapa: formato de acompanhamento que a regra 4 nao tem"}]
+
+
+$ gh issue list --state all --search "canal do assunto" --limit 200 --json number,title,state
+[{"number":762,"state":"OPEN","title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"},{"number":436,"state":"CLOSED","title":"memoria-assunto: medicao da regua D7 com 3 distorcoes antes da colheita"},{"number":435,"state":"CLOSED","title":"memória: nome duplicado de projeto no banco (nome curto e slug de caminho)"}]
+
+
+$ gh issue list --state all --search "REGUA_D7" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "regua D7" --limit 200 --json number,title,state
+[{"number":759,"state":"MERGED","title":"Enxerto harness2 e obscura: licao com evidencia, regua com manter, corte que diz quanto saiu (2.20.0)"},{"number":461,"state":"MERGED","title":"Acabamento da regua D7: progresso do --repontuar e limites (1.54.1)"},{"number":767,"state":"MERGED","title":"Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0)"},{"number":459,"state":"MERGED","title":"Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":593,"state":"MERGED","title":"Apoio ao dev, lote 2: veredito coerente, prova que roda, limpeza com prova (1.76.0)"},{"number":304,"state":"MERGED","title":"Notas de atualizacao (CHANGELOG) e o adendo que mede o D2 do contrato de territorio"},{"number":224,"state":"MERGED","title":"Enxerta os sete mecanismos do ponytail, e fecha a fronteira que o gate de código de modelo não tinha"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"}]
+
+
+$ gh pr list --state all --search "canal do assunto" --limit 200 --json number,title,state
+[{"number":626,"state":"MERGED","title":"gate-pergunta-memoria sem o canal do banco: 11 de 11 bloqueios eram falso positivo (2.1.2)"},{"number":767,"state":"MERGED","title":"Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0)"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":459,"state":"MERGED","title":"Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0"},{"number":453,"state":"MERGED","title":"Um nome por projeto no banco de memoria (#435), versao 1.53.0"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"}]
+
+
+$ gh pr list --state all --search "REGUA_D7" --limit 200 --json number,title,state
+[]
+
+
+$ git ls-remote --heads origin | grep -F "regua D7"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "canal do assunto"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "REGUA_D7"
+(vazio)
+
+$ git log --all --grep="regua D7" --oneline
+d7cff206 Acabamento da regua D7: progresso do --repontuar e limites; 1.54.1 (#461)
+f11f8100 Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0 (#459)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+
+$ git log --all --grep="canal do assunto" --oneline
+f11f8100 Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0 (#459)
+
+$ git log --all --grep="REGUA_D7" --oneline
+(vazio)
+
+$ cat <dados>/ideias.jsonl
+(vazio)
+
