@@ -38,20 +38,18 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "a71edee06c456923456c789b20636b192beeb5b9",
-      "caminhos_sujos": [
-        "docs/rainforest/estado/2026-12-04-memoria-ranking.json"
-      ]
+      "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825",
+      "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ae43ec340a33a9a72",
+        "agente_id": "a600fe5126d3fc7e2",
         "veredito": "ok",
         "em": "2026-12-04",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae43ec340a33a9a72.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a600fe5126d3fc7e2.jsonl"
       }
     ],
     "voltas": [
@@ -78,19 +76,31 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a24fa264add33436b.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae43ec340a33a9a72",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae43ec340a33a9a72.jsonl"
+          }
+        ]
       }
     ],
-    "achados": 2,
-    "base": "7a7013cd",
-    "head": "a71edee06c456923456c789b20636b192beeb5b9",
-    "resumo": "Volta 1 ok com [media] e 4 [baixa], consertados. Volta 2 ok com 2 [baixa] deixados no PR. Volta 3 conferiu a emenda do plano.",
+    "achados": [],
+    "base": "7a7013cdb4254680b2d97ca5197dc64dbe827149",
+    "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825",
+    "resumo": "volta 4: conserto do CI (D2 em leitores-canonicos, slug do item 12 pelo resolverCaminhos); falsificacao 8.3 derruba o item 12",
     "em": "2026-12-04"
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "comando": "node hooks/testa-memoria-abertura-projeto.cjs",
     "sensor_externo": "node hooks/testa-memoria-abertura-projeto.cjs",
-    "saida": "testa-memoria-abertura-projeto 7 ok exit 0; testa-memoria-abertura-ranking 7 ok exit 0; testa-memoria-session-start 85 ok exit 0; testa-plugin-codex exit 0; testa-abertura-mod-config 20 ok exit 0; versao 2.22.0 nos dois manifestos; smoke banco real (janela principal): rainforest-mind, projeto-A e projeto-B com 14/14 linhas do proprio projeto",
+    "saida": "abertura-projeto 7 ok exit 0; abertura-ranking 7 ok exit 0; memoria-session-start 85 ok exit 0; leitores-canonicos 12 ok exit 0; testa-plugin-codex exit 0; testa-abertura-mod-config exit 0; versao 2.22.0 nos dois manifestos; volta pos-CI: item 12 com TMPDIR 8.3 passa (85 ok), falsificacao derruba (83 ok 2 falhas)",
     "tarefas": [
       {
         "tarefa": 1,
@@ -106,7 +116,7 @@
       }
     ],
     "em": "2026-12-04",
-    "head": "a71edee06c456923456c789b20636b192beeb5b9"
+    "head": "205f7dafaa0ca912b3f605dbdc84d1a322f1e825"
   },
   "fechar": {
     "status": "pendente",
