@@ -68,6 +68,12 @@ const CHAVES = {
     descricao: 'barra `gh issue close` direto, palavras-chave falsas em português, e `gh pr create/edit/merge`, `gh issue create/comment` sem evidência/com falsa chave',
     entrevista: null,
   },
+  'gate-issue-no-pr': {
+    tipo: 'boolean',
+    padrao: true,
+    descricao: 'barra `gh issue create` cujo corpo cita código que a branch em curso já muda (o erro se corrige na branch, sem Issue)',
+    entrevista: null,
+  },
   'gate-merge-auto': {
     tipo: 'boolean',
     padrao: true,

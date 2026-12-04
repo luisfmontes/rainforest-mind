@@ -53,6 +53,8 @@
 #      (acusa bateria que copia script sem a lib que ele exige) — sensor.
 #      68 e 26 guia desde 2026-11-12: entrou hooks/conta-aviso-sessao.cjs, hook
 #      de SessionStart e UserPromptSubmit (injeta o problema de conta aberto antes do turno) — guia.
+#      69 e 27 guia desde 2026-12-04: entrou hooks/gate-issue-no-pr.cjs, hook de
+#      PreToolUse (nega Issue que cita codigo ja mudado na branch, antes do ato) — guia.
 #   2. peca REAL copiada para arvore temporaria, com a linha de marca apagada,
 #      reprova (exit 1) e NOMEIA o caminho na saida;
 #   3. peca REAL copiada com valor de marca fora do vocabulario (nem guia, nem
@@ -94,17 +96,17 @@ montar_copia() {
   cp "$RAIZ"/vigias/*.md "$destino/vigias/" 2>/dev/null
 }
 
-echo "== 1. repositorio real na base — exit 0, 68 pecas, distribuicao 26/39/3 =="
+echo "== 1. repositorio real na base — exit 0, 69 pecas, distribuicao 27/39/3 =="
 S1="$(roda --raiz "$RAIZ")"
 saiu "repositorio real passa (exit 0)" "$(codigo --raiz "$RAIZ")" "0"
-tem  "conta as 68 pecas"               "$S1" "Total de peças varridas: 68"
+tem  "conta as 69 pecas"               "$S1" "Total de peças varridas: 69"
 N_GUIA="$(printf '%s' "$S1" | grep -cF '>  guia')"
 N_SENSOR="$(printf '%s' "$S1" | grep -cF '>  sensor')"
 N_DADO="$(printf '%s' "$S1" | grep -cF '>  dado')"
-if [ "$N_GUIA" = "26" ] && [ "$N_SENSOR" = "39" ] && [ "$N_DADO" = "3" ]; then
-  ok=$((ok+1)); echo "  ok   distribuicao 26 guia / 39 sensor / 3 dado confere"
+if [ "$N_GUIA" = "27" ] && [ "$N_SENSOR" = "39" ] && [ "$N_DADO" = "3" ]; then
+  ok=$((ok+1)); echo "  ok   distribuicao 27 guia / 39 sensor / 3 dado confere"
 else
-  falhou=$((falhou+1)); echo "  FALHA distribuicao: guia=$N_GUIA sensor=$N_SENSOR dado=$N_DADO (esperava 26/39/3)"
+  falhou=$((falhou+1)); echo "  FALHA distribuicao: guia=$N_GUIA sensor=$N_SENSOR dado=$N_DADO (esperava 27/39/3)"
 fi
 
 echo
