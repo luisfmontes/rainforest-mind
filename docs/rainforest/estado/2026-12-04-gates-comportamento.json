@@ -40,18 +40,18 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "47875e99468abc23a50e169e764564faf91a2cdb",
+      "head": "f2d373fba3ca3414ba12715fcc78c0eb7f5fd236",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "aabd767015781716a",
+        "agente_id": "acd90b197962f1c06",
         "veredito": "ok",
         "em": "2026-12-04",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aabd767015781716a.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-acd90b197962f1c06.jsonl"
       }
     ],
     "voltas": [
@@ -66,11 +66,49 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ac55e26ec63f677e0.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aabd767015781716a",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-aabd767015781716a.jsonl"
+          }
+        ]
       }
-    ]
+    ],
+    "base": "db2a392b3479",
+    "head": "f2d373fba3ca3414ba12715fcc78c0eb7f5fd236",
+    "achados": [
+      "[baixa] S8 dispara em frases de negacao sem palavra da lista; custo de um turno, aceito no D3",
+      "[baixa] S6 nao le corpo de --body-file com variavel nem heredoc em $(...); declarado em Nao protege contra"
+    ],
+    "em": "2026-12-04"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-gate-issue-no-pr.cjs",
+    "sensor_externo": "node hooks/testa-gate-issue-no-pr.cjs",
+    "saida": "gate-issue-no-pr 10 ok exit 0; aviso-termo-recusado 11 ok exit 0; conferir-categoria 14 ok exit 0; conferir-setup 53 chaves exit 0; conferir-versao 2.23.0 exit 0; travas-mecanicas cita os dois gates (2); S6 contra o proprio repo: cita arquivo do diff sai 2, URL/docs/Fora deste PR saem 0",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      },
+      {
+        "tarefa": 3,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "f2d373fba3ca3414ba12715fcc78c0eb7f5fd236"
   },
   "fechar": {
     "status": "pendente"
