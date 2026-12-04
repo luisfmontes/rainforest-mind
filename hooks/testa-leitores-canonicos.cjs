@@ -176,9 +176,10 @@ caso('a linha da abertura e a legenda usam o apelido mesmo com a caixa do slug d
     assert.strictEqual(deAlfa.filter((l) => !l.includes('[resumo')).length, 3, ctx);
     assert.strictEqual(deAlfa.filter((l) => l.includes('[resumo')).length, 1, 'resumo de alfa ausente: ' + ctx);
     assert.ok(!ctx.toLowerCase().includes(CANONICO.toLowerCase()), 'a chave longa vazou no bloco');
+    // Desde a #762 (D2) a vaga que sobra fica vazia: beta não completa o bloco de alfa.
     const deBeta = linhas.filter((l) => l.includes(`(${BETA})`));
-    assert.strictEqual(deBeta.length, 2, ctx);
-    assert.strictEqual(linhas.length, 6, ctx);
+    assert.strictEqual(deBeta.length, 0, ctx);
+    assert.strictEqual(linhas.length, 4, ctx);
   });
   caso('a legenda visivel da abertura tambem usa o nome curto', () => {
     const r = rodarHook(HOOK_ABERTURA, { raiz: caixa.dir, projectDir: w1 });

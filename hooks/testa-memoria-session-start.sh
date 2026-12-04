@@ -646,7 +646,10 @@ node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
 PASTA_HARNESS="$CAIXA_HARNESS/test-rainforest-mind"
 mkdir -p "$PASTA_HARNESS"
 git init -q "$PASTA_HARNESS"
-export PROJ_HARNESS_SLUG="$(node -e 'process.stdout.write(require(process.env.LIB_CANONICO).slugDoCaminho(process.argv[1]))' "$(cygpath -m "$PASTA_HARNESS" 2>/dev/null || printf '%s' "$PASTA_HARNESS")")"
+# O slug sai do MESMO resolvedor que o hook usa, rodado de dentro da pasta: com o temp em nome 8.3
+# (RUNNER~1 no CI), o cygpath devolve a grafia curta e o hook resolve outra. Até a #762 o "completar
+# com outros projetos" escondia o descasamento.
+export PROJ_HARNESS_SLUG="$(cd "$PASTA_HARNESS" && node -e 'process.stdout.write(require(process.argv[1]).resolverCaminhos(process.cwd()).canonico)' "$SRC/scripts/memoria.cjs")"
 node <<'SETUP_HARNESS_TEST'
 const { DatabaseSync } = require('node:sqlite');
 

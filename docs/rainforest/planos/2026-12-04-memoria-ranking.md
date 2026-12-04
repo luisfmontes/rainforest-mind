@@ -14,7 +14,7 @@ Design: docs/rainforest/design/2026-12-04-memoria-ranking.md
 ### 1. O foco desligado não decide a memória, e só o próprio projeto entra [tipo: implementar]
 atende: D1, D2
 prova: `node hooks/testa-memoria-abertura-projeto.cjs`
-arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-session-start.sh`, `hooks/testa-memoria-abertura-projeto.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova)
+arquivos: `hooks/memoria-session-start.cjs`, `hooks/testa-memoria-session-start.sh`, `hooks/testa-memoria-abertura-projeto.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova), `hooks/testa-leitores-canonicos.cjs` (emenda do CI: o caso da outra caixa fixava beta completando o bloco)
 depende de: nenhuma
 busca:
 - repo | grep -n "FOCO.md\|lerObservacoesComFTS\|completar\|NOT IN" hooks/memoria-session-start.cjs | o título do foco é lido em :427 sem checar a chave; a perna FTS (:96-108) não filtra projeto; o completar com outros está em :134-152 e :237-255
