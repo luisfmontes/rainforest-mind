@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.21.1 — 2026-12-03
+
+A vigia de WhatsApp repassa a escolha do rodapé da resposta automática.
+
+- **`/vigiar <contato> --auto --com-aviso` ou `--sem-aviso`.** A skill `vigiar` repassa a flag ao `vigiar.md` do whatsapp-mcp (luisfmontes/whatsapp-mcp#61). Sem flag, o rodapé segue a conta: a `pessoal` sai sem "sem revisão dele", e as outras saem com o aviso. A flag vence a conta.
+
 ## 2.21.0 — 2026-12-03
 
 Revisão bimestral das regras. As 138 observações abertas desde 2026-10-05 foram lidas uma a uma: 28 já estavam cobertas pelo texto, 38 viraram lição nova nas regras e nas skills do fluxo, 3 eram defeito de script e foram consertadas aqui mesmo, e 56 eram de outro projeto.

@@ -1,0 +1,29 @@
+{
+  "slug": "2026-12-03-vigiar-flags-aviso",
+  "titulo": "vigiar: repassar --com-aviso/--sem-aviso ao vigiar.md do whatsapp-mcp",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "pendente",
+    "catraca_mutacao": "2026-12-04"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
