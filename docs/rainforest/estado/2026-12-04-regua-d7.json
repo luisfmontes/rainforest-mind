@@ -19,7 +19,7 @@
     "status": "ok",
     "catraca_mutacao": "2026-12-04",
     "comando": "node scripts/testa-regua-d7.cjs; bash scripts/testa-utilidade-canais.sh; node scripts/testa-relatorio-fora-da-conta.cjs",
-    "saida": "10 ok exit 0 / 19 ok exit 0 / 4 ok exit 0; as 4 mutacoes do revisor (janela, nota nula, minimo da abertura, nota >) derrubam G, H, I, J",
+    "saida": "10 ok exit 0 / 19 ok exit 0 / 4 ok exit 0; volta 3 so troca texto em docs/runtime-e-orcamento.md",
     "mutacao": [
       {
         "tarefa": 1,
