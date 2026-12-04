@@ -1,0 +1,56 @@
+Data: 2026-12-04
+Termos: memoria por assunto, memoria-assunto-agente, busca ativa
+
+$ gh issue list --state all --search "memoria por assunto" --limit 200 --json number,title,state
+[{"number":762,"state":"OPEN","title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"},{"number":730,"state":"CLOSED","title":"gate-pergunta-memoria barra pergunta que so repete o nome da branch"},{"number":436,"state":"CLOSED","title":"memoria-assunto: medicao da regua D7 com 3 distorcoes antes da colheita"},{"number":435,"state":"CLOSED","title":"memória: nome duplicado de projeto no banco (nome curto e slug de caminho)"},{"number":509,"state":"CLOSED","title":"memoria-assunto-prompt.cjs estoura o timeout de 5 s sob carga (UserPromptSubmit)"},{"number":507,"state":"CLOSED","title":"testa-memoria-assunto-prompt: teto de 1500 ms na 1a chamada fica vermelho em runner lento"}]
+
+
+$ gh issue list --state all --search "memoria-assunto-agente" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "busca ativa" --limit 200 --json number,title,state
+[{"number":436,"state":"CLOSED","title":"memoria-assunto: medicao da regua D7 com 3 distorcoes antes da colheita"},{"number":514,"state":"CLOSED","title":"gate-worktree barra comando só de leitura quando a linha junta 2>/dev/null com expansão de chaves {a,b}"},{"number":685,"state":"CLOSED","title":"gate-fechar-issue: gh issue close dentro de crases passa sem checagem"}]
+
+
+$ gh pr list --state all --search "memoria por assunto" --limit 200 --json number,title,state
+[{"number":776,"state":"MERGED","title":"Régua D7 compara o canal do assunto com a abertura (2.23.2)"},{"number":759,"state":"MERGED","title":"Enxerto harness2 e obscura: licao com evidencia, regua com manter, corte que diz quanto saiu (2.20.0)"},{"number":767,"state":"MERGED","title":"Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0)"},{"number":439,"state":"MERGED","title":"estado: fechar ok do memoria-por-assunto"},{"number":655,"state":"MERGED","title":"Leitor cego no plano e diagnóstico cego no depurar (2.6.0)"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":510,"state":"MERGED","title":"Memoria por assunto dentro do timeout no 1o pedido (#509, #507), versao 1.64.1"},{"number":459,"state":"MERGED","title":"Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0"},{"number":451,"state":"MERGED","title":"Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":461,"state":"MERGED","title":"Acabamento da regua D7: progresso do --repontuar e limites (1.54.1)"},{"number":453,"state":"MERGED","title":"Um nome por projeto no banco de memoria (#435), versao 1.53.0"},{"number":499,"state":"MERGED","title":"Gate flaky com nova tentativa e teto de despachos por fluxo (1.61.0)"}]
+
+
+$ gh pr list --state all --search "memoria-assunto-agente" --limit 200 --json number,title,state
+[{"number":655,"state":"MERGED","title":"Leitor cego no plano e diagnóstico cego no depurar (2.6.0)"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":451,"state":"MERGED","title":"Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"}]
+
+
+$ gh pr list --state all --search "busca ativa" --limit 200 --json number,title,state
+[{"number":461,"state":"MERGED","title":"Acabamento da regua D7: progresso do --repontuar e limites (1.54.1)"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":459,"state":"MERGED","title":"Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0"},{"number":5,"state":"MERGED","title":"Premissa nao-olhada ganha contrapeso, e a Issue #4 ganha a checagem que faltava"}]
+
+
+$ git ls-remote --heads origin | grep -F "memoria por assunto"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "memoria-assunto-agente"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "busca ativa"
+(vazio)
+
+$ git log --all --grep="memoria por assunto" --oneline
+0e375aad Memoria por assunto dentro do timeout no 1o pedido (#509, #507), versao 1.64.1 (#510)
+f11f8100 Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0 (#459)
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+8170af56 Merge origin/main; versao 1.50.0 (a 1.49.0 saiu com a memoria por assunto)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+
+$ git log --all --grep="memoria-assunto-agente" --oneline
+1d5782b9 Leitor cego no plano e diagnóstico cego no depurar (2.6.0) (#655)
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+
+$ git log --all --grep="busca ativa" --oneline
+d7cff206 Acabamento da regua D7: progresso do --repontuar e limites; 1.54.1 (#461)
+f11f8100 Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0 (#459)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+
+$ cat <dados>/ideias.jsonl
+(vazio)
+

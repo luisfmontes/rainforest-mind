@@ -96,7 +96,7 @@ closes with the verdict, and the hook hands the turn back when the two do not ma
 The critique goes back to the executor, the next round compares the findings with those of the
 previous one, and only `revisar ok` opens `verificar`, which runs the criterion of each
 task against the real artifact. On the next request about the same subject, up to
-three memories from the sessions that already touched that area enter the context on their own
+two memories from the sessions that already touched that area enter the context on their own
 ([Memory by subject](#memória-pelo-assunto-três-canais)).
 
 ## The flow: seven stages you cannot skip
@@ -488,8 +488,8 @@ Memory arrives by three paths, each with its own event:
 | Channel | Event | What enters |
 |---|---|---|
 | **Opening** | `SessionStart` (or the mod) | The block `## Memória (corpus residentes)`, only from the current project. With focus off (the default), the 14 best-scoring among the 20 most recent observations, up to 20 that were useful before and the recent summaries: recency plus average usefulness score. With focus on, the 9 most recent and up to 5 that match the focus title. An empty slot stays empty. |
-| **Request** | `UserPromptSubmit` | Up to **3 memories** from any project that deal with the subject of the request, under the heading `## Memória do assunto`. It does not repeat what the session has already received (nor what the opening served) and only what passes the relevance threshold enters (bm25 ≤ -10, searching by the 30 rarest terms of the request and discarding words present in more than 2% of the memories). A request that starts with `/` or with fewer than 3 useful words is ignored. |
-| **Subagent** | `PreToolUse` of the `Agent` tool | The same block, appended to the **end of the briefing** of the subagent, through `updatedInput`. The hook only rewrites the briefing text; it does not decide permission. Each subagent starts from zero, so it receives the subject's memory even if the session already has. |
+| **Request** | `UserPromptSubmit` | Up to **2 memories** from any project that deal with the subject of the request, under the heading `## Memória do assunto`. It does not repeat what the session has already received (nor what the opening served) and only what passes the relevance threshold enters (bm25 ≤ -10, searching by the 30 rarest terms of the request and discarding words present in more than 2% of the memories). A request that starts with `/` or with fewer than 3 useful words is ignored. |
+| **Subagent** | `PreToolUse` of the `Agent` tool | The same block, appended to the **end of the briefing** of the subagent, through `updatedInput`. The hook only rewrites the briefing text; it does not decide permission. Each subagent starts from zero, so it receives the subject's memory even if the session already has. The subject block uses a clean query of the briefing (no bare numbers, no hashes, no 1-character tokens and no instruction words such as `rode`, `cole` and `severidade`) and up to 2 memories. With the memory database present, every briefing that is not blind also gets the line `Memória de outro assunto: node "<plugin>/scripts/memoria.cjs" buscar --texto "<termos>"`, even when there is no memory to inject; without the database it does not, since the command would fail. It is the command for the subagent to search on its own. |
 
 With no candidate above the threshold, nothing is injected. Each block has at most
 **1,500 bytes**. The current project only breaks ties between candidates of equal
@@ -512,7 +512,7 @@ cache, the subject channel (request and subagent) stays if its share of sessions
 with useful memory reaches the opening's, in the same window; below that, it goes.
 The count is per channel: a session that received both enters both sides. With
 fewer than 30 sessions on either side, the ruler says `sem dado suficiente`.
-Losses do not decide the ruler (D9 does). Since 2.23.2
+Losses do not decide the ruler (D9 does). Since PR #776
 ([design](docs/rainforest/design/2026-12-04-regua-d7.md)). To read it:
 
 ```bash

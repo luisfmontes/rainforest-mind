@@ -100,6 +100,8 @@ function caso(nome, fn) {
   if (passou) { ok++; console.log('ok ' + nome); } else { falha++; console.log('FALHA ' + nome); }
 }
 const vazioSaiu0 = (r) => r.codigo === 0 && r.saida === '';
+// D3 (design 2026-12-04-memoria-assunto-acerto): a linha de busca ativa so sai com banco; estes casos
+// rodam com a raiz vazia (sem banco), entao ela nao aparece.
 
 // ---- casos ----
 caso('briefing com termo do glossario ganha o verbete no fim do prompt', () => {
@@ -159,10 +161,10 @@ caso('com banco: glossario antes da memoria; memoria fica por ultimo, separada p
 
 caso('briefing com termo do glossario e a linha "Contexto: cego" sai vazio (D11 do leitores-cegos)', () =>
   vazioSaiu0(rodar(payload({ session_id: 'sessao-cego', prompt: 'Contexto: cego\n' + PEDIDO_ESTEIRA }), raizVazia)));
-caso('briefing sem termo do glossario sai vazio (sem banco)', () =>
+caso('briefing sem termo do glossario e sem banco sai vazio', () =>
   vazioSaiu0(rodar(payload({ session_id: 'sessao-f', prompt: PEDIDO_SEM_TERMO }), raizVazia)));
 
-caso('repo sem GLOSSARIO.md sai vazio mesmo com o termo no briefing (sem banco)', () =>
+caso('repo sem GLOSSARIO.md e sem banco: sem verbete mesmo com o termo no briefing, sai vazio', () =>
   vazioSaiu0(rodar(payload({ session_id: 'sessao-g', cwd: caixaSem }), raizVazia)));
 
 caso('tool_name diferente de Agent/Task nao injeta', () =>

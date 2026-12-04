@@ -85,9 +85,9 @@ hooks injetam memória durante a sessão, sob o cabeçalho `## Memória do assun
 | Canal | Hook (`hooks/hooks.json`) | Evento | Como entrega |
 |---|---|---|---|
 | Pedido | `memoria-assunto-prompt.cjs` | `UserPromptSubmit` | `additionalContext` |
-| Subagente | `memoria-assunto-agente.cjs` | `PreToolUse`, matcher `Agent` | `updatedInput`: o bloco vai ao fim do `prompt` do briefing, sem `permissionDecision`. Briefing com a linha `Contexto: cego` sozinha não recebe bloco (D11 do design `2026-11-07-leitores-cegos`) |
+| Subagente | `memoria-assunto-agente.cjs` | `PreToolUse`, matcher `Agent` | `updatedInput`: o bloco vai ao fim do `prompt` do briefing, sem `permissionDecision`. A consulta é o briefing sem números puros, sem hashes, sem tokens de 1 caractere e sem as palavras de instrução (`rode`, `cole`, `severidade`…). Com o banco presente, todo briefing que não é cego ganha também a linha `Memória de outro assunto: node "<plugin>/scripts/memoria.cjs" buscar --texto "<termos>"`, mesmo sem memória a injetar. Briefing com a linha `Contexto: cego` sozinha não recebe bloco nem essa linha (D11 do design `2026-11-07-leitores-cegos`; D3 do design `2026-12-04-memoria-assunto-acerto`) |
 
-- **Teto:** 3 memórias por pedido ou briefing, bloco de no máximo **1.500 bytes**
+- **Teto:** 2 memórias por pedido ou briefing (`MAX_ASSUNTO` em `hooks/lib/memoria-assunto.cjs`; era 3 até a 2.23.2), bloco de no máximo **1.500 bytes**
   (`TETO_BYTES` em `hooks/lib/memoria-assunto.cjs`) — por volta de 480 tokens no
   pior caso, pelo fator 3,11 byte/token indicativo desta página. Só entra
   candidata com bm25 ≤ -10 numa consulta pelos 30 termos mais raros do texto, sem termos presentes em mais de 2% das memórias vivas (`LIMIAR_BM25` e `TETO_DF_FRACAO`; calibração em

@@ -1,0 +1,115 @@
+{
+  "slug": "2026-12-04-memoria-assunto-acerto",
+  "titulo": "2026-12-04-memoria-assunto-acerto",
+  "criado_em": "2026-12-04",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-04-memoria-assunto-acerto.md",
+    "em": "2026-12-04"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-04-memoria-assunto-acerto.md",
+    "em": "2026-12-04"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-04",
+    "comando": "bash scripts/testa-versao.sh; node hooks/testa-memoria-assunto-acerto.cjs",
+    "saida": "conserto de CI: selo do README 2.24.0 e linha da regua D7 sem semver; testa-versao exit 0; acerto 7 ok exit 0",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-memoria-assunto-acerto casos A, B, C e G"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-04"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "61a16605e4ef674e70f86ffb9356bf89690c6e01",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ae56c2b20e4e924c7",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ae56c2b20e4e924c7.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a0a5f28212d78360e",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a0a5f28212d78360e.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad08c482ea7f61814",
+            "veredito": "ok",
+            "em": "2026-12-04",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-ad08c482ea7f61814.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "410fa6b4",
+    "head": "61a16605e4ef674e70f86ffb9356bf89690c6e01",
+    "achados": [
+      "volta 3 (conserto de CI, testa-versao): [baixa] README cita PR #776 em vez da versao — aceito",
+      "voltas 1-2: tres [media] resolvidos na branch; dois [baixa] aceitos"
+    ],
+    "em": "2026-12-04"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-memoria-assunto-acerto.cjs",
+    "sensor_externo": "node hooks/testa-memoria-assunto-acerto.cjs",
+    "saida": "7 ok exit 0; testa-versao exit 0 (selo 2.24.0); conferir-versao 2.24.0",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "61a16605e4ef674e70f86ffb9356bf89690c6e01"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI shard 1: testa-versao.sh, README com 2.23.2 no selo e na linha 535"
+    }
+  ]
+}
