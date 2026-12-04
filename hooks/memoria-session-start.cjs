@@ -161,7 +161,9 @@ function lerObservacoesComFTS(caminhoDb, projetosList, termos) {
 }
 
 // Lê observações recentes do banco de memória, filtrando por lista de projetos.
-// Tarefa 3 (D3): top 5 dos projetos atuais (múltiplas chaves), completa com outros se houver menos.
+// Desde a #762 a abertura só a chama sem projeto resolvido (as candidatas com projeto vêm de
+// `lerCandidatasRanqueadas`). O ramo com `projetosList` fica para quem a chamar com projeto:
+// devolve só o próprio projeto, sem completar com outros (D2).
 // C3: EXCLUIR observações consolidadas (consolidada_em IS NOT NULL) da disputa de vagas.
 // Correção D13b: leitor consulta AMBAS as chaves (harness e curta) para não perder histórico.
 // Banco ausente, vazio ou corrompido: retorna array vazio (degradação graceful).
@@ -247,19 +249,52 @@ function temTabela(conexao, nome) {
   return !!conexao.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(nome);
 }
 
-// Média da nota de uso por observação, só dos ids pedidos. Sem a tabela `uso_memoria`, o mapa sai vazio.
+// Média da nota de uso por observação, só dos ids pedidos. Sem a tabela `uso_memoria`, ou com
+// erro ao lê-la, o mapa sai vazio: o ranking cai para a ordem por data, e as recentes continuam
+// entrando (achado da revisão: um erro aqui apagava a abertura inteira).
 function lerNotasMedias(conexao, ids) {
   const notas = new Map();
-  if (!ids.length || !temTabela(conexao, 'uso_memoria')) return notas;
-  const placeholders = ids.map(() => '?').join(', ');
-  const linhas = conexao.prepare(`
-    SELECT ref_id, AVG(nota) AS media
-    FROM uso_memoria
-    WHERE origem = 'observacao' AND nota IS NOT NULL AND ref_id IN (${placeholders})
-    GROUP BY ref_id
-  `).all(...ids) || [];
-  for (const l of linhas) notas.set(l.ref_id, l.media);
+  try {
+    if (!ids.length || !temTabela(conexao, 'uso_memoria')) return notas;
+    const placeholders = ids.map(() => '?').join(', ');
+    const linhas = conexao.prepare(`
+      SELECT ref_id, AVG(nota) AS media
+      FROM uso_memoria
+      WHERE origem = 'observacao' AND nota IS NOT NULL AND ref_id IN (${placeholders})
+      GROUP BY ref_id
+    `).all(...ids) || [];
+    for (const l of linhas) notas.set(l.ref_id, l.media);
+  } catch {
+    notas.clear();
+  }
   return notas;
+}
+
+// As candidatas com nota média maior que 0. Erro ao ler `uso_memoria` devolve lista vazia,
+// pelo mesmo motivo de `lerNotasMedias`.
+function lerComNota(conexao, projetosList, limite) {
+  try {
+    if (!temTabela(conexao, 'uso_memoria')) return [];
+    const placeholders = projetosList.map(() => '?').join(', ');
+    return conexao.prepare(`
+      SELECT o.id, o.projeto, o.conteudo, o.criada_em
+      FROM observacoes o
+      JOIN (
+        SELECT ref_id, AVG(nota) AS media
+        FROM uso_memoria
+        WHERE origem = 'observacao' AND nota IS NOT NULL
+        GROUP BY ref_id
+        HAVING AVG(nota) > 0
+      ) m ON m.ref_id = o.id
+      WHERE o.projeto COLLATE NOCASE IN (${placeholders})
+      AND o.consolidada_em IS NULL
+      ${filtroVivas('o.')}
+      ORDER BY m.media DESC, o.criada_em DESC
+      LIMIT ?
+    `).all(...projetosList, limite) || [];
+  } catch {
+    return [];
+  }
 }
 
 // Candidatas da abertura com projeto resolvido (#762 D3): as `limite` vivas mais recentes do próprio
@@ -284,22 +319,7 @@ function lerCandidatasRanqueadas(caminhoDb, projetosList, limite = 20) {
         LIMIT ?
       `).all(...projetosList, limite) || [];
 
-      const comNota = temTabela(conexao, 'uso_memoria') ? conexao.prepare(`
-        SELECT o.id, o.projeto, o.conteudo, o.criada_em
-        FROM observacoes o
-        JOIN (
-          SELECT ref_id, AVG(nota) AS media
-          FROM uso_memoria
-          WHERE origem = 'observacao' AND nota IS NOT NULL
-          GROUP BY ref_id
-          HAVING AVG(nota) > 0
-        ) m ON m.ref_id = o.id
-        WHERE o.projeto COLLATE NOCASE IN (${placeholders})
-        AND o.consolidada_em IS NULL
-        ${filtroVivas('o.')}
-        ORDER BY m.media DESC, o.criada_em DESC
-        LIMIT ?
-      `).all(...projetosList, limite) || [] : [];
+      const comNota = lerComNota(conexao, projetosList, limite);
 
       const obs = [];
       const vistos = new Set();
@@ -567,7 +587,12 @@ let idsDoBloco = [];
 // A legenda é o MESMO corpus, outro público: `additionalContext` é o que o modelo
 // recebe (14 marcas), `systemMessage` é o que o usuario VÊ (as 2 mais recentes).
 // Até 2026-08-25 só existia o primeiro, e a abertura era muda para ele.
-const legenda = montarLegendaMemoria({ observacoes, apelidos });
+// Desde a #762 o bloco sai em ordem de pontuação; a legenda reordena por data, porque o que ela
+// mostra é onde a pessoa parou, não o que pontuou mais.
+const legenda = montarLegendaMemoria({
+  observacoes: observacoes.slice().sort((a, b) => (b.criada_em || '').localeCompare(a.criada_em || '')),
+  apelidos,
+});
 
 const saida = {
   hookSpecificOutput: {

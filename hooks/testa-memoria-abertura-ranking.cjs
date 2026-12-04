@@ -77,7 +77,7 @@ function main() {
   caso('A: a observação antiga com nota 1,0 entra na abertura', sA.includes(ANTIGA), sA.join(','));
   caso('A: a mais nova, sem histórico, também entra', sA.includes(TOTAL), sA.join(','));
   caso('A: a abertura serve 14 linhas', sA.length === 14, sA.length);
-  caso('A: a 12ª mais nova (sem histórico) fica de fora, pela pontuação', !sA.includes(12), sA.join(','));
+  caso('A: a 14ª mais nova (sem histórico) fica de fora, pela pontuação', !sA.includes(12), sA.join(','));
   // INFORMATIVO: o plano diz "na primeira linha". Pela regra de empate do próprio plano (vale a mais
   // recente), a antiga empata com a mais nova em 1,0 e sai logo depois dela. Isto só imprime a posição.
   console.log('  info  A: posição da antiga (rk' + ANTIGA + ') no bloco = ' + (sA.indexOf(ANTIGA) + 1) + ' de ' + sA.length);
@@ -95,6 +95,16 @@ function main() {
   dbC.close();
   const sC = servidas(abrir(C));
   caso('C: sem a tabela uso_memoria, a abertura segue e serve as 14 mais recentes', JSON.stringify(sC) === JSON.stringify(quatorzeRecentes), sC.join(','));
+
+  // D: a tabela existe mas a consulta das notas dá erro (sem a coluna `nota`). A abertura não
+  // fica vazia: cai para as 14 mais recentes.
+  const D = caixa({ comUso: false });
+  const dbD = new DatabaseSync(path.join(D, 'rainforest.db'));
+  dbD.exec('DROP TABLE uso_memoria');
+  dbD.exec('CREATE TABLE uso_memoria (origem TEXT, ref_id INTEGER, sessao TEXT)');
+  dbD.close();
+  const sD = servidas(abrir(D));
+  caso('D: erro ao ler as notas não apaga a abertura, que serve as 14 mais recentes', JSON.stringify(sD) === JSON.stringify(quatorzeRecentes), sD.join(','));
 
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('\n== resultado: ' + ok + ' ok, ' + falha + ' falha(s) ==');
