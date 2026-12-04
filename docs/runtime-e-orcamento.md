@@ -79,7 +79,7 @@ consequências disso, as duas de 2026-08-12:
 
 ## Memória pelo assunto: o que é injetado e quanto
 
-Além do bloco de abertura (`## Memória (corpus residentes)`, que não mudou), dois
+Além do bloco de abertura (`## Memória (corpus residentes)`, só do projeto atual e ranqueado pela utilidade desde a 2.22.0), dois
 hooks injetam memória durante a sessão, sob o cabeçalho `## Memória do assunto`:
 
 | Canal | Hook (`hooks/hooks.json`) | Evento | Como entrega |

@@ -38,7 +38,7 @@ mutacao:
   de: `  const focoText = FOCO_LIGADO ? readSafe(path.join(ROOT, 'FOCO.md')) : '';`
   para: `  const focoText = readSafe(path.join(ROOT, 'FOCO.md'));`
   bateria: `node hooks/testa-memoria-abertura-projeto.cjs`
-pronto quando: `node hooks/testa-memoria-abertura-projeto.cjs` e `bash hooks/testa-memoria-session-start.sh` saem 0. Com a mutação, o caso do foco desligado falha porque entra a linha de outro projeto.
+pronto quando: `node hooks/testa-memoria-abertura-projeto.cjs` e `bash hooks/testa-memoria-session-start.sh` saem 0. Com a mutação, o caso do foco desligado falha porque a casada do `FOCO.md` entra. Ela é do próprio projeto, porque o filtro da D2 já segura a de outro (emenda do executar).
 
 ### 2. Ranking: recência normalizada mais a nota média prévia [tipo: implementar]
 atende: D3
@@ -50,7 +50,7 @@ busca:
 - repo | grep -n "slice(0, 14)" hooks/memoria-session-start.cjs | o corte final por data está em :441-443
 - catalogo | pulado: o mecanismo de nota e o corte por bytes já existem; falta só a ordenação
 desfecho: estender
-- **Função nova `ranquear(candidatas, notas)`, exportada para teste:**
+- **Função nova `ranquear(candidatas, notas)`**, testada de ponta a ponta pelo hook, já que importar o hook executa o nível superior (emenda do executar):
   - Ordena as candidatas por `criada_em` decrescente e dá recência `1 - i / max(1, n - 1)`.
   - Soma `notas.get(id) || 0` e devolve as de maior pontuação primeiro.
   - Em empate, vale a mais recente.
@@ -64,7 +64,7 @@ desfecho: estender
 - **Corte final.** A ordenação por data e o corte em 14 (:441-443) passam a usar `ranquear(...).slice(0, 14)`. As linhas saem em ordem de pontuação.
 - **Sem `projetosList`,** o comportamento de hoje continua.
 - **Bateria nova `hooks/testa-memoria-abertura-ranking.cjs`**, no mesmo molde da tarefa 1:
-  - Sandbox com 25 observações próprias e uma tabela `uso_memoria` em que a observação mais antiga tem nota 1,0 em duas sessões. Ela entra na abertura, na primeira linha, e a mais nova sem histórico também entra.
+  - Sandbox com 25 observações próprias e uma tabela `uso_memoria` em que a observação mais antiga tem nota 1,0 em duas sessões. Ela entra na abertura (em 2º lugar: empata em 1,0 com a mais nova, e o empate vai para a mais recente), e a mais nova sem histórico também entra.
   - Sem `uso_memoria`, as 14 que entram são as 14 mais recentes.
 
 mutacao:

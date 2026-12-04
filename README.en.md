@@ -487,7 +487,7 @@ Memory arrives by three paths, each with its own event:
 
 | Channel | Event | What enters |
 |---|---|---|
-| **Opening** | `SessionStart` (or the mod) | The block `## Memória (corpus residentes)`, chosen by recency. **Did not change.** |
+| **Opening** | `SessionStart` (or the mod) | The block `## Memória (corpus residentes)`, only from the current project, chosen by recency plus each observation's average usefulness score (an empty slot stays empty, and `FOCO.md` only counts with focus on). |
 | **Request** | `UserPromptSubmit` | Up to **3 memories** from any project that deal with the subject of the request, under the heading `## Memória do assunto`. It does not repeat what the session has already received (nor what the opening served) and only what passes the relevance threshold enters (bm25 ≤ -10, searching by the 30 rarest terms of the request and discarding words present in more than 2% of the memories). A request that starts with `/` or with fewer than 3 useful words is ignored. |
 | **Subagent** | `PreToolUse` of the `Agent` tool | The same block, appended to the **end of the briefing** of the subagent, through `updatedInput`. The hook only rewrites the briefing text; it does not decide permission. Each subagent starts from zero, so it receives the subject's memory even if the session already has. |
 
