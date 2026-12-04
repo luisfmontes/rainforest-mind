@@ -12,11 +12,16 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { caminhoExecutavel } = require(path.join(__dirname, '..', '..', 'hooks', 'lib', 'resolver-executavel.cjs'));
 
 const LINHAS_DE_SAIDA = 20;
 
 function mergeBase(raiz) {
-  const m = spawnSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: raiz, encoding: 'utf8', windowsHide: true });
+  // git pelo caminho absoluto (Issue #392, testa-git-por-nome). Sem git no PATH, sem base: o
+  // conferir-caixas roda só com --raiz, como o varrer-baterias.sh sem origin/main.
+  let git;
+  try { git = caminhoExecutavel('git'); } catch (_) { return null; }
+  const m = spawnSync(git, ['merge-base', 'HEAD', 'origin/main'], { cwd: raiz, encoding: 'utf8', windowsHide: true });
   if (m.status !== 0) return null;
   const base = (m.stdout || '').trim();
   return base || null;

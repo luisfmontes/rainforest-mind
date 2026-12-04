@@ -13,7 +13,7 @@ Design: docs/rainforest/design/2026-12-04-verificar-baratas.md
 ### 1. O `marcar verificar ok` roda conferir-versao, conferir-glossario e conferir-caixas [tipo: implementar]
 atende: D1, D2
 prova: `node scripts/testa-checagens-baratas.cjs`
-arquivos: `scripts/lib/checagens-baratas.cjs` (novo), `scripts/estado.cjs`, `scripts/testa-checagens-baratas.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova)
+arquivos: `scripts/lib/checagens-baratas.cjs` (novo), `scripts/estado.cjs`, `scripts/testa-checagens-baratas.cjs` (novo), `scripts/tempos-baterias.json` (se a bateria de shards exigir a entrada nova), `scripts/testa-registrar-erro.sh` (emenda do CI: copia `scripts/lib/` inteiro, e a lib nova exige o resolver do git)
 depende de: nenhuma
 busca:
 - repo | grep -n "if (estagio === 'verificar')" scripts/estado.cjs | o bloco que roda a catraca de mutações e o `afrouxa` no `marcar` (perto de :3490); a checagem nova entra depois do `afrouxa`, no mesmo bloco

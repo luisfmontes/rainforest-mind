@@ -16,7 +16,7 @@
     "em": "2026-12-04"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-04",
     "comando": "node scripts/testa-checagens-baratas.cjs; bash scripts/testa-leve-plans-arquivo.sh; bash hooks/testa-gate-membro-contrabarra.sh; bash scripts/testa-estado-so-estado.sh; bash hooks/testa-gate-publicacao-destino.sh; node scripts/conferir-caixas.cjs --base origin/main",
     "saida": "6 casos ok exit 0 / 2 de 2 exit 0 / 4 de 4 exit 0 / 5 de 5 exit 0 / 345 ok exit 0 / 229 baterias, 0 achados novos exit 0; rodarChecagensBaratas no repo real: antes do conserto da caixa RECUSADO com 14 achados novos, depois null",
@@ -50,7 +50,7 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "d93b8c757c5ef0813c331fb013a5f4115b75e648",
       "caminhos_sujos": []
@@ -75,7 +75,7 @@
     "em": "2026-12-04"
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "comando": "node scripts/testa-checagens-baratas.cjs",
     "sensor_externo": "node scripts/testa-checagens-baratas.cjs",
     "saida": "checagens-baratas 6 ok exit 0; leve-plans-arquivo 2 de 2 exit 0; gate-membro-contrabarra 4 de 4 exit 0; estado-so-estado 5 de 5 exit 0; conferir-versao exit 0 com 2.22.1 nos dois manifestos; prova CLI ponta a ponta: com scripts/testa-zz-prova-caixa.sh nao commitado (caixa sem libs), marcar verificar ok saiu 2 com RECUSADO: checagem barata do CI falhou: node scripts/conferir-caixas.cjs, e o estado ficou pendente",
@@ -105,6 +105,14 @@
     "head": "d93b8c757c5ef0813c331fb013a5f4115b75e648"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-04"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-04",
+      "de": "verificar",
+      "motivo": "CI vermelho no PR 769: testa-git-por-nome barrou spawnSync('git') por nome em scripts/lib/checagens-baratas.cjs"
+    }
+  ]
 }
