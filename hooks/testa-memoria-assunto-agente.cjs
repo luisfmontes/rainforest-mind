@@ -170,13 +170,11 @@ caso('tool_name Task (nome antigo do Agent) tambem injeta', () => {
   const r = rodar(payload({ session_id: 'sessao-h', tool_name: 'Task' }));
   return r.codigo === 0 && saidaJson(r.saida).updatedInput.prompt.includes('## Memória do assunto');
 });
-// D3: banco ausente nao tira a linha de busca ativa (ponteiro, nao memoria). Sem bloco, exit 0.
-caso('banco ausente: exit 0 e sem bloco de memoria; so a linha de busca ativa (D3)', () => {
+// D3: sem banco a linha de busca ativa nao sai (o comando dela falharia): falha calada, exit 0 e nada.
+caso('banco ausente: exit 0, sem bloco e sem a linha de busca ativa (D3)', () => {
   const vazia = path.join(tmp, 'raiz-sem-banco');
   fs.mkdirSync(vazia);
-  const r = rodar(payload({ session_id: 'sessao-i' }), vazia);
-  const p = saidaJson(r.saida).updatedInput.prompt;
-  return r.codigo === 0 && !p.includes('## Memória do assunto') && p.includes('Memória de outro assunto: node "');
+  return vazioSaiu0(rodar(payload({ session_id: 'sessao-i' }), vazia));
 });
 caso('stdin invalido sai 0 e calado', () => vazioSaiu0(rodar('isto nao e json {')) && vazioSaiu0(rodar('')));
 caso('session_id fora do padrao nao escreve fora da raiz e sai calado', () => {

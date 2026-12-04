@@ -13,7 +13,7 @@ Design: docs/rainforest/design/2026-12-04-memoria-assunto-acerto.md
 ### 1. Busca limpa no subagente, corte em 2 e linha de busca ativa [tipo: implementar]
 atende: D1, D2, D3, D4
 prova: `node hooks/testa-memoria-assunto-acerto.cjs`
-arquivos: `hooks/lib/memoria-assunto.cjs`, `hooks/memoria-assunto-agente.cjs`, `hooks/memoria-assunto-prompt.cjs`, `hooks/testa-memoria-assunto-acerto.cjs`, `hooks/testa-memoria-assunto-agente.cjs`, `hooks/testa-memoria-assunto-prompt.cjs`, `scripts/tempos-baterias.json`
+arquivos: `hooks/lib/memoria-assunto.cjs`, `hooks/memoria-assunto-agente.cjs`, `hooks/memoria-assunto-prompt.cjs`, `hooks/testa-memoria-assunto-acerto.cjs`, `hooks/testa-memoria-assunto-agente.cjs`, `hooks/testa-memoria-assunto-prompt.cjs`, `hooks/testa-glossario-agente.cjs`, `hooks/testa-leitores-canonicos.cjs`, `scripts/tempos-baterias.json`
 depende de: nenhuma
 busca:
 - repo | grep -n "function construirQueryAssunto\|function buscarPorAssunto\|module.exports" hooks/lib/memoria-assunto.cjs | onde entram limparBriefing e MAX_ASSUNTO

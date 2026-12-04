@@ -28,22 +28,23 @@ function blocoGlossarioDoPedido(cwd, original) {
   }
 }
 
-// Bloco de memorias por assunto, ou '' quando nao ha banco, raiz ou candidata. Nunca lanca.
+// Bloco de memorias por assunto: null sem raiz, banco ou conexao (e a linha de busca ativa nao sai,
+// porque o comando dela falharia); '' com banco e sem candidata. Nunca lanca.
 function blocoMemoriaDoSubagente(cwd, prompt) {
   let conexao = null;
   try {
     const { raiz } = resolverRaiz({ cwd, plugin: path.resolve(__dirname, '..') });
-    if (!raiz) return '';
+    if (!raiz) return null;
     const { caminhoDb, canonico } = resolverCaminhos(cwd);
-    if (!fs.existsSync(caminhoDb)) return '';
+    if (!fs.existsSync(caminhoDb)) return null;
     conexao = abrirBancoSomenteLeitura(caminhoDb);
-    if (!conexao) return '';
+    if (!conexao) return null;
     // Subagente e contexto isolado: nao recebeu o que o pai recebeu, entao nao ha dedupe da sessao
     // (nao le nem grava o arquivo da sessao; o pedido seguinte nao perde nada por causa dele).
     const achadas = buscarPorAssunto(conexao, limparBriefing(prompt), { projetoAtual: canonico, jaServidos: new Set(), max: MAX_ASSUNTO });
     return montarBlocoAssunto(achadas) || '';
   } catch (e) {
-    return '';
+    return null;
   } finally {
     if (conexao) {
       try { conexao.close(); } catch (e) { /* melhor esforco */ }
@@ -74,7 +75,9 @@ function executar() {
   const cwd = payload.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const blocoGlossario = blocoGlossarioDoPedido(cwd, original);
   const blocoMemoria = blocoMemoriaDoSubagente(cwd, original.prompt);
-  const blocos = [blocoGlossario, blocoMemoria, linhaBuscaAtiva()].filter(Boolean);
+  // D3: a linha de busca ativa so sai com banco (blocoMemoria !== null).
+  const blocos = [blocoGlossario, blocoMemoria, blocoMemoria === null ? '' : linhaBuscaAtiva()].filter(Boolean);
+  if (blocos.length === 0) return '';
 
   const novoPrompt = [original.prompt, ...blocos].join('\n\n');
   const entrada = { ...original, prompt: novoPrompt };

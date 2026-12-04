@@ -52,3 +52,6 @@ Pelo mesmo relatório, 14 dias depois de a versão estar viva no cache:
 
 ## Em aberto
 - Nada. As decisões são da sessão, sob "pode fazer as 4 opções" e "no automático até o merge", e vão em "Decidido sem você" no PR.
+
+## Decidido na execução
+- **Sem banco, a linha da D3 não sai** (2026-12-04): o comando que ela sugere falharia, e o plano manda a falha calada continuar (exit 0 e nada). Com banco e sem memória a injetar, a linha sai.
