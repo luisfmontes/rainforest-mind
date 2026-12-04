@@ -92,6 +92,12 @@ const CHAVES = {
     descricao: 'barra turno que promete despacho ou espera de máquina sem concretizar',
     entrevista: null,
   },
+  'aviso-termo-recusado': {
+    tipo: 'boolean',
+    padrao: true,
+    descricao: 'avisa o modelo, uma vez por turno, quando o texto reaparece com termo que o Luís já recusou (hooks/termos-recusados.json)',
+    entrevista: null,
+  },
   'gate-pergunta-memoria': {
     tipo: 'boolean',
     padrao: true,

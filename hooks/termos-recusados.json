@@ -1,0 +1,13 @@
+[
+  {
+    "termo": "SmartClient",
+    "uso": "\\b(?:no|do|pelo|via|abr[ae]|abra o|use o|usar o|teste no|testar no|rod\\w+ (?:no|do|pelo)|execut\\w+ (?:no|do|pelo)|alguém no|ao abrir o|instalado)\\s+(?:o\\s+)?smart\\s?client",
+    "exclusoes": [
+      "\\b(sem|removid\\w*|remov\\w*|n[aã]o existe|n[aã]o mais|deixou|tirar|sai o|s[oó] o webapp|em vez d|ao inv[eé]s|n[aã]o,? smartclient|premissa)\\b",
+      "semear|obs-|tdn\\.totvs|\\]\\(http|:\\d{4,5}\\b"
+    ],
+    "flags": "i",
+    "motivo": "SmartClient desktop não existe mais: o Protheus é só web (WebApp). Verificar Protheus é caso de navegador.",
+    "fonte": "memória smartclient-so-web"
+  }
+]

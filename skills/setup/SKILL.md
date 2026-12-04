@@ -163,6 +163,7 @@ o grupo que vale é o do campo `entrevista` no catálogo.
 | `gate-merge-auto` | — | barra `gh pr merge --auto`, que sem check obrigatório mergeia sem esperar o CI |
 | `gate-agente-em-voo` | — | barra sessão quando há agente em voo que morreu |
 | `gate-turno-prometido` | — | barra turno que promete despacho ou espera de máquina sem concretizar, ou que pede licença para seguir com `executar-autonomo` ligada |
+| `aviso-termo-recusado` | — | avisa o modelo, uma vez por turno, quando o texto reaparece com termo que o Luís já recusou (`hooks/termos-recusados.json`) |
 | `gate-pergunta-memoria` | — | barra uma vez o turno com `Q<n>` que a memória do projeto já responde, e aponta sessões vivas de outros repos |
 | `gate-verificador-staged` | — | barra commit quando o `verificador-staged` do config reprova o staged |
 | `contrato-veredito` | — | grava o veredito de uma linha do revisor em SubagentStop |
