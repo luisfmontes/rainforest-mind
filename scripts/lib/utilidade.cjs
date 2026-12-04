@@ -1076,7 +1076,8 @@ function gerarRelatorio(conexao) {
 
   // Régua D7 (D1, D2): o canal do assunto contra a abertura, na mesma janela.
   // Para cada canal: y = sessões da janela com servida medida do canal; x = as com
-  // servida útil (nota >= NOTA_UTIL) do canal. Valores vão por `?`, nunca no SQL.
+  // servida útil (nota >= NOTA_UTIL) do canal. A conta é por canal: sessão que recebeu
+  // os dois entra nos dois denominadores. Valores vão por `?`, nunca no SQL.
   const contarRegua = (canais) => {
     const marcas = canais.map(() => '?').join(', ');
     const medidaNoCanal = conexao.prepare(

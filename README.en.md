@@ -508,9 +508,12 @@ proceeds as if the channel did not exist.
 **Ruler D7: the new channel has to pay for itself.** The measurement of 2026-10-08 gave a baseline of
 **27%** of sessions with useful memory (score ≥ 0.5) and **171** of 255 sessions
 with a loss to recency. Fourteen days after the version has been live in the
-cache, the channel stays if the sessions with useful memory (in any channel)
-reach **≥ 40%** and the losses fall to **≤ 1/3**; below that, the channel
-goes. To read it:
+cache, the subject channel (request and subagent) stays if its share of sessions
+with useful memory reaches the opening's, in the same window; below that, it goes.
+The count is per channel: a session that received both enters both sides. With
+fewer than 30 sessions on either side, the ruler says `sem dado suficiente`.
+Losses do not decide the ruler (D9 does). Since 2.23.2
+([design](docs/rainforest/design/2026-12-04-regua-d7.md)). To read it:
 
 ```bash
 node scripts/memoria.cjs utilidade --relatorio
@@ -518,14 +521,13 @@ node scripts/memoria.cjs utilidade --relatorio
 
 The report separates usefulness by channel and by position band in which the memory was served (1–3, 4–7, 8+), counts the active searches (when the
 session or the subagent consulted the memory on its own) and ends with the
-line `régua D7: FICA` or `SAI`. The window starts at the first memory served
+line `régua D7: FICA` or `SAI`, after the line with both fractions. The window starts at the first memory served
 by the new channel; with no new channel served, or with the database still without the migration,
 the line says `sem dado`. The 14-day count is up to whoever reads: the report does not
 wait for it. The design, with the why of each number:
 [`docs/rainforest/design/2026-10-08-memoria-por-assunto.md`](docs/rainforest/design/2026-10-08-memoria-por-assunto.md).
 
-The ruler itself did not change (40%, 1/3, baseline 27% and 171 of 255, harvest on
-2026-10-23). What changed is what goes into the number it reads
+On 2026-10-09, before the per-channel ruler, what changed was what goes into the number it reads
 ([design](docs/rainforest/design/2026-10-09-assunto-regua.md)):
 
 - **Active search is an instruction, not text.** Only the command in which some

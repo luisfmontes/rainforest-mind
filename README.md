@@ -529,8 +529,11 @@ subagente segue como se o canal não existisse.
 **27%** das sessões com memória útil (nota ≥ 0,5) e **171** de 255 sessões
 com perda para a recência. Catorze dias depois de a versão estar viva no
 cache, o canal do assunto (pedido e subagente) fica se a fração de sessões com
-memória útil dele chegar à da abertura, na mesma janela; abaixo disso, sai. As
-perdas não decidem a régua (quem decide é a D9). Para ler:
+memória útil dele chegar à da abertura, na mesma janela; abaixo disso, sai. A
+conta é por canal: uma sessão que recebeu os dois entra nos dois lados. Com
+menos de 30 sessões em qualquer lado, a régua diz `sem dado suficiente`. As
+perdas não decidem a régua (quem decide é a D9). Desde 2.23.2
+([design](docs/rainforest/design/2026-12-04-regua-d7.md)). Para ler:
 
 ```bash
 node scripts/memoria.cjs utilidade --relatorio
@@ -538,14 +541,13 @@ node scripts/memoria.cjs utilidade --relatorio
 
 O relatório separa a utilidade por canal e por faixa de posição em que a memória foi servida (1–3, 4–7, 8+), conta as buscas ativas (quando a
 sessão ou o subagente consultou a memória por conta própria) e fecha com a
-linha `régua D7: FICA` ou `SAI`. A janela começa na primeira memória servida
+linha `régua D7: FICA` ou `SAI`, depois da linha com as duas frações. A janela começa na primeira memória servida
 pelo canal novo; sem canal novo servido, ou com o banco ainda sem a migração,
 a linha diz `sem dado`. A conta dos 14 dias é de quem lê: o relatório não
 espera por ela. O design, com o porquê de cada número:
 [`docs/rainforest/design/2026-10-08-memoria-por-assunto.md`](docs/rainforest/design/2026-10-08-memoria-por-assunto.md).
 
-A régua em si não mudou (40%, 1/3, base 27% e 171 de 255, colheita em
-2026-10-23). Mudou o que entra no número que ela lê
+Em 2026-10-09, antes da régua por canal, mudou o que entra no número que ela lê
 ([design](docs/rainforest/design/2026-10-09-assunto-regua.md)):
 
 - **Busca ativa é instrução, não texto.** Só conta o comando em que alguma
