@@ -35,10 +35,45 @@
     "em": "2026-12-04"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "ok",
+    "snapshot": {
+      "head": "2ef87de3e8c0eb69f11222ada89e23a6897655c9",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a68cd484ea35e3ac0",
+        "veredito": "ok",
+        "em": "2026-12-04",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af88b3da-9b7e-437a-b4cb-929fcbec4384/subagents/agent-a68cd484ea35e3ac0.jsonl"
+      }
+    ],
+    "base": "eb41046b",
+    "head": "2ef87de3e8c0eb69f11222ada89e23a6897655c9",
+    "achados": [
+      "[baixa] caso D nao afirma o exit nem que o doc gravou",
+      "[baixa] doc e arquivo juntos no plano: so o doc e verificado (coerente com docDoEstagio; nenhum chamador usa)"
+    ],
+    "em": "2026-12-04"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "bash scripts/testa-plano-doc-ausente.sh",
+    "sensor_externo": "bash scripts/testa-plano-doc-ausente.sh",
+    "saida": "7 de 7 exit 0; conferir-versao 2.23.1 exit 0; prova ao vivo: marcar plano ok com doc ausente recusou neste fluxo",
+    "tarefas": [
+      {
+        "tarefa": 1,
+        "status": "ok"
+      },
+      {
+        "tarefa": 2,
+        "status": "ok"
+      }
+    ],
+    "em": "2026-12-04",
+    "head": "2ef87de3e8c0eb69f11222ada89e23a6897655c9"
   },
   "fechar": {
     "status": "pendente"
