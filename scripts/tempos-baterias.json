@@ -180,6 +180,7 @@
   "scripts/testa-jornada.sh": 2,
   "scripts/testa-limpar-branches.sh": 171,
   "scripts/testa-limpar-worktrees.sh": 34,
+  "scripts/testa-livro.sh": 7,
   "scripts/testa-mapa-regras.sh": 13,
   "scripts/testa-medir-escada.sh": 17,
   "scripts/testa-medir-injecao.sh": 12,

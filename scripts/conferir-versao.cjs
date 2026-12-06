@@ -215,12 +215,13 @@ function compararSemver(a, b) {
  * Quem pegou foi rodar o artefato real no repositorio real depois do merge.
  */
 const PREFIXO_ESTADO = "docs/rainforest/estado/";
-// Registro que nada executa: o livro de repos e os relatorios das avaliacoes.
+// Registro que nada executa: os relatorios das avaliacoes de repo.
 // Em 2026-10-10 o PR #490 (so a linha do claude-cockpit no livro) precisou de
 // dois bumps e um conflito de versao com o #491; o Luis cortou: "nao faz
 // sentido mudar versao so pq adicionou algo no livro".
+// Em 2026-12-06 o livro saiu desta lista: os dados foram para a raiz de dados (design livro-fora-do-git, D1) e o que sobrou no repo é método, que chega ao cache.
 const PREFIXOS_REGISTRO = [PREFIXO_ESTADO, "relatorios/"];
-const ARQUIVOS_REGISTRO = ["vigias/livro-de-repos.md"];
+const ARQUIVOS_REGISTRO = [];
 
 function eRegistro(f) {
   return ARQUIVOS_REGISTRO.includes(f) || PREFIXOS_REGISTRO.some((p) => f.startsWith(p));

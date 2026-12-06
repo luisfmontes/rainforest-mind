@@ -36,7 +36,7 @@ Cenário: num repositório sem território, `node scripts/territorio.cjs estagio
 ## enxertar
 Definição: reimplementar o mecanismo de um repositório de terceiro, depois de lido no código, em vez de instalá-lo. É uma das três trilhas do livro de repos, junto com instalar e ler; a âncora escolhe a trilha antes da busca.
 Onde mora: `vigias/livro-de-repos.md`, na seção "Trilha: a âncora escolhe antes da busca", e `vigias/batedor-repos.md`, que traz a trilha de cada candidato da fila.
-Cenário: o `trailhq/Graft`, avaliado em 2026-09-01, desceu da trilha instalar para enxertar, e a linha dele em `vigias/livro-de-repos.md` tem o veredito "Instalar → Enxertar: enxerta".
+Cenário: o `trailhq/Graft`, avaliado em 2026-09-01, desceu da trilha instalar para enxertar, e o registro dele no livro (`livro.cjs buscar trailhq/Graft`) tem o veredito "Instalar → Enxertar: enxerta".
 Evite: roubar
 
 ## worktree de agente

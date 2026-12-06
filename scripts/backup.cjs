@@ -6,9 +6,9 @@
  * - Cria `rainforest-AAAA-MM-DD.zip` via Compress-Archive do PowerShell
  * - Destino padrão: `%OneDrive%\rainforest-backup` ou `RFM_BACKUP_DESTINO`
  * - Origem: raiz de dados pela cadeia canônica (RFM_ROOT, .rainforest, ~/.rainforest, plugin)
- * - Lista fechada de entrada (D10): FOCO.md, ESTRATEGIA.md, AVANCOS.md, ideias.jsonl,
+ * - Lista fechada de entrada (D10): FOCO.md, ESTRATEGIA.md, AVANCOS.md, ideias.jsonl, livro-de-repos.jsonl,
  *   divergencias.jsonl, ferramentas.jsonl, projetos.json, config.json, rainforest.db,
- *   referencias/, relatorios/
+ *   referencias/, relatorios/, relatorios-repos/
  * - rainforest.db entra como cópia consistente via VACUUM INTO (permite backup com banco aberto)
  * - Escrita atômica (temp + rename)
  * - Rotação: máximo 30 zips, remove os mais antigos, nunca o recém-gravado
@@ -39,6 +39,7 @@ const ITENS_BACKUP = [
   'ESTRATEGIA.md',
   'AVANCOS.md',
   'ideias.jsonl',
+  'livro-de-repos.jsonl',
   'divergencias.jsonl',
   'ferramentas.jsonl',
   'projetos.json',
@@ -46,6 +47,7 @@ const ITENS_BACKUP = [
   'rainforest.db',
   'referencias',
   'relatorios',
+  'relatorios-repos',
 ];
 
 /**

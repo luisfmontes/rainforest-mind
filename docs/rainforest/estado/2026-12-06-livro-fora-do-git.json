@@ -1,0 +1,262 @@
+{
+  "slug": "2026-12-06-livro-fora-do-git",
+  "titulo": "Livro de repos fora do git, em ~/.rainforest",
+  "criado_em": "2026-12-06",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-06-livro-fora-do-git.md",
+    "em": "2026-12-06"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-06-livro-fora-do-git.md",
+    "tarefas": 9,
+    "paralelas": [
+      1,
+      4,
+      6
+    ],
+    "em": "2026-12-06"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-06",
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "e90360fe0e65d448a63dbcd0a8bdcdad07237202",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:11.287Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "e90360fe0e65d448a63dbcd0a8bdcdad07237202",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:11.287Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "e90360fe0e65d448a63dbcd0a8bdcdad07237202",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:11.287Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "3ea92b6e2ea13902b42c659dc7433534b3e44728",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:22.592Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "3ea92b6e2ea13902b42c659dc7433534b3e44728",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:22.592Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "3ea92b6e2ea13902b42c659dc7433534b3e44728",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:22.592Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "26f20cfb7a7fe8fc55a67f332e0080915acf0d0d",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:48:08.566Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "0d30c0498a661720c1a2351a4dec9bee444d7666",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:56:29.332Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "0d30c0498a661720c1a2351a4dec9bee444d7666",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:56:29.332Z"
+      },
+      {
+        "tarefa": 8,
+        "hash_base": "030b925b8138de8b76a47dc253201440f51c5bc2",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T20:02:24.882Z"
+      },
+      {
+        "tarefa": 9,
+        "hash_base": "d4eaaed909eab9e888bcaa9de635aab51d1c08bf",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T20:06:18.299Z"
+      },
+      {
+        "tarefa": 10,
+        "hash_base": "4101f22f7ac0234433de2ef48f9fe53d46bfd810",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T20:48:50.782Z"
+      },
+      {
+        "tarefa": 11,
+        "hash_base": "7020fec3e9508c9f1df125603bd022de4ddbdbf0",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T21:46:06.880Z"
+      }
+    ],
+    "em": "2026-12-06",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      11
+    ],
+    "tarefas_ok": 11,
+    "tarefas": 11,
+    "comando": "bash scripts/testa-livro.sh",
+    "saida": "53 ok, 0 falha(s) (exit 0, relato da tarefa 11; catraca re-rodada pela integracao)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-conferir-livro-de-repos.sh: JSONL: veredito fora do vocabulario pos-corte sai exit 2"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-livro.sh: registrar recusa veredito fora do vocabulario pos-corte"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-livro.sh: importar de novo recusa destino que ja tem linhas"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-backup-gravar.sh caso (b): livro-de-repos.jsonl presente"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "testa-dados-batedor-repos.sh TESTE 2b: proposta de <raiz>/relatorios-repos ausente"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "testa-conferir-versao.sh: livro e relatorio a frente exigem bump"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "migracao unica do dado do usuario, feita e conferida pela janela principal"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "n/a",
+        "motivo": "remocao de dado e prosa"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "n/a",
+        "motivo": "prosa, versao e predicado de colheita sem bateria"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "testa-livro.sh: importar recusa tabela com cabecalho fora da ordem"
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "testa-livro.sh: sem RFM_ROOT nem marcador, registrar grava em HOME/.rainforest"
+      }
+    ],
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "f0c0981df3ef3bdd3a488448f38646c6dfcc5181",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ac9e1cd11fbc30b8a",
+        "veredito": "ok",
+        "em": "2026-12-06",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-ac9e1cd11fbc30b8a.jsonl"
+      }
+    ],
+    "em": "2026-12-06",
+    "achados": 0,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af1f998e21ca4cd30",
+            "veredito": "reprovado",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-af1f998e21ca4cd30.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ab12039d3e70b5811",
+            "veredito": "ok",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-ab12039d3e70b5811.jsonl"
+          }
+        ]
+      }
+    ],
+    "pausa": "Luis pediu para parar em 2026-12-06; revisor da rodada 2 interrompido antes do veredito",
+    "base": "75678132760854361a1618b17adb9595bb16e2b7",
+    "head": "f0c0981df3ef3bdd3a488448f38646c6dfcc5181"
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-06",
+    "comando": "bash scripts/testa-livro.sh; bash scripts/testa-conferir-livro-de-repos.sh; bash scripts/testa-backup-gravar.sh; bash scripts/testa-dados-batedor-repos.sh; bash scripts/testa-conferir-versao.sh; bash scripts/testa-versao.sh; criterios diretos T1-T11 (conferir-livro-de-repos.cjs, livro.cjs registrar/listar/buscar/importar, backup.cjs gravar + unzip -Z1, migracao real em ~/.rainforest, greps do livro/README/batedor, conferir-glossario, conferir-versao)",
+    "saida": "53 ok; 38 ok; 36 ok; Todos os testes passaram; 39 ok; ok 5 falhou 0. T1 exit 2/0/1/0 com VEREDITO FORA DO VOCABULARIO (1), APROVADO, linha 2, livro vazio. T2 registrar 0, repetido 2 --revisita, revisita 0 revisita_de 2026-12-01, talvez 2, buscar 2 linhas, contar 2, livro vazio. T3 importadas: 4, revisita_de 2026-08-01/2026-09-01, relatorio relatorios-repos/ e relatorios/, reimportar exit 2 sha igual. T4 zip lista FOCO.md, livro-de-repos.jsonl, relatorios-repos/a.md (barra invertida no zip). T7 95 linhas, APROVADO 55 pos-corte, 18 relatorios sha ok=18 dif=0, relatorios ok: 34 quebrados: 0. T8 0 linhas de tabela, 26 relatorios. T9 glossario exit 0, versao 2.25.0 exit 0, grep sem saida. T10 check-ignore 4 entradas. T11 greps sem saida.",
+    "sensor_externo": "bash scripts/testa-livro.sh",
+    "head": "eb451ce37bf953ddfd92dc465e7e876dd28e0a54"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-06"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-06",
+      "de": "revisar",
+      "motivo": "revisao rodada 2 ok com 5 achados baixos que cabem no PR (tarefa 11)"
+    }
+  ]
+}

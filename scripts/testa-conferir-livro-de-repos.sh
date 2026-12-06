@@ -6,9 +6,9 @@
 # Uso: bash scripts/testa-conferir-livro-de-repos.sh
 #
 # Cada fixture nasce em `mktemp -d` e morre no `trap` — nenhuma delas toca o
-# `vigias/livro-de-repos.md` real, exceto o caso de integração no fim, que
-# LÊ (nunca escreve) o livro de verdade para provar que a régua nova não
-# rejulga as 40 linhas existentes.
+# livro de verdade. O caso de integração no fim lê um `.jsonl` de fixture com
+# uma linha pré-corte e uma pós-corte, para provar que a régua nova não rejulga
+# as linhas anteriores ao corte.
 
 set -u
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -204,11 +204,59 @@ esperado "veredito com acento/caixa diferente do padrao ainda bate -> aprovado" 
   node "$SCRIPT" --arquivo "$F_ACENTO" --corte 2026-08-25
 
 echo
-echo "== integração: o LIVRO REAL passa com o corte padrão (sem --arquivo, sem --corte) =="
-esperado "vigias/livro-de-repos.md real -> aprovado com a regua nova (D8 nao rejulga as 40 linhas)" 0 \
-  node "$SCRIPT"
-contem "  ... e as 40 linhas ficam todas isentas (nenhuma data e posterior a hoje)" "ignoradas" \
-  node "$SCRIPT"
+echo "== livro em .jsonl: uma linha JSON por avaliação =="
+
+# Monta um livro .jsonl-fixture: uma linha JSON pronta por argumento.
+jsonl() { # arquivo, linha1, linha2, ...
+  local arq="$1"; shift
+  printf '%s\n' "$@" > "$arq"
+}
+
+F_JSONL_VEREDITO="$S/jsonl-veredito-invalido.jsonl"
+jsonl "$F_JSONL_VEREDITO" '{"repo":"a/b","data":"2026-08-26","veredito":"Instalar: talvez"}'
+esperado "JSONL: veredito fora do vocabulario pos-corte sai exit 2" 2 \
+  node "$SCRIPT" --arquivo "$F_JSONL_VEREDITO" --corte 2026-08-25
+contem "  ... e imprime VEREDITO FORA DO VOCAB" "VEREDITO FORA DO VOCAB" \
+  node "$SCRIPT" --arquivo "$F_JSONL_VEREDITO" --corte 2026-08-25
+
+F_JSONL_OK="$S/jsonl-aprovado.jsonl"
+jsonl "$F_JSONL_OK" '{"repo":"a/b","data":"2026-12-01","veredito":"Instalar → Enxertar: enxerta"}'
+esperado "JSONL: veredito valido com cascata -> exit 0" 0 \
+  node "$SCRIPT" --arquivo "$F_JSONL_OK" --corte 2026-08-25
+contem "  ... e imprime APROVADO" "APROVADO" \
+  node "$SCRIPT" --arquivo "$F_JSONL_OK" --corte 2026-08-25
+
+F_JSONL_QUEBRADO="$S/jsonl-linha-quebrada.jsonl"
+jsonl "$F_JSONL_QUEBRADO" '{"repo":"a/b","data":"2026-12-01","veredito":"Instalar → Enxertar: enxerta"}' '{quebrado'
+esperado "JSONL: linha 2 que nao e JSON -> exit 1" 1 \
+  node "$SCRIPT" --arquivo "$F_JSONL_QUEBRADO" --corte 2026-08-25
+contem "  ... e cita a linha 2" "linha 2" \
+  node "$SCRIPT" --arquivo "$F_JSONL_QUEBRADO" --corte 2026-08-25
+
+F_JSONL_NULL="$S/jsonl-linha-null.jsonl"
+jsonl "$F_JSONL_NULL" 'null'
+esperado "JSONL com linha null sai 1" 1 \
+  node "$SCRIPT" --arquivo "$F_JSONL_NULL" --corte 2026-08-25
+contem "  ... e diz que a linha nao e objeto JSON" "objeto JSON" \
+  node "$SCRIPT" --arquivo "$F_JSONL_NULL" --corte 2026-08-25
+
+S_RAIZ_VAZIA="$S/raiz-vazia"
+mkdir -p "$S_RAIZ_VAZIA"
+esperado "RFM_ROOT sem livro-de-repos.jsonl -> livro vazio, exit 0" 0 \
+  env RFM_ROOT="$S_RAIZ_VAZIA" node "$SCRIPT"
+contem "  ... e diz livro vazio" "livro vazio" \
+  env RFM_ROOT="$S_RAIZ_VAZIA" node "$SCRIPT"
+
+echo
+echo "== integração: livro .jsonl com linha pré-corte e linha pós-corte =="
+F_INTEG="$S/integracao-livro-de-repos.jsonl"
+jsonl "$F_INTEG" \
+  '{"repo":"a/antiga","data":"2026-08-20","veredito":"olhar de perto"}' \
+  '{"repo":"a/nova","data":"2026-12-01","veredito":"Instalar → Enxertar: enxerta"}'
+esperado "linha pre-corte invalida + pos-corte valida -> aprovado (D8: a pre-corte nao e rejulgada)" 0 \
+  node "$SCRIPT" --arquivo "$F_INTEG"
+contem "  ... e a linha pre-corte fica isenta (ignoradas: 1)" "ignoradas.*: 1" \
+  node "$SCRIPT" --arquivo "$F_INTEG"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="

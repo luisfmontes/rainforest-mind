@@ -25,7 +25,7 @@ Tarefa que cria arquivo novo leva `repo` e `catalogo`:
 busca:
 - repo | rg "busca:|search-first" scripts skills | só o varrer.cjs, que olha história do repo, não reuso
 - catalogo | listar --raiz scripts | nada equivalente
-- livro | vigias/livro-de-repos.md "search-first" | ECC skills/search-first é prosa sem checador
+- livro | livro.cjs buscar search-first | ECC skills/search-first é prosa sem checador
 desfecho: construir
 ```
 
@@ -60,7 +60,7 @@ desfecho: estender
 
 - Obrigatório só quando a tarefa cria arquivo de código, isto é, caminho que não existe
   no HEAD. Tarefa que só edita arquivo existente não precisa dele.
-- Os outros canais sugeridos: `livro` (`vigias/livro-de-repos.md`), `ideias`
+- Os outros canais sugeridos: `livro` (`node scripts/livro.cjs buscar <termo>`), `ideias`
   (`ideias.jsonl`), `memoria`, `web` e `doc` (seção abaixo). O `catalogo` é outro canal:
   vale em toda tarefa que `## Quando conta` cobra, e o `repo` não o substitui.
 - `pulado:` não vale para o `repo`: `- repo | pulado: <motivo>` é recusa, mesmo com

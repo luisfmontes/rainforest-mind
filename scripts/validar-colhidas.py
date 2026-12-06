@@ -167,7 +167,7 @@ CHECKS = {
     "batedor-vigia-de-repos-ancorado":
         ("prompt + apurador com o nome que o runner procura + livro + tarefa agendada",
          lambda: existe("vigias/batedor-repos.md") and existe("vigias/dados-batedor-repos.js")
-         and existe("vigias/livro-de-repos.md")
+         and existe("scripts/livro.cjs")
          and subprocess.run(["schtasks", "/query", "/tn", r"\ClaudeVigias\batedor-repos"],
                             capture_output=True).returncode == 0),
     "escala-de-confianca-em-toda-afirmacao":

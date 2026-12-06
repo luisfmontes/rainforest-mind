@@ -2,9 +2,10 @@
 // @categoria: sensor
 "use strict";
 /**
- * Catraca do vocabulário de veredito do `vigias/livro-de-repos.md`: lê a tabela
- * "Avaliados" e RECUSA linha cuja data seja posterior ao corte e cujo veredito
- * não esteja no vocabulário fechado da trilha declarada naquela linha.
+ * Catraca do vocabulário de veredito do livro de repos: lê o
+ * `<raiz>/livro-de-repos.jsonl` (padrão) ou a tabela "Avaliados" de um `.md`
+ * passado por --arquivo, e RECUSA linha cuja data seja posterior ao corte e cujo
+ * veredito não esteja no vocabulário fechado da trilha declarada naquela linha.
  *
  * POR QUE EXISTE, com data e incidente (D7 do design de 2026-08-25,
  * `docs/rainforest/design/2026-08-25-regua-do-batedor-enxertar.md`):
@@ -52,7 +53,8 @@
  * Uso:
  *   node scripts/conferir-livro-de-repos.cjs [--arquivo <caminho>] [--corte <AAAA-MM-DD>]
  *
- *   --arquivo  <caminho>   livro a conferir (padrão: vigias/livro-de-repos.md deste repo)
+ *   --arquivo  <caminho>   livro a conferir: `.jsonl` (uma linha JSON por avaliação) ou a
+ *                          tabela `.md` (padrão: <raiz>/livro-de-repos.jsonl)
  *   --corte    <AAAA-MM-DD> data de corte (padrão: 2026-08-25, D8) — só existe como
  *                          flag para o próprio teste de mutação da tarefa 5 conseguir
  *                          provar que a anistia é load-bearing sem editar o fonte à mão
@@ -78,13 +80,27 @@
 
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
+
+// A raiz sai da mesma cadeia que scripts/ideias.cjs:31 usa (RFM_ROOT > projeto >
+// config > ~/.rainforest). Sem marcador em nenhum nível, cai em ~/.rainforest:
+// nunca na pasta do plugin, que é o repositório público.
+const RAIZ = (() => {
+  const plugin = path.resolve(__dirname, "..");
+  try {
+    const { resolverRaiz } = require("../hooks/lib/raiz.cjs");
+    return resolverRaiz({ plugin }).raiz || path.join(os.homedir(), ".rainforest");
+  } catch {
+    return path.join(os.homedir(), ".rainforest");
+  }
+})();
 
 const CORTE_PADRAO = "2026-08-25";
-const ARQUIVO_PADRAO = path.join(__dirname, "..", "vigias", "livro-de-repos.md");
+const ARQUIVO_PADRAO = path.join(RAIZ, "livro-de-repos.jsonl");
 
 const USO = `uso: node scripts/conferir-livro-de-repos.cjs [--arquivo <caminho>] [--corte <AAAA-MM-DD>]
 
-  --arquivo  <caminho>    livro a conferir (padrão: ${path.relative(process.cwd(), ARQUIVO_PADRAO)})
+  --arquivo  <caminho>    livro a conferir: .jsonl ou tabela .md (padrão: ${ARQUIVO_PADRAO})
   --corte    <AAAA-MM-DD> data de corte, exclusiva (padrão: ${CORTE_PADRAO})
 
 exit: 0 tudo bate | 1 erro de uso | 2 veredito fora do vocabulário |
@@ -239,7 +255,8 @@ function extrairTabelaAvaliados(texto) {
     return { erro: 'tabela sob "## Avaliados" não tem nenhuma linha de dados' };
   }
   // A primeira linha remanescente é o cabeçalho ("| Repo | Data | ... |").
-  const [, ...dados] = linhasTabela;
+  // Devolvida em `cabecalho` para quem importa conferir a ordem (livro.cjs).
+  const [cabecalho, ...dados] = linhasTabela;
   for (const l of dados) {
     if (l.cels.length < 3) {
       return {
@@ -247,13 +264,43 @@ function extrairTabelaAvaliados(texto) {
       };
     }
   }
-  return { linhas: dados };
+  return { linhas: dados, cabecalho: cabecalho.cels };
+}
+
+/**
+ * Lê o `livro-de-repos.jsonl`: uma linha JSON por avaliação, no mesmo formato de
+ * linha que `extrairTabelaAvaliados` devolve. Linha em branco é pulada. Devolve
+ * `{ linhas }` ou `{ erro }` com o número da primeira linha que não é JSON.
+ */
+function linhasDoJsonl(texto) {
+  const linhas = [];
+  const brutas = texto.split(/\r?\n/);
+  for (let i = 0; i < brutas.length; i++) {
+    const linha = brutas[i];
+    if (linha.trim() === "") continue;
+    let o;
+    try {
+      o = JSON.parse(linha);
+    } catch {
+      return { erro: `linha ${i + 1} não é JSON válido: ${linha.slice(0, 60)}` };
+    }
+    if (o === null || typeof o !== "object" || Array.isArray(o)) {
+      return { erro: `linha ${i + 1} não é objeto JSON` };
+    }
+    linhas.push({
+      numeroNoArquivo: i + 1,
+      cels: [o.repo, o.data, o.veredito],
+      bruta: linha,
+    });
+  }
+  return { linhas };
 }
 
 // ===================================================================== main
 
 function main() {
-  const arquivo = ler("arquivo") || ARQUIVO_PADRAO;
+  const explicito = ler("arquivo");
+  const arquivo = explicito || ARQUIVO_PADRAO;
   const corte = ler("corte") || CORTE_PADRAO;
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(corte)) {
@@ -261,12 +308,18 @@ function main() {
   }
 
   if (!fs.existsSync(arquivo) || !fs.statSync(arquivo).isFile()) {
+    if (!explicito) {
+      console.log(`livro vazio: ${arquivo}`);
+      process.exit(0);
+    }
     console.error(`erro: --arquivo não existe: ${arquivo}`);
     process.exit(1);
   }
 
   const texto = fs.readFileSync(arquivo, "utf8");
-  const { linhas, erro } = extrairTabelaAvaliados(texto);
+  const { linhas, erro } = arquivo.endsWith(".jsonl")
+    ? linhasDoJsonl(texto)
+    : extrairTabelaAvaliados(texto);
   if (erro) {
     console.error(`erro: ${erro}`);
     process.exit(1);
@@ -274,7 +327,7 @@ function main() {
 
   console.log(`arquivo : ${arquivo}`);
   console.log(`corte   : ${corte} (exclusivo — data igual ao corte NÃO é validada)`);
-  console.log(`linhas  : ${linhas.length} na tabela "Avaliados"`);
+  console.log(`linhas  : ${linhas.length} no livro`);
   console.log("");
 
   const recusas = { veredito_invalido: [], ausente: [], malformado: [] };
@@ -338,4 +391,6 @@ function main() {
   process.exit(2);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { classificarVeredito, extrairTabelaAvaliados, linhasDoJsonl, CORTE_PADRAO };
