@@ -20,7 +20,7 @@ O histórico de repos avaliados é dado do usuário, como o `ideias.jsonl` e o `
   - **`conferir-livro-de-repos.cjs`:**
     - lê o JSONL da raiz por padrão;
     - o `--arquivo` continua aceitando fixture;
-    - o caso de integração da bateria, que lia o livro real e o CI não alcança, passa a usar uma fixture com as 93 linhas.
+    - o caso de integração da bateria, que lia o livro real e o CI não alcança, passa a usar uma fixture pequena (uma linha pré-corte com veredito livre e uma pós-corte válida). Decidido com o Luís em 2026-12-06: copiar as 93 linhas para a fixture devolveria o histórico ao repo público, contra o D1; o livro real é conferido na migração, na máquina dele.
   - **`conferir-versao.cjs:223`:** perde `vigias/livro-de-repos.md` dos arquivos de registro, e `relatorios/` continua.
   - **`skills/plano/references/campo-busca.md`, linhas 28, 63 e 175:** o canal `livro` aponta para `livro.cjs buscar`.
   - **`GLOSSARIO.md`:** atualizado.

@@ -271,5 +271,5 @@ pronto quando:
 - **Branch `fluxo/livro-icm` e worktree `livro-icm`:** removidos por caminho depois que a tarefa 7 conferir as 2 linhas e o relatório do ICM na raiz.
 - **Ideia `fila-do-livro-de-repos-e-prosa-que-ninguem-le`:** colhida, porque a Fila saiu do repo.
 
-## Desvio do D8, pendente da palavra do Luís
+## Desvio do D8, aprovado pelo Luís em 2026-12-06
 O D8 dizia que o caso de integração passaria a usar "uma fixture com as 93 linhas". Essa cópia devolveria o histórico ao repo público, que é justamente o que o D1 tira de lá. A tarefa 1 usa uma fixture pequena com o mesmo invariante, e o livro real é conferido pela tarefa 7.
