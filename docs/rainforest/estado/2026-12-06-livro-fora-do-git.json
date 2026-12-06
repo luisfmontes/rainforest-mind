@@ -241,8 +241,12 @@
     "head": "f0c0981df3ef3bdd3a488448f38646c6dfcc5181"
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-06"
+    "status": "ok",
+    "em": "2026-12-06",
+    "comando": "bash scripts/testa-livro.sh; bash scripts/testa-conferir-livro-de-repos.sh; bash scripts/testa-backup-gravar.sh; bash scripts/testa-dados-batedor-repos.sh; bash scripts/testa-conferir-versao.sh; bash scripts/testa-versao.sh; criterios diretos T1-T11 (conferir-livro-de-repos.cjs, livro.cjs registrar/listar/buscar/importar, backup.cjs gravar + unzip -Z1, migracao real em ~/.rainforest, greps do livro/README/batedor, conferir-glossario, conferir-versao)",
+    "saida": "53 ok; 38 ok; 36 ok; Todos os testes passaram; 39 ok; ok 5 falhou 0. T1 exit 2/0/1/0 com VEREDITO FORA DO VOCABULARIO (1), APROVADO, linha 2, livro vazio. T2 registrar 0, repetido 2 --revisita, revisita 0 revisita_de 2026-12-01, talvez 2, buscar 2 linhas, contar 2, livro vazio. T3 importadas: 4, revisita_de 2026-08-01/2026-09-01, relatorio relatorios-repos/ e relatorios/, reimportar exit 2 sha igual. T4 zip lista FOCO.md, livro-de-repos.jsonl, relatorios-repos/a.md (barra invertida no zip). T7 95 linhas, APROVADO 55 pos-corte, 18 relatorios sha ok=18 dif=0, relatorios ok: 34 quebrados: 0. T8 0 linhas de tabela, 26 relatorios. T9 glossario exit 0, versao 2.25.0 exit 0, grep sem saida. T10 check-ignore 4 entradas. T11 greps sem saida.",
+    "sensor_externo": "bash scripts/testa-livro.sh",
+    "head": "eb451ce37bf953ddfd92dc465e7e876dd28e0a54"
   },
   "fechar": {
     "status": "pendente",
