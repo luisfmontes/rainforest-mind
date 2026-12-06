@@ -22,7 +22,7 @@ A trilha (`instalar` | `enxertar` | `ler`) é propriedade do **problema**, não 
 Trilha escolhida no momento de avaliar é escolhida **depois** de ver o candidato, e aí vira
 a trilha em que ele passa.
 
-É o defeito que a seção "Fila da primeira rodada", mais abaixo neste livro, já documenta:
+É o defeito que a primeira rodada do batedor, encerrada em 2026-08-12, documentou:
 *"o veredito adiantado vira a hipótese que a avaliação tenta confirmar"* — e naquela rodada
 **dois dos três candidatos morreram na âncora, não no repo**, com tese escrita a partir de
 README, antes de ler código.

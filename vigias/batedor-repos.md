@@ -29,7 +29,7 @@ nunca de memória. README não responde contra si.
    declare na mensagem quantos foram recusados e por quê. O porquê é o mesmo da seção
    "Trilha: a âncora escolhe antes da busca" do `livro-de-repos.md`: trilha escolhida no
    momento de avaliar é escolhida **depois** de ver o candidato, e vira a trilha em que
-   ele passa — o defeito que a seção "Fila da primeira rodada" do mesmo livro já
+   ele passa — o defeito que a primeira rodada do batedor, encerrada em 2026-08-12, já
    documenta, na rodada em que dois dos três candidatos morreram na âncora e não no repo.
 
 2. **Busca ancorada.** Para cada problema escolhido, a pergunta é *"alguém já resolveu
@@ -52,9 +52,9 @@ nunca de memória. README não responde contra si.
    declarado na mensagem, com nome.
 
 4. **Registro.** Escreva o achado em
-   `<raiz de dados>/relatorios-repos/AAAA-MM-DD-batedor-<assunto>.md`, e cada repo avaliado é registrado com
-   `node C:\Projetos\rainforest-mind\scripts\livro.cjs registrar`, um objeto JSON por repo no stdin, com os campos da tarefa 2 (data, veredito, **em
-   qual pergunta reprovou**, último push visto). A linha carrega o **caminho da cascata**
+   `<raiz>/relatorios-repos/AAAA-MM-DD-batedor-<assunto>.md`, e cada repo avaliado é registrado com
+   `node C:\Projetos\rainforest-mind\scripts\livro.cjs registrar`, um objeto JSON por repo no stdin, com os campos repo, data, veredito, reprovou_em (**em
+   qual pergunta reprovou**), ultimo_push e, havendo relatório, relatorio. A raiz é ~/.rainforest, ou a pasta de RFM_ROOT quando definida. A linha carrega o **caminho da cascata**
    (ex.: `Instalar → Enxertar`), conforme a seção "Formato da linha" do livro — não só a
    trilha final. A coluna "Reprovou em" se lê **junto** da trilha em que a reprovação
    aconteceu: "reprovou em 2 e 3" não diz nada sozinho, precisa dizer que era a régua de

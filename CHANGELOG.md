@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.25.0 — 2026-12-06
+
+Mudança: o livro de repos saiu do repositório e foi para a raiz de dados.
+
+- **Livro fora do git.** `livro-de-repos.jsonl` fica na raiz de dados. O `scripts/livro.cjs` registra, lista, busca e importa a tabela markdown; o repo guarda só o método.
+- **Relatórios de repo na raiz de dados.** Ficam em `<raiz>/relatorios-repos/`, e o backup leva o livro junto com eles.
+
 ## 2.24.0 — 2026-12-04
 
 Melhoria: a memória do assunto acerta mais no subagente e no pedido.
