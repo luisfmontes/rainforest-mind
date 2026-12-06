@@ -25,12 +25,23 @@ A origem é o relatório `~/.rainforest/relatorios-repos/2026-12-06-icm-van-clie
     - **O que sai:** pergunta que pede mais de 2 leituras vira medição para proposta.
   - **Plantadas, não descartadas:** "arquivo de roteamento não carrega conteúdo" e "fato não mora em dois arquivos". Em prosa, os dois exigem julgamento e dariam alarme falso numa checagem por script.
 - **D5 — A lente nunca propõe trocar agente por pasta.** O ICM troca vários agentes por um modelo só andando numa árvore de pastas. O rainforest diverge de propósito: revisor, leitor cego, diagnóstico cego e tester nascem separados porque quem escreveu é o pior juiz do próprio trabalho. Proposta que tire um desses agentes ou junte os papéis deles está fora da lente, e o `references/lente-icm.md` diz isso com esse porquê. Porquê: o Luís perguntou, em 2026-12-06, se a lente removeria os agentes. Não remove, e a resposta fica escrita para a próxima leitura do ICM não reabrir a dúvida.
+
+  **A fonte que o argumento "a Anthropic disse que pasta é melhor que agente" cita** é a palestra "Don't Build Agents, Build Skills Instead", de Barry Zhang e Mahesh Murag (Anthropic, AI Engineer Code 2025, YouTube `CEvIs9y1uog`). A comunidade do Van Clief a repostou com esse título. A legenda foi baixada pelo Sabiá. O que ela critica é o agente montado para cada domínio:
+
+  - [00:01:20]–[00:01:35]: *"We used to think agents in different domains will look very different. Each one will need its own tools and scaffolding and that means we'll have a separate agent for each use case for each domain. [...] The agent underneath is actually more universal than we thought."*
+  - [00:03:00]–[00:03:07]: *"Skills are organized collections of files [...] In other words, they're folders."*
+  - [00:15:53]: *"it's time to stop rebuilding agents and start building skills instead."*
+
+  Em nenhum trecho a palestra fala de subagente com contexto próprio para revisar ou investigar. O rainforest já é o desenho que ela defende: um agente geral com as skills em pastas. Os agentes dele não são agentes por domínio; eles separam papel e contexto. A mesma Anthropic mede essa separação em "How we built our multi-agent research system": um líder com subagentes de contexto próprio superou o agente único em 90,2% na avaliação interna de pesquisa, a cerca de 15 vezes o custo em token.
+
+  O lado OpenAI não foi achado. A documentação do Codex trata skills (pastas com `SKILL.md`) e multiagente como recursos separados, e nenhuma fonte achada diz que um substitui o outro.
 - **D6 — O rainforest-mind é o primeiro caso, e o caso é a prova.** Rodar a lente no rainforest-mind é o critério do `verificar`. As propostas que saírem vão ao Luís para escolher, e o fluxo não aplica nenhuma. As que ele não escolher são plantadas com gancho, como manda o fechamento da `semear`.
 
 ## Avaliado e descartado
 - **Lente na `arqueologia`:** a arqueologia mapeia a fatia que uma demanda vai tocar. A lente olha o repo inteiro e roda sem demanda. Além disso, Q1 = A já pôs a lente na `semear`.
 - **Skill nova:** seria mais uma entrada para o dev lembrar que existe, fazendo quase o mesmo que a `semear`.
 - **Teste do agente sem memória sempre ligado:** custa um subagente a cada `/semear`.
+- **Enxertar o `memory-check` do `faundr-dev/faundr-plugin`** (lido em 2026-12-06 e registrado no livro): ele acha memória repetida ou superada e regra contrariada pelo código. Mas quem julga é o modelo, sobre a memória da própria plataforma Faundr (conta e dashboard). Não há mecanismo no código para virar checagem por script. Confirma a decisão de plantar "fato não mora em dois arquivos" (D4): é julgamento, e no Faundr também é.
 
 ## Fora de escopo
 - Aplicar qualquer proposta: a `semear` propõe e para.
