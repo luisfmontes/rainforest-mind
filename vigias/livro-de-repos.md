@@ -87,7 +87,7 @@ terminal   ->  fora da ancora        (reprovou na pergunta 1, sem cascata)
 trilha para ela; com a cascata, "tem peça" **é** a trilha Enxertar — deixa de ser
 consolação de quem reprovou e vira o resultado de primeira classe.
 
-A evidência é contagem, não opinião: das 40 linhas com data da tabela "Avaliados" abaixo,
+A evidência é contagem, não opinião: das 40 linhas com data que o livro tinha naquela época,
 **seis** carregam veredito que não é nem `adotado` nem `não acopla` — `olhar de perto`,
 `testar, custo zero (npx)`, `ler, não copiar`, `referência de estrutura`,
 `índice de descoberta` e `candidato, não avaliado`. Este livro já dizia em prosa qual era
@@ -96,7 +96,7 @@ em 6.
 
 ## Formato da linha: o caminho da cascata
 
-A linha da tabela "Avaliados" registra o **caminho** da cascata, não só a trilha final —
+Cada registro do livro (`scripts/livro.cjs`) registra o **caminho** da cascata, não só a trilha final —
 por exemplo `Instalar → Enxertar`. O caminho diz duas coisas que a trilha final sozinha não
 diz: que instalar foi avaliado e por onde caiu, e qual pergunta reabre numa revisita.
 
@@ -136,7 +136,7 @@ a pergunta muda:
 não pede revisita do repo, pede colheita da ideia; e ponteiro de leitura já respondeu o que
 tinha para responder — reavaliá-lo gasta teto de revisita com quem não tem pergunta.
 
-As seis perguntas abaixo, e a tabela "Avaliados" que segue, não mudam com esta régua: elas
+As seis perguntas abaixo, e os registros do livro, não mudam com esta régua: elas
 estão certas para o modo de uso que medem, e o defeito nunca foi a régua de instalar — foi
 aplicá-la a quem não ia instalar.
 
@@ -156,7 +156,7 @@ aplicá-la a quem não ia instalar.
 
 ## Avaliados
 
-O livro de repos não mora mais neste arquivo. Cada avaliação é uma linha JSON em `<raiz de dados>/livro-de-repos.jsonl`, e os relatórios de repo ficam em `<raiz de dados>/relatorios-repos/`; a raiz sai da cadeia de níveis de `hooks/lib/raiz.cjs`, com `RFM_ROOT` vencendo tudo. Para registrar uma avaliação, rode `node scripts/livro.cjs registrar` com o objeto JSON no stdin; quando o repo já tem linha e a nova entrada é reavaliação, acrescente `--revisita`. Para consultar, rode `node scripts/livro.cjs listar` (com `--contar`, só o número de linhas) ou `node scripts/livro.cjs buscar <termo>`, que filtra as linhas cujo repo contém o termo. O `registrar` recusa dois casos: veredito fora do vocabulário quando a data é posterior a 2026-08-25, e repo já registrado sem `--revisita`. Ele não promete conferir o texto do motivo do veredito: esse cuidado fica com a regra 12 (D7).
+O livro de repos não mora mais neste arquivo. Cada avaliação é uma linha JSON em `<raiz>/livro-de-repos.jsonl`, e os relatórios de repo ficam em `<raiz>/relatorios-repos/`; a raiz sai da cadeia de níveis de `hooks/lib/raiz.cjs`, com `RFM_ROOT` vencendo tudo. Para registrar uma avaliação, rode `node scripts/livro.cjs registrar` com o objeto JSON no stdin; quando o repo já tem linha e a nova entrada é reavaliação, acrescente `--revisita`. Para consultar, rode `node scripts/livro.cjs listar` (com `--contar`, só o número de linhas) ou `node scripts/livro.cjs buscar <termo>`, que filtra as linhas cujo repo contém o termo. O `registrar` recusa dois casos: veredito fora do vocabulário quando a data é posterior a 2026-08-25, e repo já registrado sem `--revisita`. Ele não promete conferir o texto do motivo do veredito: esse cuidado fica com a regra 12 (D7).
 
 ## Por que a pergunta 4 aceita código, e não só issue (2026-08-12)
 

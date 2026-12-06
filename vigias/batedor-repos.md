@@ -62,7 +62,7 @@ nunca de memória. README não responde contra si.
 
    O `registrar` já recusa o veredito errado com exit 2; corrija a entrada e registre de novo.
 
-5. **Revisita dirigida — gatilho DUPLO, sem mudança.** No livro, só é devida quando
+5. **Revisita dirigida — gatilho DUPLO, sem mudança.** No livro, só é devida quando (liste os candidatos com `node C:\Projetos\rainforest-mind\scripts\livro.cjs listar`)
    **60+ dias desde a avaliação E push posterior ao registrado**. Sem os dois, não faça.
    Teto de 3. Três saídas continuam valendo: (a) segue reprovado — registre de novo com `livro.cjs registrar --revisita`; (b) mudou e vale reavaliar a fundo — vira candidato da ronda 3 da próxima
    semana; (c) a pergunta perdeu sentido porque o problema já foi resolvido aqui dentro —

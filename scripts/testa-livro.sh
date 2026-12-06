@@ -232,6 +232,63 @@ roda_sem_stdin --help
 verifica "--help cita o subcomando importar" 0 "importar --tabela"
 
 echo
+echo "== 6b. importar confere a tabela antes de gravar; livro corrompido sai sem stack =="
+# Cada recusa sai antes de criar a raiz de teste: se o livro aparecer, gravou errado.
+RAIZ_RECUSA="$SB/raiz-recusa"
+cat > "$SB/tab-ordem.md" <<'EOF'
+## Avaliados
+
+| Data | Repo | Veredito |
+|---|---|---|
+| `x/y` | 2026-08-01 | Instalar: instala |
+EOF
+cat > "$SB/tab-sem-cabecalho.md" <<'EOF'
+## Avaliados
+
+| `x/y` | 2026-08-01 | Instalar: instala |
+| `p/q` | 2026-08-02 | Instalar: instala |
+EOF
+cat > "$SB/tab-data-ruim.md" <<'EOF'
+## Avaliados
+
+| Repo | Data | Veredito |
+|---|---|---|
+| `x/y` | 01/08/2026 | Instalar: instala |
+EOF
+
+SAIDA=$(RFM_ROOT="$SB_NODE/raiz-recusa" node scripts/livro.cjs importar --tabela "$SB_NODE/tab-ordem.md" 2>&1); EXIT=$?
+verifica "importar recusa tabela com cabecalho fora da ordem" 1 "cabeçalho da tabela inesperado"
+SAIDA=$(RFM_ROOT="$SB_NODE/raiz-recusa" node scripts/livro.cjs importar --tabela "$SB_NODE/tab-sem-cabecalho.md" 2>&1); EXIT=$?
+verifica "importar recusa tabela sem cabecalho" 1 "cabeçalho da tabela inesperado"
+SAIDA=$(RFM_ROOT="$SB_NODE/raiz-recusa" node scripts/livro.cjs importar --tabela "$SB_NODE/tab-data-ruim.md" 2>&1); EXIT=$?
+verifica "importar recusa linha de dado sem data valida" 1 "data fora de AAAA-MM-DD"
+if [ ! -e "$RAIZ_RECUSA/livro-de-repos.jsonl" ]; then
+  ok=$((ok+1)); echo "  ok   as tres recusas de importar nao gravaram nada"
+else
+  falhou=$((falhou+1)); echo "  FALHA uma recusa de importar gravou o livro"
+fi
+
+RAIZ_NULL="$SB/raiz-null"
+mkdir -p "$RAIZ_NULL"
+printf 'null\n' > "$RAIZ_NULL/livro-de-repos.jsonl"
+SAIDA=$(RFM_ROOT="$SB_NODE/raiz-null" node scripts/livro.cjs listar 2>&1 </dev/null); EXIT=$?
+if [ "$EXIT" = "1" ] && printf '%s\n' "$SAIDA" | grep -qF "erro: livro corrompido na linha 1" && ! printf '%s\n' "$SAIDA" | grep -qF '    at '; then
+  ok=$((ok+1)); echo "  ok   livro com linha null sai 1 sem stack (exit $EXIT)"
+else
+  falhou=$((falhou+1)); echo "  FALHA livro com linha null sai 1 sem stack: exit $EXIT"
+  printf '%s\n' "$SAIDA" | sed 's/^/         /'
+fi
+
+ANTES_DATA=$(linhas_do_livro)
+roda '{"repo":"a/b","data":"2026-13-45","veredito":"Instalar: instala"}' registrar
+verifica "registrar recusa data 2026-13-45" 2 "data inválida"
+if [ "$(linhas_do_livro)" = "$ANTES_DATA" ]; then
+  ok=$((ok+1)); echo "  ok   a data impossivel nao entrou no livro"
+else
+  falhou=$((falhou+1)); echo "  FALHA a data impossivel entrou no livro"
+fi
+
+echo
 echo "== placar =="
 echo "  $ok ok, $falhou falha(s)"
 [ "$falhou" = "0" ]

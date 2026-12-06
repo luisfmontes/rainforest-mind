@@ -80,16 +80,18 @@
 
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 
 // A raiz sai da mesma cadeia que scripts/ideias.cjs:31 usa (RFM_ROOT > projeto >
-// config > plugin). Se a lib não estiver junto, cai na pasta do plugin.
+// config > ~/.rainforest). Sem marcador em nenhum nível, cai em ~/.rainforest:
+// nunca na pasta do plugin, que é o repositório público.
 const RAIZ = (() => {
-  const local = path.resolve(__dirname, "..");
+  const plugin = path.resolve(__dirname, "..");
   try {
     const { resolverRaiz } = require("../hooks/lib/raiz.cjs");
-    return resolverRaiz({ plugin: local }).raiz || local;
+    return resolverRaiz({ plugin }).raiz || path.join(os.homedir(), ".rainforest");
   } catch {
-    return local;
+    return path.join(os.homedir(), ".rainforest");
   }
 })();
 
@@ -253,7 +255,8 @@ function extrairTabelaAvaliados(texto) {
     return { erro: 'tabela sob "## Avaliados" não tem nenhuma linha de dados' };
   }
   // A primeira linha remanescente é o cabeçalho ("| Repo | Data | ... |").
-  const [, ...dados] = linhasTabela;
+  // Devolvida em `cabecalho` para quem importa conferir a ordem (livro.cjs).
+  const [cabecalho, ...dados] = linhasTabela;
   for (const l of dados) {
     if (l.cels.length < 3) {
       return {
@@ -261,7 +264,7 @@ function extrairTabelaAvaliados(texto) {
       };
     }
   }
-  return { linhas: dados };
+  return { linhas: dados, cabecalho: cabecalho.cels };
 }
 
 /**
@@ -280,6 +283,9 @@ function linhasDoJsonl(texto) {
       o = JSON.parse(linha);
     } catch {
       return { erro: `linha ${i + 1} não é JSON válido: ${linha.slice(0, 60)}` };
+    }
+    if (o === null || typeof o !== "object" || Array.isArray(o)) {
+      return { erro: `linha ${i + 1} não é objeto JSON` };
     }
     linhas.push({
       numeroNoArquivo: i + 1,

@@ -7,7 +7,7 @@ operacional (`claude -p`, haiku — o **sentinela-foco** em sonnet desde
 WhatsApp: **sentinela-foco** (briefing matinal de prazo/avanço + triagem de
 inbox em 3 baldes, somente leitura), **jardineiro-ideias** (semanal — ideias
 plantadas + revisão do vault), **batedor-repos** (semanal — repositório e skill
-de fora, com o veredito acumulado em `vigias/livro-de-repos.md`),
+de fora, com o veredito acumulado no livro de repos da raiz de dados (`scripts/livro.cjs`),
 **vigia-tickets** e **revisao-bimestral**. O guarda-corpo funcionando fora da
 sessão — onde o hiperfoco não deixa abrir uma.
 

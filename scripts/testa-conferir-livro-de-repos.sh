@@ -233,6 +233,13 @@ esperado "JSONL: linha 2 que nao e JSON -> exit 1" 1 \
 contem "  ... e cita a linha 2" "linha 2" \
   node "$SCRIPT" --arquivo "$F_JSONL_QUEBRADO" --corte 2026-08-25
 
+F_JSONL_NULL="$S/jsonl-linha-null.jsonl"
+jsonl "$F_JSONL_NULL" 'null'
+esperado "JSONL com linha null sai 1" 1 \
+  node "$SCRIPT" --arquivo "$F_JSONL_NULL" --corte 2026-08-25
+contem "  ... e diz que a linha nao e objeto JSON" "objeto JSON" \
+  node "$SCRIPT" --arquivo "$F_JSONL_NULL" --corte 2026-08-25
+
 S_RAIZ_VAZIA="$S/raiz-vazia"
 mkdir -p "$S_RAIZ_VAZIA"
 esperado "RFM_ROOT sem livro-de-repos.jsonl -> livro vazio, exit 0" 0 \

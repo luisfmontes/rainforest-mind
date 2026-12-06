@@ -9,17 +9,18 @@
 // A raiz sai da mesma cadeia de níveis que o ideias.cjs usa (RFM_ROOT vence tudo).
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 const { comTrava, lerVivo, parseLinhas } = require(path.join(__dirname, "..", "hooks", "lib", "trava-jsonl.cjs"));
 const { gravarBackup } = require(path.join(__dirname, "lib", "backup-rotativo.cjs"));
 const { classificarVeredito, extrairTabelaAvaliados, CORTE_PADRAO } = require(path.join(__dirname, "conferir-livro-de-repos.cjs"));
 
 const RAIZ = (() => {
-  const local = path.resolve(__dirname, "..");
+  const plugin = path.resolve(__dirname, "..");
   try {
     const { resolverRaiz } = require("../hooks/lib/raiz.cjs");
-    return resolverRaiz({ plugin: local }).raiz || local;
+    return resolverRaiz({ plugin }).raiz || path.join(os.homedir(), ".rainforest");
   } catch {
-    return local;
+    return path.join(os.homedir(), ".rainforest");
   }
 })();
 const ALVO = path.join(RAIZ, "livro-de-repos.jsonl");
@@ -67,8 +68,17 @@ function normalizarRepo(repo) {
   return String(repo).trim().toLowerCase();
 }
 
+// Toda leitura do livro passa por aqui. Linha JSON válida que não é objeto
+// (null, número, string, array) corrompe o livro: parseLinhas aceita, e o
+// acesso a `.repo` quebraria com stack. Aqui vira erro comum, sem stack.
 function lerLivro() {
-  return lerVivo(ALVO, { exigeExistir: false });
+  const linhas = lerVivo(ALVO, { exigeExistir: false });
+  parseLinhas(linhas, ALVO).forEach((o, i) => {
+    if (o === null || typeof o !== "object" || Array.isArray(o)) {
+      throw new Error(`livro corrompido na linha ${i + 1}`);
+    }
+  });
+  return linhas;
 }
 
 function parseEntrada(texto) {
@@ -99,6 +109,12 @@ function validarEntrada(novo) {
     }
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(novo.data)) throw new Erro(`data inválida: ${novo.data}`);
+  // Forma AAAA-MM-DD não basta: 2026-13-45 passa na regex. A data tem de existir.
+  // Data impossível dá Invalid Date, e toISOString() lançaria: por isso o isNaN antes.
+  const dataReal = new Date(`${novo.data}T00:00:00Z`);
+  if (Number.isNaN(dataReal.getTime()) || dataReal.toISOString().slice(0, 10) !== novo.data) {
+    throw new Erro(`data inválida: ${novo.data}`);
+  }
   if (novo.data > CORTE_PADRAO) {
     const c = classificarVeredito(novo.veredito);
     if (c.tipo !== "ok") throw new Erro(`veredito recusado: ${c.motivo}`);
@@ -243,6 +259,24 @@ function linhasDaTabela(linhasTabela) {
   return saida;
 }
 
+// Conferência da tabela antes de gravar nada (D3). A primeira linha tem de ser o
+// cabeçalho Repo | Data | Veredito nas colunas 1 a 3; cada linha de dado tem repo
+// não vazio e data em AAAA-MM-DD. Recusa com Erro, e importar devolve exit 1.
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+function validarTabela(extraida) {
+  const cab = extraida.cabecalho.map((c) => c.trim());
+  const cabecalhoOk = ["Repo", "Data", "Veredito"].every((nome, i) => cab[i] === nome);
+  if (!cabecalhoOk) throw new Erro(`cabeçalho da tabela inesperado: ${cab.join(" | ")}`);
+  for (const { numeroNoArquivo, cels } of extraida.linhas) {
+    const repo = cels[0].replace(/^`+|`+$/g, "").trim();
+    if (repo === "") throw new Erro(`linha ${numeroNoArquivo} da tabela: repo vazio`);
+    if (!DATA_ISO.test(cels[1])) {
+      throw new Erro(`linha ${numeroNoArquivo} da tabela: data fora de AAAA-MM-DD: ${cels[1]}`);
+    }
+  }
+}
+
 function importar(args) {
   if (args.length !== 2 || args[0] !== "--tabela") throw new Uso("importar precisa de --tabela <arquivo.md>");
   const tabela = args[1];
@@ -253,6 +287,13 @@ function importar(args) {
   const extraida = extrairTabelaAvaliados(fs.readFileSync(tabela, "utf8"));
   if (extraida.erro) {
     console.error(extraida.erro);
+    return 1;
+  }
+  try {
+    validarTabela(extraida);
+  } catch (e) {
+    if (!(e instanceof Erro)) throw e;
+    console.error(e.message);
     return 1;
   }
   if (extraida.linhas.length === 0) {
@@ -296,7 +337,10 @@ if (require.main === module) {
       console.error(USO);
       process.exitCode = 1;
     } else {
-      throw e;
+      // Erro que não é recusa de validação (trava, reversão, livro corrompido):
+      // mensagem sem stack, exit 1.
+      console.error(`erro: ${e.message}`);
+      process.exitCode = 1;
     }
   }
 }
