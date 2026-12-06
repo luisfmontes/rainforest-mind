@@ -101,6 +101,13 @@
         "iteracao": 1,
         "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
         "ts": "2026-12-06T20:06:18.299Z"
+      },
+      {
+        "tarefa": 10,
+        "hash_base": "4101f22f7ac0234433de2ef48f9fe53d46bfd810",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T20:48:50.782Z"
       }
     ],
     "em": "2026-12-06",
@@ -112,12 +119,13 @@
       5,
       6,
       8,
-      9
+      9,
+      10
     ],
-    "tarefas_ok": 9,
-    "tarefas": 9,
+    "tarefas_ok": 10,
+    "tarefas": 10,
     "comando": "bash scripts/testa-livro.sh",
-    "saida": "44 ok, 0 falha(s) (exit 0)",
+    "saida": "51 ok, 0 falha(s) (exit 0, relato da tarefa 10; catraca re-rodada pela integracao)",
     "mutacao": [
       {
         "tarefa": 1,
@@ -163,11 +171,41 @@
         "tarefa": 9,
         "resultado": "n/a",
         "motivo": "prosa, versao e predicado de colheita sem bateria"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "testa-livro.sh: importar recusa tabela com cabecalho fora da ordem"
       }
-    ]
+    ],
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "1586acbfdc2317d2db4c6d54b99ccc229c58ad38",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "af1f998e21ca4cd30",
+        "veredito": "reprovado",
+        "em": "2026-12-06",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-af1f998e21ca4cd30.jsonl"
+      }
+    ],
+    "em_voo": [
+      {
+        "agente": "revisor",
+        "tarefa": "revisao rodada 1",
+        "desde": "2026-12-06T17:13:37-03:00",
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
+      }
+    ],
+    "em": "2026-12-06",
+    "achados": 8,
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"
