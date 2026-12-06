@@ -210,13 +210,9 @@ paráfrase:
 
 As 18 citações destes seis foram conferidas com `grep -F` contra a transcrição gravada, e cada uma
 aparece uma vez. O vídeo `n1qE6NU7K_4` foi puxado de novo direto da ferramenta, e os mecanismos citados dele abaixo
-foram conferidos nessa segunda cópia. Ficaram **sem ver** vídeos no mesmo tema:
+foram conferidos nessa segunda cópia. Ficaram **sem ver** estes vídeos do mesmo tema (a segunda leva, mais abaixo, cobriu outros quatro):
 
-- `XIk-Ru85xmA`, "Your Start Up is going to be Replaced by a Folder";
-- `JPJ0gbCUSQk`, "Why Building AI Agents Is (Mostly) a Waste of Time";
 - `0fCQ-4J_jzk`, "Why I Stopped Building AI Agents and Started Using Claude Cowork";
-- `hALln9wrrQo`, "How I Run Creative, Software, and Business Work as One System";
-- `YETgVWRHilw`, "The Future of Programming Is Programming Opinions";
 - `-CUsfao6m7E`, "Your Second Brain Is Not a Notes App";
 - `oBgIrK3uOgs`, "The only MCP you will ever need".
 
@@ -265,6 +261,33 @@ Os demais tratam de história da computação, consultoria, voz e aulas ao vivo.
 - **`KFmnlS9Y3qo`**: perguntas e respostas sobre subagentes. A única ideia é que a mesma
   estrutura serve para "rode tudo" ou "só o estágio 1", porque a pasta decide *"where and when do
   you want the gates to be"* ([9:14]).
+
+### Segunda leva (4 vídeos curtos, vistos a pedido do Luís em 2026-12-06)
+
+- **`YETgVWRHilw`, "The Future of Programming Is Programming Opinions"**: **é o que mais conversa com
+  o rainforest**, porque aplica o ICM a uma **base de código**.
+  - Uma chamada de arquitetura vira transcrição, e dela se extraem as decisões: *"pull out the
+    architectural design choices and feature choices we made from this transcript"* ([0:46]).
+  - As decisões vão para um `vision.md` que referencia docs de feature e de estratégia.
+  - Ele tem um ICM de `developer-docs` para fazer o onboarding de dev novo:
+    *"because the codebase has the vision as the ICM's built into it"* ([13:48]).
+  - Tem também um **teste por defeito plantado no markdown**: *"sometimes I'll add bugs in not just
+    into my code, but into the markdown files"* ([14:05]). Ele planta uma regra contraditória e vê
+    se a IA (ou um script) pega. É a mutação da regra 12 aplicada ao contexto, não ao código.
+- **`hALln9wrrQo`, "How I Run Creative, Software, and Business Work as One System"**: três apostas
+  de memória, *"OpenBrain is content addressed. Karpathy's wiki is link addressed. The folder system
+  is position addressed."* ([4:51]). O caminho do arquivo já carrega cliente, projeto e convenção,
+  e o `CLAUDE.md` da raiz desce em cascata.
+- **`XIk-Ru85xmA`, "Your Start Up is going to be Replaced by a Folder"**: *"You need the
+  organization of the library and one good librarian"* ([0:48]). O resto é a plataforma dele: o
+  template enviado é imutável, *"That initial upload is version one."* ([5:27]), e cada uso é uma
+  cópia.
+- **`JPJ0gbCUSQk`, "Why Building AI Agents Is (Mostly) a Waste of Time"**: a tese em 4 minutos,
+  *"As the AI travels through your folder, it becomes the agent you need"* ([3:12]–[3:28]).
+  Não traz mecanismo novo.
+
+As quatro transcrições foram puxadas direto da ferramenta nesta janela, e as citações foram
+copiadas delas.
 
 **O que os vídeos acrescentam aos repos.** Três coisas:
 
