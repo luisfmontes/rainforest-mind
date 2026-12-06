@@ -1,0 +1,183 @@
+Data: 2026-12-06
+Termos: livro-de-repos, livro de repos, batedor, relatorios
+
+$ gh issue list --state all --search "livro-de-repos" --limit 200 --json number,title,state
+[{"number":93,"state":"CLOSED","title":"A regua do batedor mede INSTALAR, mas o que a gente faz e ENXERTAR — 29 de 40 vereditos sao 'nao acopla'"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"}]
+
+
+$ gh issue list --state all --search "livro de repos" --limit 200 --json number,title,state
+[{"number":93,"state":"CLOSED","title":"A regua do batedor mede INSTALAR, mas o que a gente faz e ENXERTAR — 29 de 40 vereditos sao 'nao acopla'"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"}]
+
+
+$ gh issue list --state all --search "batedor" --limit 200 --json number,title,state
+[{"number":200,"state":"CLOSED","title":"A skill limpar remove worktree LIMPO de outra sessao sem perguntar — classifica por sujeira, nunca por dono"},{"number":112,"state":"CLOSED","title":"run-vigia.ps1 grava o ERROS.md em duas raizes diferentes — e com RFM_ROOT definido elas se partem"},{"number":110,"state":"CLOSED","title":"O batedor nunca ve as ideias: ideias.jsonl mora em ~/.rainforest e o ROOT cai no repo"},{"number":163,"state":"CLOSED","title":"REGRESSAO em testa-conferir-fluxo (verde em 0bb922c), mais duas vermelhas: uma bateria que nunca rodou em CI e um bloco sumido"},{"number":93,"state":"CLOSED","title":"A regua do batedor mede INSTALAR, mas o que a gente faz e ENXERTAR — 29 de 40 vereditos sao 'nao acopla'"},{"number":127,"state":"CLOSED","title":"gate-worktree e cego para CLI de agente externa: codex exec --yolo passa, git stash nao"},{"number":131,"state":"CLOSED","title":"conferir-entrega: duas cegueiras achadas em campo — delecao fora de escopo passa, e --sujo-antes nao reconhece a primeira linha"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":145,"state":"CLOSED","title":"A #118 foi fechada com o defeito do titulo vivo — nada exige rodar o criterio de pronto antes de fechar Issue"},{"number":146,"state":"CLOSED","title":"O _comum.md manda o vigia escrever direto no ERROS.md — um chamador vivo por fora da porta unica"},{"number":124,"state":"CLOSED","title":"O vigias/ERROS.md e rastreado num repo PUBLICO e recebe caminho de maquina interpolado"}]
+
+
+$ gh issue list --state all --search "relatorios" --limit 200 --json number,title,state
+[{"number":400,"state":"CLOSED","title":"conferir-entrega: stderr do git conta como sujeira, snapshot de outra árvore e regressão vizinha"},{"number":714,"state":"CLOSED","title":"fechar ok recusa depois do squash quando roda numa branch nova da main"},{"number":196,"state":"CLOSED","title":"conferir-fluxo creep nao isenta relatorios/**, e recusa por arquivo que por construcao nao pode ter tarefa"},{"number":379,"state":"CLOSED","title":"verificar não fecha em monorepo: a catraca roda toda bateria com --raiz na raiz do repo"},{"number":110,"state":"CLOSED","title":"O batedor nunca ve as ideias: ideias.jsonl mora em ~/.rainforest e o ROOT cai no repo"},{"number":163,"state":"CLOSED","title":"REGRESSAO em testa-conferir-fluxo (verde em 0bb922c), mais duas vermelhas: uma bateria que nunca rodou em CI e um bloco sumido"},{"number":180,"state":"CLOSED","title":"Fluxo: o estagio que despacha agente aposta que o turno dura mais que o agente"},{"number":131,"state":"CLOSED","title":"conferir-entrega: duas cegueiras achadas em campo — delecao fora de escopo passa, e --sujo-antes nao reconhece a primeira linha"},{"number":303,"state":"CLOSED","title":"Gemeo Python de conferir-entrega congelou: 21 falhas na main e o portao do CONTRIBUTING esta vermelho"},{"number":270,"state":"CLOSED","title":"Linha de mutante sai como 'FALHA <nome real>' e se confunde com falha de verdade no log"},{"number":23,"state":"CLOSED","title":"limpar-branches.cjs remove a branch padrao do repo quando --base aponta para outra ref"},{"number":210,"state":"CLOSED","title":"Entrega vazia + --paralelo: o conjunto do agente e vazio, entao a checagem 4 nunca reprova"},{"number":153,"state":"CLOSED","title":"A main esta vermelha no CI: 4 baterias que so falham no runner"},{"number":127,"state":"CLOSED","title":"gate-worktree e cego para CLI de agente externa: codex exec --yolo passa, git stash nao"},{"number":736,"state":"CLOSED","title":"Segmentação: gate-bateria-sem-timeout e cd X #comentário ainda perdem a linha (resto da #736 após #741)"},{"number":51,"state":"CLOSED","title":"As tres travas de isolamento falharam na borda: retomada de agente, janela principal, e o rastro da propria esteira"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":38,"state":"CLOSED","title":"CORRIGE #25: a saida prescrita (branch nova) e o que derruba a outra sessao em diretorio compartilhado"}]
+
+
+$ gh pr list --state all --search "livro-de-repos" --limit 200 --json number,title,state
+[{"number":756,"state":"MERGED","title":"Livro de repos: obscura e harness2 avaliados"},{"number":781,"state":"CLOSED","title":"Livro de repos: ICM (icm-architect e Interpretable-Context) avaliados"},{"number":678,"state":"MERGED","title":"Livro de repos: agent-desktop avaliado e testado no Windows"},{"number":661,"state":"MERGED","title":"Livro de repos: TokenEconomizer e agent-skills avaliados no código"},{"number":653,"state":"MERGED","title":"Livro de repos: rodada salvos-instagram triada e untangle avaliado"},{"number":558,"state":"MERGED","title":"Livro de repos: buildpartner-plugin"},{"number":679,"state":"MERGED","title":"Livro de repos: agent-desktop fora da ancora e agent-browser revisitado"},{"number":490,"state":"MERGED","title":"Livro de repos: claude-cockpit (troca de conta)"},{"number":646,"state":"MERGED","title":"Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0)"},{"number":497,"state":"MERGED","title":"Gates de repo alheio e de PR em outro repo, e livro anti-slop (1.60.2)"},{"number":537,"state":"MERGED","title":"Livro: revisita do ruflo com o ruflo-mods lido no codigo"},{"number":280,"state":"CLOSED","title":"Livro de repos: ruflo e TencentDB-Agent-Memory"},{"number":360,"state":"MERGED","title":"Batedor: strands e reef enxertam, flowsint vale voltar"},{"number":319,"state":"MERGED","title":"livro: fast-jev-compaction e laya-coreml avaliados pelo codigo"},{"number":321,"state":"MERGED","title":"Batedor: doze repos indicados avaliados pelo codigo"},{"number":330,"state":"MERGED","title":"Beads: não acopla — 1 bloqueio em 336 ideias abertas"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":535,"state":"MERGED","title":"Versao 1.67.3: gate nao barra leitura com chaves (#514), buscar por bm25"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"},{"number":308,"state":"MERGED","title":"regua: regua selada por construcao e keep/discard automatico (enxerto do autoresearch)"},{"number":47,"state":"MERGED","title":"Resgata a ronda do batedor de 2026-08-21 da branch obsoleta"},{"number":154,"state":"MERGED","title":"README: porta de entrada em vez de diario de bordo"},{"number":306,"state":"MERGED","title":"Invariante de comportamento nas skills: 15 frases travadas em 7 SKILL.md"},{"number":139,"state":"MERGED","title":"Gate de worktree: decidir escrita por token, e isentar o scratchpad da sessao"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"}]
+
+
+$ gh pr list --state all --search "livro de repos" --limit 200 --json number,title,state
+[{"number":756,"state":"MERGED","title":"Livro de repos: obscura e harness2 avaliados"},{"number":781,"state":"CLOSED","title":"Livro de repos: ICM (icm-architect e Interpretable-Context) avaliados"},{"number":678,"state":"MERGED","title":"Livro de repos: agent-desktop avaliado e testado no Windows"},{"number":661,"state":"MERGED","title":"Livro de repos: TokenEconomizer e agent-skills avaliados no código"},{"number":653,"state":"MERGED","title":"Livro de repos: rodada salvos-instagram triada e untangle avaliado"},{"number":558,"state":"MERGED","title":"Livro de repos: buildpartner-plugin"},{"number":679,"state":"MERGED","title":"Livro de repos: agent-desktop fora da ancora e agent-browser revisitado"},{"number":490,"state":"MERGED","title":"Livro de repos: claude-cockpit (troca de conta)"},{"number":646,"state":"MERGED","title":"Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0)"},{"number":497,"state":"MERGED","title":"Gates de repo alheio e de PR em outro repo, e livro anti-slop (1.60.2)"},{"number":537,"state":"MERGED","title":"Livro: revisita do ruflo com o ruflo-mods lido no codigo"},{"number":280,"state":"CLOSED","title":"Livro de repos: ruflo e TencentDB-Agent-Memory"},{"number":360,"state":"MERGED","title":"Batedor: strands e reef enxertam, flowsint vale voltar"},{"number":319,"state":"MERGED","title":"livro: fast-jev-compaction e laya-coreml avaliados pelo codigo"},{"number":321,"state":"MERGED","title":"Batedor: doze repos indicados avaliados pelo codigo"},{"number":330,"state":"MERGED","title":"Beads: não acopla — 1 bloqueio em 336 ideias abertas"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":535,"state":"MERGED","title":"Versao 1.67.3: gate nao barra leitura com chaves (#514), buscar por bm25"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"},{"number":308,"state":"MERGED","title":"regua: regua selada por construcao e keep/discard automatico (enxerto do autoresearch)"},{"number":47,"state":"MERGED","title":"Resgata a ronda do batedor de 2026-08-21 da branch obsoleta"},{"number":154,"state":"MERGED","title":"README: porta de entrada em vez de diario de bordo"},{"number":306,"state":"MERGED","title":"Invariante de comportamento nas skills: 15 frases travadas em 7 SKILL.md"},{"number":139,"state":"MERGED","title":"Gate de worktree: decidir escrita por token, e isentar o scratchpad da sessao"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"}]
+
+
+$ gh pr list --state all --search "batedor" --limit 200 --json number,title,state
+[{"number":653,"state":"MERGED","title":"Livro de repos: rodada salvos-instagram triada e untangle avaliado"},{"number":360,"state":"MERGED","title":"Batedor: strands e reef enxertam, flowsint vale voltar"},{"number":321,"state":"MERGED","title":"Batedor: doze repos indicados avaliados pelo codigo"},{"number":643,"state":"MERGED","title":"Órfão da /conta, Repo: no revisor e vigias no /saude (2.3.2)"},{"number":138,"state":"MERGED","title":"Rastro dos vigias e handover do fluxo 11 que ficaram sem versionar"},{"number":111,"state":"MERGED","title":"Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas"},{"number":361,"state":"MERGED","title":"Vigias: falha recorrente com impressao digital enxertada do reef"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"},{"number":47,"state":"MERGED","title":"Resgata a ronda do batedor de 2026-08-21 da branch obsoleta"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"},{"number":48,"state":"MERGED","title":"Versao 0.74.0: solta a skill regua e os outros tres commits represados"},{"number":154,"state":"MERGED","title":"README: porta de entrada em vez de diario de bordo"},{"number":37,"state":"MERGED","title":"A triagem de inbox do sentinela-foco tinha duas causas, nao uma"},{"number":91,"state":"MERGED","title":"Livro: ChristopherKahler/base nao acopla — reprova em 2, 3 e 5, com peca forte"},{"number":123,"state":"MERGED","title":"Fecha #112: o vigias/ERROS.md passa a ter UMA raiz, e ela e o plugin"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":156,"state":"MERGED","title":"Pre-publico: JID de grupo, a porta do agente, e fixtures que eram telefone de gente"},{"number":129,"state":"MERGED","title":"Versao 0.78.0: o release que o repo nao sabia que devia, e 34 correcoes no README"}]
+
+
+$ gh pr list --state all --search "relatorios" --limit 200 --json number,title,state
+[{"number":756,"state":"MERGED","title":"Livro de repos: obscura e harness2 avaliados"},{"number":781,"state":"CLOSED","title":"Livro de repos: ICM (icm-architect e Interpretable-Context) avaliados"},{"number":759,"state":"MERGED","title":"Enxerto harness2 e obscura: licao com evidencia, regua com manter, corte que diz quanto saiu (2.20.0)"},{"number":653,"state":"MERGED","title":"Livro de repos: rodada salvos-instagram triada e untangle avaliado"},{"number":558,"state":"MERGED","title":"Livro de repos: buildpartner-plugin"},{"number":505,"state":"MERGED","title":"Estado do fluxo pasta-unica: fechar ok (#504, 1.63.0)"},{"number":360,"state":"MERGED","title":"Batedor: strands e reef enxertam, flowsint vale voltar"},{"number":655,"state":"MERGED","title":"Leitor cego no plano e diagnóstico cego no depurar (2.6.0)"},{"number":319,"state":"MERGED","title":"livro: fast-jev-compaction e laya-coreml avaliados pelo codigo"},{"number":432,"state":"MERGED","title":"Versao 1.48.0: enxerto do mattpocock/skills v1.3"},{"number":138,"state":"MERGED","title":"Rastro dos vigias e handover do fluxo 11 que ficaram sem versionar"},{"number":416,"state":"MERGED","title":"Zerar as 12 Issues da revisao bimestral (1.42.0)"},{"number":501,"state":"MERGED","title":"Troca automatica de conta Claude pelo uso e /conta (1.62.0)"},{"number":285,"state":"MERGED","title":"Guias e sensores: marca de categoria, teto por hook, sensor na evidencia do verificar"},{"number":111,"state":"MERGED","title":"Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas"},{"number":242,"state":"MERGED","title":"Zerar Issues, rodada 2: as 6 que faltavam e as 6 novas (1.12.0)"},{"number":55,"state":"MERGED","title":"O /relatorio vira /feedback, e nasce o /issue para o erro do repo em que voce esta"},{"number":305,"state":"MERGED","title":"Memória: reconciliação na escrita e consolidação automática"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":137,"state":"MERGED","title":"Fluxo 11 — Conselho: debate estruturado com membros Claude, Codex e Gemini"},{"number":166,"state":"MERGED","title":"Gate: placeholder de usuario nao e nome de ninguem"},{"number":236,"state":"MERGED","title":"Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)"},{"number":50,"state":"MERGED","title":"Aposenta o gemeo python do ideias"},{"number":171,"state":"MERGED","title":"A suite media a maquina do dono: 11 Issues da familia, catraca de dependencias, CI em Node 22 e 24"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"},{"number":139,"state":"MERGED","title":"Gate de worktree: decidir escrita por token, e isentar o scratchpad da sessao"},{"number":46,"state":"MERGED","title":"Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo'"},{"number":123,"state":"MERGED","title":"Fecha #112: o vigias/ERROS.md passa a ter UMA raiz, e ela e o plugin"},{"number":147,"state":"MERGED","title":"Fluxo 6 — Portoes: oraculos executaveis, e o lint que audita a autoria deles"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"},{"number":87,"state":"MERGED","title":"auditor-de-seguranca: audita codigo existente contra a OWASP Top 10 2025, mais a de API quando ha API"},{"number":183,"state":"MERGED","title":"Lote 3 — guardas medem o repositorio da operacao; backup fora da maquina; fechar Issue exige criterio rodado"},{"number":150,"state":"MERGED","title":"Vigias: dois mortos ha 20 dias, um backup que nunca rodou, e seis vazamentos num arquivo publico"},{"number":186,"state":"MERGED","title":"R1 (frente 2) + R8: o fluxo nao mente sobre ter terminado, e o executor nao pula verificacao"}]
+
+
+$ git ls-remote --heads origin | grep -F "livro-de-repos"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "livro de repos"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "batedor"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "relatorios"
+(vazio)
+
+$ git log --all --grep="livro-de-repos" --oneline
+5b895414 livro: veredito do beads no vocabulario fechado da trilha
+c1b97a25 Merge origin/main na regua selada: livro de repos com as duas linhas
+7655f385 Livro de repos: corrige o PR inventado e a frase incoerente da linha
+9e58a6a5 Livro: a cegueira do gate nao e "duas listas" — sao tres, e a prova agora e execucao
+6d90d470 Livro: a cegueira do gate nao e "duas listas" — sao tres, e a prova agora e execucao
+081b6cf1 Batedor: seis repos indicados — e o gate-worktree e cego para CLI de agente externa
+9980cac0 Batedor: seis repos indicados — e o gate-worktree e cego para CLI de agente externa
+ebe9dbb1 Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler (#109)
+2fd34af9 Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler (#109)
+c0da97ba gstack reprova em 3 das 6, e sobra o /codex
+63d54b4f gstack reprova em 3 das 6, e sobra o /codex
+1b17e4d4 Batedor: vigia semanal de repos ancorado nos problemas abertos
+3eb30949 Batedor: vigia semanal de repos ancorado nos problemas abertos
+
+$ git log --all --grep="livro de repos" --oneline
+0c0adc21 Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0) (#646)
+f539ba7b Versao 1.67.3: gate nao barra leitura com chaves (#514), buscar por bm25 (#535)
+1a25e96c Livro de repos: claude-cockpit (troca de conta) (#490)
+cf8a86cf Versao 1.30.2: livro de repos com strands, reef e flowsint
+78939cc4 estado: executar ok (docs)
+95ef0d5d beads: nao acopla — 1 bloqueio em 336 ideias abertas
+c1b97a25 Merge origin/main na regua selada: livro de repos com as duas linhas
+eef67aa4 T4: registra o openai-developers-for-claude no livro de repos
+fdbfa282 Plano: cinco tarefas para a regua selada, com o criterio escrito aqui
+4b3e643b Versao 1.16.1: captura de memoria volta a rodar
+3aad5ec5 Ponytail entra no livro de repos, e o plano para de mentir no cabecalho
+65821514 Gate de worktree: decidir escrita por token, e isentar o scratchpad
+a461e9dc Gate de worktree: decidir escrita por token, e isentar o scratchpad
+ebe9dbb1 Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler (#109)
+2fd34af9 Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler (#109)
+980d99fb Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+11d72093 Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+7a61c1e0 Resgata a ronda do batedor de 2026-08-21 da branch que ficou obsoleta (#47)
+b13fe516 Resgata a ronda do batedor de 2026-08-21 da branch que ficou obsoleta (#47)
+
+$ git log --all --grep="batedor" --oneline
+60695f0d Versao 1.31.0: falha de vigia recorrente no /saude e no batedor
+6d78c509 Caixas de areia das baterias copiam impressao-falha.cjs
+f8923a9a enxertos-poda-impressao: emenda do plano pelos achados do revisar
+dd5caf7f Batedor: secao FALHAS RECORRENTES na ancora da ronda
+4c8cb503 enxertos-poda-impressao: design e plano
+038e9905 Merge pull request #360 from luisfmontes/batedor/tres-repos-indicados
+cf8a86cf Versao 1.30.2: livro de repos com strands, reef e flowsint
+06caae0e Merge pull request #321 from luisfmontes/batedor/doze-repos-indicados
+e0efd80c Merge remote-tracking branch 'origin/main' into batedor/doze-repos-indicados
+47b48f9e Tarefa 10 (D10): sandbox sempre no trap, com guarda estatica
+3378f623 Tarefa 10: guarda estatica de sandbox-com-trap e idioma SANDBOXES nas baterias
+67e92cff Tres baterias que so ficavam vermelhas no runner: forma do caminho e conteudo do repo
+268d3ce8 Vigias T4+T5: campo vazio nao e campo ok, e erro registrado que ninguem le
+cc1dc7a7 Vigias T4+T5: campo vazio nao e campo ok, e erro registrado que ninguem le
+836140e9 Divida do merge com a main: nucleo da regra 10 encolhido para caber na catraca
+65223a8f Divida do merge com a main: nucleo da regra 10 encolhido para caber na catraca
+b733fd0e Rastro dos vigias e handover do fluxo 11 que ficaram fora do versionamento
+751b1d0f Rastro dos vigias e handover do fluxo 11 que ficaram fora do versionamento
+6e07275c Versao 0.78.0: o release que o repo nao sabia que devia, e 34 correcoes no README (#129)
+be0332c9 Versao 0.78.0: o release que o repo nao sabia que devia, e 34 correcoes no README (#129)
+081b6cf1 Batedor: seis repos indicados — e o gate-worktree e cego para CLI de agente externa
+9980cac0 Batedor: seis repos indicados — e o gate-worktree e cego para CLI de agente externa
+c45cf2f5 Fecha #112: o vigias/ERROS.md passa a ter UMA raiz, e ela e o plugin (#123)
+e7df2c8d Fecha #112: o vigias/ERROS.md passa a ter UMA raiz, e ela e o plugin (#123)
+c66ef229 Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas (#111)
+97a22e26 Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas (#111)
+ebe9dbb1 Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler (#109)
+2fd34af9 Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler (#109)
+e939525f Livro: ChristopherKahler/base nao acopla — reprova em 2, 3 e 5, com peca forte (#91)
+e4bfe530 Livro: ChristopherKahler/base nao acopla — reprova em 2, 3 e 5, com peca forte (#91)
+30ec700a batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish (#84)
+5d557997 batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish (#84)
+c2294de6 Versao 0.74.0: solta a skill regua e os outros tres commits represados (#48)
+eb7860f0 Versao 0.74.0: solta a skill regua e os outros tres commits represados (#48)
+7a61c1e0 Resgata a ronda do batedor de 2026-08-21 da branch que ficou obsoleta (#47)
+b13fe516 Resgata a ronda do batedor de 2026-08-21 da branch que ficou obsoleta (#47)
+b2d5e1af A fila do batedor fecha, e duas das tres ancoras estavam erradas
+2337485a A fila do batedor fecha, e duas das tres ancoras estavam erradas
+78ea03c9 Colhe o batedor depois de ve-lo rodar, nao depois de agenda-lo
+903e04ee Colhe o batedor depois de ve-lo rodar, nao depois de agenda-lo
+1b17e4d4 Batedor: vigia semanal de repos ancorado nos problemas abertos
+3eb30949 Batedor: vigia semanal de repos ancorado nos problemas abertos
+
+$ git log --all --grep="relatorios" --oneline
+1d5782b9 Leitor cego no plano e diagnóstico cego no depurar (2.6.0) (#655)
+6b276c32 Gates de repo alheio e de PR em outro repo, e livro anti-slop (1.60.2) (#497)
+1a25e96c Livro de repos: claude-cockpit (troca de conta) (#490)
+20d8da1d E4: modo-dev manda invocar a catraca e limita temp e relatorio
+757fa0da Tarefa 9 (D9, Issue #192): mutacoes do plano viram executavel
+d4e8ca92 Tarefa 8: creep isenta `relatorios/` (Issue #196)
+67e92cff Tres baterias que so ficavam vermelhas no runner: forma do caminho e conteudo do repo
+569d91f2 Lote 3: emenda do plano — Tarefa 15 (rastro) e tokens-comando.cjs na Tarefa 1
+f90a755c Merge origin/main (PR #179: relatorio da rodada cega) into fluxo/nao-mente
+f8b217fa Tarefa 3 (R8): prosa do briefing do executor sobre pular verificacao
+fa68491c Gate: placeholder de usuario nao e nome de ninguem
+5a282ae2 Gate: placeholder de usuario nao e nome de ninguem
+b733fd0e Rastro dos vigias e handover do fluxo 11 que ficaram fora do versionamento
+751b1d0f Rastro dos vigias e handover do fluxo 11 que ficaram fora do versionamento
+4a335d62 Emenda 26: handover de relatorios coberto pelo plano (trava de creep do revisar)
+b772126a Emenda 26: handover de relatorios coberto pelo plano (trava de creep do revisar)
+c66ef229 Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas (#111)
+97a22e26 Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas (#111)
+40e3f3bd Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+2cc8788c Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+1427619b O /relatorio vira gerador de Issue, e a anonimizacao vira exit code
+54d9fed9 O /relatorio vira gerador de Issue, e a anonimizacao vira exit code
+870d4e0a O plugin para de falar com uma pessoa so, e o nome do cliente sai do repo
+21e23315 O plugin para de falar com uma pessoa so, e o nome do cliente sai do repo
+edac8168 Semear consome o mapa, nao dispara a arqueologia — e para de vazar relatorio alheio
+f1b97626 Semear consome o mapa, nao dispara a arqueologia — e para de vazar relatorio alheio
+563ccb0d P1: a escotilha do gate para de ser revelada a quem esta sendo bloqueado
+9b493ecf P1: a escotilha do gate para de ser revelada a quem esta sendo bloqueado
+7bad9650 Corrige o que o ECC injeta na abertura: nao e o caminho, e nada
+83a1ace7 Corrige o que o ECC injeta na abertura: nao e o caminho, e nada
+2fe99a04 README reescrito: o produto e a sessao legivel, nao o parqueamento de ideia
+53133dcd README reescrito: o produto e a sessao legivel, nao o parqueamento de ideia
+322ae547 v0.45.0: escala de confianca obrigatoria nos tres agentes
+cbad5ae7 v0.45.0: escala de confianca obrigatoria nos tres agentes
+78ea03c9 Colhe o batedor depois de ve-lo rodar, nao depois de agenda-lo
+903e04ee Colhe o batedor depois de ve-lo rodar, nao depois de agenda-lo
+5a474af5 v0.41.0: executor.md ganha a familia 'mecanismo que se valida por si mesmo'
+4c19ce07 v0.41.0: executor.md ganha a familia 'mecanismo que se valida por si mesmo'
+12bcf249 v0.40.0: motor de contexto separado, alarme quando as regras nao carregam, e /relatorio
+71c40bd5 v0.40.0: motor de contexto separado, alarme quando as regras nao carregam, e /relatorio
+4bd13811 Gate de staging total: git add -A vira exit 2 (escrito e testado, NAO armado)
+5d4b4854 Gate de staging total: git add -A vira exit 2 (escrito e testado, NAO armado)
+0554d0f8 P1 do relatorio 2: o veredito da entrega sai das maos do agente
+3277ee2e P1 do relatorio 2: o veredito da entrega sai das maos do agente
+
+$ cat <dados>/ideias.jsonl
+{"id":"batedor-vigia-de-repos-ancorado","titulo":"Vigia semanal que varre repos/skills ancorado nos problemas abertos, e relata sem plantar"}
+{"id":"rainforest-fora-do-windows","titulo":"Publicar aponta a pergunta 4 do livro-de-repos para dentro: o rainforest so foi exercitado no Windows"}
+{"id":"licenca-e-fato-nao-veredito","titulo":"Licenca deixa de reprovar repo no batedor: vira coluna de fato, com uma excecao"}
+{"id":"fila-do-livro-de-repos-e-prosa-que-ninguem-le","titulo":"A 'Fila da primeira rodada' do livro-de-repos é prosa que o apurador não lê — repo estacionado ali não está enfileirado, está esquecido com estilo"}
+{"id":"creep-isenta-relatorios","titulo":"conferir-esteira creep devia isentar relatorios/** como ja isenta docs/rainforest/**"}
+{"id":"auditar-descricao-de-ferramenta-de-terceiro-como-superficie-de-ataque","titulo":"Description de skill e de MCP de terceiro entra no contexto do agente -- envenena-la e injecao indireta pela cadeia de suprimentos, e o batedor nao mede isso"}
+{"id":"arqueologo-na-cascata-do-livro-de-repos","titulo":"Arqueólogo entra na trilha Enxertar do livro de repos, sobre a fatia que sobreviveu"}
+
+
