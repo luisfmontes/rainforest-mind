@@ -181,31 +181,31 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "parcial",
     "snapshot": {
-      "head": "1586acbfdc2317d2db4c6d54b99ccc229c58ad38",
+      "head": "026439ba7871ba10badf64ce9688cf27eaa99065",
       "caminhos_sujos": []
     },
-    "vereditos": [
-      {
-        "agente": "rainforest-mind:revisor",
-        "agente_id": "af1f998e21ca4cd30",
-        "veredito": "reprovado",
-        "em": "2026-12-06",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-af1f998e21ca4cd30.jsonl"
-      }
-    ],
-    "em_voo": [
-      {
-        "agente": "revisor",
-        "tarefa": "revisao rodada 1",
-        "desde": "2026-12-06T17:13:37-03:00",
-        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
-      }
-    ],
+    "vereditos": [],
+    "em_voo": [],
     "em": "2026-12-06",
     "achados": 8,
-    "tentativas": 1
+    "tentativas": 1,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af1f998e21ca4cd30",
+            "veredito": "reprovado",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-af1f998e21ca4cd30.jsonl"
+          }
+        ]
+      }
+    ],
+    "pausa": "Luis pediu para parar em 2026-12-06; revisor da rodada 2 interrompido antes do veredito"
   },
   "verificar": {
     "status": "pendente"
