@@ -470,8 +470,9 @@ else
 fi
 
 echo
-echo "== so livro de repos e relatorio mudaram: nao ha o que lancar =="
+echo "== livro de repos e relatorio mudaram: o livro e' metodo, entao exige bump =="
 # PR #490 (2026-10-10): registrar um repo avaliado custava bump de versao.
+# Em 2026-12-06 o livro saiu da lista de registro (D1): o que sobrou no repo chega ao cache.
 SO_LIVRO="$RAIZ/so-livro"
 git clone -q "$EM_DIA_REMOTO" "$SO_LIVRO"
 git -C "$SO_LIVRO" config user.email t@t; git -C "$SO_LIVRO" config user.name t
@@ -481,10 +482,10 @@ echo '| `x/y` | 2026-10-10 | fora da ancora | 1 | 2026-10-10 |' > "$SO_LIVRO/vig
 echo '# y' > "$SO_LIVRO/relatorios/2026-10-10-y.md"
 git -C "$SO_LIVRO" add vigias relatorios; git -C "$SO_LIVRO" commit -qm "livro: y"
 saida=$(cd "$SO_LIVRO" && node "scripts/conferir-versao.cjs" --teto 999 2>&1); rc=$?
-if [ "$rc" = 0 ] && printf '%s' "$saida" | grep -qF "nada que o cache execute"; then
-  ok=$((ok+1)); echo "  ok   so livro de repos e relatorio a frente nao exige bump (exit $rc)"
+if [ "$rc" = 2 ] && printf '%s' "$saida" | grep -qF "nao e' maior"; then
+  ok=$((ok+1)); echo "  ok   livro e relatorio a frente exigem bump (exit $rc)"
 else
-  falhou=$((falhou+1)); echo "  FALHA so livro a frente: exit $rc"; printf '%s\n' "$saida" | sed 's/^/         /'
+  falhou=$((falhou+1)); echo "  FALHA livro e relatorio a frente: exit $rc"; printf '%s\n' "$saida" | sed 's/^/         /'
 fi
 
 # Arquivo exato, nao a pasta: outro arquivo de vigias/ e' lido pelo vigia.
@@ -495,6 +496,22 @@ if [ "$rc" = 2 ] && printf '%s' "$saida" | grep -qF "nao e' maior"; then
   ok=$((ok+1)); echo "  ok   livro MAIS outro arquivo de vigias/ continua recusando (exit $rc)"
 else
   falhou=$((falhou+1)); echo "  FALHA livro mais vigia: exit $rc"; printf '%s\n' "$saida" | sed 's/^/         /'
+fi
+
+# So relatorio: o unico registro que nada executa, sem bump.
+echo "== so relatorio mudou: nao ha o que lancar =="
+SO_REL="$RAIZ/so-relatorio"
+git clone -q "$EM_DIA_REMOTO" "$SO_REL"
+git -C "$SO_REL" config user.email t@t; git -C "$SO_REL" config user.name t
+git -C "$SO_REL" config commit.gpgsign false
+mkdir -p "$SO_REL/relatorios"
+echo '# x' > "$SO_REL/relatorios/x.md"
+git -C "$SO_REL" add relatorios; git -C "$SO_REL" commit -qm "relatorio: x"
+saida=$(cd "$SO_REL" && node "scripts/conferir-versao.cjs" --teto 999 2>&1); rc=$?
+if [ "$rc" = 0 ] && printf '%s' "$saida" | grep -qF "nada que o cache execute"; then
+  ok=$((ok+1)); echo "  ok   so relatorio a frente nao exige bump (exit $rc)"
+else
+  falhou=$((falhou+1)); echo "  FALHA so relatorio a frente: exit $rc"; printf '%s\n' "$saida" | sed 's/^/         /'
 fi
 
 # Prefixo, nao substring: um arquivo cujo caminho so CONTEM o nome da pasta nao isenta.
