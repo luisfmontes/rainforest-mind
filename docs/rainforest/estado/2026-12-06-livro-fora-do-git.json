@@ -24,26 +24,7 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-06",
-    "em_voo": [
-      {
-        "agente": "executor",
-        "tarefa": "1",
-        "desde": "2026-12-06T16:37:11-03:00",
-        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "4",
-        "desde": "2026-12-06T16:37:11-03:00",
-        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "6",
-        "desde": "2026-12-06T16:37:11-03:00",
-        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
-      }
-    ],
+    "em_voo": [],
     "carimbos": [
       {
         "tarefa": 1,
@@ -65,9 +46,77 @@
         "iteracao": 1,
         "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
         "ts": "2026-12-06T19:37:11.287Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "3ea92b6e2ea13902b42c659dc7433534b3e44728",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:22.592Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "3ea92b6e2ea13902b42c659dc7433534b3e44728",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:22.592Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "3ea92b6e2ea13902b42c659dc7433534b3e44728",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:37:22.592Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "26f20cfb7a7fe8fc55a67f332e0080915acf0d0d",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:48:08.566Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "0d30c0498a661720c1a2351a4dec9bee444d7666",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:56:29.332Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "0d30c0498a661720c1a2351a4dec9bee444d7666",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T19:56:29.332Z"
+      },
+      {
+        "tarefa": 8,
+        "hash_base": "030b925b8138de8b76a47dc253201440f51c5bc2",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T20:02:24.882Z"
+      },
+      {
+        "tarefa": 9,
+        "hash_base": "d4eaaed909eab9e888bcaa9de635aab51d1c08bf",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-06T20:06:18.299Z"
       }
     ],
-    "em": "2026-12-06"
+    "em": "2026-12-06",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9
+    ],
+    "tarefas_ok": 8,
+    "tarefas": 9
   },
   "revisar": {
     "status": "pendente"
