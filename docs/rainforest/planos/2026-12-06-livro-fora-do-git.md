@@ -320,6 +320,36 @@ pronto quando: cada item abaixo, provado pelo comando ao lado.
 
    `scripts/testa-conferir-livro-de-repos.sh` ganha o caso "JSONL com linha null sai 1". As duas saem com exit 0.
 
+### 11. Achados baixos da revisão, rodada 2 [tipo: implementar]
+atende: D1, D5, D8
+arquivos: `scripts/livro.cjs`, `scripts/testa-livro.sh`, `scripts/conferir-livro-de-repos.cjs`, `README.md`, `vigias/batedor-repos.md`, `vigias/livro-de-repos.md`
+depende de: 10
+busca:
+- catalogo | pulado: correções de texto e um caso de bateria, sem função nova
+desfecho: estender
+mutacao:
+  arquivo: `scripts/livro.cjs`
+  de: `return resolverRaiz({ plugin }).raiz || path.join(os.homedir(), ".rainforest");`
+  para: `return resolverRaiz({ plugin }).raiz || plugin;`
+  bateria: `bash scripts/testa-livro.sh`
+  fixture: `testa-livro.sh, caso "sem RFM_ROOT nem marcador, registrar grava em HOME/.rainforest"`
+prova-na-base: verde — a base do fluxo ainda não tem livro.cjs; o caso novo só faz sentido sobre o código da tarefa 10
+pronto quando:
+1. **Caso novo da bateria:** `scripts/testa-livro.sh` ganha o caso "sem RFM_ROOT nem marcador, registrar grava em HOME/.rainforest". Ele roda o `registrar` com `RFM_ROOT` removida do ambiente (`env -u RFM_ROOT`) e com `HOME` e `USERPROFILE` apontando para uma pasta do `mktemp -d` da bateria, a partir de um cwd que também é pasta vazia do `mktemp`. Depois afirma que `<HOME>/.rainforest/livro-de-repos.jsonl` existe com 1 linha e que nenhum `livro-de-repos.jsonl` foi criado na pasta do plugin copiado para a caixa. A catraca da mutação acima fica vermelha nesse caso.
+2. **`README.md:269`:**
+   - a raiz passa a ser descrita como "`RFM_ROOT`; sem ela, `<projeto>/.rainforest` quando tem `FOCO.md` ou `ideias.jsonl`, senão `~/.rainforest`";
+   - os exits passam a ser "**0** ok; **2** recusa de validação (veredito fora do classificador, repo repetido sem `--revisita`, data inválida) e `importar` em livro que já tem linhas; **1** uso, tabela recusada no `importar`, livro corrompido ou gravação revertida".
+3. **`vigias/batedor-repos.md:56-57`:**
+   - `e, havendo relatório, relatorio.` vira `e, havendo relatório, relatorio (caminho relativo à raiz, como relatorios-repos/AAAA-MM-DD-batedor-<assunto>.md).`;
+   - `A raiz é ~/.rainforest, ou a pasta de RFM_ROOT quando definida.` vira `A raiz é a pasta de RFM_ROOT quando definida; senão, <projeto>/.rainforest quando tem FOCO.md ou ideias.jsonl; senão, ~/.rainforest.`.
+4. **`scripts/conferir-livro-de-repos.cjs:330`:** `na tabela "Avaliados"` vira `no livro`.
+5. **`vigias/livro-de-repos.md:103`:** `A coluna "Reprovou em" passa a ser lida` vira `O campo \`reprovou_em\` passa a ser lido`.
+
+Provas:
+- `bash scripts/testa-livro.sh` com exit 0, contendo o caso novo;
+- `grep -n 'na tabela "Avaliados"' scripts/conferir-livro-de-repos.cjs` sem saída;
+- `grep -n 'coluna "Reprovou em"' vigias/livro-de-repos.md` sem saída.
+
 ## Fora do plano (janela principal, no fechar)
 - **Memória `repo-que-ele-traz-vai-pro-livro`:** passa a dizer "registrar pelo `livro.cjs`, relatório em `<raiz>/relatorios-repos/`".
 - **Branch `fluxo/livro-icm` e worktree `livro-icm`:** removidos por caminho depois que a tarefa 7 conferir as 2 linhas e o relatório do ICM na raiz.

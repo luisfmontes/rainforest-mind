@@ -181,16 +181,22 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "parcial",
+    "status": "ok",
     "snapshot": {
-      "head": "026439ba7871ba10badf64ce9688cf27eaa99065",
+      "head": "b730ddc347db308e136534e1a4df1072819cde2f",
       "caminhos_sujos": []
     },
-    "vereditos": [],
-    "em_voo": [],
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ab12039d3e70b5811",
+        "veredito": "ok",
+        "em": "2026-12-06",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-ab12039d3e70b5811.jsonl"
+      }
+    ],
     "em": "2026-12-06",
-    "achados": 8,
-    "tentativas": 1,
+    "achados": 0,
     "voltas": [
       {
         "volta": 1,
@@ -205,7 +211,9 @@
         ]
       }
     ],
-    "pausa": "Luis pediu para parar em 2026-12-06; revisor da rodada 2 interrompido antes do veredito"
+    "pausa": "Luis pediu para parar em 2026-12-06; revisor da rodada 2 interrompido antes do veredito",
+    "base": "75678132760854361a1618b17adb9595bb16e2b7",
+    "head": "b730ddc347db308e136534e1a4df1072819cde2f"
   },
   "verificar": {
     "status": "pendente"
