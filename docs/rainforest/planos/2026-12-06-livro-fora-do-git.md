@@ -21,7 +21,7 @@ atende: D2, D8
 arquivos: `scripts/conferir-livro-de-repos.cjs`, `scripts/testa-conferir-livro-de-repos.sh`
 depende de: nenhuma
 busca:
-- catalogo | listar --raiz scripts | reaproveito classificarVeredito de scripts/conferir-livro-de-repos.cjs:171 e extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:230
+- catalogo | listar --raiz scripts | reaproveito classificarVeredito de scripts/conferir-livro-de-repos.cjs:173 e extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:232
 desfecho: estender
 mutacao:
   arquivo: `scripts/conferir-livro-de-repos.cjs`
@@ -58,7 +58,7 @@ arquivos: `scripts/livro.cjs`, `scripts/testa-livro.sh`, `scripts/tempos-bateria
 depende de: 1
 busca:
 - repo | rg "registrar|livro-de-repos.jsonl" scripts hooks | nada sobre o livro; os "registrar" achados são de outros assuntos (ferramentas, encoding, mutação)
-- catalogo | listar --raiz scripts | reaproveito gravarBackup de scripts/lib/backup-rotativo.cjs:45 e classificarVeredito de scripts/conferir-livro-de-repos.cjs:171
+- catalogo | listar --raiz scripts | reaproveito gravarBackup de scripts/lib/backup-rotativo.cjs:45 e classificarVeredito de scripts/conferir-livro-de-repos.cjs:173
 - catalogo | listar --raiz hooks | reaproveito comTrava de hooks/lib/trava-jsonl.cjs:165 e lerVivo de hooks/lib/trava-jsonl.cjs:175
 desfecho: compor
 mutacao:
@@ -109,7 +109,7 @@ arquivos: `scripts/livro.cjs`, `scripts/testa-livro.sh`
 depende de: 2
 busca:
 - repo | rg "importar|migrar" scripts | nada que leia a tabela do livro, fora o conferir-livro-de-repos
-- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:230
+- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:232
 desfecho: estender
 mutacao:
   arquivo: `scripts/livro.cjs`
@@ -277,7 +277,7 @@ atende: D1, D2, D3, D5, D6, D8
 arquivos: `.codex-plugin/plugin.json`, `README.md`, `vigias/livro-de-repos.md`, `vigias/batedor-repos.md`, `docs/vigias.md`, `scripts/backup.cjs`, `scripts/livro.cjs`, `scripts/conferir-livro-de-repos.cjs`, `scripts/testa-livro.sh`, `scripts/testa-conferir-livro-de-repos.sh`, `.gitignore`
 depende de: 9
 busca:
-- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:230
+- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:232
 desfecho: estender
 mutacao:
   arquivo: `scripts/livro.cjs`

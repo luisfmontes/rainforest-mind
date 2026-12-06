@@ -22,7 +22,7 @@
     "em": "2026-12-06"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-06",
     "carimbos": [
       {
@@ -181,7 +181,7 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "b730ddc347db308e136534e1a4df1072819cde2f",
       "caminhos_sujos": []
@@ -216,9 +216,18 @@
     "head": "b730ddc347db308e136534e1a4df1072819cde2f"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-06"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-06"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-06",
+      "de": "revisar",
+      "motivo": "revisao rodada 2 ok com 5 achados baixos que cabem no PR (tarefa 11)"
+    }
+  ]
 }
