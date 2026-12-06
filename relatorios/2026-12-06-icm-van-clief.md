@@ -68,7 +68,7 @@ método**, e saiu do Claude-only para qualquer agente: o PR #15, `any-harness`, 
      em catalog/contract/factory/product/dead. Em seguida vem **"ache o que aponta para
      cada arquivo antes de propor mudança"**, inclusive consumidor **de fora** da árvore:
      config, tarefa agendada, outro repo. Esses, só o dono sabe. Depois, proposta com
-     mapa de migração aprovada e "copia, confere paridade por hash, só então remove".
+     mapa de migração aprovada e copia, confere paridade por hash e só então remove.
 
      O passo 6 traz um cuidado que vale ouro no Windows: renomear para `CONTEXT.md`
      **sobrescreve em silêncio** um `context.md` existente, e nenhum inventário mostra a
@@ -185,7 +185,7 @@ aplicado ao **fluxo de desenvolvimento**.
 | walk test com agente frio | leitor cego do plano (`skills/plano/references/leitor-cego.md`) | já existe, só no plano |
 | System map: `live`/`leftover`/`ghost`, citação com data e commit | `arqueologia`: `CONFIRMADO`/`INFERIDO`/`LACUNA`, `Verificada em: <sha>`, `conferir-ancoras.cjs`, `co-mudanca.cjs` | **parcial**: faltam "Atinge / Não atinge", o universo fantasma e a pergunta pelo consumidor de fora |
 | `quotes.py` | regra 12, parágrafo "grep de cada uma contra a fonte", **feito à mão**; `conferir-ancoras.cjs:26` exclui horário de propósito | **falta**; candidato a enxerto |
-| `keep-out.txt` | `evidencia-colada-vira-dado-pessoal-em-repo-publico` (colhida) | sem lista de bloqueio mecânica |
+| `keep-out.txt` | `scripts/conferir-publicacao.cjs:544-551` lê `~/.rainforest/termos-proibidos.txt`, fora da árvore, e recusa a publicação | já existe, e melhor: a lista não fica versionada |
 | docs em vez de outputs, referência de mão única | — | não há equivalente explícito |
 
 **Onde o rainforest diverge de propósito.** O ICM elimina o multiagente: um modelo só
@@ -200,16 +200,27 @@ agentes" não se aplica às etapas de revisão daqui.
 
 ## Vídeos do canal
 
-Vi **9** dos cerca de 50 vídeos longos do canal, sempre pela transcrição (legenda automática; fora
-das aspas é paráfrase):
+Vi **9** dos cerca de 50 vídeos longos do canal, sempre pela transcrição (legenda automática). Citação literal só
+aparece entre aspas em inglês, com carimbo; o resto, inclusive o que está entre aspas em português, é
+paráfrase:
 
 - os três que ele indicou: `m7en7ugujlI`, `dZ8P7zevuGw` e `MkN-ss2Nl10`;
 - seis escolhidos pelo título: `n1qE6NU7K_4`, `FYLbILHbJgI`, `qzVXfVvXbXU`, `956DPSPX4wg`,
   `KFmnlS9Y3qo` e `hbIReftG6Js`.
 
 As 18 citações destes seis foram conferidas com `grep -F` contra a transcrição gravada, e cada uma
-aparece uma vez. Os outros vídeos (história da computação, consultoria, voz, aulas ao vivo de 1 a 2
-horas) **não foram vistos**.
+aparece uma vez. O vídeo `n1qE6NU7K_4` foi puxado de novo direto da ferramenta, e os mecanismos citados dele abaixo
+foram conferidos nessa segunda cópia. Ficaram **sem ver** vídeos no mesmo tema:
+
+- `XIk-Ru85xmA`, "Your Start Up is going to be Replaced by a Folder";
+- `JPJ0gbCUSQk`, "Why Building AI Agents Is (Mostly) a Waste of Time";
+- `0fCQ-4J_jzk`, "Why I Stopped Building AI Agents and Started Using Claude Cowork";
+- `hALln9wrrQo`, "How I Run Creative, Software, and Business Work as One System";
+- `YETgVWRHilw`, "The Future of Programming Is Programming Opinions";
+- `-CUsfao6m7E`, "Your Second Brain Is Not a Notes App";
+- `oBgIrK3uOgs`, "The only MCP you will ever need".
+
+Os demais tratam de história da computação, consultoria, voz e aulas ao vivo.
 
 - **`MkN-ss2Nl10`, "Stop Building AI Agents. Use This Folder System Instead."** (o mais visto,
   168 mil): a versão para leigos. Tem três camadas:
@@ -232,7 +243,7 @@ horas) **não foram vistos**.
   - O mapa roteia por **evento**, não por tarefa: *"Route by what just happened."* ([1:19]).
   - O contrato tem quatro títulos: input, do, output e **human check** ([2:10]).
   - O `transcribe.sh` **termina imprimindo a próxima ação humana**: "Now clean raw.txt into
-    cleaned.md. Human pass." ([3:15]). A parada fica ali porque é na transcrição que nome sai
+    cleaned.md. Human pass." ([2:59]–[3:15]). A parada fica ali porque é na transcrição que nome sai
     errado e aparece o que não pode ir a público.
   - Um `audit.sh` de ~20 linhas procura travessão. As frases de contraste viram só aviso, com
     orçamento no `voice.md`.
@@ -263,8 +274,8 @@ horas) **não foram vistos**.
 
 As três já têm parente aqui:
 
-- o `estado.cjs` já roteia pelo último estágio fechado;
-- os hooks já imprimem o próximo comando;
+- o `estado.cjs exigir` recusa o estágio cujo anterior não fechou e diz qual falta;
+- os gates já imprimem o comando de saída (visto nesta sessão no `gate-mensagem-commit`);
 - o worktree é a cópia isolada.
 
 Por isso não foi plantada ideia nova vinda dos vídeos.
@@ -278,8 +289,7 @@ Por isso não foi plantada ideia nova vinda dos vídeos.
   ordem, o universo fantasma e a pergunta ao dono por quem aponta para dentro da fatia.
   Gancho: próxima arqueologia em repo de cliente.
 
-Ficaram só registradas, sem ideia própria (baratas demais para plantar ou sem buraco
-medido aqui):
+Ainda **não plantadas**, esperando decisão do Luís (são inventário, não descarte):
 
 - docs em vez de outputs;
 - referência de mão única;
