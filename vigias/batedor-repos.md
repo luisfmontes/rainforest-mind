@@ -37,8 +37,8 @@ nunca de memória. README não responde contra si.
    alguma coisa toda semana, porque foi isso que se pediu, e ele não consegue voltar de
    mãos vazias. **Voltar de mãos vazias é resultado válido e se declara.**
 
-3. **Avaliação — teto de 3 repos.** Leia
-   `C:\Projetos\rainforest-mind\vigias\livro-de-repos.md`: repo que já está lá não se
+3. **Avaliação — teto de 3 repos.** Rode
+   `node C:\Projetos\rainforest-mind\scripts\livro.cjs buscar <owner/repo>`: repo que já aparece não se
    reavalia nesta ronda (isso é a ronda 5). Para cada candidato novo, responda as
    perguntas **da trilha declarada na âncora** (passo 1) — nunca as 6 perguntas de
    Instalar por default. A pergunta 1 (*"resolve o problema ancorado?"*) é o freio comum
@@ -52,31 +52,19 @@ nunca de memória. README não responde contra si.
    declarado na mensagem, com nome.
 
 4. **Registro.** Escreva o achado em
-   `C:\Projetos\rainforest-mind\relatorios\AAAA-MM-DD-batedor-<assunto>.md` e acrescente
-   uma linha por repo avaliado na tabela do `livro-de-repos.md` (data, veredito, **em
+   `<raiz de dados>/relatorios-repos/AAAA-MM-DD-batedor-<assunto>.md`, e cada repo avaliado é registrado com
+   `node C:\Projetos\rainforest-mind\scripts\livro.cjs registrar`, um objeto JSON por repo no stdin, com os campos da tarefa 2 (data, veredito, **em
    qual pergunta reprovou**, último push visto). A linha carrega o **caminho da cascata**
    (ex.: `Instalar → Enxertar`), conforme a seção "Formato da linha" do livro — não só a
    trilha final. A coluna "Reprovou em" se lê **junto** da trilha em que a reprovação
    aconteceu: "reprovou em 2 e 3" não diz nada sozinho, precisa dizer que era a régua de
    Instalar (ou de Enxertar, ou de Ler).
 
-   Antes de commitar, rode a catraca:
-   `node C:\Projetos\rainforest-mind\scripts\conferir-livro-de-repos.cjs`. Ela recusa
-   célula de veredito que não siga a sintaxe exata da seção "Formato da linha" do livro,
-   e recusa veredito fora do vocabulário fechado da trilha. Exit != 0 quer dizer que a
-   **linha** está errada, não que o repo está errado: conserte a linha e rode de novo. Ela
-   só olha linha com data POSTERIOR ao corte de 2026-08-25 — as 40 antigas foram julgadas
-   sob a régua velha e não se rejulga, pela mesma anistia da seção "Por que a pergunta 4
-   aceita código".
-
-   Commite e publique os dois — commit é parte de escrever, igual ao `/feedback`:
-   `git -C C:\Projetos\rainforest-mind add relatorios/<arquivo> vigias/livro-de-repos.md`,
-   commit com `Batedor: <achado em uma linha>`, e push. Nunca `git add -A`.
+   O `registrar` já recusa o veredito errado com exit 2; corrija a entrada e registre de novo.
 
 5. **Revisita dirigida — gatilho DUPLO, sem mudança.** No livro, só é devida quando
    **60+ dias desde a avaliação E push posterior ao registrado**. Sem os dois, não faça.
-   Teto de 3. Três saídas continuam valendo: (a) segue reprovado — atualize só data e
-   push visto; (b) mudou e vale reavaliar a fundo — vira candidato da ronda 3 da próxima
+   Teto de 3. Três saídas continuam valendo: (a) segue reprovado — registre de novo com `livro.cjs registrar --revisita`; (b) mudou e vale reavaliar a fundo — vira candidato da ronda 3 da próxima
    semana; (c) a pergunta perdeu sentido porque o problema já foi resolvido aqui dentro —
    o repo sai por obsolescência **nossa**, não dele.
 

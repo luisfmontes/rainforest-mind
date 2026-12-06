@@ -7,7 +7,7 @@
 //
 // Fontes, em ordem de prioridade:
 //   1. ideias.jsonl — plantadas (ideia) e observacoes da regra 13 ainda abertas
-//   2. relatorios/*.md — propostas com destino executavel ainda NAO cumprido
+//   2. relatorios/*.md do plugin e relatorios-repos/*.md da raiz de dados (D4) — propostas com destino executavel ainda NAO cumprido
 //   3. vigias/ERROS.md — falhas de vigia nas ultimas 24h
 //
 // Uso: node vigias/dados-batedor-repos.js [--json]
@@ -103,14 +103,18 @@ function ideiasAbertas() {
 // cumprido e o batedor, lendo o destino. O script NAO decide isso — decidir aqui
 // seria inventar veredito a partir de regex.
 //
-// relatorios/ e conteudo versionado do repositorio, nao dados do usuario — sempre
-// ancorado no PLUGIN, nunca na raiz de dados.
+// relatorios/ do plugin e conteudo versionado do repositorio, ancorado no PLUGIN.
+// relatorios-repos/ mora na raiz de dados (D4): e onde o batedor grava a avaliacao de repo.
 function propostasDeRelatorio() {
-  const dir = path.join(PLUGIN, 'relatorios');
-  let arquivos = [];
-  try { arquivos = fs.readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { return []; }
+  const dirs = [path.join(PLUGIN, 'relatorios'), path.join(RAIZ_DADOS || PLUGIN, 'relatorios-repos')];
+  const arquivos = [];
+  for (const dir of dirs) {
+    let nomes = [];
+    try { nomes = fs.readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { nomes = []; }
+    for (const f of nomes) arquivos.push({ dir, f });
+  }
   const props = [];
-  for (const f of arquivos.sort().reverse().slice(0, 4)) {   // so os 4 mais recentes
+  for (const { dir, f } of arquivos.sort((a, b) => (a.f < b.f ? 1 : a.f > b.f ? -1 : 0)).slice(0, 4)) {   // so os 4 mais recentes
     const texto = fs.readFileSync(path.join(dir, f), 'utf8');
     for (const m of texto.matchAll(/^\*\*(P\d+)\s*[—-]\s*(.+?)\*\*/gm)) {
       props.push({ relatorio: f.replace(/\.md$/, ''), tag: m[1], titulo: m[2].trim() });

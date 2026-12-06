@@ -88,6 +88,32 @@ echo "✓ TESTE 2 passou (3 propostas exatas, quinto relatorio ignorado)"
 echo
 
 # ==============================================================================
+# TESTE 2b: relatorio de avaliacao de repo na raiz de dados entra nas propostas
+# ==============================================================================
+echo "=== TESTE 2b: proposta em <raiz>/relatorios-repos aparece ==="
+
+RAIZ_REPOS="$(novo_sandbox)"
+mkdir -p "$RAIZ_REPOS/relatorios-repos"
+printf '%s\n' '# Avaliacao fabricada' '**P1 — Proposta da raiz**' > "$RAIZ_REPOS/relatorios-repos/2026-12-06-z.md"
+
+SAIDA2B=$(RFM_ROOT="$RAIZ_REPOS" node "$PLUGIN_FAKE/vigias/dados-batedor-repos.js")
+echo "$SAIDA2B" | grep -q "Proposta da raiz" || { echo "FALHA: proposta de <raiz>/relatorios-repos ausente"; echo "$SAIDA2B"; exit 1; }
+echo "✓ TESTE 2b passou (proposta da raiz listada)"
+echo
+
+# ==============================================================================
+# TESTE 2c: sem a pasta relatorios-repos, a execucao segue sem linha nova no stderr
+# ==============================================================================
+echo "=== TESTE 2c: sem a pasta relatorios-repos ==="
+
+RAIZ_SEM="$(novo_sandbox)"
+ERR_SEM="$RAIZ_SEM/stderr.txt"
+RFM_ROOT="$RAIZ_SEM" node "$PLUGIN_FAKE/vigias/dados-batedor-repos.js" > /dev/null 2> "$ERR_SEM"
+[ ! -s "$ERR_SEM" ] || { echo "FALHA: stderr nao vazio sem a pasta"; cat "$ERR_SEM"; exit 1; }
+echo "✓ TESTE 2c passou (sem a pasta, stderr vazio)"
+echo
+
+# ==============================================================================
 # TESTE 3: RFM_ROOT explícito vence a cadeia
 # ==============================================================================
 echo "=== TESTE 3: RFM_ROOT explícito vence a cadeia ==="
