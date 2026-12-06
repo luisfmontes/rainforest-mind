@@ -50,6 +50,7 @@ criarOrigem() {
   echo "estrategia" > "$dir/ESTRATEGIA.md"
   echo "avancos" > "$dir/AVANCOS.md"
   echo '{"id":1}' > "$dir/ideias.jsonl"
+  echo '{"repo":"exemplo/teste"}' > "$dir/livro-de-repos.jsonl"
   echo '{}' > "$dir/divergencias.jsonl"
   echo '{}' > "$dir/ferramentas.jsonl"
   echo '{}' > "$dir/projetos.json"
@@ -67,9 +68,10 @@ criarOrigem() {
   "
   [ "$(node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});console.log(d.prepare('select count(*) n from test').get().n)" "$(cygpath -m "$dir")/rainforest.db" 2>/dev/null)" = 1 ] || { echo "  FALHA criarOrigem nao criou o rainforest.db com uma linha em $dir"; exit 1; }
 
-  mkdir -p "$dir/referencias" "$dir/relatorios"
+  mkdir -p "$dir/referencias" "$dir/relatorios" "$dir/relatorios-repos"
   echo "ref1" > "$dir/referencias/ref1.txt"
   echo "rel1" > "$dir/relatorios/rel1.txt"
+  echo "rr1" > "$dir/relatorios-repos/rr1.txt"
 }
 
 # --- CASO (a): com --origem/--destino, roda gravar e destino ganha rainforest-<hoje>.zip
@@ -127,6 +129,8 @@ verdade "FOCO.md presente" "$([ -f "$expanddir_b/FOCO.md" ] && echo sim || echo 
 verdade "ideias.jsonl presente" "$([ -f "$expanddir_b/ideias.jsonl" ] && echo sim || echo nao)"
 verdade "config.json presente" "$([ -f "$expanddir_b/config.json" ] && echo sim || echo nao)"
 verdade "referencias/ presente" "$([ -d "$expanddir_b/referencias" ] && echo sim || echo nao)"
+verdade "livro-de-repos.jsonl presente" "$([ -f "$expanddir_b/livro-de-repos.jsonl" ] && echo sim || echo nao)"
+verdade "relatorios-repos/ presente" "$([ -d "$expanddir_b/relatorios-repos" ] && echo sim || echo nao)"
 
 # Verifica se .ideias-backups/ NÃO está lá
 verdade ".ideias-backups ausente" "$([ ! -d "$expanddir_b/.ideias-backups" ] && echo sim || echo nao)"

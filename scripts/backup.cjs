@@ -39,6 +39,7 @@ const ITENS_BACKUP = [
   'ESTRATEGIA.md',
   'AVANCOS.md',
   'ideias.jsonl',
+  'livro-de-repos.jsonl',
   'divergencias.jsonl',
   'ferramentas.jsonl',
   'projetos.json',
@@ -46,6 +47,7 @@ const ITENS_BACKUP = [
   'rainforest.db',
   'referencias',
   'relatorios',
+  'relatorios-repos',
 ];
 
 /**
