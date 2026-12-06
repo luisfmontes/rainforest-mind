@@ -31,7 +31,7 @@ mutacao:
   fixture: `testa-conferir-livro-de-repos.sh, caso novo "JSONL: veredito fora do vocabulario pos-corte sai exit 2"`
 prova: `bash -c 'd=$(mktemp -d); printf "%s\n" "{\"repo\":\"a/b\",\"data\":\"2026-12-01\",\"veredito\":\"talvez\"}" > "$d/l.jsonl"; node scripts/conferir-livro-de-repos.cjs --arquivo "$d/l.jsonl"; r=$?; rm -rf "$d"; test $r -eq 2'`
 pronto quando:
-- com um `.jsonl` de uma linha `{"repo":"a/b","data":"2026-12-01","veredito":"talvez"}`, o `conferir-livro-de-repos.cjs --arquivo <arquivo>` imprime `VEREDITO FORA DO VOCABULÁRIO (1)` e sai com exit 2;
+- com um `.jsonl` de uma linha `{"repo":"a/b","data":"2026-12-01","veredito":"Instalar: talvez"}`, o `conferir-livro-de-repos.cjs --arquivo <arquivo>` imprime `VEREDITO FORA DO VOCABULÁRIO (1)` e sai com exit 2;
 - com `"veredito":"Instalar → Enxertar: enxerta"`, imprime `APROVADO` e sai com exit 0;
 - com uma segunda linha `{quebrado`, sai com exit 1 e cita `linha 2`;
 - com `RFM_ROOT` numa pasta vazia e sem `--arquivo`, imprime `livro vazio: <RFM_ROOT>/livro-de-repos.jsonl` e sai com exit 0.
@@ -72,7 +72,7 @@ pronto quando: com `RFM_ROOT` numa pasta temporária vazia:
 - `echo '{"repo":"a/b","data":"2026-12-01","veredito":"Instalar: instala","reprovou_em":"—","ultimo_push":"2026-11-30"}' | node scripts/livro.cjs registrar` sai com exit 0 e cria `<RFM_ROOT>/livro-de-repos.jsonl` com 1 linha;
 - a mesma entrada de novo sai com exit 2 e a mensagem cita `--revisita`;
 - com `--revisita`, sai com exit 0, e a linha 2 tem `"revisita_de":"2026-12-01"`;
-- com `"veredito":"talvez"`, sai com exit 2 e cita `instala | nao instala`;
+- com `"veredito":"Instalar: talvez"`, sai com exit 2 e cita `instala | nao instala`; com `"veredito":"talvez"` (sem trilha), também sai com exit 2, com o motivo de trilha ausente do classificador;
 - `node scripts/livro.cjs buscar A/B` imprime as 2 linhas;
 - `node scripts/livro.cjs listar --contar` imprime `2`;
 - `listar` sem o arquivo imprime `livro vazio` e sai com exit 0.
@@ -155,7 +155,7 @@ mutacao:
   bateria: `bash scripts/testa-backup-gravar.sh`
   fixture: `testa-backup-gravar.sh, caso (b), verdade "livro-de-repos.jsonl presente"`
 prova: `bash -c 'grep -qF "livro-de-repos.jsonl" scripts/backup.cjs'`
-pronto quando: com uma origem temporária contendo `FOCO.md`, `livro-de-repos.jsonl` e `relatorios-repos/a.md`, `node scripts/backup.cjs gravar --origem <origem> --destino <origem>/dest` e depois `unzip -Z1 <origem>/dest/*.zip` listam `livro-de-repos.jsonl` e `relatorios-repos/a.md`. Na base, a mesma sequência lista só `FOCO.md`; foi medido na janela principal em 2026-12-06.
+pronto quando: com uma origem temporária contendo `FOCO.md`, `livro-de-repos.jsonl` e `relatorios-repos/a.md`, `node scripts/backup.cjs gravar --origem <origem> --destino <origem>/dest` e depois `unzip -Z1 <origem>/dest/*.zip` listam `livro-de-repos.jsonl` e a entrada de `relatorios-repos` (o `Compress-Archive` grava `relatorios-reposa.md`, com barra invertida, como já faz com `referencias`). Na base, a mesma sequência lista só `FOCO.md`; foi medido na janela principal em 2026-12-06.
 
 Forma exigida:
 - `ITENS_BACKUP` (linha 37) ganha `'livro-de-repos.jsonl',` depois de `'ideias.jsonl',` e `'relatorios-repos',` depois de `'relatorios',`, e passa de 11 para 13 itens. A lista já aceita diretório (`'referencias'` e `'relatorios'`).
