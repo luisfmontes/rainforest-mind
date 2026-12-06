@@ -254,7 +254,7 @@ pronto quando:
 
 ### 9. Consumidores, README e versão [tipo: docs]
 atende: D8
-arquivos: `skills/plano/references/campo-busca.md`, `GLOSSARIO.md`, `scripts/validar-colhidas.py`, `README.md`, `CHANGELOG.md`, `.claude-plugin/plugin.json`
+arquivos: `skills/plano/references/campo-busca.md`, `GLOSSARIO.md`, `scripts/validar-colhidas.py`, `README.md`, `CHANGELOG.md`, `.claude-plugin/plugin.json`, `vigias/livro-de-repos.md`, `vigias/batedor-repos.md`
 depende de: 2, 6, 8
 mutacao: n/a
   motivo: prosa e um predicado de colheita sem bateria; os comportamentos novos são mutados nas tarefas 1 a 6
@@ -265,6 +265,12 @@ pronto quando:
 - **README:** a tabela de scripts ganha a linha do `scripts/livro.cjs`, com os subcomandos `registrar [--revisita]`, `listar [--contar]`, `buscar <termo>` e `importar --tabela`, e com os exits 0, 1 e 2 como a tarefa 2 define. Cada subcomando e flag citados aparecem na saída de `node scripts/livro.cjs --help`.
 - **Versão:** `.claude-plugin/plugin.json` vai para `2.25.0`, e o `CHANGELOG.md` ganha uma entrada `2.25.0` no topo, no formato das anteriores, dizendo que o livro de repos foi para a raiz de dados.
 - **`node scripts/conferir-versao.cjs`:** sai com exit 0 na branch.
+- **Citações que a tarefa 8 deixou sem alvo** (emenda de 2026-12-06, achada na integração da 8):
+  - `vigias/livro-de-repos.md:25`: `É o defeito que a seção "Fila da primeira rodada", mais abaixo neste livro, já documenta:` vira `É o defeito que a primeira rodada do batedor, encerrada em 2026-08-12, documentou:`; o resto do parágrafo fica.
+  - `vigias/batedor-repos.md:32`: `o defeito que a seção "Fila da primeira rodada" do mesmo livro já` vira `o defeito que a primeira rodada do batedor, encerrada em 2026-08-12, já`; o resto da frase fica.
+  - `vigias/batedor-repos.md:55`: o trecho `<raiz de dados>/relatorios-repos/` vira `<raiz>/relatorios-repos/`, e logo depois da frase entra: `A raiz é ~/.rainforest, ou a pasta de RFM_ROOT quando definida.`
+  - `vigias/batedor-repos.md:56`: `com os campos da tarefa 2 (data, veredito, **em` + `qual pergunta reprovou**, último push visto)` vira `com os campos repo, data, veredito, reprovou_em (**em qual pergunta reprovou**), ultimo_push e, havendo relatório, relatorio`.
+  - Prova: `grep -n -e "Fila da primeira rodada" -e "tarefa 2" -e "raiz de dados>" vigias/livro-de-repos.md vigias/batedor-repos.md` não imprime nada (exit 1).
 
 ## Fora do plano (janela principal, no fechar)
 - **Memória `repo-que-ele-traz-vai-pro-livro`:** passa a dizer "registrar pelo `livro.cjs`, relatório em `<raiz>/relatorios-repos/`".
