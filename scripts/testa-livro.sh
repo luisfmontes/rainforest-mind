@@ -152,6 +152,86 @@ roda_sem_stdin --help
 verifica "--help imprime o uso" 0 "uso: node scripts/livro.cjs"
 
 echo
+echo "== 6. importar a tabela markdown =="
+TABELA="$TMP/tabela.md"
+cat > "$TABELA" <<'EOF'
+# Livro de teste
+
+## Avaliados
+
+| Repo | Data | Veredito | Reprovou em | Último push visto |
+|---|---|---|---|---|
+| `x/y` | 2026-08-01 | Instalar: instala | — | 2026-07-30 |
+| `x/y` | 2026-09-01 | Não instalar: trava verde | falhou no teste de escrita, ver relatorios/2026-09-01-trava-verde-que-so-testava-escrita.md | 2026-08-30 |
+| `x/y` | 2026-10-01 | Instalar: instala | — | 2026-09-30 |
+| `p/q` | 2026-10-10 | Instalar → Enxertar: enxerta | anti-slop, ver relatorios/2026-10-10-anti-slop-tres-repos.md | — |
+EOF
+TABELA_VAZIA="$TMP/vazia.md"
+cat > "$TABELA_VAZIA" <<'EOF'
+## Avaliados
+
+| Repo | Data | Veredito |
+|---|---|---|
+EOF
+if command -v cygpath >/dev/null 2>&1; then
+  TABELA_NODE="$(cygpath -m "$TABELA")"; TABELA_VAZIA_NODE="$(cygpath -m "$TABELA_VAZIA")"
+else
+  TABELA_NODE="$TABELA"; TABELA_VAZIA_NODE="$TABELA_VAZIA"
+fi
+RAIZ_IMPORT="$SB_NODE/raiz-import"
+IMP="$SB/raiz-import/livro-de-repos.jsonl"
+
+importa() { # caminho da tabela (no formato do node)
+  SAIDA=$(RFM_ROOT="$RAIZ_IMPORT" node scripts/livro.cjs importar --tabela "$1" 2>&1); EXIT=$?
+}
+linha_tem() { # numero da linha, trecho que ela tem de conter
+  local n="$1" trecho="$2"
+  if [ -f "$IMP" ] && sed -n "${n}p" "$IMP" | grep -qF -- "$trecho"; then
+    ok=$((ok+1)); echo "  ok   linha $n do JSONL contem $trecho"
+  else
+    falhou=$((falhou+1)); echo "  FALHA linha $n do JSONL nao contem $trecho: $(sed -n "${n}p" "$IMP" 2>/dev/null)"
+  fi
+}
+
+importa "$TABELA_NODE"
+verifica "importar grava a tabela num livro vazio" 0 "importadas: 4"
+linha_tem 2 '"revisita_de":"2026-08-01"'
+linha_tem 3 '"revisita_de":"2026-09-01"'
+if [ -f "$IMP" ] && sed -n 1p "$IMP" | grep -q revisita_de; then
+  falhou=$((falhou+1)); echo "  FALHA a primeira ocorrencia de x/y ganhou revisita_de"
+else
+  ok=$((ok+1)); echo "  ok   a primeira ocorrencia de x/y nao tem revisita_de"
+fi
+linha_tem 2 '"relatorio":"relatorios/2026-09-01-trava-verde-que-so-testava-escrita.md"'
+linha_tem 4 '"relatorio":"relatorios-repos/2026-10-10-anti-slop-tres-repos.md"'
+linha_tem 2 '"reprovou_em":"falhou no teste de escrita, ver relatorios/2026-09-01-trava-verde-que-so-testava-escrita.md"'
+linha_tem 4 '"reprovou_em":"anti-slop, ver relatorios/2026-10-10-anti-slop-tres-repos.md"'
+if [ -f "$IMP" ] && [ "$(grep -c . "$IMP")" = "4" ]; then
+  ok=$((ok+1)); echo "  ok   o JSONL tem as 4 linhas da tabela"
+else
+  falhou=$((falhou+1)); echo "  FALHA o JSONL nao tem 4 linhas"
+fi
+
+sha_antes=$(sha256sum "$IMP" | cut -d' ' -f1)
+importa "$TABELA_NODE"
+verifica "importar de novo recusa destino que ja tem linhas" 2 "importar só grava em livro vazio"
+sha_depois=$(sha256sum "$IMP" | cut -d' ' -f1)
+if [ "$sha_antes" = "$sha_depois" ]; then
+  ok=$((ok+1)); echo "  ok   o JSONL ficou identico (sha256 igual) depois da recusa"
+else
+  falhou=$((falhou+1)); echo "  FALHA o JSONL mudou depois da recusa"
+fi
+
+importa "$TABELA_VAZIA_NODE"
+verifica "tabela sem linhas de dados sai com 1" 1 "não tem linhas de dados"
+importa "$SB_NODE/nao-existe.md"
+verifica "tabela inexistente sai com 1" 1 "tabela não encontrada"
+roda_sem_stdin importar
+verifica "importar sem --tabela imprime o uso e sai com 1" 1 "importar precisa de --tabela"
+roda_sem_stdin --help
+verifica "--help cita o subcomando importar" 0 "importar --tabela"
+
+echo
 echo "== placar =="
 echo "  $ok ok, $falhou falha(s)"
 [ "$falhou" = "0" ]

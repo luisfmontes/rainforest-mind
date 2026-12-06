@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Livro de repos: uma linha JSON por avaliação de repositório, fora do git.
-// Uso: node scripts/livro.cjs <registrar [--revisita] | listar [--contar] | buscar <termo> | --help>
+// Uso: node scripts/livro.cjs <registrar [--revisita] | listar [--contar] | buscar <termo> | importar --tabela <md> | --help>
 //
 // Entrada do `registrar`: um objeto JSON lido inteiro do stdin. Campos aceitos:
 // repo, data, veredito (obrigatórios) e reprovou_em, ultimo_push, relatorio (opcionais).
@@ -11,7 +11,7 @@ const fs = require("fs");
 const path = require("path");
 const { comTrava, lerVivo, parseLinhas } = require(path.join(__dirname, "..", "hooks", "lib", "trava-jsonl.cjs"));
 const { gravarBackup } = require(path.join(__dirname, "lib", "backup-rotativo.cjs"));
-const { classificarVeredito, CORTE_PADRAO } = require(path.join(__dirname, "conferir-livro-de-repos.cjs"));
+const { classificarVeredito, extrairTabelaAvaliados, CORTE_PADRAO } = require(path.join(__dirname, "conferir-livro-de-repos.cjs"));
 
 const RAIZ = (() => {
   const local = path.resolve(__dirname, "..");
@@ -30,13 +30,37 @@ const OBRIGATORIOS = ["repo", "data", "veredito"];
 const OPCIONAIS = ["reprovou_em", "ultimo_push", "relatorio"];
 const ACEITOS = [...OBRIGATORIOS, ...OPCIONAIS];
 
+// Relatórios de avaliação de repo que moram em `<raiz>/relatorios-repos/` (D4).
+// Um relatorio citado na tabela que não está nesta lista fica em `relatorios/` do plugin.
+const LISTA_D4 = [
+  "2026-08-21-batedor-proposta-de-testador-robusto.md",
+  "2026-08-25-avaliacao-christopherkahler-base.md",
+  "2026-08-26-batedor-seis-repos-indicados.md",
+  "2026-08-28-batedor-repos.md",
+  "2026-09-23-batedor-doze-repos-indicados.md",
+  "2026-09-23-fast-jev-e-laya-poda-por-classificador.md",
+  "2026-09-29-batedor-strands-reef-flowsint.md",
+  "2026-10-09-batedor-revisitas-e-busca.md",
+  "2026-10-10-anti-slop-tres-repos.md",
+  "2026-10-10-claude-cockpit-troca-de-conta.md",
+  "2026-10-16-batedor-buscas-e-revisitas.md",
+  "2026-10-17-buildpartner-plugin.md",
+  "2026-10-23-batedor-ronda.md",
+  "2026-10-24-releitura-do-livro.md",
+  "2026-11-06-salvos-instagram.md",
+  "2026-12-02-harness2.md",
+  "2026-12-02-obscura.md",
+  "2026-12-06-icm-van-clief.md",
+];
+
 const USO = `uso: node scripts/livro.cjs <subcomando>
   registrar [--revisita]   lê um objeto JSON do stdin e grava uma linha
   listar [--contar]        imprime o livro (ou só o número de linhas)
-  buscar <termo>           imprime as linhas cujo repo contém o termo`;
+  buscar <termo>           imprime as linhas cujo repo contém o termo
+  importar --tabela <md>   grava a tabela "## Avaliados" num livro vazio`;
 
-// Recusa de entrada: exit 2. Uso errado: exit 1 com o uso impresso.
-class Recusa extends Error {}
+// Erro de entrada: exit 2. Uso errado: exit 1 com o uso impresso.
+class Erro extends Error {}
 class Uso extends Error {}
 
 function normalizarRepo(repo) {
@@ -52,32 +76,32 @@ function parseEntrada(texto) {
   try {
     obj = JSON.parse(texto);
   } catch {
-    throw new Recusa("entrada não é um objeto JSON");
+    throw new Erro("entrada não é um objeto JSON");
   }
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-    throw new Recusa("entrada não é um objeto JSON");
+    throw new Erro("entrada não é um objeto JSON");
   }
   return obj;
 }
 
 function validarEntrada(novo) {
   for (const campo of Object.keys(novo)) {
-    if (!ACEITOS.includes(campo)) throw new Recusa(`campo desconhecido: ${campo}`);
+    if (!ACEITOS.includes(campo)) throw new Erro(`campo desconhecido: ${campo}`);
   }
   for (const campo of OBRIGATORIOS) {
     if (typeof novo[campo] !== "string" || novo[campo].trim() === "") {
-      throw new Recusa(`campo obrigatório ausente: ${campo}`);
+      throw new Erro(`campo obrigatório ausente: ${campo}`);
     }
   }
   for (const campo of OPCIONAIS) {
     if (campo in novo && typeof novo[campo] !== "string") {
-      throw new Recusa(`campo ${campo} deve ser string`);
+      throw new Erro(`campo ${campo} deve ser string`);
     }
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(novo.data)) throw new Recusa(`data inválida: ${novo.data}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(novo.data)) throw new Erro(`data inválida: ${novo.data}`);
   if (novo.data > CORTE_PADRAO) {
     const c = classificarVeredito(novo.veredito);
-    if (c.tipo !== "ok") throw new Recusa(`veredito recusado: ${c.motivo}`);
+    if (c.tipo !== "ok") throw new Erro(`veredito recusado: ${c.motivo}`);
   }
   return novo;
 }
@@ -142,8 +166,8 @@ function registrar(args) {
     const iguais = objs.filter((o) => typeof o.repo === "string" && normalizarRepo(o.repo) === chave);
     const ultima = iguais[iguais.length - 1];
 
-    if (ultima && !revisita) throw new Recusa(`repo já registrado em ${ultima.data}; use --revisita`);
-    if (!ultima && revisita) throw new Recusa(`--revisita sem registro anterior de ${novo.repo}`);
+    if (ultima && !revisita) throw new Erro(`repo já registrado em ${ultima.data}; use --revisita`);
+    if (!ultima && revisita) throw new Erro(`--revisita sem registro anterior de ${novo.repo}`);
 
     const linha = { ...novo };
     if (revisita) linha.revisita_de = ultima.data;
@@ -192,6 +216,61 @@ function buscar(args) {
   return 0;
 }
 
+// Primeiro relatorio citado em qualquer célula da linha, com o caminho que ele tem na raiz.
+function relatorioDaLinha(cels) {
+  const m = cels.join(" ").match(/relatorios\/([A-Za-z0-9._-]+\.md)/);
+  if (!m) return undefined;
+  return LISTA_D4.includes(m[1]) ? `relatorios-repos/${m[1]}` : `relatorios/${m[1]}`;
+}
+
+// Converte as linhas da tabela em JSONL, sem rejulgar veredito nem duplicata (D3).
+// `revisita_de` aponta para a ocorrência anterior mais próxima do mesmo repo.
+function linhasDaTabela(linhasTabela) {
+  const saida = [];
+  const ultimaData = new Map();
+  for (const { cels } of linhasTabela) {
+    const repo = cels[0].replace(/^`+|`+$/g, "");
+    const chave = normalizarRepo(repo);
+    const linha = { repo, data: cels[1], veredito: cels[2] };
+    if (cels.length > 3) linha.reprovou_em = cels[3];
+    if (cels.length > 4) linha.ultimo_push = cels[4];
+    const relatorio = relatorioDaLinha(cels);
+    if (relatorio) linha.relatorio = relatorio;
+    if (ultimaData.has(chave)) linha.revisita_de = ultimaData.get(chave);
+    ultimaData.set(chave, cels[1]);
+    saida.push(JSON.stringify(linha));
+  }
+  return saida;
+}
+
+function importar(args) {
+  if (args.length !== 2 || args[0] !== "--tabela") throw new Uso("importar precisa de --tabela <arquivo.md>");
+  const tabela = args[1];
+  if (!fs.existsSync(tabela)) {
+    console.error(`tabela não encontrada: ${tabela}`);
+    return 1;
+  }
+  const extraida = extrairTabelaAvaliados(fs.readFileSync(tabela, "utf8"));
+  if (extraida.erro) {
+    console.error(extraida.erro);
+    return 1;
+  }
+  if (extraida.linhas.length === 0) {
+    console.error('tabela sob "## Avaliados" não tem linhas de dados');
+    return 1;
+  }
+  const novas = linhasDaTabela(extraida.linhas);
+
+  fs.mkdirSync(RAIZ, { recursive: true });
+  comTrava(TRAVA, () => {
+    const vivas = lerLivro();
+    if (vivas.length > 0) throw new Erro(`destino já tem ${vivas.length} linha(s); importar só grava em livro vazio`);
+    gravar([], novas, new Set(), "importar");
+    console.log(`importadas: ${novas.length}`);
+  });
+  return 0;
+}
+
 function main(argv) {
   const [sub, ...resto] = argv;
   if (sub === "--help") {
@@ -201,6 +280,7 @@ function main(argv) {
   if (sub === "registrar") return registrar(resto);
   if (sub === "listar") return listar(resto);
   if (sub === "buscar") return buscar(resto);
+  if (sub === "importar") return importar(resto);
   throw new Uso(sub ? `subcomando desconhecido: ${sub}` : "subcomando ausente");
 }
 
@@ -208,7 +288,7 @@ if (require.main === module) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (e) {
-    if (e instanceof Recusa) {
+    if (e instanceof Erro) {
       console.error(e.message);
       process.exitCode = 2;
     } else if (e instanceof Uso) {
