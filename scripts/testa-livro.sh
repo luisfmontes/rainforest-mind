@@ -289,6 +289,22 @@ else
 fi
 
 echo
+echo "== 7. sem RFM_ROOT nem marcador, o livro vai para o HOME =="
+# Sem a variavel, sem CLAUDE_PROJECT_DIR, com cwd vazio e sem marcador na copia do
+# plugin, a cadeia de raiz cai no HOME. Se o fallback apontar para o plugin, o livro
+# cai na caixa e este caso fica vermelho.
+CASA="$TMP/casa"; CWD_VAZIO="$TMP/cwd-vazio"
+mkdir -p "$CASA" "$CWD_VAZIO"
+if command -v cygpath >/dev/null 2>&1; then CASA_NODE="$(cygpath -m "$CASA")"; SCRIPT_NODE="$(cygpath -m "$SB")/scripts/livro.cjs"; else CASA_NODE="$CASA"; SCRIPT_NODE="$SB/scripts/livro.cjs"; fi
+SAIDA=$(cd "$CWD_VAZIO" && printf '%s' "$A" | env -u RFM_ROOT -u CLAUDE_PROJECT_DIR HOME="$CASA_NODE" USERPROFILE="$CASA_NODE" node "$SCRIPT_NODE" registrar 2>&1); EXIT=$?
+verifica "sem RFM_ROOT nem marcador, registrar grava em HOME/.rainforest" 0 "registrado: a/b (1 linhas no livro)"
+if [ -f "$CASA/.rainforest/livro-de-repos.jsonl" ] && [ "$(grep -c . "$CASA/.rainforest/livro-de-repos.jsonl")" = "1" ] && [ ! -e "$SB/livro-de-repos.jsonl" ]; then
+  ok=$((ok+1)); echo "  ok   HOME/.rainforest tem 1 linha e a pasta do plugin nao recebeu livro"
+else
+  falhou=$((falhou+1)); echo "  FALHA livro fora do HOME/.rainforest, ou gravado na pasta do plugin"
+fi
+
+echo
 echo "== placar =="
 echo "  $ok ok, $falhou falha(s)"
 [ "$falhou" = "0" ]

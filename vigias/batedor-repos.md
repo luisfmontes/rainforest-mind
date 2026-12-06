@@ -54,7 +54,7 @@ nunca de memória. README não responde contra si.
 4. **Registro.** Escreva o achado em
    `<raiz>/relatorios-repos/AAAA-MM-DD-batedor-<assunto>.md`, e cada repo avaliado é registrado com
    `node C:\Projetos\rainforest-mind\scripts\livro.cjs registrar`, um objeto JSON por repo no stdin, com os campos repo, data, veredito, reprovou_em (**em
-   qual pergunta reprovou**), ultimo_push e, havendo relatório, relatorio. A raiz é ~/.rainforest, ou a pasta de RFM_ROOT quando definida. A linha carrega o **caminho da cascata**
+   qual pergunta reprovou**), ultimo_push e, havendo relatório, relatorio (caminho relativo à raiz, como relatorios-repos/AAAA-MM-DD-batedor-<assunto>.md). A raiz é a pasta de RFM_ROOT quando definida; senão, <projeto>/.rainforest quando tem FOCO.md ou ideias.jsonl; senão, ~/.rainforest. A linha carrega o **caminho da cascata**
    (ex.: `Instalar → Enxertar`), conforme a seção "Formato da linha" do livro — não só a
    trilha final. A coluna "Reprovou em" se lê **junto** da trilha em que a reprovação
    aconteceu: "reprovou em 2 e 3" não diz nada sozinho, precisa dizer que era a régua de

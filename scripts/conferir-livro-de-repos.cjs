@@ -327,7 +327,7 @@ function main() {
 
   console.log(`arquivo : ${arquivo}`);
   console.log(`corte   : ${corte} (exclusivo — data igual ao corte NÃO é validada)`);
-  console.log(`linhas  : ${linhas.length} na tabela "Avaliados"`);
+  console.log(`linhas  : ${linhas.length} no livro`);
   console.log("");
 
   const recusas = { veredito_invalido: [], ausente: [], malformado: [] };

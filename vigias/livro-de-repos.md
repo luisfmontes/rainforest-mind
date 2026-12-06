@@ -100,7 +100,7 @@ Cada registro do livro (`scripts/livro.cjs`) registra o **caminho** da cascata, 
 por exemplo `Instalar → Enxertar`. O caminho diz duas coisas que a trilha final sozinha não
 diz: que instalar foi avaliado e por onde caiu, e qual pergunta reabre numa revisita.
 
-A coluna "Reprovou em" passa a ser lida **junto** da trilha em que a reprovação
+O campo `reprovou_em` passa a ser lido **junto** da trilha em que a reprovação
 aconteceu — "reprovou em 2 e 3" não significa nada sem saber que era a régua de Instalar.
 
 **A sintaxe da celula, exata**, porque e ela que o `scripts/conferir-livro-de-repos.cjs`
