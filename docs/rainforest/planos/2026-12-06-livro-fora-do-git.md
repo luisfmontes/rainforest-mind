@@ -21,7 +21,7 @@ atende: D2, D8
 arquivos: `scripts/conferir-livro-de-repos.cjs`, `scripts/testa-conferir-livro-de-repos.sh`
 depende de: nenhuma
 busca:
-- catalogo | listar --raiz scripts | reaproveito classificarVeredito de scripts/conferir-livro-de-repos.cjs:157 e extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:216
+- catalogo | listar --raiz scripts | reaproveito classificarVeredito de scripts/conferir-livro-de-repos.cjs:171 e extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:230
 desfecho: estender
 mutacao:
   arquivo: `scripts/conferir-livro-de-repos.cjs`
@@ -58,7 +58,7 @@ arquivos: `scripts/livro.cjs`, `scripts/testa-livro.sh`, `scripts/tempos-bateria
 depende de: 1
 busca:
 - repo | rg "registrar|livro-de-repos.jsonl" scripts hooks | nada sobre o livro; os "registrar" achados são de outros assuntos (ferramentas, encoding, mutação)
-- catalogo | listar --raiz scripts | reaproveito gravarBackup de scripts/lib/backup-rotativo.cjs:45 e classificarVeredito de scripts/conferir-livro-de-repos.cjs:157
+- catalogo | listar --raiz scripts | reaproveito gravarBackup de scripts/lib/backup-rotativo.cjs:45 e classificarVeredito de scripts/conferir-livro-de-repos.cjs:171
 - catalogo | listar --raiz hooks | reaproveito comTrava de hooks/lib/trava-jsonl.cjs:165 e lerVivo de hooks/lib/trava-jsonl.cjs:175
 desfecho: compor
 mutacao:
@@ -109,7 +109,7 @@ arquivos: `scripts/livro.cjs`, `scripts/testa-livro.sh`
 depende de: 2
 busca:
 - repo | rg "importar|migrar" scripts | nada que leia a tabela do livro, fora o conferir-livro-de-repos
-- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:216
+- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:230
 desfecho: estender
 mutacao:
   arquivo: `scripts/livro.cjs`
@@ -271,6 +271,54 @@ pronto quando:
   - `vigias/batedor-repos.md:55`: o trecho `<raiz de dados>/relatorios-repos/` vira `<raiz>/relatorios-repos/`, e logo depois da frase entra: `A raiz é ~/.rainforest, ou a pasta de RFM_ROOT quando definida.`
   - `vigias/batedor-repos.md:56`: `com os campos da tarefa 2 (data, veredito, **em` + `qual pergunta reprovou**, último push visto)` vira `com os campos repo, data, veredito, reprovou_em (**em qual pergunta reprovou**), ultimo_push e, havendo relatório, relatorio`.
   - Prova: `grep -n -e "Fila da primeira rodada" -e "tarefa 2" -e "raiz de dados>" vigias/livro-de-repos.md vigias/batedor-repos.md` não imprime nada (exit 1).
+
+### 10. Correções da revisão, rodada 1 [tipo: implementar]
+atende: D1, D2, D3, D5, D6, D8
+arquivos: `.codex-plugin/plugin.json`, `README.md`, `vigias/livro-de-repos.md`, `vigias/batedor-repos.md`, `docs/vigias.md`, `scripts/backup.cjs`, `scripts/livro.cjs`, `scripts/conferir-livro-de-repos.cjs`, `scripts/testa-livro.sh`, `scripts/testa-conferir-livro-de-repos.sh`, `.gitignore`
+depende de: 9
+busca:
+- catalogo | listar --raiz scripts | reaproveito extrairTabelaAvaliados de scripts/conferir-livro-de-repos.cjs:230
+desfecho: estender
+mutacao:
+  arquivo: `scripts/livro.cjs`
+  de: `if (!cabecalhoOk) throw new Erro(`
+  para: `if (false) throw new Erro(`
+  bateria: `bash scripts/testa-livro.sh`
+  fixture: `testa-livro.sh, caso "importar recusa tabela com cabecalho fora da ordem"`
+prova: `bash scripts/testa-versao.sh`
+pronto quando: cada item abaixo, provado pelo comando ao lado.
+
+1. **Versão em todo lugar:** `.codex-plugin/plugin.json` passa para `"version": "2.25.0"`, e o selo da linha 7 do `README.md` também (o `2.24.0` do `src` e o do `alt`). Prova: `bash scripts/testa-versao.sh` sai com exit 0 e `falhou: 0`.
+2. **Sobras de texto no livro:** em `vigias/livro-de-repos.md`:
+   - na linha 159, as duas ocorrências de `<raiz de dados>/` viram `<raiz>/`;
+   - na linha 90, `das 40 linhas com data da tabela "Avaliados" abaixo,` vira `das 40 linhas com data que o livro tinha naquela época,`;
+   - na linha 99, `A linha da tabela "Avaliados" registra` vira `Cada registro do livro (\`scripts/livro.cjs\`) registra`;
+   - na linha 139, `e a tabela "Avaliados" que segue,` vira `e os registros do livro,`.
+
+   Prova: `grep -n -e 'tabela "Avaliados"' -e "raiz de dados>" vigias/livro-de-repos.md` não imprime nada.
+3. **Outras sobras de texto:**
+   - `docs/vigias.md:10`: `com o veredito acumulado em \`vigias/livro-de-repos.md\`` vira `com o veredito acumulado no livro de repos da raiz de dados (\`scripts/livro.cjs\`)`.
+   - `scripts/backup.cjs:9-11`: a lista do comentário ganha `livro-de-repos.jsonl` depois de `ideias.jsonl,` e `relatorios-repos/` depois de `relatorios/`.
+   - `vigias/batedor-repos.md`, no passo 5 (linha 65): depois de `No livro, só é devida quando` entra a frase `(liste os candidatos com \`node C:\Projetos\rainforest-mind\scripts\livro.cjs listar\`)`.
+4. **Raiz sem marcador:** em `scripts/livro.cjs` e `scripts/conferir-livro-de-repos.cjs`, a montagem do `RAIZ` deixa de cair na pasta do plugin. A forma vira `resolverRaiz({ plugin }).raiz || path.join(os.homedir(), ".rainforest")`, e o `catch` cai no mesmo `path.join(os.homedir(), ".rainforest")`. O `.gitignore` ganha, junto das linhas do `ideias.jsonl` (linhas 13-30), `livro-de-repos.jsonl`, `.livro-backups/`, `.livro.lock` e `relatorios-repos/`. Prova: `git check-ignore livro-de-repos.jsonl .livro-backups/x .livro.lock relatorios-repos/x.md` imprime as 4 entradas.
+5. **`importar` confere a tabela:**
+   - **Cabeçalho:** a primeira linha da tabela tem de ter, normalizadas por `trim`, as células `Repo`, `Data` e `Veredito` nas posições 1 a 3. Se não tiver, exit 1 com `cabeçalho da tabela inesperado: <células>`, pela linha literal `if (!cabecalhoOk) throw new Erro(`. Isso cobre também a tabela sem cabeçalho.
+   - **Linhas de dado:** cada linha tem `repo` não vazio (sem as crases) e `data` em `AAAA-MM-DD`. Se não tiver, exit 1 com `linha <n> da tabela: <motivo>`, e nada é gravado.
+
+   O `Erro` aqui é o mesmo que o handler trata sem stack (item 6).
+6. **Linha JSON que não é objeto e erro sem stack:**
+   - **No `livro.cjs`:** a leitura do livro trata como corrompida a linha cujo `JSON.parse` não devolve um objeto simples (`null`, número, string, array). Nesse caso sai com exit 1 e `erro: livro corrompido na linha <n>`.
+   - **No `conferir-livro-de-repos.cjs`:** `linhasDoJsonl` devolve `{ erro: "linha <n> não é objeto JSON" }` (exit 1).
+   - **Handler do `livro.cjs`:** imprime `erro: <mensagem>` sem stack, com exit 1, para qualquer erro que não seja recusa de validação, inclusive o `Erro` da `hooks/lib/trava-jsonl.cjs` e o erro de reversão da gravação. As recusas de validação da tarefa 2 continuam com exit 2.
+7. **Data de verdade:** no `registrar`, a `data` que passa pela regex também precisa ser uma data real. O teste é `new Date(data + "T00:00:00Z").toISOString().slice(0, 10) === data`. Se não for, exit 2 com `data inválida`.
+8. **Bateria:** `scripts/testa-livro.sh` ganha os casos:
+   - "importar recusa tabela com cabecalho fora da ordem";
+   - "importar recusa tabela sem cabecalho";
+   - "importar recusa linha de dado sem data valida";
+   - "livro com linha null sai 1 sem stack" (o stderr não contém `    at `);
+   - "registrar recusa data 2026-13-45".
+
+   `scripts/testa-conferir-livro-de-repos.sh` ganha o caso "JSONL com linha null sai 1". As duas saem com exit 0.
 
 ## Fora do plano (janela principal, no fechar)
 - **Memória `repo-que-ele-traz-vai-pro-livro`:** passa a dizer "registrar pelo `livro.cjs`, relatório em `<raiz>/relatorios-repos/`".
