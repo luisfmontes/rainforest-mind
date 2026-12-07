@@ -100,6 +100,46 @@ const visibilidadeMemorizada = new Map();
 // #723: os remotos que fizeram a visibilidade sair "publica", para a mensagem nomeá-los.
 // Chave `gitTop`, valor `[{ nome, ownerRepo }]`, uma entrada por remoto.
 const publicosMemorizados = new Map();
+// #780 (D4): o porquê da visibilidade de cada `owner/repo` (resposta do `gh`,
+// cache ou falha), para a mensagem dizer o que o gate concluiu.
+const motivosDeRepo = new Map();
+
+function motivoDaFalhaDoGh(e) {
+  if (e && e.code === "ENOENT") return "o 'gh' não foi encontrado";
+  if (e && (e.code === "ETIMEDOUT" || e.signal)) return "o 'gh repo view' não respondeu em 10 s";
+  if (e && typeof e.status === "number") return `o 'gh repo view' saiu com exit ${e.status}`;
+  return "a resposta do 'gh repo view' não é JSON legível";
+}
+
+const LINHA_SEM_REDE = "desconhecido — RAINFOREST_GATE_SEM_REDE=1, a rede está desligada e o 'gh' não foi consultado";
+
+/** Uma linha por `owner/repo` do repositório `gitTop`, dizendo o que o gate concluiu e por quê. */
+function explicarRepo(gitTop) {
+  if (process.env.RAINFOREST_GATE_SEM_REDE === "1") return [`repositório ${gitTop}: ${LINHA_SEM_REDE}`];
+  const repos = remotosDoGitHub(gitTop);
+  if (repos.length === 0) return [`repositório ${gitTop}: desconhecido — sem remoto do GitHub (URL de push), o 'gh' não tem a quem perguntar`];
+  return repos.map(({ ownerRepo, remotos }) => `repositório ${gitTop}, remoto ${remotos.join(", ")} (${ownerRepo}): ${motivosDeRepo.get(ownerRepo) || "não consultado"}`);
+}
+
+/** As linhas do bloco "Como o gate concluiu" para um destino de `gh`. */
+function explicarDestino(d) {
+  if (d.fixa) return ["gist com --public: destino público por definição"];
+  if (d.repo === "?") return ["repositório de --repo, GH_REPO ou URL que o gate não lê (variável ou forma desconhecida): desconhecido"];
+  if (d.repo && process.env.RAINFOREST_GATE_SEM_REDE === "1") return [`${d.repo}: ${LINHA_SEM_REDE}`];
+  if (d.repo) return [`${d.repo}: ${motivosDeRepo.get(d.repo) || "não consultado"}`];
+  if (d.incerto) return [`pasta ${d.cwd}: incerta — o comando muda de diretório num trecho que o gate não acompanha, e o 'gh' não foi consultado`];
+  const gitTop = git(d.cwd, ["rev-parse", "--show-toplevel"]);
+  if (!gitTop) return [`pasta ${d.cwd}: não é repositório git, o 'gh' não teria destino`];
+  const linhas = explicarRepo(gitTop);
+  if (declaradaPrivada(gitTop)) linhas.push(`repositório ${gitTop}: declarado privado em .rainforest/config.json (só os termos da lista privada saem)`);
+  return linhas;
+}
+
+function blocoConclusao(linhas) {
+  const unicas = [...new Set(linhas)];
+  if (unicas.length === 0) return "";
+  return "\n\nComo o gate concluiu:\n" + unicas.map((l) => "  - " + l).join("\n") + "\n";
+}
 
 /**
  * Visibilidade do remoto de destino: "privada", "publica" ou "desconhecida".
@@ -239,6 +279,7 @@ function visibilidadeDeUmRepo(ownerRepo) {
       && guardado.em <= agora
       && agora - guardado.em < CACHE_VISIBILIDADE_TTL_MS
       && guardado.visibilidade === "publica") {
+    motivosDeRepo.set(ownerRepo, "público, pelo cache de 'gh repo view'");
     return "publica";
   }
 
@@ -258,10 +299,15 @@ function visibilidadeDeUmRepo(ownerRepo) {
     const j = JSON.parse(saida);
     if (j && j.isPrivate === true) visibilidade = "privada";
     else if (j && j.isPrivate === false) visibilidade = "publica";
-  } catch {
+  } catch (e) {
+    motivosDeRepo.set(ownerRepo, motivoDaFalhaDoGh(e));
     return "desconhecida"; // nao cacheia: ver docblock
   }
-  if (visibilidade === "desconhecida") return "desconhecida";
+  if (visibilidade === "desconhecida") {
+    motivosDeRepo.set(ownerRepo, "a resposta do 'gh repo view' não traz isPrivate");
+    return "desconhecida";
+  }
+  motivosDeRepo.set(ownerRepo, visibilidade === "privada" ? "privado, apurado por 'gh repo view'" : "público, apurado por 'gh repo view'");
 
   if (visibilidade === "publica") {
     cache[ownerRepo] = { visibilidade, em: Date.now() };
@@ -485,7 +531,8 @@ function mensagemBloqueio(achados, arquivo, ehSubagente, visibilidade, temRemoto
   } else if (visibilidade === "publica") {
     msgVisibilidade = `\n\nRepositório: visibilidade pública, apurada por 'gh repo view'. `;
   } else if (visibilidade === "desconhecida") {
-    msgVisibilidade = `\n\nRepositório: visibilidade desconhecida — bloqueado por precaução. `;
+    // #780 (D5): diz o que o gate concluiu, em vez da linha fixa de precaução.
+    msgVisibilidade = `\n\nRepositório: visibilidade desconhecida.` + blocoConclusao(gitTop ? explicarRepo(gitTop) : []);
     // Com remoto GitHub a declaracao nao vale (declaradaPrivada), entao nao se sugere.
     if (!ehSubagente && !temRemotoGitHub) {
       msgVisibilidade += `Repositório privado fora do GitHub? Declare \`"visibilidade-repo": "privada"\` em ` +
@@ -1272,13 +1319,13 @@ function lerSegmentoGh(toks, brutos, cmdOriginal, cwd, objs = brutos, segmento =
   return { familia, verbo, textos, repoFlag: normalizarRepoAlvo(repoValor), repoUrls, repoPrefixo, prefixoLimpo, destinoFixo };
 }
 
-function mensagemBloqueioGh(achados, familia, verbo, ehSubagente, visibilidade) {
+function mensagemBloqueioGh(achados, familia, verbo, ehSubagente, visibilidade, linhas = []) {
   let msg = `BLOQUEADO pelo gate de publicação do rainforest-mind.\n\n` +
     `Comando: gh ${familia} ${verbo}\n` +
     `Razão: o texto deste comando vai para ` +
     (familia === "gist" ? `um gist público (--public)` : `um repositório ` +
       (visibilidade === "publica" ? `público (apurado por 'gh repo view')` : `de visibilidade desconhecida (bloqueado por precaução)`)) +
-    ` e contém dados sensíveis.\n\nTrechos encontrados:\n`;
+    ` e contém dados sensíveis.` + (blocoConclusao(linhas) || "\n") + `\nTrechos encontrados:\n`;
   for (const a of achados) {
     msg += `\n  ${a.origem}, linha ${a.linha}  [${a.id}]${a.pode_ser_falso ? '  (pode ser falso positivo)' : ''}\n`;
     msg += `    ${a.o_que}\n`;
@@ -1315,10 +1362,29 @@ function mencoesDeGhRepo(mascarado, segmento) {
  * contém. Sem correspondência, incerto.
  */
 
-function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento) {
+/**
+ * O texto fora dos corpos roda algo no shell atual (`source`, `.`, `eval`, `exec`)?
+ * Falha fechada: a palavra conta em qualquer posição depois de espaço ou separador,
+ * inclusive o `.` como argumento (`find .`, `git add .`). Enumerar as posições de
+ * comando do shell (`if`, `builtin`, `case ... )`, `time -p`, crase) não convergiu
+ * em três revisões de segurança. O preço é um falso positivo declarado no design:
+ * heredoc com parêntese no corpo e `.` como argumento no mesmo comando somam o
+ * mapa cru, e barram com termo privado mesmo em repo privado.
+ */
+function executaNoShellAtual(mascarado) {
+  return /(?:^|[\s;&|({`])(?:source|eval|exec|\.)(?=\s)/.test(mascarado);
+}
+
+function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {
   const s = segmento.trim();
-  let itens = mapa.filter((m) => m.seg.trim() === s);
-  if (itens.length === 0) itens = mapa.filter((m) => m.seg.includes(s));
+  const casar = (m) => {
+    const exato = m.filter((x) => x.seg.trim() === s);
+    return exato.length ? exato : m.filter((x) => x.seg.includes(s));
+  };
+  let itens = casar(mapa);
+  // #780: o mapa é do texto com heredoc mascarado; o `gh` citado num corpo de
+  // dado só existe no texto cru, e casa na reserva como casava antes.
+  if (itens.length === 0 && reserva) itens = casar(reserva);
   // Sem correspondência, incerto. O `incerto` vem do `cwdPorSegmento`, que
   // resolve `"cd"`, `cd` e `builtin cd`; uma regex por cima dele deixava
   // passar o que ele marcou (revisão de segurança, 2026-11-13). Preço aceito:
@@ -1410,11 +1476,25 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
     const ehPs = (s) => /^(?:&\s*)?["']?(?:pwsh|powershell)(?:\.exe)?["']?(?:\s|$)|^(?:iex|invoke-expression)\b/i.test(s.trim());
     segmentos = [];
     const empilhar = (texto, profundidade, origens = [{ cwd: cwdDoEvento, incerto: false }], ps = ev.tool_name === "PowerShell") => {
-      const mapas = origens.map((o) => ({ o, mapa: cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) }));
+      // #780: o mapa de cwd lia o corpo do heredoc como shell. Um parêntese no
+      // corpo deixava o `gh` seguinte incerto (barrava em repo privado sem
+      // perguntar ao `gh`), e uma aspa solta num comentário levava o `gh` para a
+      // pasta errada (liberava termo em repo público). A máscara é o contrato dos
+      // outros gates: o corpo que vai para shell continua código. O mapa cru fica
+      // de reserva para o segmento que só existe no texto cru.
+      const textoDoMapa = ps ? texto : mascararCorposDeHeredoc(texto);
+      // Emenda das revisões de segurança do commit (2026-12-07): corpo mascarado,
+      // num comando que roda texto no shell atual por um caminho que a máscara não
+      // segue (`source "$f"`, `eval "$(cat t.sh)"`), pode mover o `gh` de verdade.
+      // Aí o mapa cru SOMA aos destinos, e o pior decide. Não se procura o `cd` no
+      // corpo: `\cd`, `'cd'` e `cd` por variável escapariam de qualquer regex.
+      const somarCru = textoDoMapa !== texto && executaNoShellAtual(textoDoMapa);
+      const mapas = origens.map((o) => ({ o, mapa: cwdPorSegmento(textoDoMapa, o.cwd, ps, { noclobber: true }), reserva: cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) }));
       for (const s of segmentosParaGate(texto, { powershell: ps })) {
         const locais = [];
-        for (const { o, mapa: m } of mapas) {
-          for (const l of cwdsDoSegmentoGh(m, s, o.cwd)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
+        for (const { o, mapa: m, reserva } of mapas) {
+          for (const l of cwdsDoSegmentoGh(m, s, o.cwd, reserva)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
+          if (somarCru) for (const l of cwdsDoSegmentoGh(reserva, s, o.cwd)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
         }
         segmentos.push({ segmento: s, locais });
         if (profundidade >= 4) continue;
@@ -1454,15 +1534,17 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
 
     // Falha fechada: o pior destino possível decide.
     let pior = null;
+    const linhas = [];
     for (const d of destinosDoSegmentoGh(r, locais, mencoesDeGhRepo(mascarado, segmento))) {
       const v = visibilidadeDoDestino(d);
+      linhas.push(...explicarDestino(d));
       if (v !== null && (pior === null || PESO_VISIBILIDADE[v] > PESO_VISIBILIDADE[pior])) pior = v;
     }
     if (pior === null || pior === "privada") continue; // sem destino, ou só privado
     if (pior === "desconhecida-declarada") achados = achados.filter((a) => a.id !== "termo-privado");
     if (achados.length === 0) continue;
     const vis = pior === "publica" ? "publica" : "desconhecida";
-    process.stderr.write(mensagemBloqueioGh(achados, r.familia, r.verbo, Boolean(agente), vis));
+    process.stderr.write(mensagemBloqueioGh(achados, r.familia, r.verbo, Boolean(agente), vis, linhas));
     process.exit(2);
   }
   // A rede roda quando a segmentação achou menos `gh` de texto do que o texto
@@ -1529,8 +1611,10 @@ function conferirGhPerdido(cmdOriginal, cwdDoEvento, agente, conferirMemo) {
   const mudaDir = /(?:^|[\s;&|({])(?:cd|pushd|popd|chdir|set-location|sl|push-location|pop-location)\b|(?:^|\s)-C\s/i.test(cmd);
   destinos.push({ cwd: cwdDoEvento, incerto: mudaDir });
   let pior = null;
+  const linhas = [];
   for (const d of destinos) {
     const v = visibilidadeDoDestino(d);
+    linhas.push(...explicarDestino(d));
     if (v !== null && (pior === null || PESO_VISIBILIDADE[v] > PESO_VISIBILIDADE[pior])) pior = v;
   }
   if (pior === null || pior === "privada") return;
@@ -1538,7 +1622,7 @@ function conferirGhPerdido(cmdOriginal, cwdDoEvento, agente, conferirMemo) {
   if (achados.length === 0) return;
   const vis = pior === "publica" ? "publica" : "desconhecida";
   const v2 = m[2].toLowerCase();
-  process.stderr.write(mensagemBloqueioGh(achados, m[1].toLowerCase(), APELIDOS_GH[v2] || v2, Boolean(agente), vis));
+  process.stderr.write(mensagemBloqueioGh(achados, m[1].toLowerCase(), APELIDOS_GH[v2] || v2, Boolean(agente), vis, linhas));
   process.exit(2);
 }
 

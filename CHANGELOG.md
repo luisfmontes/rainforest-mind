@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.27.2 — 2026-12-07
+
+Conserto de segurança no gate de publicação: um heredoc antes do `gh` fazia o gate ler o repositório errado (#780).
+
+- **Heredoc lido como dado.** O mapa de cwd por segmento lia o corpo do heredoc como shell. Com um parêntese no corpo (quase todo heredoc de Python), o `gh` seguinte saía incerto, e o gate barrava publicação em repo privado como "visibilidade desconhecida", sem consultar o `gh` (#780). Com uma aspa solta num comentário (`# don't`), o `gh` ia para a pasta errada, e um termo da lista privada passava para repo público com exit 0. O mapa passa a usar o texto com os corpos mascarados, a mesma máscara dos outros gates, com o texto cru como reserva. Corpo que vai para shell (`. /dev/stdin <<`, `source`, `cat > t.sh` + `. t.sh`, `bash <<`) continua lido como código.
+- **A mensagem diz o que o gate concluiu.** O bloqueio ganhou o bloco "Como o gate concluiu", com uma linha por destino: a pasta ou o `owner/repo`, a conclusão e o motivo (pasta incerta, sem remoto do GitHub, resposta do `gh repo view`, exit do `gh`, rede desligada). Vale para o `gh` e para o commit de arquivo versionado.
+- O `.` como argumento no mesmo comando de um heredoc com parêntese no corpo barra também em repo privado (falso positivo aceito: separar o comando resolve).
+- Os outros três consumidores do mapa que leem o texto cru (`gate-fechar-issue`, `gate-subagente-sem-gh`, `gate-worktree`) ficaram medidos na #789.
+
 ## 2.27.1 — 2026-12-07
 
 Conserto: a lente ICM parou de acusar caminho certo como quebrado em repo de vários plugins.

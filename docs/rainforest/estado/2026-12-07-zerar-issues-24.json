@@ -1,0 +1,163 @@
+{
+  "slug": "2026-12-07-zerar-issues-24",
+  "titulo": "Gate de publicação lê heredoc como dado no mapa de cwd e diz o que concluiu (#780)",
+  "criado_em": "2026-12-07",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-07-zerar-issues-24.md",
+    "em": "2026-12-07"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-07-zerar-issues-24.md",
+    "tarefas": 5,
+    "paralelas": [
+      1,
+      3
+    ],
+    "em": "2026-12-07"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-07",
+    "tarefas_ok": 6,
+    "tarefas": 6,
+    "comando": "bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-dependencias-de-bateria.sh; node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-07-zerar-issues-24",
+    "saida": "volta 2 (CI do PR 791): publicacao-destino 382 ok 0 falha(s) em 7c81abd3; dependencias-de-bateria 6 ok 0 falha(s); mutacoes: tarefas 1, 2, 5 e 6 vermelho, 3 e 4 n/a, exit 0",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "780 corpo print(its) com gh privado passa"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "780 mensagem gh com exit 1 nomeia o repo e o exit"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "medicao sem codigo"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "troca de versao e changelog"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "780 guarda source de variavel com cd no corpo"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "780 guarda if . com cd no corpo"
+      }
+    ],
+    "em": "2026-12-07"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "254dc4ff49cf899a2418c8a024e48a12c63801ae",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a4d8097d2ae396252",
+        "veredito": "ok",
+        "em": "2026-12-07",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/dfac2171-d4a6-4707-97e7-bba0f1b2216f/subagents/agent-a4d8097d2ae396252.jsonl"
+      }
+    ],
+    "em": "2026-12-07",
+    "achados": 0,
+    "base": "d3b7971746253766669cfead330bb2a3eee8d38d",
+    "head": "254dc4ff",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a5763c20c6a8f7411",
+            "veredito": "ok",
+            "em": "2026-12-07",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/dfac2171-d4a6-4707-97e7-bba0f1b2216f/subagents/agent-a5763c20c6a8f7411.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae9458ce75ea5c19d",
+            "veredito": "ok",
+            "em": "2026-12-07",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/dfac2171-d4a6-4707-97e7-bba0f1b2216f/subagents/agent-ae9458ce75ea5c19d.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "pendente",
+    "em": "2026-12-07",
+    "comando": "bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-gate-publicacao-write.sh; grep -c \"^| gate-\" docs/rainforest/design/2026-12-07-zerar-issues-24.md; gh issue view 789; node scripts/conferir-versao.cjs; grep \"\\\"version\\\"\" .claude-plugin/plugin.json .codex-plugin/plugin.json",
+    "saida": "publicacao-destino 382 ok 0 falha(s) em cbae1730 (codigo identico ao HEAD), os 29 casos 780 do plano presentes como ok; publicacao-write 5 ok 0 falha(s); tabela do D2 com 7 linhas e #789 OPEN; conferir-versao exit 0 (2.27.2 supera origin/main 2.27.1); version 2.27.2 nas duas plugin.json, selo do README e CHANGELOG; demais baterias do diff ficam para o CI do PR",
+    "head": "457138293e96223c4afd3f5c5309911593c0e018"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-07"
+  },
+  "decididos": [
+    {
+      "pergunta": "Q1 alcance do conserto do mapa",
+      "escolha": "A: so o gate de publicacao, medir os outros 7 consumidores",
+      "porque": "lib tem 8 consumidores; falha aberta medida e deste gate",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:47.783Z"
+    },
+    {
+      "pergunta": "Q2 conteudo da mensagem",
+      "escolha": "bloco Como o gate concluiu, uma linha por destino com motivo",
+      "porque": "pedido 2 da #780",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:47.955Z"
+    },
+    {
+      "pergunta": "Q3 onde a mensagem entra",
+      "escolha": "nos tres caminhos (gh segmentado, rede, arquivo/commit)",
+      "porque": "os tres dao desconhecida com a mesma mensagem muda",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:48.142Z"
+    },
+    {
+      "pergunta": "Q4 #737",
+      "escolha": "brainstorm logo depois deste fluxo",
+      "porque": "e a fronteira do residuo declarado aqui",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:48.320Z"
+    }
+  ],
+  "reaberturas": [
+    {
+      "em": "2026-12-07",
+      "de": "revisar",
+      "motivo": "revisor ok com achados que cabem no PR: (1) executaNoShellAtual casa '.' como argumento (git add .) e reabre a #780; (4) bloco da mensagem sem caso no caminho do gh perdido"
+    },
+    {
+      "em": "2026-12-07",
+      "de": "verificar",
+      "motivo": "CI do PR 791 vermelho no shard 3: python pelo nome nas strings de caso (testa-dependencias-de-bateria) e gitTop esperado em nome 8.3 (RUNNER~1)"
+    }
+  ]
+}
