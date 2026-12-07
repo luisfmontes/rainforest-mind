@@ -157,7 +157,7 @@ pronto quando: com o checkout da branch, depois de `git fetch origin main`, `nod
   - aspa solta num comentário liberava termo privado em repo público;
   - a mensagem de bloqueio ganhou o bloco "Como o gate concluiu".
 
-### 5. Soma do mapa cru quando o corpo mascarado muda de diretório e roda no shell atual [tipo: implementar]
+### 5. Soma do mapa cru quando há corpo mascarado e o comando roda texto no shell atual [tipo: implementar]
 atende: D1, D3
 arquivos: `hooks/gate-publicacao-destino.cjs`, `hooks/testa-gate-publicacao-destino.sh`
 depende de: 1, 2
@@ -167,8 +167,8 @@ desfecho: estender
 prova-na-base: verde — regressão da tarefa 1, não da base. A base barra os dois vetores (exit 2), e o commit `057f2edf` os libera; medido na emenda do design.
 mutacao:
   arquivo: `hooks/gate-publicacao-destino.cjs`
-  de: const somarCru = textoDoMapa !== texto && corpoMascaradoMudaDiretorio(texto, textoDoMapa) && executaNoShellAtual(textoDoMapa);
+  de: const somarCru = textoDoMapa !== texto && executaNoShellAtual(textoDoMapa);
   para: const somarCru = false;
   bateria: `bash hooks/testa-gate-publicacao-destino.sh`
   fixture: testa-gate-publicacao-destino.sh, seção "(#780) heredoc antes do gh", caso "780 guarda source de variavel com cd no corpo"
-pronto quando: com o payload do Bash de `cat > t.sh <<'EOF'` + `cd <repo público>` + `EOF` + `f=t.sh; source "$f" && gh pr edit 1 --body-file <corpo com termo>`, com o cwd do evento num repo privado, o gate sai 2 e consulta `dono/publico780`, como a base. O mesmo vale para `eval "$(cat t.sh)"`. O legítimo vizinho `cat > n.md` com `cd` no corpo, **sem** `source`, seguido de `cd <worktree privado> && gh ...`, sai 0. Os casos da #780 seguem saindo 0. Provado por `bash hooks/testa-gate-publicacao-destino.sh`, que imprime `ok   780 guarda source de variavel com cd no corpo (exit 2)`, `ok   780 guarda eval de cat com cd no corpo (exit 2)` e `ok   780 corpo de dado com cd, sem source, repo privado, passa (exit 0)`, e o placar `0 falha(s)`.
+pronto quando: com o payload do Bash de `cat > t.sh <<'EOF'` + `cd <repo público>` + `EOF` + `f=t.sh; source "$f" && gh pr edit 1 --body-file <corpo com termo>`, com o cwd do evento num repo privado, o gate sai 2 e consulta `dono/publico780`, como a base. O mesmo vale para `eval "$(cat t.sh)"` e para o corpo com `\cd` no lugar de `cd`. O legítimo vizinho `cat > n.md` com `cd` no corpo, **sem** `source`, seguido de `cd <worktree privado> && gh ...`, sai 0. Os casos da #780 seguem saindo 0. Provado por `bash hooks/testa-gate-publicacao-destino.sh`, que imprime `ok   780 guarda source de variavel com cd no corpo (exit 2)`, `ok   780 guarda eval de cat com cd no corpo (exit 2)`, `ok   780 guarda source de variavel com \cd no corpo (exit 2)` e `ok   780 corpo de dado com cd, sem source, repo privado, passa (exit 0)`, e o placar `0 falha(s)`.
