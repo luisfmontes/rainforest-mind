@@ -35,32 +35,62 @@ pronto quando: com um repo de fixture montado num `mktemp -d`, contendo:
 
 o resultado de `node scripts/lente-icm.cjs --raiz <fixture>` é:
 - sai com exit 0;
-- a seção `CAMINHOS` traz a linha `quebrado CLAUDE.md:<n> -> docs/nao-existe.md`, com `<n>` a linha real da citação, e uma linha `linha-fora` para `a/b.cjs:99`. Não traz nenhuma linha para `docs/existe.md`;
+- a seção `CAMINHOS` traz a linha `quebrado CLAUDE.md:<n> -> docs/nao-existe.md`, com `<n>` a linha real da citação, e a linha `linha-fora a/b.cjs:99 (em CLAUDE.md)`. Não traz nenhuma linha para `docs/existe.md`. Ela termina com `caminhos: 3 citados, 2 quebrados`;
 - a seção `TAMANHO` traz, nesta ordem, `1000	L0	300-800	acima	CLAUDE.md` e `300	L2	200-500	dentro	skills/x/SKILL.md`;
-- cada seção abre com uma linha `comando: <comando que reproduz a medição>`. Pela regra do D2, a medição só vale colada junto do comando que a reproduz, e a pessoa que lê a proposta precisa desse comando para conferir.
+- cada seção abre com o título na linha 1 e `comando: node scripts/lente-icm.cjs --raiz <fixture>` na linha 2. Pela regra do D2, a medição só vale colada junto do comando que a reproduz, e a pessoa que lê a proposta precisa desse comando para conferir.
 
-Sem `--raiz`, mede o cwd. Com flag desconhecida, imprime o uso e sai com exit 1.
+Mais dois casos:
+- **Fixture dentro de `.claude/worktrees`:** a mesma fixture copiada para `<tmp>/.claude/worktrees/caso/` e medida com `--raiz` apontando para lá mede os mesmos arquivos.
+- **Flag desconhecida:** imprime o uso e sai com exit 1.
 
 Provado pelos casos da bateria e pela execução real da tarefa 3.
 
 Forma exigida:
-- **Arquivos medidos**, procurados recursivamente sob a raiz, ignorando `.git`, `node_modules` e `.claude/worktrees`:
+- **Raiz:** é o valor de `--raiz`, resolvido para absoluto. Sem a flag, é o cwd, e o `comando:` usa `.` como valor.
+- **Saída, nesta ordem:**
+  - **Seção `CAMINHOS`:**
+    - linha 1 `CAMINHOS`;
+    - linha 2 `comando: node scripts/lente-icm.cjs --raiz <valor de --raiz como recebido, ou . sem a flag>`;
+    - os achados;
+    - por último, a linha de resumo.
+  - Uma linha em branco.
+  - **Seção `TAMANHO`:**
+    - linha 1 `TAMANHO`;
+    - linha 2 o mesmo `comando:`;
+    - linha 3 `estimativa: bytes/4, não contagem de tokenizer`;
+    - as linhas da tabela.
+- **Arquivos medidos:** procurados recursivamente sob a raiz. A exclusão compara os segmentos do caminho **relativo à raiz**, nunca o absoluto: ignora segmento `.git` e `node_modules`, e o par de segmentos `.claude` seguido de `worktrees`.
   - `CLAUDE.md` e `AGENTS.md` da raiz são camada `L0`, faixa `300-800`;
   - todo `SKILL.md` e `CONTEXT.md` é camada `L2`, faixa `200-500`;
   - `AGENTS.md` fora da raiz também é `L2`.
-- **Tokens:** `Math.round(bytes / 4)`. A seção `TAMANHO` declara na segunda linha `estimativa: bytes/4, não contagem de tokenizer`.
-- **Situação:** `acima` se tokens > teto da faixa, `abaixo` se < piso, `dentro` caso contrário. Linhas em ordem decrescente de tokens, separadas por tabulação: `<tokens>\t<camada>\t<faixa>\t<situação>\t<caminho relativo com />`. Não há veredito de passou ou falhou (D4b).
-- **Citação com linha ou símbolo:** para cada arquivo medido, roda `node <dir do script>/conferir-ancoras.cjs <arquivo> --repo <raiz>` por `spawnSync`, com `windowsHide: true`. Toda linha de saída que não começa com `ok ` nem com o resumo `N âncoras:` vira `<status> <rótulo> (em <arquivo relativo>)`.
-- **Caminho simples:** é o texto entre crases que casa `/^[\w.\-]+(\/[\w.\-]+)+\.[A-Za-z0-9]+$/`. Ficam de fora os que começam com `~`, `/`, `.claude/` ou letra de drive, e os que contêm `<`, `*` ou `$`.
+- **Tabela do `TAMANHO`:**
+  - **tokens:** `Math.round(bytes / 4)`;
+  - **situação:** `acima` se tokens > teto da faixa, `abaixo` se tokens < piso, `dentro` caso contrário;
+  - **linha:** `<tokens>\t<camada>\t<faixa>\t<situação>\t<caminho relativo com />`;
+  - **ordem:** decrescente de tokens, com desempate pelo caminho em ordem alfabética.
+
+  Não há veredito de passou ou falhou (D4b).
+- **Citação com linha ou símbolo:**
+  - **Como roda:** para cada arquivo medido, `spawnSync(process.execPath, [<dir do script>/conferir-ancoras.cjs, <arquivo absoluto>, "--repo", <raiz>], { encoding: "utf8", windowsHide: true })`.
+  - **Achados:** das linhas do stdout, só as que começam com um destes status seguido de espaço viram achado: `arquivo-ausente`, `ambiguo`, `fora-da-raiz`, `linha-fora`, `simbolo-ausente`. Cada uma é impressa como `<linha do conferir-ancoras> (em <arquivo relativo com />)`. As linhas `ok `, `regra ...` e o resumo ficam de fora.
+  - **Contagem:** a linha de resumo `N âncoras: X ok, Y falhas` dá o `N` e o `Y` do arquivo.
+  - **Exit:** o exit 1 do `conferir-ancoras` é o normal quando há falha, e é ignorado. Exit 2, erro de spawn ou resumo ausente imprimem `aviso: conferir-ancoras falhou em <arquivo relativo> (exit <n>)` no stderr, e a lente segue para o próximo arquivo.
+- **Caminho simples:**
+  - **O que conta:** todo texto entre um par de crases na mesma linha, inclusive dentro de bloco cercado, que casa `/^[\w.\-]+(\/[\w.\-]+)+\.[A-Za-z0-9]+$/`.
+  - **O que fica de fora:** o que começa com `~`, `/`, `.claude/` ou letra de drive (`/^[A-Za-z]:/`), e o que contém `<`, `*` ou `$`.
   - **Existência:** a linha literal `const existe = fs.existsSync(path.join(raiz, c)) || fs.existsSync(path.join(path.dirname(abs), c));`, onde `abs` é o caminho absoluto do arquivo que cita.
-  - **Saída:** quando o caminho não existe, sai `quebrado <arquivo relativo>:<linha> -> <c>`.
-- **Resumo:** a seção `CAMINHOS` termina com `caminhos: <citados> citados, <quebrados> quebrados`. O número de citados soma os caminhos simples e as âncoras.
-- **Cabeçalho do arquivo:** `#!/usr/bin/env node`, uma linha dizendo o que mede, a linha `Uso:` e a fonte das faixas (`_core/CONVENTIONS.md:7-35` do RinDig/Interpretable-Context-Methodology).
+  - **Saída:** quando o caminho não existe, sai `quebrado <arquivo relativo com />:<linha> -> <c>`. Cada ocorrência conta, sem deduplicar.
+- **Resumo do `CAMINHOS`:** `caminhos: <citados> citados, <quebrados> quebrados`. `citados` é o número de caminhos simples mais a soma dos `N`. `quebrados` é o número de linhas `quebrado` mais a soma dos `Y`.
+- **Uso:** `--help` imprime o uso e sai com exit 0. Flag desconhecida imprime o uso no stderr e sai com exit 1.
+- **Cabeçalho do arquivo:**
+  - `#!/usr/bin/env node`;
+  - uma linha dizendo o que mede;
+  - a linha `Uso: node scripts/lente-icm.cjs [--raiz <dir>]`;
+  - a fonte das faixas (`_core/CONVENTIONS.md:7-35` do RinDig/Interpretable-Context-Methodology).
 - **Bateria:**
   - casos em `mktemp -d` com `trap` de limpeza, sem `python3`;
   - comentário sem citar outra bateria com extensão;
-  - `windowsHide` em todo spawn;
-  - casos com estes nomes: "caminho simples inexistente sai como quebrado", "caminho que existe nao aparece", "ancora com linha fora sai linha-fora", "tamanho em ordem decrescente com camada e faixa", "cada secao abre com comando", "flag desconhecida sai 1";
+  - um caso por nome: "caminho simples inexistente sai como quebrado", "caminho que existe nao aparece", "ancora com linha fora sai linha-fora", "resumo conta simples e ancoras", "tamanho em ordem decrescente com camada e faixa", "cada secao abre com titulo e comando", "raiz dentro de .claude/worktrees ainda mede", "flag desconhecida sai 1";
   - o `tempos-baterias.json` ganha `"scripts/testa-lente-icm.sh": <segundos medidos>`.
 
 ### 2. A semear aponta para a lente, e a referência traz o método [tipo: docs]
@@ -70,30 +100,49 @@ depende de: 1
 mutacao: n/a
   motivo: só texto da skill e da referência; o comportamento medido é o do script, mutado na tarefa 1
 pronto quando:
-- **Regra da evidência:** em `skills/semear/SKILL.md`, a seção "A regra que sustenta a skill" passa a dizer que toda proposta cita o registro que a origina **ou** a medição colada (comando e saída) que a sustenta, e que boa prática genérica continua fora (D2). Prova: a frase antiga "Sem registro, não se propõe." não existe mais (`grep -c "Sem registro, não se propõe" skills/semear/SKILL.md` imprime `0`).
-- **Seção nova:** uma seção `## Lente ICM`, entre "### A sessão real" e "## O método", com no máximo 12 linhas. Ela diz:
+- **Regra da evidência (D2):** em `skills/semear/SKILL.md`, o parágrafo das linhas 100-101 vira exatamente:
+
+  `**Toda proposta cita o registro que a origina, ou a medição que a sustenta** — id da observação, arquivo do relatório e data, ou o comando e a saída colados de uma medição deste repositório. Sem registro nem medição, não se propõe; boa prática genérica continua fora.`
+
+  O parágrafo seguinte ("Isso não é formalidade...") fica. Na seção `## Fechar`, `**a evidência**\n(id ou arquivo)` vira `**a evidência**\n(id, arquivo ou medição)`. Prova: `grep -c "Sem registro, não se propõe" skills/semear/SKILL.md` imprime `0`, e `grep -c "id, arquivo ou medição" skills/semear/SKILL.md` imprime `1`.
+- **Seção nova:** uma seção `## Lente ICM`, entre o fim de "### A sessão real" e "## O método", com até 12 linhas, sem contar o título. Ela diz:
   - que a lente roda só quando o dev chama `/semear`, sem hook (D1);
-  - o comando `node scripts/lente-icm.cjs [--raiz <dir>]` e que ele mede e não propõe (D3);
+  - o comando `node scripts/lente-icm.cjs [--raiz <dir>]`, e que ele mede e não propõe (D3);
+  - que cada proposta da lente cola o `comando:` e as linhas da medição (D2);
   - que o detalhe está em `references/lente-icm.md`.
 - **`skills/semear/references/lente-icm.md`:**
-  - as três checagens do D4 e as duas plantadas, com o porquê;
-  - as faixas `300-800` e `200-500` e a estimativa `bytes/4`, idênticas às do script. Prova: os números da referência batem com a saída de `node scripts/lente-icm.cjs --raiz .`;
-  - o procedimento do teste do agente sem memória (D4c): até 3 perguntas tiradas da documentação do repo, agente de leitura sem a conversa, contagem de leituras, e mais de 2 leituras vira medição;
-  - o limite do D5 com as três citações da palestra e o porquê, copiados do design.
-- **Tetos:** `bash scripts/testa-teto-skills.sh`, `bash hooks/testa-abertura-mod-config.sh` e `bash scripts/testa-plugin-codex.sh` saem com exit 0, porque editar skill mexe nos três (memória `edicao-de-skill-roda-os-tres-tetos`).
+  - **Abertura:** abre com o bloco `<!-- indice -->` ... `<!-- /indice -->` nas primeiras 100 linhas, com um item `- <título da seção>` por seção, na ordem do corpo.
+  - **Seções, nesta ordem:**
+    - "Para que serve";
+    - "Caminhos citados";
+    - "Tamanho por camada", com as faixas `300-800` e `200-500` e a estimativa `bytes/4`, idênticas às do script;
+    - "Agente sem memória";
+    - "O que ficou plantado", com "arquivo de roteamento não carrega conteúdo" e "fato não mora em dois arquivos", e o porquê do D4;
+    - "Agente não vira pasta".
+  - **"Agente sem memória" (D4c), passo a passo:**
+    - só quando o dev pede;
+    - até 3 perguntas "onde mora X" tiradas da documentação do repo;
+    - um agente de leitura despachado sem a conversa, que responde e conta as leituras;
+    - mais de 2 leituras numa pergunta vira medição para proposta.
+  - **"Agente não vira pasta" (D5):** copia do design `docs/rainforest/design/2026-12-06-lente-icm-na-semear.md` as três citações das linhas 31-33 e os parágrafos das linhas 35 e 37, sem mudar as citações.
+  - **Provas:**
+    - os números das faixas na referência batem com a saída de `node scripts/lente-icm.cjs --raiz .`;
+    - `node scripts/conferir-indice-referencias.cjs` sai com exit 0.
+- **Tetos:** `bash scripts/testa-teto-skills.sh`, `bash hooks/testa-abertura-mod-config.sh`, `bash scripts/testa-plugin-codex.sh` e `bash scripts/testa-indice-referencias.sh` saem com exit 0, porque editar skill mexe nos três primeiros (memória `edicao-de-skill-roda-os-tres-tetos`) e a reference nova entra no quarto.
 
 ### 3. Primeiro caso: a lente no rainforest-mind [tipo: pesquisar]
 atende: D6
-arquivos: nenhum arquivo do repo (a saída vai para o scratchpad da sessão; quem roda é a janela principal)
+arquivos: nenhum arquivo do repo (quem roda é a janela principal, não um executor; a saída vai para `<scratchpad da sessão>/lente-rainforest.txt`)
 depende de: 1
 mutacao: n/a
   motivo: execução única sobre o repo real para levantar propostas; o comportamento do script é mutado na tarefa 1
 pronto quando: com o worktree do fluxo como raiz, `node scripts/lente-icm.cjs --raiz .`:
 - sai com exit 0 e imprime as seções `CAMINHOS` e `TAMANHO`;
-- a contagem de linhas `L2` na seção `TAMANHO` é igual à de `SKILL.md`, `CONTEXT.md` e `AGENTS.md` fora da raiz que o `git ls-files` lista. Prova: `git ls-files | grep -E '(^|/)(SKILL|CONTEXT)\.md$|/AGENTS\.md$' | grep -v '^\.claude/worktrees/' | wc -l`;
-- cada linha `quebrado` foi conferida por `ls` e o caminho não existe mesmo. Linha que for falso positivo vira correção na tarefa 1, nunca uma proposta.
+- a contagem de linhas `L2` na seção `TAMANHO` é igual à do `git ls-files | grep -E '(^|/)(SKILL|CONTEXT)\.md$|/AGENTS\.md$' | wc -l`;
+- não há linha `L0`, e isso é o esperado. O repositório não tem `CLAUDE.md` nem `AGENTS.md` na raiz. O núcleo de regras que o hook injeta na abertura não é arquivo do repositório, e a lente mede arquivos (D4b);
+- cada linha `quebrado` e cada achado de âncora (`arquivo-ausente`, `linha-fora` e os outros) foi conferido na fonte, com `ls` ou lendo a linha citada, e é real. Achado que for falso positivo vira correção na tarefa 1, nunca uma proposta.
 
-As propostas que saírem da medição vão ao Luís numeradas, no formato da `semear` (o que impede, a medição, o mecanismo, como se saberia). O fluxo não aplica nenhuma, e as que ele não escolher são plantadas com gancho.
+As propostas são julgamento, e quem as redige é a janela principal. Elas vão ao Luís numeradas, no formato da `semear`: o que impede, a medição colada, o mecanismo e como se saberia. O fluxo não aplica nenhuma, e as que ele não escolher são plantadas com gancho.
 
 ### 4. README, CHANGELOG e versão [tipo: docs]
 atende: D3
@@ -102,7 +151,19 @@ depende de: 1, 2
 mutacao: n/a
   motivo: prosa e número de versão; o comportamento novo é mutado na tarefa 1
 pronto quando:
-- **README, tabela de scripts:** ganha, logo depois da linha do `scripts/conferir-ancoras.cjs`, a linha do `scripts/lente-icm.cjs [--raiz <dir>]`. Ela diz que o script mede caminhos citados (simples e âncoras) e o tamanho por camada contra as faixas do ICM, que sai com exit 0 quando mede e exit 1 em erro de uso, e que quem propõe é a `/semear`.
-- **README, linha da `/semear` (hoje :320):** passa a dizer "a partir do que ele já tropeçou e de como o contexto dele está organizado (lente ICM)".
-- **Versão:** `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` e o selo da linha 7 do README vão para `2.26.0` (MINOR: entra coisa nova). O `CHANGELOG.md` ganha a entrada `## 2.26.0 — 2026-12-06` no topo, no formato da 2.25.0.
+- **README, tabela de scripts:** logo depois da linha do `scripts/conferir-ancoras.cjs` (hoje :270), entra a linha:
+
+  ``| `scripts/lente-icm.cjs [--raiz <dir>]` | Lente ICM da `/semear`: mede os caminhos citados (simples e âncoras `arquivo:linha`) e o tamanho de cada `CLAUDE.md`, `AGENTS.md`, `SKILL.md` e `CONTEXT.md` contra as faixas do ICM. Mede e não propõe; exit **0** quando mediu, **1** em erro de uso |``.
+- **README, linha da `/semear` (hoje :320):** a descrição vira `Propõe o que criar **neste** repo a partir do que ele já tropeçou e de como o contexto dele está organizado (lente ICM)`.
+- **Versão:** `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` e o selo da linha 7 do README (o `2.25.0` do `src` e o do `alt`) vão para `2.26.0` (MINOR: entra coisa nova).
+- **CHANGELOG:** o `CHANGELOG.md` ganha, acima da `## 2.25.0`, a entrada:
+
+  ```
+  ## 2.26.0 — 2026-12-06
+
+  Novo: a `/semear` ganha a lente ICM.
+
+  - **Lente ICM.** `scripts/lente-icm.cjs` mede os caminhos citados nos arquivos que orientam o agente e o tamanho de cada um contra as faixas do ICM (Interpretable Context Methodology). A `/semear` propõe a partir dessa medição, sem aplicar nada.
+  - **Evidência por medição.** Proposta da `/semear` agora pode citar uma medição colada (comando e saída), além de observação ou relatório.
+  ```
 - **Provas:** `bash scripts/testa-versao.sh` sai com `falhou: 0`, e `node scripts/conferir-versao.cjs` sai com exit 0.
