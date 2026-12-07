@@ -176,3 +176,33 @@ pronto quando: esta tarefa é uma emenda do plano, feita depois que a tarefa 6 m
   2. `node scripts/lente-icm.cjs --raiz . | grep "AGENTS.md"` mostra `L0` com `dentro` e nenhuma linha `quebrado` ou `sem-alvo` com origem `AGENTS.md`.
   3. `bash scripts/testa-lente-no-repo.sh` imprime `4 ok`.
   4. A medida da tarefa 6 é repetida com o mesmo briefing literal, e o total de chamadas de cada pergunta vai para o corpo do PR como saiu.
+
+### 8. Achados da revisão 1: ramos do veredito sem caso e unidade da medida [tipo: teste]
+atende: D2, D4
+arquivos: `scripts/testa-lente-no-repo.sh`, `CHANGELOG.md`
+depende de: 7
+busca:
+- repo | rg "veredito_lente" scripts | só a própria testa-lente-no-repo.sh
+- catalogo | pulado: casos novos de bateria, sem função nova de produção
+desfecho: estender
+mutacao:
+  arquivo: `scripts/testa-lente-no-repo.sh`
+  de: `*", 0 quebrados,"*`
+  para: `*"0 quebrados,"*`
+  bateria: `bash scripts/testa-lente-no-repo.sh`
+  fixture: `testa-lente-no-repo.sh, caso "10 quebrados reprova"`
+prova-na-base: verde — a bateria da tarefa 4 já existe na base do fluxo e passa; o que esta tarefa acrescenta é o caso que fica vermelho com a mutação acima, que a bateria de 4 casos deixava verde
+pronto quando: esta é uma emenda da revisão 1, que apontou dois achados médios.
+  - **(1) Ramos sem caso na bateria.** A troca de `", 0 quebrados,"` por `"0 quebrados,"` não quebrava nenhum dos 4 casos, e os ramos "sem linha `caminhos:`", "exit da lente diferente de 0" e "`AGENTS.md` fora da raiz não conta" não tinham caso. A bateria ganha os casos (e) a (h), que passam uma saída de lente fixa para `veredito_lente`:
+    - (e) `10 quebrados` reprova;
+    - (f) sem linha `caminhos:` reprova;
+    - (g) exit 1 reprova;
+    - (h) `sem-alvo skills/x/AGENTS.md:1` aprova.
+  - **(2) A medida no CHANGELOG misturava unidades.** O item passa a nomear a unidade, que é a do briefing: chamadas até a resposta com o caminho do arquivo. Antes foram 4, 4 e 4. Depois foram 2, 2 e 2, e 4, 4 e 3 abrindo o alvo para conferir a linha. O registro da medida fica aqui:
+    - primeira versão do `AGENTS.md`: Q1 em 6 chamadas (`ls`, leitura do `AGENTS.md`, grep em `scripts/` em paralelo, grep em `skills/rainforest-mind/`, leitura do `SKILL.md`, grep no script), Q2 em 3 e Q3 em 5;
+    - depois da tarefa 7: o caminho saiu da leitura do `AGENTS.md` nas três perguntas (2 chamadas), e conferir a linha no alvo custou mais 2, 2 e 1. O agente leu o `AGENTS.md` uma vez e contou essa leitura em cada pergunta, como o briefing manda ("trate cada uma como se fosse a primeira").
+
+  Provado por:
+  1. `bash scripts/testa-lente-no-repo.sh` imprime `== resultado: 8 ok, 0 falha(s) ==` e sai com exit 0.
+  2. Com a mutação do bloco `mutacao:` aplicada, a mesma bateria sai com exit 1 e imprime `FALHOU 10 quebrados reprova`.
+  3. `grep -c "unidade do briefing" CHANGELOG.md` imprime `1`.

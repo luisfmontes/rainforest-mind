@@ -83,5 +83,19 @@ else
   falhou_em "sem-alvo fora do AGENTS.md passa"
 fi
 
+# (e) a (h): saída da lente fixa, para os ramos do veredito que o repo e as
+# fixtures acima não alcançam. Cada caso grava a saída num arquivo e passa o exit.
+saida_fixa() { # <nome> <exit da lente> <esperado: aprova|reprova> <linhas...>
+  local nome="$1" exit_lente="$2" esperado="$3"; shift 3
+  printf '%s
+' "$@" > "$TMP/fixa.txt"
+  if veredito_lente "$TMP/fixa.txt" "$exit_lente" > /dev/null; then obtido=aprova; else obtido=reprova; fi
+  if [ "$obtido" = "$esperado" ]; then passou "$nome"; else falhou_em "$nome"; fi
+}
+saida_fixa "10 quebrados reprova" 0 reprova 'caminhos: 12 citados, 10 quebrados, 0 sem alvo no repo'
+saida_fixa "sem linha caminhos reprova" 0 reprova 'CAMINHOS'
+saida_fixa "exit da lente diferente de 0 reprova" 1 reprova 'caminhos: 1 citados, 0 quebrados, 0 sem alvo no repo'
+saida_fixa "AGENTS.md fora da raiz nao conta" 0 aprova 'sem-alvo skills/x/AGENTS.md:1 -> docs/n.md' 'caminhos: 1 citados, 0 quebrados, 1 sem alvo no repo'
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
-[ "$ok" -eq 4 ] && [ "$falhou" -eq 0 ]
+[ "$ok" -eq 8 ] && [ "$falhou" -eq 0 ]
