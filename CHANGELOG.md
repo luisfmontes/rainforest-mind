@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.27.0 — 2026-12-06
+
+Conserto e melhoria: a lente ICM passa a medir o próprio repo, e o `setup` e o `modo-dev` ficam menores de ler.
+
+- **Caminho corrigido.** O `modo-dev` citava `references/regra-10-runtime.md`; agora cita `skills/rainforest-mind/references/regra-10-runtime.md`. O caminho foi achado pela lente ICM no próprio repo.
+- **Bateria `testa-lente-no-repo`.** `scripts/testa-lente-no-repo.sh` roda a lente no repo e reprova caminho quebrado em `SKILL.md` ou qualquer achado no `AGENTS.md` da raiz. São 4 casos, e a mutação no ponteiro do `modo-dev` deixa a bateria vermelha.
+- **`setup` e `modo-dev` com `references/`.** O `setup` foi de 16.026 para 10.653 bytes, com `references/entrevista.md` e `references/manutencao.md`. O `modo-dev` foi de 15.962 para 8.714 bytes, com `references/despacho.md`. O texto movido é cópia, sem reescrita.
+- **`AGENTS.md` de ponteiros na raiz.** Mapa de onde mora cada regra, estágio, estado e script, para o agente sem o plugin (Codex, contribuidor), sem regra copiada. Medido com 3 perguntas de "onde mora X": antes, 4, 4 e 4 chamadas; depois, `<MEDIDA>`.
+
 ## 2.26.0 — 2026-12-06
 
 Novo: a `/semear` ganha a lente ICM.

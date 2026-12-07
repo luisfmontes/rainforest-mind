@@ -35,7 +35,7 @@ Cada achado sai com uma destas marcas:
 
 - `quebrado`: o caminho não existe no lugar citado, mas o nome existe em outro
   lugar do repo. Ou a âncora tem linha ou símbolo errado. É defeito real.
-  Exemplo medido no rainforest-mind: `skills/modo-dev/SKILL.md:74` cita
+  Exemplo medido no rainforest-mind na 2.26.0 (corrigido na 2.27.0): `skills/modo-dev/SKILL.md:74` cita
   `references/regra-10-runtime.md`, que mora em
   `skills/rainforest-mind/references/`.
 - `sem-alvo`: o nome não existe em nenhum lugar do repo. Costuma ser exemplo
