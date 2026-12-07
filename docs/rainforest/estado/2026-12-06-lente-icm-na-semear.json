@@ -20,7 +20,7 @@
     "em": "2026-12-06"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-06",
     "tarefas_ok": 5,
     "tarefas": 5,
@@ -99,12 +99,38 @@
     ]
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "ab7e5b0ee0e0463a1eb04d63d03980604c35ab9d",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a487b6909db9c8c76",
+        "veredito": "ok",
+        "em": "2026-12-06",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a487b6909db9c8c76.jsonl"
+      }
+    ],
+    "em": "2026-12-06",
+    "achados": 7,
+    "base": "96fd1bf118a8966e17db999f0f0fd16d9924850e",
+    "head": "ab7e5b0ee0e0463a1eb04d63d03980604c35ab9d"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-06"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-06"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-06",
+      "de": "revisar",
+      "motivo": "revisao rodada 1 ok com 2 medios e 5 baixos que cabem no PR: tarefa 6 do plano"
+    }
+  ]
 }

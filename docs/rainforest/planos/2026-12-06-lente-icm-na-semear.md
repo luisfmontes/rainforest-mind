@@ -220,3 +220,49 @@ Forma exigida:
   - "resumo conta simples e ancoras" passa a afirmar o resumo novo;
   - entram os casos "nome sem alvo no repo sai como sem-alvo", "ancora de arquivo ausente sai como sem-alvo" e "raiz que nao existe sai 1";
   - a mutação da tarefa 1 (`const existe = true;`) continua deixando a bateria vermelha.
+
+### 6. Achados da revisão, rodada 1 [tipo: implementar]
+atende: D4
+arquivos: `scripts/lente-icm.cjs`, `scripts/testa-lente-icm.sh`, `skills/semear/references/lente-icm.md`
+depende de: 2, 5
+busca:
+- catalogo | pulado: casos de bateria, uma regex e texto da referência, sem função nova
+desfecho: estender
+mutacao:
+  arquivo: `scripts/lente-icm.cjs`
+  de: `const existe = fs.existsSync(path.join(raiz, c)) || fs.existsSync(path.join(path.dirname(abs), c));`
+  para: `const existe = fs.existsSync(path.join(raiz, c));`
+  bateria: `bash scripts/testa-lente-icm.sh`
+  fixture: `testa-lente-icm.sh, caso "citacao relativa ao arquivo que cita existe"`
+prova-na-base: verde — a base do fluxo não tem lente-icm.cjs; os casos novos só fazem sentido sobre o código das tarefas 1 e 5
+pronto quando: emenda de 2026-12-06, com os achados da revisão rodada 1 (`VEREDITO: ok`, dois médios e cinco baixos). Cada item abaixo vem com a prova ao lado.
+
+1. **[media 1] Citação relativa ao arquivo que cita.** A bateria ganha o caso "citacao relativa ao arquivo que cita existe".
+   - Fixture: `skills/x/SKILL.md` cita `references/ok.md`, e `skills/x/references/ok.md` existe; nada com esse caminho na raiz.
+   - A saída não traz linha para `references/ok.md`.
+   - A mutação acima, que tira a alternativa do `dirname`, deixa esse caso vermelho.
+2. **[media 2] Worktree aninhado não é medido.** A bateria ganha o caso "worktree aninhado sob a raiz nao e medido".
+   - Fixture: sob a raiz, `.claude/worktrees/w/skills/y/SKILL.md`, `node_modules/p/SKILL.md` e `.git/SKILL.md`.
+   - Nenhum dos três aparece na seção `TAMANHO`.
+   - Com `ignorado` devolvendo `false` sempre (`function ignorado(rel) {` seguido de `return false;`), esse caso fica vermelho. A integração confere essa segunda mutação à mão, com `conferir-mutacao.cjs`.
+3. **[baixa 3] Cobertura que faltava.** Mais três casos na bateria:
+   - "citacao excluida nao e medida": `~/x/y.md`, `/abs/y.md`, `.claude/z/y.md` e `<p>/y.md` citados e ausentes não aparecem e não contam em `citados`;
+   - "situacao abaixo": um `SKILL.md` de 400 bytes sai `100	L2	200-500	abaixo	...`;
+   - "agents e context entram com a camada certa": `AGENTS.md` na raiz sai `L0`, e `CONTEXT.md` e `sub/AGENTS.md` saem `L2`.
+4. **[baixa 4] Span de crase dupla.**
+   - **Forma:** `RE_CRASES` passa a casar uma sequência de uma ou mais crases e fecha na sequência de mesmo tamanho: `` /(`+)([^`]+?)\1(?!`)/g ``, com o caminho em `m[2]`.
+   - **Prova:** com a linha ``ver ``dup`` `docs/falta3.md` `` num arquivo medido, a saída traz `docs/falta3.md` (como `sem-alvo`). Na bateria, isso é o caso "span de crase dupla nao esconde a citacao seguinte".
+   - **Limite:** a crase solta continua pareando com a próxima, como no markdown. Isso fica escrito na referência como limite.
+5. **[baixa 5, 6 e 7] Texto da referência.** Em `skills/semear/references/lente-icm.md`:
+   - **Âncora errada:** o item de `linha-fora`, `ambiguo`, `fora-da-raiz` e `simbolo-ausente` passa a dizer que saem com o próprio status e contam em `quebrados`.
+   - **Âncora ausente:** entra que a âncora `arquivo-ausente` do `conferir-ancoras` sai como `sem-alvo`.
+   - **Seção "Limites" (nova), com três itens:**
+     - nome de arquivo comum (como `index.md`) pode fazer um exemplo sair `quebrado`, e o `existe em` mostra só o primeiro achado em ordem alfabética;
+     - caminho com `..` é conferido como escrito e pode apontar para fora do repo;
+     - crase solta pareia com a próxima, como no markdown.
+   - **Índice:** o bloco `<!-- indice -->` ganha o item "Limites", e `node scripts/conferir-indice-referencias.cjs` sai com exit 0.
+
+Provas finais:
+- `bash scripts/testa-lente-icm.sh` com exit 0 e os 16 casos;
+- no rainforest-mind, `node scripts/lente-icm.cjs --raiz .` continua dando `1 quebrados, 9 sem alvo no repo`;
+- `bash scripts/testa-teto-skills.sh`, `bash scripts/testa-indice-referencias.sh` e `bash scripts/testa-plugin-codex.sh` com exit 0.
