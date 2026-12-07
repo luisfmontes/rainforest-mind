@@ -1214,6 +1214,12 @@ confere780 "guarda source /dev/stdin" 2 "$GUARDA780" "$R780" "$(linhas780 "sourc
 confere780 "guarda cat > t.sh e . t.sh" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" ". $RA780/t.sh && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda bash <<" 2 "$GUARDA780" "$R780" "$(linhas780 "bash <<'EOF'" "cd $P780" "EOF" "gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "gh citado em corpo de dado, repo privado, passa" 0 "$PRIV780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "gh pr edit 1 --body termo702" "EOF" "echo ok")"
+# Emenda da revisao de seguranca do commit: corpo mascarado com cd, rodado no
+# shell atual por caminho que a mascara nao segue. A base barrava; o mapa
+# mascarado sozinho liberava.
+confere780 "guarda source de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; source \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "guarda eval de cat com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "eval \"\$(cat $RA780/t.sh)\" && gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "corpo de dado com cd, sem source, repo privado, passa" 0 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "cd $P780" "EOF" "cd $W780 && gh pr edit 1 --body-file $RA780/corpo.md")"
 echo
 
 echo "== (#780) mensagem diz o que o gate concluiu =="

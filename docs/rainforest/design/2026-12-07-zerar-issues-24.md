@@ -50,7 +50,20 @@ Para quem e quando: para o agente que publica texto por `gh` num comando com her
   - **Mutação:** voltar o `cwdPorSegmento` para o texto cru deixa vermelho o caso da #780 com `gh` privado.
 - **D7 — Versão PATCH, 2.27.2.** Conserto de leitura e de mensagem, sem contrato novo.
 
+## Emenda da revisão de segurança do commit `057f2edf` (2026-12-07)
+
+A revisão automática apontou que o mapa mascarado esconde o `cd` de um corpo que roda no shell atual por um caminho que a máscara não segue. Medido com o cwd do evento num repo privado, corpo `cd <repo público>` gravado em `t.sh` por `cat > t.sh <<'EOF'`, e `gh pr edit` com termo:
+
+| depois do heredoc | base `d3b79717` | `057f2edf` |
+|---|---|---|
+| `f=t.sh; source "$f" && gh ...` | exit 2 (consulta `dono/publico780`) | **exit 0** (só `dono/priv`) |
+| `eval "$(cat t.sh)" && gh ...` | exit 2 | **exit 0** |
+
+Isso é regressão desta rodada, não resíduo da #737: a base barrava. O D1 ganha a soma condicional. Quando o texto que a máscara apagou tem `cd`, `pushd`, `popd`, `chdir` ou `Set-Location`, e o texto fora dos corpos tem `source`, `.`, `eval` ou `exec`, o mapa cru **soma** aos destinos do segmento, e o pior decide. Sem as duas condições, vale o D1 como estava. A união incondicional, a outra sugestão da revisão, foi descartada (ver abaixo). O resíduo do D3 encolhe: a forma que muda o diretório sem nenhuma das palavras acima (ex.: `cd` montado por variável dentro do corpo) continua com a #737.
+
 ## Avaliado e descartado
+
+- **União incondicional dos mapas mascarado e cru (sugestão da revisão de segurança).** Devolve a #780: o mapa cru põe o `gh` do caso `print("it's ok")` como incerto, e o pior decide. A soma fica condicionada a um corpo que muda de diretório e a uma execução no shell atual.
 
 - **Consertar na lib (`cwdPorSegmento` ignorando corpo de heredoc para todos).** Descartado pelo D2. A lib tem oito consumidores e a leitura antiga é referência da invariante D4 da bateria de staging (rodada 23). Mudar ali é outro fluxo, com a medida do D2 como entrada.
 - **Só o mapa mascarado, sem reserva no mapa cru.** Medido no spike: o `gh` citado dentro de um corpo de dado fica sem casamento e sairia incerto, um falso positivo novo em repositório privado.

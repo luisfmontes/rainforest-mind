@@ -1362,6 +1362,25 @@ function mencoesDeGhRepo(mascarado, segmento) {
  * contém. Sem correspondência, incerto.
  */
 
+const MUDA_DIRETORIO = /(?:^|[\s;&|({])(?:cd|pushd|popd|chdir|set-location|sl|push-location|pop-location)\b/i;
+
+/**
+ * O texto que a máscara de heredoc apagou muda de diretório? A máscara troca o
+ * corpo por espaços do mesmo tamanho; tamanho diferente é forma que não se lê, e
+ * conta como sim (falha fechada).
+ */
+function corpoMascaradoMudaDiretorio(cru, mascarado) {
+  if (cru.length !== mascarado.length) return true;
+  let apagado = "";
+  for (let i = 0; i < cru.length; i++) apagado += cru[i] !== mascarado[i] ? cru[i] : " ";
+  return MUDA_DIRETORIO.test(apagado);
+}
+
+/** O texto fora dos corpos roda algo no shell atual (`source`, `.`, `eval`, `exec`)? */
+function executaNoShellAtual(mascarado) {
+  return /(?:^|[\s;&|({])(?:source|eval|exec|\.)(?=\s)/.test(mascarado);
+}
+
 function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {
   const s = segmento.trim();
   const casar = (m) => {
@@ -1470,11 +1489,17 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
       // outros gates: o corpo que vai para shell continua código. O mapa cru fica
       // de reserva para o segmento que só existe no texto cru.
       const textoDoMapa = ps ? texto : mascararCorposDeHeredoc(texto);
+      // Emenda da revisão de segurança do commit (2026-12-07): corpo mascarado
+      // que muda de diretório, num comando que roda texto no shell atual por um
+      // caminho que a máscara não segue (`source "$f"`, `eval "$(cat t.sh)"`),
+      // move o `gh` de verdade. Aí o mapa cru SOMA aos destinos, e o pior decide.
+      const somarCru = textoDoMapa !== texto && corpoMascaradoMudaDiretorio(texto, textoDoMapa) && executaNoShellAtual(textoDoMapa);
       const mapas = origens.map((o) => ({ o, mapa: cwdPorSegmento(textoDoMapa, o.cwd, ps, { noclobber: true }), reserva: cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) }));
       for (const s of segmentosParaGate(texto, { powershell: ps })) {
         const locais = [];
         for (const { o, mapa: m, reserva } of mapas) {
           for (const l of cwdsDoSegmentoGh(m, s, o.cwd, reserva)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
+          if (somarCru) for (const l of cwdsDoSegmentoGh(reserva, s, o.cwd)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
         }
         segmentos.push({ segmento: s, locais });
         if (profundidade >= 4) continue;
