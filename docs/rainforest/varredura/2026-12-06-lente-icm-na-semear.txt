@@ -1,0 +1,112 @@
+Data: 2026-12-06
+Termos: ICM, semear, contexto interpretavel, roteamento
+
+$ gh issue list --state all --search "ICM" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "semear" --limit 200 --json number,title,state
+[{"number":364,"state":"CLOSED","title":"Menores da revisao do semear-travas: aspas na mesma linha, --exige com .., --slug do varrer"},{"number":429,"state":"CLOSED","title":"aviso-fluxo.cjs: docstring diz que dispara com fluxo aberto; o código dispara sem"},{"number":559,"state":"CLOSED","title":"setup.cjs: config.json nao-objeto passa pelo --aplicar; ensaio cala o criar() no escopo projeto"},{"number":412,"state":"CLOSED","title":"arqueologia: gravar o mapa na pasta de legado que o repo já usa"},{"number":362,"state":"CLOSED","title":"gate-fechar-issue barra laco sem gh quando a variavel esta sem aspas"},{"number":363,"state":"CLOSED","title":"veredito-revisor grava no worktree do revisor, nao no do fluxo"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":302,"state":"CLOSED","title":"Eval de gatilho: nenhuma bateria prova que uma skill e chamada (nem que precisa existir)"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"}]
+
+
+$ gh issue list --state all --search "contexto interpretavel" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "roteamento" --limit 200 --json number,title,state
+[{"number":302,"state":"CLOSED","title":"Eval de gatilho: nenhuma bateria prova que uma skill e chamada (nem que precisa existir)"},{"number":292,"state":"CLOSED","title":"testa-foco.sh: mutantes dos itens 9 e 13 morrem por MODULE_NOT_FOUND, nao pelo comportamento mutado"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"}]
+
+
+$ gh pr list --state all --search "ICM" --limit 200 --json number,title,state
+[{"number":781,"state":"CLOSED","title":"Livro de repos: ICM (icm-architect e Interpretable-Context) avaliados"},{"number":782,"state":"MERGED","title":"Livro de repos fora do git, na raiz de dados (2.25.0)"}]
+
+
+$ gh pr list --state all --search "semear" --limit 200 --json number,title,state
+[{"number":432,"state":"MERGED","title":"Versao 1.48.0: enxerto do mattpocock/skills v1.3"},{"number":772,"state":"MERGED","title":"Gates de comportamento: S6 barra Issue que cabia no PR, S8 avisa termo recusado (2.23.0)"},{"number":67,"state":"MERGED","title":"O semear honra o slug, resolve o projeto pelo repo principal, e recusa em vez de devolver acervo vazio"},{"number":370,"state":"MERGED","title":"zerar-issues-13: #362 #363 #364 (1.34.0)"},{"number":395,"state":"MERGED","title":"git-por-caminho: git e gh pelo caminho (#392, 1.39.3)"},{"number":426,"state":"MERGED","title":"Zerar as Issues #409-#414, #417, #419 (1.46.0)"},{"number":365,"state":"MERGED","title":"Seis travas semeadas do historico (1.32.0)"},{"number":72,"state":"MERGED","title":"Versao 0.75.0: o dia dos sete consertos, e o release que faz eles existirem"},{"number":39,"state":"CLOSED","title":"Skill regua, backstop de mutacao no revisar, e o relatorio da Issue #38"},{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"}]
+
+
+$ gh pr list --state all --search "contexto interpretavel" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "roteamento" --limit 200 --json number,title,state
+[{"number":78,"state":"MERGED","title":"design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao"},{"number":107,"state":"MERGED","title":"Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodou no FOCO.md"}]
+
+
+$ git ls-remote --heads origin | grep -F "ICM"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "semear"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "contexto interpretavel"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "roteamento"
+(vazio)
+
+$ git log --all --grep="ICM" --oneline
+(vazio)
+
+$ git log --all --grep="semear" --oneline
+154f1cf7 aviso-fluxo: cabecalho diz que dispara sem fluxo aberto
+50ded347 Versao 1.48.0: enxerto do mattpocock/skills v1.3
+e8cf5b5e Mutantes de semear, publicacao e fluxo rodam ao lado do resolvedor
+98532ac1 zerar-issues-13: design aprovado (#362 #363 #364)
+412c8804 Merge da main (1.32.0) no #361; sobe para 1.33.0
+2a3d383d Merge pull request #365 from luisfmontes/fluxo/semear-travas
+96df0e2f Merge branch 'worktree-agent-aec9a7cbdd9a7d460' into fluxo/semear-travas
+09123d1b semear-travas: revisar reprovado (12 achados), executar reaberto
+97af08a5 semear-travas: executar ok (15 de 15)
+34b4bd75 Correção Defei tos A e B do plano 2026-09-30-semear-travas (tarefa 5)
+2938aa45 Tarefa 6: varrer.cjs e testa-varrer.sh para coleta estruturada de varredura
+6196a91e semear-travas: plano ok (15 tarefas)
+cfa00a5c Plano: seis travas do semear de 2026-09-30 (15 tarefas)
+9d9b0d58 semear-travas: design aprovado
+e79236ff Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador (#271)
+63afa051 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
+1b18a725 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
+6098e392 Versao 0.75.0: o dia dos sete consertos, e o release que faz eles existirem (#72)
+c42d1233 Versao 0.75.0: o dia dos sete consertos, e o release que faz eles existirem (#72)
+e44672a2 O semear honra o slug, resolve o projeto pelo repo principal, e recusa em vez de devolver acervo vazio (#67)
+b0df7ecc O semear honra o slug, resolve o projeto pelo repo principal, e recusa em vez de devolver acervo vazio (#67)
+fc133403 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+68d788d5 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+96491e70 Bateria tambem e Node: os 24 usos de Python nos testes viraram node -e
+c86cd287 Bateria tambem e Node: os 24 usos de Python nos testes viraram node -e
+c9acd299 A regra das tres portas para de ser lembrete e vira lista unica com mutacao
+22963a8e A regra das tres portas para de ser lembrete e vira lista unica com mutacao
+fe9d84bc Caminho de projeto entra no setup, e os vigias ganham interruptor
+c30165a2 Caminho de projeto entra no setup, e os vigias ganham interruptor
+64fafd7a Um slug por REPO, e o vocabulario ganha como desfazer o slug errado
+f10ae22e Um slug por REPO, e o vocabulario ganha como desfazer o slug errado
+20108ea5 O campo projeto vira slug de vocabulario fechado, e o caminho sai do dado
+e7d48f43 O campo projeto vira slug de vocabulario fechado, e o caminho sai do dado
+e3ef9fc1 O nivel legado sai da cadeia, e a versao vira 0.50.0
+762da8b5 O nivel legado sai da cadeia, e a versao vira 0.50.0
+e81703b2 README acompanha o dia, e a varredura que dizia "limpo" era cega
+1e1f876b README acompanha o dia, e a varredura que dizia "limpo" era cega
+870d4e0a O plugin para de falar com uma pessoa so, e o nome do cliente sai do repo
+21e23315 O plugin para de falar com uma pessoa so, e o nome do cliente sai do repo
+edac8168 Semear consome o mapa, nao dispara a arqueologia — e para de vazar relatorio alheio
+f1b97626 Semear consome o mapa, nao dispara a arqueologia — e para de vazar relatorio alheio
+7118d701 Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
+b3d3220f Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
+7af49225 /semear: propoe o que criar neste repo a partir do que ele ja tropecou
+3a750bf7 /semear: propoe o que criar neste repo a partir do que ele ja tropecou
+
+$ git log --all --grep="contexto interpretavel" --oneline
+(vazio)
+
+$ git log --all --grep="roteamento" --oneline
+b5645f7af Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodou no FOCO.md (#107)
+5eccf3467 Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodou no FOCO.md (#107)
+4fd6d9e0e design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
+29b44c0ad design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
+
+$ cat <dados>/ideias.jsonl
+{"id":"facilitador-ncm-aliquota-interestadual-por-regiao","titulo":"Facilitador de aliquota por NCM: preencher a interestadual pela regiao (7 x 12), e ler MV_ESTICM por filial"}
+{"id":"semear-deriva-projeto-do-cwd-e-quebra-em-worktree","titulo":"O semear.cjs deriva o projeto do cwd e ignora o argumento — em worktree ele devolve acervo vazio"}
+{"id":"gates-novos-da-revisao-bimestral-dez","titulo":"Fluxo dos gates que o semear de 2026-12-03 propôs (S1, S3, S6, S8 e o briefing na portaria)"}
+
+

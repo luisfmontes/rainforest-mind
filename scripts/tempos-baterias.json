@@ -178,6 +178,7 @@
   "scripts/testa-jornada-filtro.cjs": 0,
   "scripts/testa-jornada-origem.cjs": 1,
   "scripts/testa-jornada.sh": 2,
+  "scripts/testa-lente-icm.sh": 7,
   "scripts/testa-limpar-branches.sh": 171,
   "scripts/testa-limpar-worktrees.sh": 34,
   "scripts/testa-livro.sh": 7,

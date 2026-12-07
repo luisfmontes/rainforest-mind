@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.26.0 — 2026-12-06
+
+Novo: a `/semear` ganha a lente ICM.
+
+- **Lente ICM.** `scripts/lente-icm.cjs` mede os caminhos citados nos arquivos que orientam o agente e o tamanho de cada um contra as faixas do ICM (Interpretable Context Methodology). A `/semear` propõe a partir dessa medição, sem aplicar nada.
+- **Evidência por medição.** Proposta da `/semear` agora pode citar uma medição colada (comando e saída), além de observação ou relatório.
+
 ## 2.25.0 — 2026-12-06
 
 Mudança: o livro de repos saiu do repositório e foi para a raiz de dados.
