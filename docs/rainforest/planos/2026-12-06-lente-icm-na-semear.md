@@ -96,7 +96,7 @@ Forma exigida:
 ### 2. A semear aponta para a lente, e a referência traz o método [tipo: docs]
 atende: D1, D2, D3, D4, D5
 arquivos: `skills/semear/SKILL.md`, `skills/semear/references/lente-icm.md`
-depende de: 1
+depende de: 1, 5
 mutacao: n/a
   motivo: só texto da skill e da referência; o comportamento medido é o do script, mutado na tarefa 1
 pronto quando:
@@ -133,7 +133,7 @@ pronto quando:
 ### 3. Primeiro caso: a lente no rainforest-mind [tipo: pesquisar]
 atende: D6
 arquivos: nenhum arquivo do repo (quem roda é a janela principal, não um executor; a saída vai para `<scratchpad da sessão>/lente-rainforest.txt`)
-depende de: 1
+depende de: 1, 5
 mutacao: n/a
   motivo: execução única sobre o repo real para levantar propostas; o comportamento do script é mutado na tarefa 1
 pronto quando: com o worktree do fluxo como raiz, `node scripts/lente-icm.cjs --raiz .`:
@@ -167,3 +167,56 @@ pronto quando:
   - **Evidência por medição.** Proposta da `/semear` agora pode citar uma medição colada (comando e saída), além de observação ou relatório.
   ```
 - **Provas:** `bash scripts/testa-versao.sh` sai com `falhou: 0`, e `node scripts/conferir-versao.cjs` sai com exit 0.
+
+### 5. Ausente sem alvo no repo não é quebrado [tipo: implementar]
+atende: D4, D6
+arquivos: `scripts/lente-icm.cjs`, `scripts/testa-lente-icm.sh`
+depende de: 1
+busca:
+- catalogo | listar --raiz scripts | reaproveito arquivosDe de scripts/lente-icm.cjs:53 para montar o índice de nomes
+desfecho: estender
+mutacao:
+  arquivo: `scripts/lente-icm.cjs`
+  de: `const movido = porNome.get(path.posix.basename(c));`
+  para: `const movido = undefined;`
+  bateria: `bash scripts/testa-lente-icm.sh`
+  fixture: `testa-lente-icm.sh, caso "caminho simples inexistente sai como quebrado"`
+prova: `bash -c 'd=$(mktemp -d); mkdir -p "$d/outro" "$d/skills/x"; echo a > "$d/outro/movido.md"; printf "%s\n" "ver \`docs/movido.md\`" > "$d/skills/x/SKILL.md"; out=$(node scripts/lente-icm.cjs --raiz "$d"); rm -rf "$d"; echo "$out" | grep -qF "quebrado skills/x/SKILL.md:1 -> docs/movido.md (existe em outro/movido.md)"'`
+pronto quando: **emenda de 2026-12-06, vinda do primeiro caso (tarefa 3).**
+
+**Por que existe.** A lente rodou no rainforest-mind (`node scripts/lente-icm.cjs --raiz .`, no commit `fae63085`) e deu 10 achados. Conferidos na fonte, só 1 é real: `skills/modo-dev/SKILL.md:74` cita `references/regra-10-runtime.md`, mas o arquivo mora em `skills/rainforest-mind/references/regra-10-runtime.md`. Os outros 9 são de dois tipos:
+- **exemplo em prosa:** `util/helpers.js` e `src/math.js` no enxugar, `../lib/x.js` no plano, `ZXX01M99.prw` e `zfiscal01.prw` na arqueologia;
+- **arquivo de outro repo:** `docs/rainforest/projeto.md` do alvo, na ponte, e `.rainforest/agentes.json` do repo do usuário, no setup.
+
+O sinal que separa os dois é mecânico. O nome de arquivo do real existe em outro lugar do repo (`git ls-files | grep -c "/regra-10-runtime.md$"` dá 1). Os 9 não existem em lugar nenhum (0 para cada nome).
+
+Com o repo de fixture da tarefa 1 acrescido de:
+- `outro/movido.md`;
+- o `CLAUDE.md` citando também `docs/movido.md` e `ZZ.prw#Fn`,
+
+o resultado de `node scripts/lente-icm.cjs --raiz <fixture>` é:
+- a seção `CAMINHOS` traz, nesta ordem, primeiro as linhas de quebrado (na ordem em que foram achadas) e depois as de sem-alvo:
+  - `quebrado CLAUDE.md:<n> -> docs/movido.md (existe em outro/movido.md)`;
+  - `linha-fora a/b.cjs:99 (em CLAUDE.md)`;
+  - `sem-alvo CLAUDE.md:<n> -> docs/nao-existe.md`;
+  - `sem-alvo ZZ.prw#Fn (em CLAUDE.md)`;
+- termina com `caminhos: 5 citados, 2 quebrados, 2 sem alvo no repo`;
+- `node scripts/lente-icm.cjs --raiz <pasta que não existe>` sai com exit 1, porque é erro de uso; hoje sai com 2.
+
+No rainforest-mind, `node scripts/lente-icm.cjs --raiz .` passa a dar 1 quebrado (o do `modo-dev`) e 9 sem-alvo.
+
+Forma exigida:
+- **Índice de nomes:** `const porNome = new Map()`, montado uma vez com todos os arquivos que `arquivosDe()` devolve, chave `path.posix.basename(rel)`, valor o primeiro `rel` em ordem alfabética.
+- **Caminho simples ausente:**
+  - a linha literal `const movido = porNome.get(path.posix.basename(c));`;
+  - com `movido`, sai `quebrado <rel>:<linha> -> <c> (existe em <movido>)` e conta em `quebrados`;
+  - sem `movido`, sai `sem-alvo <rel>:<linha> -> <c>` e conta em `semAlvo`.
+- **Âncora:** a linha com status `arquivo-ausente` vira `sem-alvo <resto da linha> (em <rel>)`. Ela conta em `semAlvo` e sai do `Y` (não conta em `quebrados`); o `N` continua contando em `citados`. O `conferir-ancoras` já procura pelo nome em todo o repo antes de dizer `arquivo-ausente`, então aqui não há busca nova. Os outros status (`linha-fora`, `ambiguo`, `fora-da-raiz`, `simbolo-ausente`) continuam como quebrado.
+- **Saída da seção:** guarda duas listas, `linhasQuebradas` e `linhasSemAlvo`, e imprime a primeira e depois a segunda.
+- **Resumo:** `caminhos: <citados> citados, <quebrados> quebrados, <semAlvo> sem alvo no repo`.
+- **Raiz inválida:** `--raiz` que não é pasta sai com exit 1, não 2.
+- **Bateria:**
+  - o caso "caminho simples inexistente sai como quebrado" passa a afirmar a linha `quebrado ... (existe em outro/movido.md)`;
+  - "resumo conta simples e ancoras" passa a afirmar o resumo novo;
+  - entram os casos "nome sem alvo no repo sai como sem-alvo", "ancora de arquivo ausente sai como sem-alvo" e "raiz que nao existe sai 1";
+  - a mutação da tarefa 1 (`const existe = true;`) continua deixando a bateria vermelha.
