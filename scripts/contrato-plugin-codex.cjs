@@ -59,7 +59,8 @@ const ANCORA_CORPOS_SKILLS = {
   // a linha do substituir.cjs.
   // modo-dev re-medido em 2026-12-03: a revisao bimestral de dezembro trocou de proposito o mktemp pelo
   // caminho literal e acrescentou o verbo do pedido (tarefa 9, D9).
-  'modo-dev': { bytes: 15604, sha256: 'ec2f0cb6b808be13c7bcc6889f06caabf0587943bb4ed31ebb621a6a74542627' },
+  // modo-dev re-medido em 2026-12-06: o fluxo lente-propostas moveu o despacho para references/despacho.md.
+  'modo-dev': { bytes: 8356, sha256: 'c45e4bd8b00231ee65e70bc000e25c51857f07a1c4ebf40ff74e6842257ea4ef' },
   'montar-corpus': { bytes: 2935, sha256: 'f21d9af8be400bd8222f272b98ece70c1d01c92865e41f418340410b69bb11ab' },
   // regua re-medido em 2026-12-02: o fluxo enxerto-harness2-obscura (tarefa 3, D5) acrescentou de proposito a saida manter.
   // regua re-medido de novo em 2026-12-02: volta 2 do revisar (precedencia da Manter na rodada 1 de um refazer).
