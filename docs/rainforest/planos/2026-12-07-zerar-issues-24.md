@@ -31,6 +31,7 @@ mutacao:
   de: const textoDoMapa = ps ? texto : mascararCorposDeHeredoc(texto);
   para: const textoDoMapa = texto;
   bateria: `bash hooks/testa-gate-publicacao-destino.sh`
+  timeout: `1200000`
   fixture: testa-gate-publicacao-destino.sh, seção "(#780) heredoc antes do gh", caso "780 corpo print(it's) com gh privado passa"
 
 **O que codar, em `hooks/gate-publicacao-destino.cjs`:**
@@ -88,6 +89,7 @@ mutacao:
   de: motivosDeRepo.set(ownerRepo, motivoDaFalhaDoGh(e));
   para: void e;
   bateria: `bash hooks/testa-gate-publicacao-destino.sh`
+  timeout: `1200000`
   fixture: testa-gate-publicacao-destino.sh, seção "(#780) mensagem diz o que o gate concluiu", caso "780 mensagem gh com exit 1 nomeia o repo e o exit"
 
 **Estruturas novas (escopo de módulo, ao lado de `publicosMemorizados`):**
@@ -170,5 +172,6 @@ mutacao:
   de: const somarCru = textoDoMapa !== texto && executaNoShellAtual(textoDoMapa);
   para: const somarCru = false;
   bateria: `bash hooks/testa-gate-publicacao-destino.sh`
+  timeout: `1200000`
   fixture: testa-gate-publicacao-destino.sh, seção "(#780) heredoc antes do gh", caso "780 guarda source de variavel com cd no corpo"
 pronto quando: com o payload do Bash de `cat > t.sh <<'EOF'` + `cd <repo público>` + `EOF` + `f=t.sh; source "$f" && gh pr edit 1 --body-file <corpo com termo>`, com o cwd do evento num repo privado, o gate sai 2 e consulta `dono/publico780`, como a base. O mesmo vale para `eval "$(cat t.sh)"` e para o corpo com `\cd` no lugar de `cd`. O legítimo vizinho `cat > n.md` com `cd` no corpo, **sem** `source`, seguido de `cd <worktree privado> && gh ...`, sai 0. Os casos da #780 seguem saindo 0. Provado por `bash hooks/testa-gate-publicacao-destino.sh`, que imprime `ok   780 guarda source de variavel com cd no corpo (exit 2)`, `ok   780 guarda eval de cat com cd no corpo (exit 2)`, `ok   780 guarda source de variavel com \cd no corpo (exit 2)` e `ok   780 corpo de dado com cd, sem source, repo privado, passa (exit 0)`, e o placar `0 falha(s)`.
