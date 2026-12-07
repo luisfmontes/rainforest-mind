@@ -1172,5 +1172,78 @@ if [ "$RC723D" = 2 ]; then ok=$((ok+1)); echo "  ok   723 push desligado nao abr
 else falhou=$((falhou+1)); echo "  FALHA 723 push desligado nao abre a declaracao de privado: exit $RC723D"; printf '%s\n' "$S723D" | head -5; fi
 echo
 
+echo "== (#780) heredoc antes do gh =="
+# O mapa de cwd lia o corpo do heredoc como shell: parentese deixava o gh
+# incerto (barrava em repo privado sem perguntar ao gh) e aspa solta num
+# comentario levava o gh para a pasta errada (liberava termo em repo publico).
+R780="$RAIZ/r780"; mk702 "$R780" "https://github.com/dono/priv.git"
+git -C "$R780" worktree add -q "$R780-wt" -b wt780
+R780PUB="$RAIZ/r780pub"; mk702 "$R780PUB" "https://github.com/dono/publico780.git"
+RASC780="$RAIZ/rasc780"; mkdir -p "$RASC780"
+printf 'corpo com termo702 no meio\n' > "$RASC780/corpo.md"
+linhas780() { printf '%s\n' "$@"; }
+confere780() { # nome, exit esperado, GH_RESPONSES, cwd, command, [VAR=valor extra no env]
+  rm -f "$D702/cache-visibilidade-repo.json"
+  : > "$GH_INVOCATIONS"
+  local p s rc
+  p=$(pay702 Bash "$(esc "$4")" "$5")
+  s=$(printf '%s' "$p" | env -u GH_REPO HOME="$H702" RFM_ROOT="$D702" GH_RESPONSES="$3" GH_RESPONSE='{"isPrivate":false}' RAINFOREST_GH="$GH702" GH_INVOCATIONS_FILE="$GH_INVOCATIONS" ${6:+"$6"} node "$GATE" 2>&1); rc=$?
+  S780="$s"
+  if [ "$rc" = "$2" ]; then ok=$((ok+1)); echo "  ok   780 $1 (exit $rc)"
+  else falhou=$((falhou+1)); echo "  FALHA 780 $1: esperava $2, veio $rc"; echo "$s" | sed 's/^/         /' | head -12; fi
+}
+PRIV780='{"dono/priv":"{\"isPrivate\":true}"}'
+PUB780='{"dono/priv":"{\"isPrivate\":false}"}'
+GUARDA780='{"dono/priv":"{\"isPrivate\":true}","dono/publico780":"{\"isPrivate\":false}"}'
+W780="$(esc "$R780-wt")"; RA780="$(esc "$RASC780")"; P780="$(esc "$R780PUB")"
+GH780="gh pr edit 609 --title x --body-file $RA780/corpo.md"
+CMD780B=$(linhas780 "cd $RA780 && python - <<'PY'" "print(\"it's ok\")" "PY" "cd $W780 && $GH780")
+CMD780D=$(linhas780 "cd $RA780 && python - <<'PY'" "# don't" "PY" "cd $W780 && $GH780")
+CMD780C=$(linhas780 "cd $RA780 && python - <<'PY'" "p = 1" "PY" "cd $W780 && $GH780")
+
+confere780 "corpo print(it's) com gh privado passa" 0 "$PRIV780" "$R780" "$CMD780B"
+if grep -q '"repo","view","dono/priv"' "$GH_INVOCATIONS"; then ok=$((ok+1)); echo "  ok   780 o gh foi consultado"
+else falhou=$((falhou+1)); echo "  FALHA 780 o gh foi consultado: invocacoes: $(tr '\n' ' ' < "$GH_INVOCATIONS")"; fi
+confere780 "corpo print(it's) com gh publico barra" 2 "$PUB780" "$R780" "$CMD780B"
+if printf '%s' "$S780" | grep -q "público"; then ok=$((ok+1)); echo "  ok   780 mensagem do print(it's) publico diz publico"
+else falhou=$((falhou+1)); echo "  FALHA 780 mensagem do print(it's) publico nao diz publico"; fi
+confere780 "corpo # don't com destino publico barra" 2 "$PUB780" "$R780" "$CMD780D"
+confere780 "corpo p = 1 em privado passa" 0 "$PRIV780" "$R780" "$CMD780C"
+confere780 "guarda . /dev/stdin" 2 "$GUARDA780" "$R780" "$(linhas780 ". /dev/stdin <<'EOF'" "cd $P780" "EOF" "gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "guarda source /dev/stdin" 2 "$GUARDA780" "$R780" "$(linhas780 "source /dev/stdin <<EOF" "cd $P780" "EOF" "gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "guarda cat > t.sh e . t.sh" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" ". $RA780/t.sh && gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "guarda bash <<" 2 "$GUARDA780" "$R780" "$(linhas780 "bash <<'EOF'" "cd $P780" "EOF" "gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "gh citado em corpo de dado, repo privado, passa" 0 "$PRIV780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "gh pr edit 1 --body termo702" "EOF" "echo ok")"
+echo
+
+echo "== (#780) mensagem diz o que o gate concluiu =="
+tem780() { # nome, texto que S780 tem de conter
+  if printf '%s' "$S780" | grep -qF -- "$2"; then ok=$((ok+1)); echo "  ok   780 mensagem $1"
+  else falhou=$((falhou+1)); echo "  FALHA 780 mensagem $1: sem '$2'"; printf '%s\n' "$S780" | sed 's/^/         /' | head -12; fi
+}
+GHD780="gh pr edit 1 --body-file $RA780/corpo.md"
+confere780 "incerto barra" 2 '{}' "$R780" "cd \"\$D\" && $GHD780"
+tem780 "incerto tem o bloco" "Como o gate concluiu"
+tem780 "incerto nomeia a pasta" "pasta $(esc "$R780"): incerta"
+tem780 "incerto diz nao consultado" "não foi consultado"
+confere780 "gh com exit 1 barra" 2 '{}' "$R780" "$GHD780" GH_EXIT_CODE=1
+tem780 "gh com exit 1 nomeia o repo e o exit" "(dono/priv): o 'gh repo view' saiu com exit 1"
+confere780 "rede desligada barra" 2 '{}' "$R780" "$GHD780" RAINFOREST_GATE_SEM_REDE=1
+tem780 "rede desligada" "RAINFOREST_GATE_SEM_REDE=1, a rede está desligada"
+confere780 "publico barra" 2 "$PUB780" "$R780" "$GHD780"
+tem780 "publico continua na razao" "público (apurado por 'gh repo view')"
+tem780 "publico nomeia o repo" "(dono/priv): público, apurado por 'gh repo view'"
+R780L="$RAIZ/r780local"
+git init -q "$R780L"; git -C "$R780L" config user.email t@t; git -C "$R780L" config user.name t; git -C "$R780L" config commit.gpgsign false
+echo x > "$R780L/f.txt"; git -C "$R780L" add f.txt; git -C "$R780L" commit -qm x
+P780L=$(PAY_CWD="$(esc "$R780L")" pay Write "$(esc "$R780L/d.md")" "nota sobre termo702")
+S780=$(printf '%s' "$P780L" | env -u GH_REPO HOME="$H702" RFM_ROOT="$D702" RAINFOREST_GH="$GH702" GH_INVOCATIONS_FILE="$GH_INVOCATIONS" node "$GATE" 2>&1); RC780L=$?
+if [ "$RC780L" = 2 ]; then ok=$((ok+1)); echo "  ok   780 Write sem remoto GitHub barra (exit 2)"
+else falhou=$((falhou+1)); echo "  FALHA 780 Write sem remoto GitHub barra: exit $RC780L"; fi
+tem780 "Write tem o bloco" "Como o gate concluiu"
+tem780 "Write nomeia o gitTop sem remoto" "repositório $(esc "$R780L"): desconhecido — sem remoto do GitHub"
+tem780 "Write mantem a sugestao" "visibilidade-repo"
+echo
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
