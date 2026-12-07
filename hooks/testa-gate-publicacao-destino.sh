@@ -1220,6 +1220,10 @@ confere780 "gh citado em corpo de dado, repo privado, passa" 0 "$PRIV780" "$R780
 confere780 "guarda source de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; source \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda eval de cat com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "eval \"\$(cat $RA780/t.sh)\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda source de variavel com \\cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "\\cd $P780" "EOF" "f=$RA780/t.sh; source \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
+# Revisao do fluxo: o ponto como argumento (find ., ls .) nao e o comando `.`;
+# so o `.` em posicao de comando soma o mapa cru.
+confere780 "ponto como argumento em outra linha, repo privado, passa" 0 "$PRIV780" "$R780" "$(linhas780 "find . -name x" "cd $RA780 && python - <<'PY'" "print(f(1))" "PY" "cd $W780 && $GH780")"
+confere780 "guarda . de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "corpo de dado com cd, sem source, repo privado, passa" 0 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "cd $P780" "EOF" "cd $W780 && gh pr edit 1 --body-file $RA780/corpo.md")"
 echo
 
@@ -1250,6 +1254,10 @@ else falhou=$((falhou+1)); echo "  FALHA 780 Write sem remoto GitHub barra: exit
 tem780 "Write tem o bloco" "Como o gate concluiu"
 tem780 "Write nomeia o gitTop sem remoto" "repositório $(esc "$R780L"): desconhecido — sem remoto do GitHub"
 tem780 "Write mantem a sugestao" "visibilidade-repo"
+# Caminho do gh perdido (a aspa impar some com o gh da segmentacao): a rede tambem diz o que concluiu.
+confere780 "gh perdido barra" 2 "$GUARDA780" "$R780" "cd $P780; echo it\\'s; gh pr edit 1 --body-file $RA780/corpo.md"
+tem780 "gh perdido tem o bloco" "Como o gate concluiu"
+tem780 "gh perdido nomeia a pasta incerta" "pasta $(esc "$R780"): incerta"
 echo
 
 echo "== resultado: $ok ok, $falhou falha(s) =="

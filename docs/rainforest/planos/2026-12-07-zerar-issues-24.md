@@ -164,7 +164,7 @@ atende: D1, D3
 arquivos: `hooks/gate-publicacao-destino.cjs`, `hooks/testa-gate-publicacao-destino.sh`
 depende de: 1, 2
 busca:
-- catalogo | listar --raiz hooks | estendo cwdsDoSegmentoGh de hooks/gate-publicacao-destino.cjs:1384
+- catalogo | listar --raiz hooks | estendo cwdsDoSegmentoGh de hooks/gate-publicacao-destino.cjs:1375
 desfecho: estender
 prova-na-base: verde — regressão da tarefa 1, não da base. A base barra os dois vetores (exit 2), e o commit `057f2edf` os libera; medido na emenda do design.
 mutacao:
@@ -175,3 +175,20 @@ mutacao:
   timeout: `1200000`
   fixture: testa-gate-publicacao-destino.sh, seção "(#780) heredoc antes do gh", caso "780 guarda source de variavel com cd no corpo"
 pronto quando: com o payload do Bash de `cat > t.sh <<'EOF'` + `cd <repo público>` + `EOF` + `f=t.sh; source "$f" && gh pr edit 1 --body-file <corpo com termo>`, com o cwd do evento num repo privado, o gate sai 2 e consulta `dono/publico780`, como a base. O mesmo vale para `eval "$(cat t.sh)"` e para o corpo com `\cd` no lugar de `cd`. O legítimo vizinho `cat > n.md` com `cd` no corpo, **sem** `source`, seguido de `cd <worktree privado> && gh ...`, sai 0. Os casos da #780 seguem saindo 0. Provado por `bash hooks/testa-gate-publicacao-destino.sh`, que imprime `ok   780 guarda source de variavel com cd no corpo (exit 2)`, `ok   780 guarda eval de cat com cd no corpo (exit 2)`, `ok   780 guarda source de variavel com \cd no corpo (exit 2)` e `ok   780 corpo de dado com cd, sem source, repo privado, passa (exit 0)`, e o placar `0 falha(s)`.
+
+### 6. Achados da revisão: `.` só em posição de comando e caso do bloco no `gh` perdido [tipo: implementar]
+atende: D1, D4
+arquivos: `hooks/gate-publicacao-destino.cjs`, `hooks/testa-gate-publicacao-destino.sh`
+depende de: 5
+busca:
+- catalogo | listar --raiz hooks | estendo executaNoShellAtual de hooks/gate-publicacao-destino.cjs:1370
+desfecho: estender
+prova-na-base: verde — achado da revisão sobre código desta rodada; a base não tem `executaNoShellAtual`. Medido no commit `011aa400`: `find . -name x` numa linha antes do heredoc com `print(f(1))` sai 2 em repo privado; com o conserto, sai 0.
+mutacao:
+  arquivo: `hooks/gate-publicacao-destino.cjs`
+  de: /(?:^|[;&|({\n]|\b(?:then|do|else|time)\s|!\s)[ \t]*\.(?=\s)/.test(mascarado);
+  para: /(?:^|[\s;&|({])\.(?=\s)/.test(mascarado);
+  bateria: `bash hooks/testa-gate-publicacao-destino.sh`
+  timeout: `1200000`
+  fixture: testa-gate-publicacao-destino.sh, seção "(#780) heredoc antes do gh", caso "780 ponto como argumento em outra linha, repo privado, passa"
+pronto quando: com o payload do Bash de `find . -name x` + `cd <rascunho> && python - <<'PY'` + `print(f(1))` + `PY` + `cd <worktree privado> && gh pr edit ...` com termo, o gate sai 0 e consulta `dono/priv`. Com `f=t.sh; . "$f" && gh ...` depois de `cat > t.sh` com `cd <repo público>` no corpo, sai 2. Com `cd <pub>; echo it\'s; gh pr edit ...` (o `gh` perdido pela segmentação), a mensagem traz "Como o gate concluiu" e "pasta <cwd do evento>: incerta". O `.` na mesma linha do heredoc fica com a máscara (`hooks/lib/heredoc.cjs`), fora do diff, e vai para Issue com o achado 3 da revisão. Provado por `bash hooks/testa-gate-publicacao-destino.sh`, que imprime `ok   780 ponto como argumento em outra linha, repo privado, passa (exit 0)`, `ok   780 guarda . de variavel com cd no corpo (exit 2)`, `ok   780 mensagem gh perdido tem o bloco` e `ok   780 mensagem gh perdido nomeia a pasta incerta`, e o placar `0 falha(s)`.

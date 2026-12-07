@@ -1362,9 +1362,14 @@ function mencoesDeGhRepo(mascarado, segmento) {
  * contém. Sem correspondência, incerto.
  */
 
-/** O texto fora dos corpos roda algo no shell atual (`source`, `.`, `eval`, `exec`)? */
+/**
+ * O texto fora dos corpos roda algo no shell atual (`source`, `.`, `eval`, `exec`)?
+ * O `.` só conta em posição de comando: como argumento (`git add .`, `find .`) ele
+ * somava o mapa cru e devolvia a #780 (revisão do fluxo, 2026-12-07).
+ */
 function executaNoShellAtual(mascarado) {
-  return /(?:^|[\s;&|({])(?:source|eval|exec|\.)(?=\s)/.test(mascarado);
+  return /(?:^|[\s;&|({])(?:source|eval|exec)(?=\s)/.test(mascarado) ||
+    /(?:^|[;&|({\n]|\b(?:then|do|else|time)\s|!\s)[ \t]*\.(?=\s)/.test(mascarado);
 }
 
 function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {

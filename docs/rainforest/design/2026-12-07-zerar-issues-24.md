@@ -65,6 +65,18 @@ A segunda revisão automática, sobre a própria emenda, apontou grafias que a r
 
 **A emenda foi simplificada pela terceira revisão (commit `bc596f59`).** A condição sobre o corpo saiu: o mapa cru soma sempre que há corpo mascarado **e** o texto de fora tem `source`, `.`, `eval` ou `exec`. Isso remove uma regex em vez de somar outra, e fecha as grafias do `cd` (`\cd`, `'cd'`, `cd` por variável). O caso da #780 não tem nenhuma das palavras, e continua saindo 0. O custo é um falso positivo possível, só com termo privado no texto: heredoc com parêntese seguido de `source venv/bin/activate`. As grafias ofuscadas da palavra de execução (`\source`, `"eval"`) e o corpo executado por referência sem nenhuma delas ficam como resíduo da #737, pela regra de parada do plano.
 
+## Emenda da revisão do fluxo (2026-12-07)
+
+O revisor do fluxo aprovou (`VEREDITO: ok`) com quatro achados.
+
+- **O `.` só conta em posição de comando (achado 1, tarefa 6).** O `executaNoShellAtual` casava o `.` como argumento (`find .`, `ls .`, `git add .`). Isso somava o mapa cru e devolvia o sintoma da #780.
+  - Medido: `find . -name x` numa linha antes do heredoc com `print(f(1))`, em repo privado, saía 2 no `011aa400`. Com o conserto, sai 0.
+  - O `.` agora conta só no início de linha, depois de `;`, `&`, `|`, `(`, `{`, ou depois de `then`/`do`/`else`/`time`/`!`.
+- **O `.` na mesma linha do heredoc** (`ls . ; python - <<'PY'`) faz a própria máscara manter o corpo como código, porque ela lê o `.` como possível `source`. É contrato da `hooks/lib/heredoc.cjs`, fora do diff, e foi para a #790.
+- **Delimitador sem aspas (`<<PY`) com `# don't` no corpo e destino público sai 0, na base e no head (achado 3, preexistente).** A máscara só vale com delimitador entre aspas. É falha aberta anterior a esta rodada, fora do diff, e foi para a #790.
+- **O bloco da mensagem no caminho do `gh` perdido ganhou caso na bateria (achado 4).**
+- **`\source` ofuscado (achado 2)** é o resíduo da #737 já declarado.
+
 ## Avaliado e descartado
 
 - **União incondicional dos mapas mascarado e cru (sugestão da revisão de segurança).** Devolve a #780: o mapa cru põe o `gh` do caso `print("it's ok")` como incerto, e o pior decide. A soma fica condicionada a um corpo que muda de diretório e a uma execução no shell atual.

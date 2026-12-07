@@ -21,7 +21,7 @@
     "em": "2026-12-07"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-07",
     "tarefas_ok": 5,
     "tarefas": 5,
@@ -57,13 +57,32 @@
     "em": "2026-12-07"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "011aa400ed888de15387bd77c569e27f43e23218",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a5763c20c6a8f7411",
+        "veredito": "ok",
+        "em": "2026-12-07",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/dfac2171-d4a6-4707-97e7-bba0f1b2216f/subagents/agent-a5763c20c6a8f7411.jsonl"
+      }
+    ],
+    "em": "2026-12-07",
+    "achados": 4,
+    "base": "d3b79717",
+    "head": "011aa400"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-07"
   },
   "fechar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-07"
   },
   "decididos": [
     {
@@ -93,6 +112,13 @@
       "porque": "e a fronteira do residuo declarado aqui",
       "estagio": "design",
       "em": "2026-12-07T11:28:48.320Z"
+    }
+  ],
+  "reaberturas": [
+    {
+      "em": "2026-12-07",
+      "de": "revisar",
+      "motivo": "revisor ok com achados que cabem no PR: (1) executaNoShellAtual casa '.' como argumento (git add .) e reabre a #780; (4) bloco da mensagem sem caso no caminho do gh perdido"
     }
   ]
 }
