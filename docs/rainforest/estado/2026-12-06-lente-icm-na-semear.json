@@ -22,8 +22,8 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-06",
-    "tarefas_ok": 0,
-    "tarefas": 4,
+    "tarefas_ok": 1,
+    "tarefas": 5,
     "em_voo": [],
     "carimbos": [
       {
@@ -32,11 +32,26 @@
         "iteracao": 1,
         "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
         "ts": "2026-12-07T00:40:10.873Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "c800652e9b13691f0aea1d86ee13d595a77fd18d",
+        "iteracao": 2,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-07T00:55:52.572Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "110b5e68f259c2e4ea890d6776fc3d6dc8d60a08",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-07T00:55:52.572Z"
       }
     ],
     "em": "2026-12-06",
     "integradas": [
-      1
+      1,
+      5
     ]
   },
   "revisar": {
