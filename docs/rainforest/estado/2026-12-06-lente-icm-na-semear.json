@@ -20,11 +20,10 @@
     "em": "2026-12-06"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-06",
-    "tarefas_ok": 2,
+    "tarefas_ok": 5,
     "tarefas": 5,
-    "em_voo": [],
     "carimbos": [
       {
         "tarefa": 1,
@@ -53,13 +52,50 @@
         "iteracao": 1,
         "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
         "ts": "2026-12-07T01:03:18.716Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "b6ea04ec00ca1bdfba57e30dfd86240274a22caf",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-07T01:07:36.363Z"
       }
     ],
     "em": "2026-12-06",
     "integradas": [
       1,
       2,
+      4,
       5
+    ],
+    "comando": "bash scripts/testa-lente-icm.sh; node scripts/lente-icm.cjs --raiz .",
+    "saida": "11 ok, 0 falha(s); caminhos: 92 citados, 1 quebrados, 9 sem alvo no repo; 21 linhas L2 = 21 do git ls-files; sem L0 (esperado)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-lente-icm.sh, caso \"caminho simples inexistente sai como quebrado\""
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "só texto da skill e da referência"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "execução única sobre o repo real"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "prosa e número de versão"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "testa-lente-icm.sh, caso \"caminho simples inexistente sai como quebrado\""
+      }
     ]
   },
   "revisar": {
