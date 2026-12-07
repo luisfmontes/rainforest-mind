@@ -1369,7 +1369,7 @@ function mencoesDeGhRepo(mascarado, segmento) {
  */
 function executaNoShellAtual(mascarado) {
   return /(?:^|[\s;&|({])(?:source|eval|exec)(?=\s)/.test(mascarado) ||
-    /(?:^|[;&|({\n]|\b(?:then|do|else|time)\s|!\s)[ \t]*\.(?=\s)/.test(mascarado);
+    /(?:^|[;&|({\n`]|\b(?:if|elif|while|until|then|do|else|time|builtin|command)\s|!\s)[ \t]*\.(?=\s)/.test(mascarado);
 }
 
 function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {

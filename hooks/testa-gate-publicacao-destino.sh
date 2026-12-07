@@ -1224,6 +1224,8 @@ confere780 "guarda source de variavel com \\cd no corpo" 2 "$GUARDA780" "$R780" 
 # so o `.` em posicao de comando soma o mapa cru.
 confere780 "ponto como argumento em outra linha, repo privado, passa" 0 "$PRIV780" "$R780" "$(linhas780 "find . -name x" "cd $RA780 && python - <<'PY'" "print(f(1))" "PY" "cd $W780 && $GH780")"
 confere780 "guarda . de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "guarda builtin . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; builtin . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
+confere780 "guarda if . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; if . \"\$f\"; then gh pr edit 1 --body-file $RA780/corpo.md; fi")"
 confere780 "corpo de dado com cd, sem source, repo privado, passa" 0 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "cd $P780" "EOF" "cd $W780 && gh pr edit 1 --body-file $RA780/corpo.md")"
 echo
 
