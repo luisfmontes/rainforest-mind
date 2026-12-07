@@ -12,7 +12,7 @@ const CAMADAS = {
   L0: { piso: 300, teto: 800 },
   L2: { piso: 200, teto: 500 },
 };
-const RE_CRASES = /`([^`]+)`/g;
+const RE_CRASES = /(`+)([^`]+?)\1(?!`)/g;
 const RE_CAMINHO = /^[\w.\-]+(\/[\w.\-]+)+\.[A-Za-z0-9]+$/;
 const RE_EXCLUIDO = /^~|^\/|^\.claude\/|^[A-Za-z]:|[<*$]/;
 const STATUS_ACHADO = ['ambiguo', 'fora-da-raiz', 'linha-fora', 'simbolo-ausente'];
@@ -91,7 +91,7 @@ for (const { rel } of medidos) {
   const linhas = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
   linhas.forEach((linha, i) => {
     for (const m of linha.matchAll(RE_CRASES)) {
-      const c = m[1];
+      const c = m[2];
       if (!RE_CAMINHO.test(c) || RE_EXCLUIDO.test(c)) continue;
       citados++;
       const existe = fs.existsSync(path.join(raiz, c)) || fs.existsSync(path.join(path.dirname(abs), c));

@@ -7,6 +7,7 @@
 - Agente sem memória
 - O que ficou plantado
 - Agente não vira pasta
+- Limites
 <!-- /indice -->
 
 ## Para que serve
@@ -41,7 +42,9 @@ Cada achado sai com uma destas marcas:
   em prosa, como `src/math.js`, ou arquivo de outro repo, como o de um projeto
   alvo. A janela julga. Na regra, `sem-alvo` não vira proposta sem conferir.
 - `linha-fora`, `ambiguo`, `fora-da-raiz` e `simbolo-ausente`: a âncora existe,
-  mas não bate com o arquivo. Entram como `quebrado`.
+  mas não bate com o arquivo. Saem com o próprio status e contam em `quebrados`.
+- `arquivo-ausente` (âncora cujo arquivo não existe, vindo do `conferir-ancoras`):
+  sai como `sem-alvo`, porque o nome não aparece em nenhum lugar do repo.
 
 A última linha da seção é `caminhos: N citados, Q quebrados, S sem alvo no repo`.
 
@@ -113,3 +116,11 @@ superou o agente único em 90,2% na avaliação interna de pesquisa, a cerca de
 O lado OpenAI não foi achado. A documentação do Codex trata skills (pastas com
 `SKILL.md`) e multiagente como recursos separados, e nenhuma fonte achada diz
 que um substitui o outro.
+
+## Limites
+
+- Nome de arquivo comum, como `index.md`, pode fazer um exemplo sair `quebrado`.
+  O `existe em` mostra só o primeiro achado em ordem alfabética.
+- Caminho com `..` é conferido como escrito, e pode apontar para fora do repo.
+- Crase solta pareia com a próxima, como no markdown. Crase dupla pareia com a
+  de mesmo tamanho.

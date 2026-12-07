@@ -138,5 +138,91 @@ else
   falhou_em "raiz que nao existe sai 1 (exit $EXIT_RAIZ)"
 fi
 
+# 12. citacao relativa ao arquivo que cita existe (nada na raiz com esse caminho)
+REL="$T/rel"
+mkdir -p "$REL/skills/x/references"
+printf '%s\n' '# Skill' 'Ver `references/ok.md`.' > "$REL/skills/x/SKILL.md"
+printf '%s\n' '# ok' > "$REL/skills/x/references/ok.md"
+node "$LENTE" --raiz "$REL" > "$T/saida-rel.txt" 2> "$T/err-rel.txt"
+EXIT_REL=$?
+if [ "$EXIT_REL" -eq 0 ] && grep -qF 'caminhos: 1 citados, 0 quebrados, 0 sem alvo no repo' "$T/saida-rel.txt" \
+  && ! grep -q 'references/ok.md' "$T/saida-rel.txt"; then
+  passou "citacao relativa ao arquivo que cita existe"
+else
+  falhou_em "citacao relativa ao arquivo que cita existe (exit $EXIT_REL)"
+fi
+
+# 13. worktree aninhado sob a raiz nao e medido (worktrees, node_modules e .git ficam fora)
+NI="$T/nested"
+mkdir -p "$NI/.claude/worktrees/w/skills/y" "$NI/node_modules/p" "$NI/.git" "$NI/skills/ok"
+printf '%s\n' '# y' > "$NI/.claude/worktrees/w/skills/y/SKILL.md"
+printf '%s\n' '# p' > "$NI/node_modules/p/SKILL.md"
+printf '%s\n' '# g' > "$NI/.git/SKILL.md"
+printf '%s\n' '# ok' > "$NI/skills/ok/SKILL.md"
+node "$LENTE" --raiz "$NI" > "$T/saida-ni.txt" 2> "$T/err-ni.txt"
+EXIT_NI=$?
+ROWS_NI=$(grep "$TAB" "$T/saida-ni.txt")
+if [ "$EXIT_NI" -eq 0 ] && [ "$(printf '%s\n' "$ROWS_NI" | grep -c .)" -eq 1 ] \
+  && printf '%s\n' "$ROWS_NI" | grep -qF 'skills/ok/SKILL.md'; then
+  passou "worktree aninhado sob a raiz nao e medido"
+else
+  falhou_em "worktree aninhado sob a raiz nao e medido (exit $EXIT_NI)"
+fi
+
+# 14. citacao excluida nao e medida (~, /, .claude/ e <p> ficam fora da conta)
+EX="$T/excl"
+mkdir -p "$EX/skills/e"
+printf '%s\n' '# e' 'Cita `~/x/y.md`, `/abs/y.md`, `.claude/z/y.md` e `<p>/y.md`.' > "$EX/skills/e/SKILL.md"
+node "$LENTE" --raiz "$EX" > "$T/saida-ex.txt" 2> "$T/err-ex.txt"
+EXIT_EX=$?
+if [ "$EXIT_EX" -eq 0 ] && grep -qF 'caminhos: 0 citados, 0 quebrados, 0 sem alvo no repo' "$T/saida-ex.txt" \
+  && ! grep -qF 'y.md' "$T/saida-ex.txt"; then
+  passou "citacao excluida nao e medida"
+else
+  falhou_em "citacao excluida nao e medida (exit $EXIT_EX)"
+fi
+
+# 15. situacao abaixo: SKILL.md de 400 bytes sai com 100 tokens e situacao abaixo
+AB="$T/abaixo"
+mkdir -p "$AB/skills/b"
+printf '%s\n' '# B' > "$AB/skills/b/SKILL.md"
+preenche "$AB/skills/b/SKILL.md" 400
+node "$LENTE" --raiz "$AB" > "$T/saida-ab.txt" 2> "$T/err-ab.txt"
+EXIT_AB=$?
+if [ "$EXIT_AB" -eq 0 ] && grep -qF "100${TAB}L2${TAB}200-500${TAB}abaixo${TAB}skills/b/SKILL.md" "$T/saida-ab.txt"; then
+  passou "situacao abaixo"
+else
+  falhou_em "situacao abaixo (exit $EXIT_AB)"
+fi
+
+# 16. agents e context entram com a camada certa (AGENTS da raiz L0; CONTEXT e AGENTS de sub L2)
+CM="$T/camadas"
+mkdir -p "$CM/sub" "$CM/skills/c"
+printf '%s\n' '# agents' > "$CM/AGENTS.md"
+printf '%s\n' '# ctx' > "$CM/skills/c/CONTEXT.md"
+printf '%s\n' '# sub' > "$CM/sub/AGENTS.md"
+node "$LENTE" --raiz "$CM" > "$T/saida-cm.txt" 2> "$T/err-cm.txt"
+EXIT_CM=$?
+CAM_A=$(awk -F"$TAB" '$5=="AGENTS.md"{print $2}' "$T/saida-cm.txt")
+CAM_C=$(awk -F"$TAB" '$5=="skills/c/CONTEXT.md"{print $2}' "$T/saida-cm.txt")
+CAM_S=$(awk -F"$TAB" '$5=="sub/AGENTS.md"{print $2}' "$T/saida-cm.txt")
+if [ "$EXIT_CM" -eq 0 ] && [ "$CAM_A" = L0 ] && [ "$CAM_C" = L2 ] && [ "$CAM_S" = L2 ]; then
+  passou "agents e context entram com a camada certa"
+else
+  falhou_em "agents e context entram com a camada certa (AGENTS=$CAM_A CONTEXT=$CAM_C sub=$CAM_S exit $EXIT_CM)"
+fi
+
+# 17. span de crase dupla nao esconde a citacao seguinte
+CD="$T/crase"
+mkdir -p "$CD/skills/d"
+printf '%s\n' '# d' 'ver ``dup`` `docs/falta3.md`' > "$CD/skills/d/SKILL.md"
+node "$LENTE" --raiz "$CD" > "$T/saida-cd.txt" 2> "$T/err-cd.txt"
+EXIT_CD=$?
+if [ "$EXIT_CD" -eq 0 ] && grep -qF 'sem-alvo skills/d/SKILL.md:2 -> docs/falta3.md' "$T/saida-cd.txt"; then
+  passou "span de crase dupla nao esconde a citacao seguinte"
+else
+  falhou_em "span de crase dupla nao esconde a citacao seguinte (exit $EXIT_CD)"
+fi
+
 echo "$ok ok, $falhou falha(s)"
 [ "$falhou" -eq 0 ]
