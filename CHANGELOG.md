@@ -14,10 +14,10 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
 Conserto e melhoria: a lente ICM passa a medir o próprio repo, e o `setup` e o `modo-dev` ficam menores de ler.
 
-- **Caminho corrigido.** O `modo-dev` citava `references/regra-10-runtime.md`; agora cita `skills/rainforest-mind/references/regra-10-runtime.md`. O caminho foi achado pela lente ICM no próprio repo.
+- **Caminho corrigido.** O despacho do `modo-dev` citava `references/regra-10-runtime.md`, que não existe ali; agora cita `skills/rainforest-mind/references/regra-10-runtime.md`, no texto que foi para `skills/modo-dev/references/despacho.md`. O caminho foi achado pela lente ICM no próprio repo.
 - **Bateria `testa-lente-no-repo`.** `scripts/testa-lente-no-repo.sh` roda a lente no repo e reprova caminho quebrado em `SKILL.md` ou qualquer achado no `AGENTS.md` da raiz. São 4 casos, e a mutação no ponteiro do `modo-dev` deixa a bateria vermelha.
 - **`setup` e `modo-dev` com `references/`.** O `setup` foi de 16.026 para 10.653 bytes, com `references/entrevista.md` e `references/manutencao.md`. O `modo-dev` foi de 15.962 para 8.714 bytes, com `references/despacho.md`. O texto movido é cópia, sem reescrita.
-- **`AGENTS.md` de ponteiros na raiz.** Mapa de onde mora cada regra, estágio, estado e script, para o agente sem o plugin (Codex, contribuidor), sem regra copiada. Medido com 3 perguntas de "onde mora X": antes, 4, 4 e 4 chamadas; depois, `<MEDIDA>`.
+- **`AGENTS.md` de ponteiros na raiz.** Mapa de onde mora cada regra, estágio, estado e script, para o agente sem o plugin (Codex, contribuidor), sem regra copiada. Medido com 3 perguntas de "onde mora X": antes, 4, 4 e 4 chamadas; depois, 2, 2 e 2 chamadas até o caminho (4, 4 e 3 com a linha conferida). A primeira versão do mapa deu 6, 3 e 5, e ganhou a regra 11 e a âncora `#VOCAB` do livro.
 
 ## 2.26.0 — 2026-12-06
 
