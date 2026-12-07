@@ -21,12 +21,12 @@
     "em": "2026-12-07"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-07",
     "tarefas_ok": 6,
     "tarefas": 6,
-    "comando": "bash hooks/testa-gate-publicacao-destino.sh; node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-07-zerar-issues-24",
-    "saida": "volta 1 (achados do revisor + 3 revisoes de seguranca): publicacao-destino 382 ok 0 falha(s) em cbae1730; mutacoes: tarefas 1, 2, 5 e 6 vermelho, 3 e 4 n/a, exit 0",
+    "comando": "bash hooks/testa-gate-publicacao-destino.sh; bash scripts/testa-dependencias-de-bateria.sh; node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-07-zerar-issues-24",
+    "saida": "volta 2 (CI do PR 791): publicacao-destino 382 ok 0 falha(s) em 7c81abd3; dependencias-de-bateria 6 ok 0 falha(s); mutacoes: tarefas 1, 2, 5 e 6 vermelho, 3 e 4 n/a, exit 0",
     "mutacao": [
       {
         "tarefa": 1,
