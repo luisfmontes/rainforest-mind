@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-07-lente-raiz-plugin",
+  "titulo": "fluxo/lente-raiz-plugin",
+  "criado_em": "2026-12-07",
+  "leve": {
+    "motivo": "PATCH 2.27.1: a lente-icm passa a resolver caminho a partir da raiz do plugin (pasta com .claude-plugin/); falso positivo medido no claude-plugins, decidido pelo Luis em 2026-12-07 (Q2 recomendado)",
+    "data": "2026-12-07"
+  }
+}

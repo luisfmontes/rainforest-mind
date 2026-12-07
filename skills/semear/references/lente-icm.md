@@ -46,6 +46,12 @@ Cada achado sai com uma destas marcas:
 - `arquivo-ausente` (âncora cujo arquivo não existe, vindo do `conferir-ancoras`):
   sai como `sem-alvo`, porque o nome não aparece em nenhum lugar do repo.
 
+O lugar citado vale em três bases: a raiz do repo, a pasta do arquivo que cita
+e a raiz do plugin que contém esse arquivo, que é a pasta mais próxima com
+`.claude-plugin/`. A terceira base entrou na 2.27.1: em repo de vários
+plugins, `hooks/x.cjs` citado numa skill é relativo ao plugin, e saía
+`quebrado` sem ser.
+
 A última linha da seção é `caminhos: N citados, Q quebrados, S sem alvo no repo`.
 
 ## Tamanho por camada
