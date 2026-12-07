@@ -15,7 +15,7 @@ const CAMADAS = {
 const RE_CRASES = /`([^`]+)`/g;
 const RE_CAMINHO = /^[\w.\-]+(\/[\w.\-]+)+\.[A-Za-z0-9]+$/;
 const RE_EXCLUIDO = /^~|^\/|^\.claude\/|^[A-Za-z]:|[<*$]/;
-const STATUS_ACHADO = ['arquivo-ausente', 'ambiguo', 'fora-da-raiz', 'linha-fora', 'simbolo-ausente'];
+const STATUS_ACHADO = ['ambiguo', 'fora-da-raiz', 'linha-fora', 'simbolo-ausente'];
 const RE_RESUMO = /^(\d+) âncoras: (\d+) ok, (\d+) falhas/m;
 
 const args = process.argv.slice(2);
@@ -37,7 +37,7 @@ for (let i = 0; i < args.length; i++) {
 const raiz = path.resolve(raizArg);
 if (!fs.existsSync(raiz) || !fs.statSync(raiz).isDirectory()) {
   console.error(`--raiz não é uma pasta: ${raizArg}`);
-  process.exit(2);
+  process.exit(1);
 }
 const comando = `comando: node scripts/lente-icm.cjs --raiz ${raizArg}`;
 
@@ -73,10 +73,19 @@ const medidos = arquivosDe()
   .filter((m) => m.camada !== null)
   .sort((a, b) => cmp(a.rel, b.rel));
 
+// índice de nomes: o primeiro caminho, em ordem alfabética, de cada nome de arquivo do repo
+const porNome = new Map();
+for (const rel of arquivosDe().sort(cmp)) {
+  const nome = path.posix.basename(rel);
+  if (!porNome.has(nome)) porNome.set(nome, rel);
+}
+
 // CAMINHOS: caminho simples entre crases e citação com linha ou símbolo
-const linhasCaminhos = [];
+const linhasQuebradas = [];
+const linhasSemAlvo = [];
 let citados = 0;
 let quebrados = 0;
+let semAlvo = 0;
 for (const { rel } of medidos) {
   const abs = path.join(raiz, rel);
   const linhas = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
@@ -87,8 +96,14 @@ for (const { rel } of medidos) {
       citados++;
       const existe = fs.existsSync(path.join(raiz, c)) || fs.existsSync(path.join(path.dirname(abs), c));
       if (!existe) {
-        quebrados++;
-        linhasCaminhos.push(`quebrado ${rel}:${i + 1} -> ${c}`);
+        const movido = porNome.get(path.posix.basename(c));
+        if (movido) {
+          quebrados++;
+          linhasQuebradas.push(`quebrado ${rel}:${i + 1} -> ${c} (existe em ${movido})`);
+        } else {
+          semAlvo++;
+          linhasSemAlvo.push(`sem-alvo ${rel}:${i + 1} -> ${c}`);
+        }
       }
     }
   });
@@ -102,11 +117,19 @@ for (const { rel } of medidos) {
     console.error(`aviso: conferir-ancoras falhou em ${rel} (exit ${r.status})`);
     continue;
   }
+  let ausentes = 0;
   for (const l of r.stdout.split(/\r?\n/)) {
-    if (STATUS_ACHADO.includes(l.split(' ')[0])) linhasCaminhos.push(`${l} (em ${rel})`);
+    const status = l.split(' ')[0];
+    if (status === 'arquivo-ausente') {
+      ausentes++;
+      semAlvo++;
+      linhasSemAlvo.push(`sem-alvo ${l.slice(status.length + 1)} (em ${rel})`);
+    } else if (STATUS_ACHADO.includes(status)) {
+      linhasQuebradas.push(`${l} (em ${rel})`);
+    }
   }
   citados += Number(resumo[1]);
-  quebrados += Number(resumo[3]);
+  quebrados += Number(resumo[3]) - ausentes;
 }
 
 // TAMANHO: estimativa em bytes/4, ordem decrescente de tokens
@@ -122,8 +145,9 @@ const tamanhos = medidos
 const saida = [
   'CAMINHOS',
   comando,
-  ...linhasCaminhos,
-  `caminhos: ${citados} citados, ${quebrados} quebrados`,
+  ...linhasQuebradas,
+  ...linhasSemAlvo,
+  `caminhos: ${citados} citados, ${quebrados} quebrados, ${semAlvo} sem alvo no repo`,
   '',
   'TAMANHO',
   comando,

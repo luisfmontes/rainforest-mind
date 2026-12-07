@@ -22,13 +22,14 @@ preenche() {
   if [ "$pad" -gt 0 ]; then head -c "$pad" /dev/zero | tr '\0' x >> "$arq"; fi
 }
 
-# fixture do "pronto quando": CLAUDE.md (4000 B) com citação na linha 3, 4 e 5
+# fixture do "pronto quando": CLAUDE.md (4000 B) com citações nas linhas 3 a 7, e outro/movido.md
 montar_fixture() {
   local f="$1"
-  mkdir -p "$f/docs" "$f/a" "$f/skills/x"
-  printf '%s\n' '# Fixture' '' 'Cita `docs/existe.md`.' 'Cita `docs/nao-existe.md`.' 'Cita `a/b.cjs:99`.' > "$f/CLAUDE.md"
+  mkdir -p "$f/docs" "$f/a" "$f/skills/x" "$f/outro"
+  printf '%s\n' '# Fixture' '' 'Cita `docs/existe.md`.' 'Cita `docs/nao-existe.md`.' 'Cita `a/b.cjs:99`.' 'Cita `docs/movido.md`.' 'Cita `ZZ.prw#Fn`.' > "$f/CLAUDE.md"
   preenche "$f/CLAUDE.md" 4000
   printf '%s\n' '# existe' > "$f/docs/existe.md"
+  printf '%s\n' '# movido' > "$f/outro/movido.md"
   printf '%s\n' 'um' 'dois' 'tres' > "$f/a/b.cjs"
   printf '%s\n' '# Skill x' 'Sem citações.' > "$f/skills/x/SKILL.md"
   preenche "$f/skills/x/SKILL.md" 1200
@@ -41,7 +42,7 @@ EXIT_FIX=$?
 SAIDA=$(cat "$T/saida.txt")
 
 # 1. caminho simples inexistente sai como quebrado
-if [ "$EXIT_FIX" -eq 0 ] && grep -qF 'quebrado CLAUDE.md:4 -> docs/nao-existe.md' "$T/saida.txt"; then
+if [ "$EXIT_FIX" -eq 0 ] && grep -qF 'quebrado CLAUDE.md:6 -> docs/movido.md (existe em outro/movido.md)' "$T/saida.txt"; then
   passou "caminho simples inexistente sai como quebrado"
 else
   falhou_em "caminho simples inexistente sai como quebrado (exit $EXIT_FIX)"
@@ -62,7 +63,7 @@ else
 fi
 
 # 4. resumo conta simples e ancoras
-if grep -qF 'caminhos: 3 citados, 2 quebrados' "$T/saida.txt"; then
+if grep -qF 'caminhos: 5 citados, 2 quebrados, 2 sem alvo no repo' "$T/saida.txt"; then
   passou "resumo conta simples e ancoras"
 else
   falhou_em "resumo conta simples e ancoras"
@@ -98,7 +99,7 @@ EXIT_WT=$?
 if [ "$EXIT_WT" -eq 0 ] \
   && grep -qF "1000${TAB}L0${TAB}300-800${TAB}acima${TAB}CLAUDE.md" "$T/saida-wt.txt" \
   && grep -qF "300${TAB}L2${TAB}200-500${TAB}dentro${TAB}skills/x/SKILL.md" "$T/saida-wt.txt" \
-  && grep -qF 'caminhos: 3 citados, 2 quebrados' "$T/saida-wt.txt"; then
+  && grep -qF 'caminhos: 5 citados, 2 quebrados, 2 sem alvo no repo' "$T/saida-wt.txt"; then
   passou "raiz dentro de .claude/worktrees ainda mede"
 else
   falhou_em "raiz dentro de .claude/worktrees ainda mede (exit $EXIT_WT)"
@@ -111,6 +112,30 @@ if [ "$EXIT_FLAG" -eq 1 ]; then
   passou "flag desconhecida sai 1"
 else
   falhou_em "flag desconhecida sai 1 (exit $EXIT_FLAG)"
+fi
+
+# 9. nome sem alvo no repo sai como sem-alvo (e nao como quebrado)
+if grep -qF 'sem-alvo CLAUDE.md:4 -> docs/nao-existe.md' "$T/saida.txt" \
+  && ! grep -q 'quebrado CLAUDE.md:4' "$T/saida.txt"; then
+  passou "nome sem alvo no repo sai como sem-alvo"
+else
+  falhou_em "nome sem alvo no repo sai como sem-alvo"
+fi
+
+# 10. ancora de arquivo ausente sai como sem-alvo
+if grep -qF 'sem-alvo ZZ.prw#Fn (em CLAUDE.md)' "$T/saida.txt"; then
+  passou "ancora de arquivo ausente sai como sem-alvo"
+else
+  falhou_em "ancora de arquivo ausente sai como sem-alvo"
+fi
+
+# 11. raiz que nao existe sai 1
+node "$LENTE" --raiz "$T/nao-existe" > "$T/saida-raiz.txt" 2> "$T/err-raiz.txt"
+EXIT_RAIZ=$?
+if [ "$EXIT_RAIZ" -eq 1 ]; then
+  passou "raiz que nao existe sai 1"
+else
+  falhou_em "raiz que nao existe sai 1 (exit $EXIT_RAIZ)"
 fi
 
 echo "$ok ok, $falhou falha(s)"
