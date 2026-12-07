@@ -22,7 +22,7 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-06",
-    "tarefas_ok": 1,
+    "tarefas_ok": 2,
     "tarefas": 5,
     "em_voo": [],
     "carimbos": [
@@ -46,11 +46,19 @@
         "iteracao": 1,
         "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
         "ts": "2026-12-07T00:55:52.572Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "b498c6c9dd5ee1e32ec5d5e5caf0fa3a621ae036",
+        "iteracao": 1,
+        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca",
+        "ts": "2026-12-07T01:03:18.716Z"
       }
     ],
     "em": "2026-12-06",
     "integradas": [
       1,
+      2,
       5
     ]
   },
