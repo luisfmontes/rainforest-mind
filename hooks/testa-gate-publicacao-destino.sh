@@ -1197,9 +1197,9 @@ PUB780='{"dono/priv":"{\"isPrivate\":false}"}'
 GUARDA780='{"dono/priv":"{\"isPrivate\":true}","dono/publico780":"{\"isPrivate\":false}"}'
 W780="$(esc "$R780-wt")"; RA780="$(esc "$RASC780")"; P780="$(esc "$R780PUB")"
 GH780="gh pr edit 609 --title x --body-file $RA780/corpo.md"
-CMD780B=$(linhas780 "cd $RA780 && python - <<'PY'" "print(\"it's ok\")" "PY" "cd $W780 && $GH780")
-CMD780D=$(linhas780 "cd $RA780 && python - <<'PY'" "# don't" "PY" "cd $W780 && $GH780")
-CMD780C=$(linhas780 "cd $RA780 && python - <<'PY'" "p = 1" "PY" "cd $W780 && $GH780")
+CMD780B=$(linhas780 "cd $RA780 && node - <<'PY'" "print(\"it's ok\")" "PY" "cd $W780 && $GH780")
+CMD780D=$(linhas780 "cd $RA780 && node - <<'PY'" "# don't" "PY" "cd $W780 && $GH780")
+CMD780C=$(linhas780 "cd $RA780 && node - <<'PY'" "p = 1" "PY" "cd $W780 && $GH780")
 
 confere780 "corpo print(it's) com gh privado passa" 0 "$PRIV780" "$R780" "$CMD780B"
 if grep -q '"repo","view","dono/priv"' "$GH_INVOCATIONS"; then ok=$((ok+1)); echo "  ok   780 o gh foi consultado"
@@ -1223,7 +1223,7 @@ confere780 "guarda source de variavel com \\cd no corpo" 2 "$GUARDA780" "$R780" 
 # O `.` conta em qualquer posicao (falha fechada): o ponto como argumento, no
 # mesmo comando de um heredoc com parentese, soma o mapa cru e barra mesmo em
 # repo privado. Falso positivo declarado no design; contorno: separar o comando.
-confere780 "ponto como argumento com heredoc barra (falso positivo aceito)" 2 "$PRIV780" "$R780" "$(linhas780 "find . -name x" "cd $RA780 && python - <<'PY'" "print(f(1))" "PY" "cd $W780 && $GH780")"
+confere780 "ponto como argumento com heredoc barra (falso positivo aceito)" 2 "$PRIV780" "$R780" "$(linhas780 "find . -name x" "cd $RA780 && node - <<'PY'" "print(f(1))" "PY" "cd $W780 && $GH780")"
 confere780 "guarda . de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda builtin . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; builtin . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda if . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; if . \"\$f\"; then gh pr edit 1 --body-file $RA780/corpo.md; fi")"
@@ -1255,7 +1255,9 @@ S780=$(printf '%s' "$P780L" | env -u GH_REPO HOME="$H702" RFM_ROOT="$D702" RAINF
 if [ "$RC780L" = 2 ]; then ok=$((ok+1)); echo "  ok   780 Write sem remoto GitHub barra (exit 2)"
 else falhou=$((falhou+1)); echo "  FALHA 780 Write sem remoto GitHub barra: exit $RC780L"; fi
 tem780 "Write tem o bloco" "Como o gate concluiu"
-tem780 "Write nomeia o gitTop sem remoto" "repositório $(esc "$R780L"): desconhecido — sem remoto do GitHub"
+# O gitTop vem do git, que no runner do CI expande o nome 8.3 (RUNNER~1) do temp.
+TOP780L=$(git -C "$R780L" rev-parse --show-toplevel)
+tem780 "Write nomeia o gitTop sem remoto" "repositório $TOP780L: desconhecido — sem remoto do GitHub"
 tem780 "Write mantem a sugestao" "visibilidade-repo"
 # Caminho do gh perdido (a aspa impar some com o gh da segmentacao): a rede tambem diz o que concluiu.
 confere780 "gh perdido barra" 2 "$GUARDA780" "$R780" "cd $P780; echo it\\'s; gh pr edit 1 --body-file $RA780/corpo.md"
