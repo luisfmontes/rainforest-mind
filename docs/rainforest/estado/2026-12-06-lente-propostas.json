@@ -23,7 +23,7 @@
     "em": "2026-12-06"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-06",
     "tarefas_ok": 8,
     "tarefas": 8,
@@ -83,22 +83,37 @@
   "revisar": {
     "status": "pendente",
     "snapshot": {
-      "head": "0941950b3a43b9939b51a822e52bb19307c9e3a9",
+      "head": "6dab27e65f54b1244ff507fd1bedb7bfdf8304b6",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "afef54e05f8abbf8d",
+        "agente_id": "a22adf7922eb1f923",
         "veredito": "ok",
         "em": "2026-12-06",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-afef54e05f8abbf8d.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a22adf7922eb1f923.jsonl"
       }
     ],
     "achados": 2,
     "base": "b0750667e3df56ef8d0a89b3cf2fe547feab67b1",
-    "head": "0941950b3a43b9939b51a822e52bb19307c9e3a9",
-    "em": "2026-12-06"
+    "head": "6dab27e65f54b1244ff507fd1bedb7bfdf8304b6",
+    "em": "2026-12-06",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "afef54e05f8abbf8d",
+            "veredito": "ok",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-afef54e05f8abbf8d.jsonl"
+          }
+        ]
+      }
+    ],
+    "residuo": "caso (f) nao distingue o ramo -z do elif; comportamento igual nos dois"
   },
   "verificar": {
     "status": "pendente",
@@ -113,6 +128,11 @@
       "em": "2026-12-06",
       "de": "revisar",
       "motivo": "revisao 1: bateria sem caso de 10 quebrados e ramos sem caso; CHANGELOG mistura unidade da medida do AGENTS.md"
+    },
+    {
+      "em": "2026-12-06",
+      "de": "revisar",
+      "motivo": "revisao 2: CHANGELOG diz 4 casos e a bateria tem 8"
     }
   ]
 }
