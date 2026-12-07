@@ -146,8 +146,11 @@
     ]
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-06"
+    "status": "ok",
+    "em": "2026-12-06",
+    "comando": "node scripts/conferir-indice-referencias.cjs; bash scripts/testa-lente-icm.sh; node scripts/lente-icm.cjs --raiz .; bash scripts/testa-teto-skills.sh; bash scripts/testa-plugin-codex.sh; bash scripts/testa-versao.sh; bash hooks/testa-abertura-mod-config.sh; node scripts/conferir-versao.cjs",
+    "saida": "indice exit 0; 17 ok, 0 falha(s); caminhos: 92 citados, 1 quebrados, 9 sem alvo no repo; 21 OK; plugin-codex exit 0; ok 5 falhou 0; abertura bateria passou; conferir-versao exit 0; semear: regra nova 1, frase antiga 0, secao Lente ICM 12 linhas; versao 2.26.0 nos dois plugin.json e CHANGELOG",
+    "head": "90eb0d46cee3ba95795cf77eae9c384b12d6e5c3"
   },
   "fechar": {
     "status": "pendente",
