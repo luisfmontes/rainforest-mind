@@ -69,9 +69,12 @@ A segunda revisão automática, sobre a própria emenda, apontou grafias que a r
 
 O revisor do fluxo aprovou (`VEREDITO: ok`) com quatro achados.
 
-- **O `.` só conta em posição de comando (achado 1, tarefa 6).** O `executaNoShellAtual` casava o `.` como argumento (`find .`, `ls .`, `git add .`). Isso somava o mapa cru e devolvia o sintoma da #780.
-  - Medido: `find . -name x` numa linha antes do heredoc com `print(f(1))`, em repo privado, saía 2 no `011aa400`. Com o conserto, sai 0.
-  - O `.` agora conta só no início de linha, depois de `;`, `&`, `|`, `(`, `{`, ou depois de `then`/`do`/`else`/`time`/`!`.
+- **O `.` como argumento (achado 1, tarefa 6) fica como falso positivo aceito.** O `executaNoShellAtual` casa o `.` como argumento (`find .`, `ls .`, `git add .`). Isso soma o mapa cru e devolve o sintoma da #780 nesse caso.
+  - Medido: `find . -name x` numa linha antes do heredoc com `print(f(1))`, em repo privado, sai 2.
+  - A primeira tentativa restringiu o `.` à posição de comando (`9f7ccbbe`). A revisão de segurança apontou `if . f`, `builtin . f` e a crase; o `1fd8ad13` acrescentou essas. A revisão seguinte apontou `case ... )`, `time -p` e `command -p`.
+  - Enumerar as posições de comando do shell com regex não converge. A regra volta à forma fechada: o `.` conta em qualquer posição depois de espaço, separador ou crase.
+  - O falso positivo só morde com três coisas no mesmo comando: heredoc com parêntese no corpo, um `.` como argumento e termo privado no texto publicado. O contorno é rodar o `find .` ou o `git add .` em comando separado.
+  - Os guardas `. "$f"`, `builtin . "$f"` e `if . "$f"` entram na bateria.
 - **O `.` na mesma linha do heredoc** (`ls . ; python - <<'PY'`) faz a própria máscara manter o corpo como código, porque ela lê o `.` como possível `source`. É contrato da `hooks/lib/heredoc.cjs`, fora do diff, e foi para a #790.
 - **Delimitador sem aspas (`<<PY`) com `# don't` no corpo e destino público sai 0, na base e no head (achado 3, preexistente).** A máscara só vale com delimitador entre aspas. É falha aberta anterior a esta rodada, fora do diff, e foi para a #790.
 - **O bloco da mensagem no caminho do `gh` perdido ganhou caso na bateria (achado 4).**

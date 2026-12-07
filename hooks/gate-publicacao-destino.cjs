@@ -1364,12 +1364,15 @@ function mencoesDeGhRepo(mascarado, segmento) {
 
 /**
  * O texto fora dos corpos roda algo no shell atual (`source`, `.`, `eval`, `exec`)?
- * O `.` só conta em posição de comando: como argumento (`git add .`, `find .`) ele
- * somava o mapa cru e devolvia a #780 (revisão do fluxo, 2026-12-07).
+ * Falha fechada: a palavra conta em qualquer posição depois de espaço ou separador,
+ * inclusive o `.` como argumento (`find .`, `git add .`). Enumerar as posições de
+ * comando do shell (`if`, `builtin`, `case ... )`, `time -p`, crase) não convergiu
+ * em três revisões de segurança. O preço é um falso positivo declarado no design:
+ * heredoc com parêntese no corpo e `.` como argumento no mesmo comando somam o
+ * mapa cru, e barram com termo privado mesmo em repo privado.
  */
 function executaNoShellAtual(mascarado) {
-  return /(?:^|[\s;&|({])(?:source|eval|exec)(?=\s)/.test(mascarado) ||
-    /(?:^|[;&|({\n`]|\b(?:if|elif|while|until|then|do|else|time|builtin|command)\s|!\s)[ \t]*\.(?=\s)/.test(mascarado);
+  return /(?:^|[\s;&|({`])(?:source|eval|exec|\.)(?=\s)/.test(mascarado);
 }
 
 function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {
