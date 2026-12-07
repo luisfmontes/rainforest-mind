@@ -21,7 +21,7 @@
     "em": "2026-12-07"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-07",
     "tarefas_ok": 6,
     "tarefas": 6,
@@ -62,7 +62,7 @@
     "em": "2026-12-07"
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "50b67bb80814bd4e27e604e0c81a8ed491298080",
       "caminhos_sujos": []
@@ -96,7 +96,7 @@
     ]
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "em": "2026-12-07",
     "comando": "bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-gate-publicacao-write.sh; grep -c \"^| gate-\" docs/rainforest/design/2026-12-07-zerar-issues-24.md; gh issue view 789; node scripts/conferir-versao.cjs; grep \"\\\"version\\\"\" .claude-plugin/plugin.json .codex-plugin/plugin.json",
     "saida": "publicacao-destino 382 ok 0 falha(s) em cbae1730 (codigo identico ao HEAD), os 29 casos 780 do plano presentes como ok; publicacao-write 5 ok 0 falha(s); tabela do D2 com 7 linhas e #789 OPEN; conferir-versao exit 0 (2.27.2 supera origin/main 2.27.1); version 2.27.2 nas duas plugin.json, selo do README e CHANGELOG; demais baterias do diff ficam para o CI do PR",
@@ -141,6 +141,11 @@
       "em": "2026-12-07",
       "de": "revisar",
       "motivo": "revisor ok com achados que cabem no PR: (1) executaNoShellAtual casa '.' como argumento (git add .) e reabre a #780; (4) bloco da mensagem sem caso no caminho do gh perdido"
+    },
+    {
+      "em": "2026-12-07",
+      "de": "verificar",
+      "motivo": "CI do PR 791 vermelho no shard 3: python pelo nome nas strings de caso (testa-dependencias-de-bateria) e gitTop esperado em nome 8.3 (RUNNER~1)"
     }
   ]
 }
