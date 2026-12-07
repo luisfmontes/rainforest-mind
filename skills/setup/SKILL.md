@@ -31,18 +31,7 @@ vira pergunta) e as `sugestoes` de projeto.
   **"Mudar uma parte"** (recomendada) ou **"Refazer a entrevista"**. Quem já configurou
   não atravessa a entrevista para trocar uma chave.
 
-## Como andar cada passo
-
-- **Uma pergunta por turno**, com `AskUserQuestion`. Opções geradas do que o
-  `--plano-entrevista` e a máquina mostram, nunca lista inventada; marque a recomendada.
-- **Chave com `perguntar: false` não vira pergunta.** É ferramenta que não está nesta
-  máquina (`detectado: false`) ou chave fixa. Ela aparece no resumo final, não na conversa.
-- **Já configurado vira "manter / ajustar / refazer".** Se a chave tem `origem` diferente
-  de `padrao`, ou o projeto já está registrado, mostre o valor atual e ofereça manter
-  (recomendada), ajustar ou refazer. Valor no padrão é pergunta comum.
-- **Nada é gravado durante a entrevista.** As respostas se acumulam e só viram arquivo no
-  fim, de uma vez — entrevista abandonada no meio não deixa configuração pela metade.
-- **Respondeu "pula" ou "depois"**: fica o valor atual, e segue.
+Para o ritmo de cada passo e o fechamento da entrevista, leia `skills/setup/references/entrevista.md`.
 
 ## Ordem da entrevista
 
@@ -97,50 +86,6 @@ pergunta abaixo.
 Pergunte em que ele está trabalhando agora. **Não grave**: o dono do `FOCO.md` é o
 `/foco`. Guarde o texto e, depois do `--aplicar`, rode `/foco <texto>`. Sem foco
 declarado o radar de escopo não tem contra o que medir.
-
-## Fechar a entrevista
-
-1. Monte o payload num arquivo temporário (nome único, fora do repositório):
-   `{ "chaves": {...}, "projetos": [{ "slug", "caminho" }], "estrategia": "..." }` —
-   só o que ele decidiu; campo ausente fica como está.
-2. `node scripts/setup.cjs --aplicar <arquivo> --ensaio` e mostre a saída **inteira**:
-   cada chave com valor de antes e de depois, cada projeto, o `ESTRATEGIA.md` e o escopo.
-   Acrescente a lista das `fixas` — os gates de segurança ficam ligados sem pergunta, e
-   ele precisa saber que existem.
-3. Confirme com `AskUserQuestion`: **"Gravar"** (recomendada) ou **"Ajustar"** (volta à
-   pergunta que ele apontar). Sem a palavra dele, nada é gravado.
-4. `node scripts/setup.cjs --aplicar <arquivo>`. Exit 2 é recusa e **nada foi
-   gravado**: leia o stderr. Erro de chave, valor ou caminho se corrige no payload — volte
-   ao passo 2. Recusa de escopo `usuario` porque a pasta de dados resolvida é a
-   `.rainforest/` do **projeto** não se corrige no payload: diga a ele que a configuração
-   de usuário iria parar no repositório, e ofereça as duas saídas — gravar no projeto
-   (`--escopo projeto`, sabendo que pode ir para o commit) ou apontar `RFM_ROOT` para uma
-   pasta de dados própria e refazer o `--ensaio`.
-5. **Confira pela saída real**: rode `node scripts/setup.cjs --plano-entrevista` e
-   confira, chave a chave, que o `valor` de cada chave do payload é o decidido — é ele que
-   traz o valor de chave de texto (`idioma`), que o estado sem argumento não mostra. Linha
-   do `--ensaio` com aviso de que o projeto vence o escopo usuário termina com o valor do
-   projeto, e isso é o esperado; fora disso, divergência é defeito a reportar, não detalhe.
-6. Entregue o foco ao `/foco` e apague o arquivo temporário.
-
-## Mudar uma parte
-
-Comece por `node scripts/setup.cjs`, que não escreve nada: ele diz onde está a pasta de
-dados, o que está ligado e **de onde veio cada valor** — projeto, usuário ou padrão. Leia
-isso antes de propor mudança: metade das vezes o que ele quer já está do jeito que quer.
-
-```
-node scripts/setup.cjs --desligar <chave> [--escopo projeto|usuario]
-node scripts/setup.cjs --ligar    <chave> [--escopo projeto|usuario]
-node scripts/setup.cjs --projeto <slug> --caminho <dir> [--apelido a,b]
-node scripts/setup.cjs --remover-projeto <slug>
-```
-
-**O escopo é a parte que exige a palavra dele**: *isto vale só neste repositório, ou em
-tudo?* `--escopo projeto` vence o de usuário e grava dentro do repo — pode acabar no
-commit de alguém. Diga isso antes de gravar. O padrão é `usuario`; não adivinhe
-`projeto` só porque a conversa começou dentro de um repositório. Na primeira vez o
-escopo é sempre `usuario`.
 
 ## Chaves
 
@@ -207,37 +152,4 @@ o grupo que vale é o do campo `entrevista` no catálogo.
 | `fechar-mergear` | fechar | o `fechar` mergeia o PR (squash) depois do CI verde; desligada, para no PR aberto |
 | `executar-autonomo` | fechar | do plano ok ao merge, decide sem perguntar e registra com `estado.cjs decidir` |
 
-## A portaria de subagente não se liga — ela já está ligada
-
-Não há chave para ela, de propósito. A portaria está registrada no `hooks/hooks.json` do
-**plugin**, com matcher `Task|Agent`: decide em toda sessão em que o plugin está
-habilitado, em qualquer repositório — é o que a regra 10 promete.
-
-**Não há nada a instalar, e é isso que o usuário precisa ouvir.** O manifesto que ela lê
-vem embarcado no plugin, em `.rainforest/agentes.padrao.json`: repo sem manifesto próprio
-é o caso **normal**. Um repositório que queira outra lista cria o próprio
-`.rainforest/agentes.json`, e ele **substitui o padrão por inteiro** — não soma; um agente
-que ele não declarar não volta pelo padrão. É assim que um repo consegue *barrar* um
-agente.
-
-O portão exige manifesto **e** estágio ativo. Num repositório sem fluxo aberto não há
-estágio, e o caminho é a autorização explícita do usuário na própria sessão — que
-dispensa o portão de estágio e **só** ele. Quando um despacho for negado, o stderr diz
-qual manifesto foi lido e de qual nível; leia essa linha antes de propor mudança.
-
-## O que este setup NÃO faz
-
-**Não instala manifesto de agentes.** Se a portaria acusar `instalacao incompleta do
-rainforest-mind`, é o `.rainforest/agentes.padrao.json` ausente da instalação do plugin:
-o conserto é atualizar ou reinstalar o plugin, nunca criar arquivo no repo do usuário.
-
-**Não recomenda automação para o projeto** — hooks, MCP, subagentes, skills novas. Isso
-tem dono oficial: a skill `claude-automation-recommender`, do plugin `claude-code-setup`
-da Anthropic. Aponte para ela.
-
-**Não conserta instalação**: `claude doctor` faz isso, e `/saude` cobre o que nenhum dos
-dois sabe.
-
-**Condição de parada**: nada é gravado sem ele ter visto o diff e dito "gravar". Setup que
-escolhe sozinho vira configuração que ninguém lembra de ter feito — e configuração
-esquecida é indistinguível de defeito.
+Para mudar uma parte, a portaria de subagente e o que este setup não faz, leia `skills/setup/references/manutencao.md`.
