@@ -131,7 +131,7 @@ pronto quando:
   3. `grep -c "2.27.0" .claude-plugin/plugin.json .codex-plugin/plugin.json` imprime `1` para cada arquivo.
   4. `grep -n "2.26.0" skills/semear/references/lente-icm.md` mostra a linha do exemplo.
 
-### 6. Medir de novo o agente sem memória [tipo: pesquisar] (janela principal)
+### 6. Medir de novo o agente sem memória, pela janela principal [tipo: pesquisar]
 atende: D4
 arquivos: nenhum arquivo do repo; o resultado entra no corpo do PR e no CHANGELOG pela tarefa 5
 depende de: 1, 2, 3, 4
