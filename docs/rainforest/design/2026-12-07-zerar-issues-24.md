@@ -67,4 +67,18 @@ Para quem e quando: para o agente que publica texto por `gh` num comando com her
 
 docs/rainforest/varredura/2026-12-07-zerar-issues-24.txt — termos `cwdPorSegmento`, `heredoc`, `visibilidade desconhecida`, `gate-publicacao`. Não achou Issue, PR nem ideia sobre o mapa de cwd ler corpo de heredoc. A única ideia casada (`gate-publicacao-nao-tem-como-confirmar-que-e-id`) é de outro detector. O `deriva` dos dois arquivos lista as decisões do `gate-publicacao-gh` (D1 a D4) intactas no gate. O D4 de lá ("o cwd é o do segmento: `cd` antes do `gh` conta", emenda de 2026-11-13) é o que este D1 conserta, porque o heredoc antes do `cd` tirava o cwd certo do segmento.
 
+## Medida do D2
+
+Medido em 2026-12-07, base `d3b79717`, chamando o `cwdPorSegmento` com a mesma leitura e as mesmas opções de cada gate. O comando é `cd <rascunho> && python - <<'PY'` + corpo + `PY` + `cd <worktree> && <comando conferido>`. Cada coluna de heredoc diz o que o segmento do comando conferido recebe, por casamento exato do texto. Com o corpo `p = 1`, todos recebem o worktree.
+
+| gate | chamada ao mapa | texto | heredoc print(it's) | heredoc # don't | conclusão |
+|---|---|---|---|---|---|
+| gate-bateria-sem-timeout | hooks/gate-bateria-sem-timeout.cjs:337 (só `segmentosComAspas`) | não usa o mapa | — | — | não afetado |
+| gate-fechar-issue | hooks/gate-fechar-issue.cjs:2150 | cru, leitura antiga | worktree, incerto (`cwdDoSegmento` devolve null) | sem casamento exato (null) | afetado: o `gh issue close` perde o cwd, #789 |
+| gate-issue-no-pr | só `normalizarMsys` | não usa o mapa | — | — | não afetado |
+| gate-mensagem-commit | hooks/gate-mensagem-commit.cjs:323 (só `segmentosComAspas`, texto mascarado) | não usa o mapa | — | — | não afetado |
+| gate-staging-total | hooks/gate-staging-total.cjs:371 | mascarado | worktree | worktree | não afetado |
+| gate-subagente-sem-gh | hooks/gate-subagente-sem-gh.cjs:934 | cru, leitura antiga | worktree, incerto | sem casamento exato (cai no cwd do payload) | afetado: arquivo executado resolvido no cwd do payload, #789 |
+| gate-worktree | hooks/gate-worktree.cjs:2262 | cru, leitura nova | worktree, incerto (CLI que escreve barra) | worktree | afetado: falso positivo com parêntese no corpo, #789 |
+
 ## Em aberto
