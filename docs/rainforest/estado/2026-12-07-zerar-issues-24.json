@@ -108,15 +108,17 @@
     ]
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "em": "2026-12-07",
     "comando": "bash hooks/testa-gate-publicacao-destino.sh; bash hooks/testa-gate-publicacao-write.sh; grep -c \"^| gate-\" docs/rainforest/design/2026-12-07-zerar-issues-24.md; gh issue view 789; node scripts/conferir-versao.cjs; grep \"\\\"version\\\"\" .claude-plugin/plugin.json .codex-plugin/plugin.json",
-    "saida": "publicacao-destino 382 ok 0 falha(s) em cbae1730 (codigo identico ao HEAD), os 29 casos 780 do plano presentes como ok; publicacao-write 5 ok 0 falha(s); tabela do D2 com 7 linhas e #789 OPEN; conferir-versao exit 0 (2.27.2 supera origin/main 2.27.1); version 2.27.2 nas duas plugin.json, selo do README e CHANGELOG; demais baterias do diff ficam para o CI do PR",
-    "head": "457138293e96223c4afd3f5c5309911593c0e018"
+    "saida": "publicacao-destino 382 ok 0 falha(s) em 7c81abd3 (volta 2, codigo identico ao HEAD), os 29 casos 780 do plano presentes como ok; publicacao-write 5 ok 0 falha(s); dependencias-de-bateria 6 ok 0 falha(s); grep -c python na bateria 0; tabela do D2 com 7 linhas e #789 OPEN; conferir-versao exit 0 (2.27.2 supera origin/main 2.27.1); version 2.27.2 nas duas plugin.json, selo do README e CHANGELOG; demais baterias do diff ficam para o CI do PR",
+    "head": "b2f600b6f8a1b29ea7b5341c2217bec71ece27a6"
   },
   "fechar": {
-    "status": "pendente",
-    "em": "2026-12-07"
+    "status": "ok",
+    "em": "2026-12-07",
+    "acao": "merge",
+    "pr": 791
   },
   "decididos": [
     {
