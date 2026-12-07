@@ -1,0 +1,154 @@
+{
+  "slug": "2026-12-06-lente-propostas",
+  "titulo": "Propostas da lente ICM no rainforest: caminho quebrado, skills no teto, mapa na raiz",
+  "criado_em": "2026-12-06",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "arquivo": "docs/rainforest/design/2026-12-06-lente-propostas.md",
+    "aprovado_por": "Luis em 2026-12-06: faz todas acho valido",
+    "em": "2026-12-06"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-06-lente-propostas.md",
+    "tarefas": 6,
+    "paralelas": [
+      1,
+      2,
+      3
+    ],
+    "em": "2026-12-06"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-06",
+    "tarefas_ok": 8,
+    "tarefas": 8,
+    "em": "2026-12-06",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "comando": "bash scripts/testa-lente-no-repo.sh",
+    "saida": "== resultado: 8 ok, 0 falha(s) ==",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "n/a",
+        "motivo": "move texto; ancora Codex re-medida"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "move texto sem reescrita"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "arquivo de ponteiros"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-lente-no-repo.sh, caso repo real sem caminho quebrado"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "versao e documentacao"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "medicao com subagente de leitura"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "dois ponteiros no AGENTS.md"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "testa-lente-no-repo.sh, caso 10 quebrados reprova"
+      }
+    ]
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "eece153022d98d10c70e5586ad77105f5e51c80d",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2a2d0e93c3f34e32",
+        "veredito": "ok",
+        "em": "2026-12-06",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a2a2d0e93c3f34e32.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "b0750667e3df56ef8d0a89b3cf2fe547feab67b1",
+    "head": "eece153022d98d10c70e5586ad77105f5e51c80d",
+    "em": "2026-12-06",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "afef54e05f8abbf8d",
+            "veredito": "ok",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-afef54e05f8abbf8d.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a22adf7922eb1f923",
+            "veredito": "ok",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a22adf7922eb1f923.jsonl"
+          }
+        ]
+      }
+    ],
+    "residuo": "caso (f) nao distingue o ramo -z do elif; comportamento igual nos dois"
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-07",
+    "comando": "bash scripts/testa-lente-no-repo.sh; node scripts/lente-icm.cjs --raiz .; 20 baterias por varrer-baterias.sh --so; conferir-fluxo mutacoes",
+    "saida": "8 ok, 0 falha(s); caminhos: 111 citados, 0 quebrados, 8 sem alvo no repo; AGENTS.md L0 510 dentro; setup 10653 B, modo-dev 8714 B; total=20 vermelhas:[]; tarefas 4 e 8 vermelho; medida do agente sem memoria 2, 2 e 2 chamadas ate o caminho",
+    "sensor_externo": "node scripts/lente-icm.cjs",
+    "head": "eece153022d98d10c70e5586ad77105f5e51c80d"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-06"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-06",
+      "de": "revisar",
+      "motivo": "revisao 1: bateria sem caso de 10 quebrados e ramos sem caso; CHANGELOG mistura unidade da medida do AGENTS.md"
+    },
+    {
+      "em": "2026-12-06",
+      "de": "revisar",
+      "motivo": "revisao 2: CHANGELOG diz 4 casos e a bateria tem 8"
+    }
+  ]
+}
