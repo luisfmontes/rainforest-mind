@@ -1,0 +1,135 @@
+Data: 2026-12-06
+Termos: modo-dev, regra-10-runtime, AGENTS.md, teto-skills
+
+$ gh issue list --state all --search "modo-dev" --limit 200 --json number,title,state
+[{"number":396,"state":"CLOSED","title":"Aviso de fluxo no primeiro Write/Edit de código da sessão"},{"number":514,"state":"CLOSED","title":"gate-worktree barra comando só de leitura quando a linha junta 2>/dev/null com expansão de chaves {a,b}"},{"number":299,"state":"CLOSED","title":"Rota com emoji de status por etapa: formato de acompanhamento que a regra 4 nao tem"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":262,"state":"CLOSED","title":"conferir-publicacao: credencial em JSON com a chave entre aspas nao e vista, e a trava responde verde"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"},{"number":302,"state":"CLOSED","title":"Eval de gatilho: nenhuma bateria prova que uma skill e chamada (nem que precisa existir)"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":121,"state":"CLOSED","title":"testa-conferir-mutacao.sh e verde ou vermelha conforme a carga da maquina — a catraca de mutacao depende de relogio de parede"},{"number":158,"state":"CLOSED","title":"testa-gate-publicacao-destino diz '4 ok' sobre 8 casos que ninguem exerceu: sem jq o payload sai vazio e o gate sai 0 em tudo"},{"number":142,"state":"CLOSED","title":"O guarda de \"nao remover worktree sujo\" mede o repositorio PAI, e por isso responde \"sujo\" para tudo"},{"number":21,"state":"CLOSED","title":"Criterio 'a bateria sai 0' e satisfazivel por fora, e tres instrumentos de conferencia falharam junto"},{"number":53,"state":"CLOSED","title":"CORRIGE #4 e #51: a base errada do worktree de agente e deterministica — ele nasce na ponta da origin/main"}]
+
+
+$ gh issue list --state all --search "regra-10-runtime" --limit 200 --json number,title,state
+[{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":241,"state":"CLOSED","title":"Decisao pendente: a portaria vale so neste repo, mas a regra 10 promete portao em toda sessao"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":157,"state":"CLOSED","title":"REINCIDE #16: o workflow esta disabled_manually ha 232 commits, e a maquina do Actions e mais rica que a de quem instala"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"}]
+
+
+$ gh issue list --state all --search "AGENTS.md" --limit 200 --json number,title,state
+[{"number":450,"state":"CLOSED","title":"conferir-ponte manda regenerar com scripts/ponte.cjs relativo, que falha no repo-alvo"},{"number":77,"state":"CLOSED","title":"A ponte gera o arquivo derivado e ninguem confere que ele nao derivou depois — ha um caso real em producao perdendo a regra de encoding"}]
+
+
+$ gh issue list --state all --search "teto-skills" --limit 200 --json number,title,state
+[{"number":645,"state":"CLOSED","title":"Regra 11: receita manda fluxo/<slug> e a portaria exige o slug sem a data"},{"number":498,"state":"CLOSED","title":"rodar-gate.cjs não é chamado por nenhum estágio: o flaky depende da janela lembrar"},{"number":445,"state":"CLOSED","title":"Nucleo da regra 10 sem as condicoes da barreira de agente que escreve"},{"number":279,"state":"CLOSED","title":"revisar: creep nao tem carve-out para artefato que outra skill obriga a criar"},{"number":270,"state":"CLOSED","title":"Linha de mutante sai como 'FALHA <nome real>' e se confunde com falha de verdade no log"},{"number":81,"state":"CLOSED","title":"testa-orcamento.sh mede a mesa, nao o repo: verde no CI e vermelho local pelo mesmo commit"},{"number":299,"state":"CLOSED","title":"Rota com emoji de status por etapa: formato de acompanhamento que a regra 4 nao tem"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"},{"number":14,"state":"CLOSED","title":"limpar-branches.cjs da branch de PR mergeado por squash: classificada 'viva', nunca limpa"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"}]
+
+
+$ gh pr list --state all --search "modo-dev" --limit 200 --json number,title,state
+[{"number":763,"state":"MERGED","title":"Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0)"},{"number":784,"state":"MERGED","title":"Lente ICM na semear (2.26.0)"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":406,"state":"MERGED","title":"Revisao bimestral 2026-10-05: 214 observacoes triadas, v1.41.0"},{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"},{"number":328,"state":"MERGED","title":"Agente despachado é folha: não despacha agente (1.23.10)"},{"number":301,"state":"MERGED","title":"Regra 4: rota com emoji de status por etapa (#299) — 1.19.1"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":315,"state":"MERGED","title":"Adapta o Rainforest Mind para o Codex (multihost, 1.25.0)"},{"number":324,"state":"MERGED","title":"prompts: tira arqueologia datada e drift da regra 10"},{"number":32,"state":"MERGED","title":"O criterio apontava para o instrumento (#21)"},{"number":234,"state":"MERGED","title":"Absorver de um plugin de terceiro o que vira trava: mensagem de commit, --confirmo, exit 69, duplicação, carimbos"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":224,"state":"MERGED","title":"Enxerta os sete mecanismos do ponytail, e fecha a fronteira que o gate de código de modelo não tinha"},{"number":52,"state":"MERGED","title":"Agente arqueologo: triagem, tres passadas e fatia dentro de um arquivo"}]
+
+
+$ gh pr list --state all --search "regra-10-runtime" --limit 200 --json number,title,state
+[{"number":784,"state":"MERGED","title":"Lente ICM na semear (2.26.0)"},{"number":468,"state":"MERGED","title":"Worktree do agente segue worktree.baseRef (1.55.1)"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"},{"number":190,"state":"MERGED","title":"Inventario do acervo parado: tres mapas, e o manifesto que admite os cinco agentes negados"}]
+
+
+$ gh pr list --state all --search "AGENTS.md" --limit 200 --json number,title,state
+[{"number":784,"state":"MERGED","title":"Lente ICM na semear (2.26.0)"},{"number":601,"state":"MERGED","title":"Versão 2.0.1: a skill diz o papel de apoio ao desenvolvimento"},{"number":600,"state":"MERGED","title":"Versão 2.0.0: apoio ao desenvolvimento, foco opcional"},{"number":451,"state":"MERGED","title":"Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0"},{"number":102,"state":"MERGED","title":"Fecha #77: catraca da ponte — e a ponte passa a gerar saida deterministica"},{"number":135,"state":"MERGED","title":"Fluxo 3 — ponte: bloco do projeto e integracoes declaraveis"}]
+
+
+$ gh pr list --state all --search "teto-skills" --limit 200 --json number,title,state
+[{"number":765,"state":"MERGED","title":"vigiar: repassa --com-aviso/--sem-aviso ao vigiar.md (2.21.1)"},{"number":784,"state":"MERGED","title":"Lente ICM na semear (2.26.0)"},{"number":636,"state":"MERGED","title":"Estado: fechar ok do folga-no-teto-das-skills (PR #635 mergeado)"},{"number":635,"state":"MERGED","title":"Folga no teto de 16 KB de quatro skills (2.2.2)"},{"number":763,"state":"MERGED","title":"Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0)"},{"number":759,"state":"MERGED","title":"Enxerto harness2 e obscura: licao com evidencia, regua com manter, corte que diz quanto saiu (2.20.0)"},{"number":667,"state":"MERGED","title":"Plano: decisão de API de framework cita a doc oficial no canal doc (2.9.0)"},{"number":630,"state":"MERGED","title":"Colheita: carimbo com hash real, exemplos prescritos contra o gate e regra 6 com sessao dona viva (2.2.0)"},{"number":520,"state":"MERGED","title":"Modo autonomo: do plano aprovado ao PR mergeado (1.66.0)"},{"number":484,"state":"MERGED","title":"Laco executor -> revisor com teto e parada por [design] (1.58.0)"},{"number":646,"state":"MERGED","title":"Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0)"},{"number":468,"state":"MERGED","title":"Worktree do agente segue worktree.baseRef (1.55.1)"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":657,"state":"MERGED","title":"Variação de complexidade por função no enxugar --diff (2.7.0)"},{"number":669,"state":"MERGED","title":"Catraca: mutação que quebra a sintaxe do fonte sai 6 (2.9.1)"},{"number":406,"state":"MERGED","title":"Revisao bimestral 2026-10-05: 214 observacoes triadas, v1.41.0"},{"number":637,"state":"MERGED","title":"Release do GitHub sai sozinha a cada versão nova (2.3.0)"},{"number":426,"state":"MERGED","title":"Zerar as Issues #409-#414, #417, #419 (1.46.0)"},{"number":512,"state":"MERGED","title":"Versao 1.65.0: executar com camadas, retomada por trailer e painel do fluxo"},{"number":595,"state":"MERGED","title":"Apoio ao dev, lote 3: baterias pelo diff, duplicata, regras com id, co-mudanca (1.77.0)"},{"number":483,"state":"MERGED","title":"Achado que cabe no PR aberto entra nele, sem virar Issue"},{"number":381,"state":"MERGED","title":"Versao 1.37.0: abertura inteira pelo mod via prompt.compose"},{"number":178,"state":"MERGED","title":"Versão 1.2.0: preflight e mecanismos na régua, recibo de colheita no fechar"},{"number":327,"state":"MERGED","title":"Contrato de veredito de uma linha no revisar (1.23.9)"},{"number":598,"state":"MERGED","title":"Apoio ao dev, lote 6: ferramentas do fluxo (1.80.0)"},{"number":234,"state":"MERGED","title":"Absorver de um plugin de terceiro o que vira trava: mensagem de commit, --confirmo, exit 69, duplicação, carimbos"},{"number":332,"state":"MERGED","title":"Veredito fora da linha: hook devolve a vez uma vez; negrito aceito"},{"number":451,"state":"MERGED","title":"Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0"},{"number":132,"state":"CLOSED","title":"Fluxo 1 — o ciclo reprovado->executar vira maquina, e ok sem evidencia nao fecha"},{"number":347,"state":"MERGED","title":"gate-bateria-sem-timeout: subagente nao deixa bateria ir para segundo plano (1.26.0)"},{"number":129,"state":"MERGED","title":"Versao 0.78.0: o release que o repo nao sabia que devia, e 34 correcoes no README"},{"number":177,"state":"MERGED","title":"Fluxo 12: régua absorve o bar.md de mecanismos e o preflight de renderização"},{"number":52,"state":"MERGED","title":"Agente arqueologo: triagem, tres passadas e fatia dentro de um arquivo"},{"number":105,"state":"MERGED","title":"CI: so no PR, e run superado se cancela — a cota de Actions bateu 90%"},{"number":85,"state":"MERGED","title":"Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79)"},{"number":186,"state":"MERGED","title":"R1 (frente 2) + R8: o fluxo nao mente sobre ter terminado, e o executor nao pula verificacao"},{"number":80,"state":"MERGED","title":"design: a elaboracao sai do SKILL.md e vira arquivo por regra, com o parser intocado"},{"number":224,"state":"MERGED","title":"Enxerta os sete mecanismos do ponytail, e fecha a fronteira que o gate de código de modelo não tinha"},{"number":267,"state":"MERGED","title":"portaria: deixa de admitir agente e passa a registrar (ver #264)"},{"number":5,"state":"MERGED","title":"Premissa nao-olhada ganha contrapeso, e a Issue #4 ganha a checagem que faltava"},{"number":98,"state":"MERGED","title":"Fecha a P5 da #61: enlace bidirecional entre as regras 16 e 17"},{"number":10,"state":"MERGED","title":"Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa"},{"number":56,"state":"MERGED","title":"Fecha a #38: a regra 11 prescreve worktree, e o radar marca a janela co-locada"},{"number":217,"state":"MERGED","title":"Contrato de territorio: AdvPL vira o primeiro, e o repo publico perde os identificadores de trabalho"},{"number":58,"state":"MERGED","title":"Fecha a #51: as tres travas de isolamento passam a valer na borda"}]
+
+
+$ git ls-remote --heads origin | grep -F "modo-dev"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "regra-10-runtime"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "AGENTS.md"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "teto-skills"
+(vazio)
+
+$ git log --all --grep="modo-dev" --oneline
+dd3fa83a Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0) (#763)
+05470fa4 Reuso antes de criar: catálogo lê Method TLPP, plano confere reuso, revisar acha duplicata (2.14.0) (#710)
+148c4ba0 Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0) (#590)
+5baf9210 Revisao bimestral: texto novo cabe nos tetos de skill e de injecao
+20d8da1d E4: modo-dev manda invocar a catraca e limita temp e relatorio
+cfc81791 Ancora do modo-dev re-medida depois da tarefa 9
+6f2ad3a3 Tarefa 9: O substituir.cjs é citado onde se edita
+53152c46 multihost: sobe para 1.24.0 e reancora corpos das skills na 1.23.15
+6bfa8f95 docs: regra 10 e briefing — agente despachado é folha (tarefa 5)
+eabeb898 Alinha manifesto Codex em 1.19.2 e reancora as ancoras de corpo
+330922cb docs(modo-dev): adicionar Porte — critério byte a byte para portagem
+c7d7d80b T7: preambulo endurecido (passo zero, entrega invalida) e bloco de ponte obrigatorio no briefing
+79e003e9 T3: convenção atalho: e coletor de ledger
+140323d8 Tarefa 1: Implementar injeção de escada YAGNI em SubagentStart
+b33e883e T7: credita ponytail e superpowers no README (D7)
+a317711f Plano: 7 tarefas para os 7 itens do acoplamento do ponytail
+bc778768 Design: acoplar o ponytail de verdade (7 itens)
+0ae3fc8f T9: corrige tres afirmacoes que nao batiam com o codigo
+f92451cc T9: campo runtime para despacho de agentes em Codex
+89a53f4b O criterio apontava para o instrumento, e o instrumento e escrito por quem precisa dele verde (#21) (#32)
+83d61946 O criterio apontava para o instrumento, e o instrumento e escrito por quem precisa dele verde (#21) (#32)
+cfb9bd79 Issue #2: o worktree isola o repo, e o dado do usuario mora fora dele
+d76da269 Issue #2: o worktree isola o repo, e o dado do usuario mora fora dele
+278622d6 O nucleo avisa que agente nomeado nao entrega sozinho, e a 0.51.0 sai
+e21670e5 O nucleo avisa que agente nomeado nao entrega sozinho, e a 0.51.0 sai
+1f340513 Corrige o diagnostico errado do commit anterior, e a description das duas skills caras
+25e8d0dd Corrige o diagnostico errado do commit anterior, e a description das duas skills caras
+a297a340 v0.47.0: a regra 10 ganha o limiar de despacho e o modo-dev ganha o briefing
+cba85fe1 v0.47.0: a regra 10 ganha o limiar de despacho e o modo-dev ganha o briefing
+4e055f1c A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+12ca0281 A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+60c87145 A metafora tinha 9 usos e zero explicacoes; agora ela e dita antes de ser usada
+7241b1ad A metafora tinha 9 usos e zero explicacoes; agora ela e dita antes de ser usada
+b3a36160 Design nasce na branch, nunca na main; e a cadeia brainstorm-design-grill-plano-implementa no modo-dev
+05335ef3 Design nasce na branch, nunca na main; e a cadeia brainstorm-design-grill-plano-implementa no modo-dev
+9193f177 modo-dev: co-locacao do limite da escada e procedencia enxuta
+5c777e13 modo-dev: co-locacao do limite da escada e procedencia enxuta
+26ae1549 modo-dev: description sem identidade repetida, e "nunca simplificar" no positivo
+72ce9996 modo-dev: description sem identidade repetida, e "nunca simplificar" no positivo
+ca5382e0 Skill depurar: loop de feedback vermelho-capaz antes de qualquer hipotese
+299f4fb6 Skill depurar: loop de feedback vermelho-capaz antes de qualquer hipotese
+58fc1f36 modo-dev: rastreabilidade do diff, codigo morto alheio, expandir-contrair e portao do registro
+ae594a5c modo-dev: rastreabilidade do diff, codigo morto alheio, expandir-contrair e portao do registro
+88fed9b4 Skill modo-dev: essencia do ponytail + superpowers sob demanda + v0.4.0
+
+$ git log --all --grep="regra-10-runtime" --oneline
+0d46c7b3 Worktree do agente segue worktree.baseRef (1.55.1) (#468)
+c7d7d80b T7: preambulo endurecido (passo zero, entrega invalida) e bloco de ponte obrigatorio no briefing
+6de9480b T4: docs do exit 75 (regra-10-runtime, README) e secao 'Codex sem cota' no relatorio, com a medicao real
+85157394 Plano: tarefa 10 (emenda) cobre regra-10-runtime.md, bateria de abertura e relatorio da T8
+a2067b94 Suite: SessionStart com 5 hooks e emenda do runtime em reference proprio
+
+$ git log --all --grep="AGENTS.md" --oneline
+b82fe7ff Lente ICM: mede caminhos citados e tamanho da abertura
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+2fd7a6db Tarefa 10: cria skills/ponte/SKILL.md e liga commands/ponte.md
+d177d538 Tarefa 10: cria skills/ponte/SKILL.md e liga commands/ponte.md
+aafe90e9 Tarefa 5 completa: conferir-ponte.cjs estende catraca para bloco de projeto
+d83f139d Tarefa 5 completa: conferir-ponte.cjs estende catraca para bloco de projeto
+efbafb6e Tarefa 4: bloco rainforest-mind:projeto no corpo() compartilhado
+76f5ca84 Tarefa 4: bloco rainforest-mind:projeto no corpo() compartilhado
+5e557736 A ponte vira escolha do /setup, e ganha o terceiro alvo: Claude sem o plugin
+b1ee59f5 A ponte vira escolha do /setup, e ganha o terceiro alvo: Claude sem o plugin
+b302fd5b A ponte para Codex e Gemini: GERADA do SKILL.md, e declarando o que nao atravessa
+2ed9cec1 A ponte para Codex e Gemini: GERADA do SKILL.md, e declarando o que nao atravessa
+
+$ git log --all --grep="teto-skills" --oneline
+dd3fa83a Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0) (#763)
+3e93ca47 Lote B: paralelo por tarefa, esperar-ci, Issue de outro repo, teto e catraca (2.0.6) (#618)
+0d46c7b3 Worktree do agente segue worktree.baseRef (1.55.1) (#468)
+2f5c1845 Invariantes do territorio declaradas e revisar abaixo do teto de 16 KB
+deccd1d4 zerar-issues-14 t1: isencao da varredura cabe no teto da skill
+284804c4 B2 + I2 + M2: consertos em conferir-prova.cjs
+6f2ad3a3 Tarefa 9: O substituir.cjs é citado onde se edita
+b7d7dc87 Tarefa 6: fecha os achados do revisar no conferidor
+721fe3ce Regua cabe no teto de 16 KB, e a contagem de sensores sobe para 26
+792c50bb plano: os tres artefatos que outra regua obrigou a criar ganham tarefa
+f7d76692 teto: o Runtime sai do SKILL.md, e a bateria do ledger declara sensor
+5fb11c94 tarefa 6 integrada, e o detalhe do sensor sai do SKILL.md para references
+72fe131e Ajustar duas baterias que a rodada completa do T15 deixou vermelhas
+e3025dd7 Implement skill size ceiling test (500L/16KB)
+
+$ cat <dados>/ideias.jsonl
+{"id":"checklist-de-nove-dimensoes-no-briefing-do-modo-dev","titulo":"Afiar o template de briefing do modo-dev com o checklist de extracao de intencao"}
+{"id":"busca-previa-como-degrau-com-registro","titulo":"search-first: degrau 'existe pronto fora?' na escada do modo-dev, com bloco busca: conferido por script e agente pesquisador"}
+
+

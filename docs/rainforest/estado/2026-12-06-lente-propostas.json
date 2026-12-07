@@ -1,0 +1,29 @@
+{
+  "slug": "2026-12-06-lente-propostas",
+  "titulo": "Propostas da lente ICM no rainforest: caminho quebrado, skills no teto, mapa na raiz",
+  "criado_em": "2026-12-06",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "arquivo": "docs/rainforest/design/2026-12-06-lente-propostas.md",
+    "aprovado_por": "Luis em 2026-12-06: faz todas acho valido",
+    "em": "2026-12-06"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
