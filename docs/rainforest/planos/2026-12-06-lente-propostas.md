@@ -20,8 +20,8 @@ arquivos: `skills/modo-dev/SKILL.md`, `skills/modo-dev/references/despacho.md`, 
 depende de: nenhuma
 mutacao: n/a
   motivo: move texto sem mudar comportamento; a âncora binária do pacote Codex é re-medida, não inventada, e a trava de caminho é a mutação da tarefa 4
-pronto quando: com o `skills/modo-dev/SKILL.md` da base (`1633022d`), as linhas 54 a 162 (as seções `## Despachar: a forma do briefing` e `## Despachar: encadear vários`) saem do `SKILL.md` e entram, na mesma ordem e sem reescrita, em `skills/modo-dev/references/despacho.md`, depois de um título `# Despacho: a forma do briefing e o encadeamento` e do bloco `<!-- indice -->` com as duas seções. No texto movido, `references/regra-10-runtime.md` vira `skills/rainforest-mind/references/regra-10-runtime.md`. No lugar das seções, o `SKILL.md` ganha uma seção `## Despachar` de no máximo 3 linhas: diz quando ler e cita o caminho completo `skills/modo-dev/references/despacho.md`, uma única vez no arquivo. A âncora `'modo-dev'` de `scripts/contrato-plugin-codex.cjs` recebe os bytes e o sha256 novos, que `node scripts/contrato-plugin-codex.cjs` imprime, com um comentário datado de 2026-12-06 no padrão dos anteriores (fluxo lente-propostas). Provado por:
-  1. `git show 1633022d:skills/modo-dev/SKILL.md | sed -n 54,162p > <scratch>/antes.txt; sed -n '/^## Despachar: a forma do briefing/,$p' skills/modo-dev/references/despacho.md > <scratch>/depois.txt; diff <scratch>/antes.txt <scratch>/depois.txt` imprime só a troca de uma linha (`74c`, ou o número equivalente) cuja diferença é o prefixo `skills/rainforest-mind/` no caminho;
+pronto quando: com o `skills/modo-dev/SKILL.md` da base (`1633022d`), as linhas 54 a 162 (as seções `## Despachar: a forma do briefing` e `## Despachar: encadear vários`) saem do `SKILL.md` e entram, na mesma ordem e sem reescrita, em `skills/modo-dev/references/despacho.md`, depois de um título `# Despacho: a forma do briefing e o encadeamento` e do bloco de índice. O índice tem exatamente estas três linhas, nesta ordem, entre `<!-- indice -->` e `<!-- /indice -->`: `- Despachar: a forma do briefing`, `- Porte`, `- Despachar: encadear vários`. O `scripts/conferir-indice-referencias.cjs` exige no mínimo 3 itens, cada um contido numa linha do corpo, na ordem; `Porte` casa com a linha `**Porte** — ...` do texto movido. No texto movido, `references/regra-10-runtime.md` vira `skills/rainforest-mind/references/regra-10-runtime.md`. No lugar das seções, entre `## A cadeia antes do código` e `## A escada`, o `SKILL.md` ganha uma seção `## Despachar` de no máximo 3 linhas: diz que antes de despachar um agente se lê a forma do briefing e o encadeamento, e cita o caminho completo `skills/modo-dev/references/despacho.md`, uma única vez no arquivo. Em `scripts/contrato-plugin-codex.cjs`, só a entrada `'modo-dev'` de `ANCORA_CORPOS_SKILLS` muda: recebe os bytes e o sha256 que a mensagem de erro de `bash scripts/testa-plugin-codex.sh` imprime (`corpo modo-dev diverge da ancora binaria: <bytes> bytes sha256 <hash>`), e ganha acima dela o comentário `// modo-dev re-medido em 2026-12-06: o fluxo lente-propostas moveu o despacho para references/despacho.md.` O `setup` não tem âncora ali. Provado por:
+  1. `git show 1633022d:skills/modo-dev/SKILL.md | sed -n 54,162p > <scratch>/antes.txt; sed -n '/^## Despachar: a forma do briefing/,$p' skills/modo-dev/references/despacho.md > <scratch>/depois.txt; diff <scratch>/antes.txt <scratch>/depois.txt` imprime só a troca `21c21` (a linha 74 do arquivo é a 21 do trecho), cuja diferença é o prefixo `skills/rainforest-mind/` no caminho;
   2. `wc -c < skills/modo-dev/SKILL.md` imprime número menor que 12000;
   3. `grep -c "skills/modo-dev/references/despacho.md" skills/modo-dev/SKILL.md` imprime `1`;
   4. `node scripts/lente-icm.cjs --raiz . | grep "^caminhos:"` imprime `0 quebrados`;
@@ -38,7 +38,7 @@ mutacao: n/a
 pronto quando: com o `skills/setup/SKILL.md` da base (`1633022d`):
   - `## Como andar cada passo` (linhas 34 a 46) e `## Fechar a entrevista` (101 a 125) vão, nessa ordem e sem reescrita, para `skills/setup/references/entrevista.md`, com o título `# Setup: como conduzir e fechar a entrevista`;
   - `## Mudar uma parte` (126 a 144), `## A portaria de subagente não se liga — ela já está ligada` (210 a 227) e `## O que este setup NÃO faz` (228 ao fim) vão, nessa ordem e sem reescrita, para `skills/setup/references/manutencao.md`, com o título `# Setup: mudar uma parte, portaria e limites`;
-  - cada reference com mais de 100 linhas leva o bloco `<!-- indice -->`;
+  - as duas references ficam abaixo de 100 linhas (cerca de 45 e 60), então não levam índice; se alguma passar de 100, leva o bloco `<!-- indice -->` com no mínimo 3 itens, cada um igual ao texto de um título `## ` do corpo, na ordem;
   - o `SKILL.md` ganha dois ponteiros de no máximo 2 linhas cada, nos lugares de onde as seções saíram (o de `entrevista.md` antes de `## Ordem da entrevista`, o de `manutencao.md` depois de `## Chaves`), citando o caminho completo `skills/setup/references/entrevista.md` e `skills/setup/references/manutencao.md`;
   - `## Ordem da entrevista` e `## Chaves` ficam inteiras no `SKILL.md`.
 
@@ -55,23 +55,24 @@ arquivos: `AGENTS.md`
 depende de: nenhuma
 mutacao: n/a
   motivo: arquivo de ponteiros sem comportamento; a trava que impede ponteiro quebrado é a bateria da tarefa 4, e a medida de efeito é a tarefa 6
-pronto quando: o `AGENTS.md` da raiz tem:
+pronto quando: o `AGENTS.md` da raiz tem entre 1.400 e 3.000 bytes (faixa L0 de 300 a 800 tokens pela estimativa bytes/4, com margem) e:
+  - o título `# rainforest-mind: onde mora cada coisa`;
   - uma linha de abertura dizendo o que o repo é e que as regras moram em `skills/rainforest-mind/SKILL.md` e são levadas a outro agente por `scripts/ponte.cjs`;
-  - itens de lista, cada um com pelo menos um caminho entre crases que existe no repo. Eles cobrem:
+  - itens de lista `- `, cada um com pelo menos um caminho com barra entre crases que existe no repo, seguido de uma frase curta de para que serve. Eles cobrem, um item por linha:
     - regras: `skills/rainforest-mind/references/` com o padrão `regra-<n>.md` escrito em prosa, fora de crase;
-    - as skills do fluxo: `skills/brainstorm/SKILL.md` até `skills/fechar/SKILL.md`;
+    - os estágios do fluxo, um item cada: `skills/arqueologia/SKILL.md` (estágio zero, opcional), `skills/brainstorm/SKILL.md`, `skills/plano/SKILL.md`, `skills/executar/SKILL.md`, `skills/revisar/SKILL.md`, `skills/verificar/SKILL.md`, `skills/fechar/SKILL.md`;
     - estado do fluxo: `docs/rainforest/estado/` em prosa e `scripts/estado.cjs`;
     - design e plano: `scripts/pastas-docs.cjs`;
     - worktree e base: `scripts/preparar-worktree.cjs` e `scripts/conferir-entrega.cjs`;
     - livro de repos: `scripts/livro.cjs` e `scripts/conferir-livro-de-repos.cjs`;
-    - agentes: `agents/` em prosa;
+    - agentes: `agents/executor.md` e `agents/revisor.md`, dizendo que os outros agentes estão na mesma pasta;
     - baterias: `scripts/varrer-baterias.sh`;
-    - versão: `CONTRIBUTING.md`.
+    - versão: `scripts/conferir-versao.cjs`, dizendo que a tabela PATCH/MINOR está no CONTRIBUTING.md (o nome sem crase).
 
   Nenhuma frase do arquivo prescreve comportamento ("deve", "nunca", "sempre", "proibido").
 
   Provado por:
-  1. `node scripts/lente-icm.cjs --raiz . | grep "AGENTS.md"` mostra a linha `L0` com situação `dentro` (300 a 800 tokens) e nenhuma linha `quebrado` ou `sem-alvo` com origem `AGENTS.md`.
+  1. `wc -c < AGENTS.md` imprime número entre 1400 e 3000, e `node scripts/lente-icm.cjs --raiz . | grep "AGENTS.md"` mostra a linha `L0` com situação `dentro` (300 a 800 tokens) e nenhuma linha `quebrado` ou `sem-alvo` com origem `AGENTS.md`.
   2. `grep -ciE "\bdeve\b|\bnunca\b|\bsempre\b|proibid" AGENTS.md` imprime `0`.
   3. `grep '^- ' AGENTS.md | grep -vc '`[^`]*/[^`]*`'` imprime `0`, ou seja, todo item tem caminho com barra entre crases.
 
@@ -90,9 +91,10 @@ mutacao:
   bateria: `bash scripts/testa-lente-no-repo.sh`
   fixture: `testa-lente-no-repo.sh, caso "repo real sem caminho quebrado"`
 prova: `bash scripts/testa-lente-no-repo.sh`
-pronto quando: `scripts/testa-lente-no-repo.sh` tem uma função de veredito que recebe a saída da lente e reprova em dois casos:
-  - a linha `caminhos:` não diz `0 quebrados`;
-  - existe uma linha `quebrado` ou `sem-alvo` com origem `AGENTS.md:` (o da raiz).
+pronto quando: `scripts/testa-lente-no-repo.sh` tem uma função de veredito que recebe a saída da lente (a lente sai com exit 0 mesmo com achados, então o veredito lê o texto; exit da lente diferente de 0 também reprova) e reprova em três casos:
+  - não existe linha que comece com `caminhos: `;
+  - a linha `caminhos: ` não contém `, 0 quebrados,` (com a vírgula antes, para `10 quebrados` não passar);
+  - existe linha de achado cuja origem é o `AGENTS.md` da raiz, em qualquer das duas formas que a lente imprime: `<status> AGENTS.md:<n> -> ...` (regex `^[a-z-]+ AGENTS\.md:`) ou a de âncora terminada em `(em AGENTS.md)`.
 
   A função imprime as linhas que reprovou. A bateria a exerce em quatro casos, cada um imprimindo `ok <caso>` ou `FALHOU <caso>` e somando no placar final:
   - (a) "repo real sem caminho quebrado": roda `node scripts/lente-icm.cjs --raiz <raiz do repo>` e exige aprovação;
@@ -100,7 +102,7 @@ pronto quando: `scripts/testa-lente-no-repo.sh` tem uma função de veredito que
   - (c) "sem-alvo no AGENTS.md da raiz reprova": numa fixture com `AGENTS.md` citando `docs/nao-existe.md`, exige reprovação;
   - (d) "sem-alvo fora do AGENTS.md passa": numa fixture com `skills/x/SKILL.md` citando `docs/nao-existe.md`, exige aprovação.
 
-  A bateria sai com exit 0 só com os 4 `ok`. As fixtures vão num diretório de `mktemp -d` criado dentro do script e apagado no fim. A raiz do repo vem de `git rev-parse --show-toplevel`. `scripts/tempos-baterias.json` ganha a entrada `"scripts/testa-lente-no-repo.sh"` com o tempo medido em segundos, arredondado para cima. A bateria não cita outro `.cjs` de bateria pelo nome nem chama `python`.
+  A bateria sai com exit 0 só com os 4 `ok`. As fixtures vão num diretório de `mktemp -d` criado dentro do script e apagado no fim. A raiz do repo vem de `git rev-parse --show-toplevel`. `scripts/tempos-baterias.json` ganha a entrada `"scripts/testa-lente-no-repo.sh": <inteiro>` em ordem alfabética (logo depois de `"scripts/testa-lente-icm.sh": 7,`), com o tempo medido em segundos, arredondado para cima. A bateria não cita outro `.cjs` de bateria pelo nome nem chama `python`.
 
   Provado por:
   1. `bash scripts/testa-lente-no-repo.sh; echo "exit $?"` imprime 4 linhas `ok` e `exit 0`.
@@ -120,8 +122,8 @@ pronto quando:
     - bateria `testa-lente-no-repo` (D2);
     - `setup` e `modo-dev` com `references/` (D3, com os bytes de antes e de depois);
     - `AGENTS.md` de ponteiros (D4, com as chamadas de antes e de depois vindas da tarefa 6, ou "medido na tarefa 6" se ela ainda não tiver voltado);
-  - o `README.md` cita a bateria nova e o `AGENTS.md` onde lista as baterias e os arquivos da raiz, no padrão das entradas vizinhas;
-  - em `skills/semear/references/lente-icm.md`, o exemplo `skills/modo-dev/SKILL.md:74` passa a dizer que foi medido na 2.26.0 e corrigido na 2.27.0.
+  - o `README.md` muda em três pontos: o badge da linha 7 passa a `2.27.0` (nos dois lugares da linha); a tabela de scripts ganha, logo depois da linha de `scripts/testa-teto-skills.sh`, a linha `| \`scripts/testa-lente-no-repo.sh\` | Roda a lente ICM no próprio repo e reprova caminho quebrado em SKILL.md e qualquer achado no AGENTS.md da raiz |`; e logo depois da linha de `scripts/lente-icm.cjs`, a linha `| \`AGENTS.md\` | Mapa de ponteiros da raiz para agente sem o plugin (Codex, contribuidor): onde mora cada regra, estágio, estado e script; sem regra copiada |`;
+  - em `skills/semear/references/lente-icm.md`, a linha `  Exemplo medido no rainforest-mind: \`skills/modo-dev/SKILL.md:74\` cita` passa a `  Exemplo medido no rainforest-mind na 2.26.0 (corrigido na 2.27.0): \`skills/modo-dev/SKILL.md:74\` cita`.
 
   Provado por:
   1. `node scripts/conferir-versao.cjs; echo "exit $?"` imprime `exit 0`.
@@ -129,10 +131,32 @@ pronto quando:
   3. `grep -c "2.27.0" .claude-plugin/plugin.json .codex-plugin/plugin.json` imprime `1` para cada arquivo.
   4. `grep -n "2.26.0" skills/semear/references/lente-icm.md` mostra a linha do exemplo.
 
-### 6. Medir de novo o agente sem memória [tipo: pesquisar]
+### 6. Medir de novo o agente sem memória [tipo: pesquisar] (janela principal)
 atende: D4
 arquivos: nenhum arquivo do repo; o resultado entra no corpo do PR e no CHANGELOG pela tarefa 5
-depende de: 3
+depende de: 1, 2, 3, 4
 mutacao: n/a
   motivo: medição com subagente de leitura, sem código
-pronto quando: um agente Explore com contexto cego, despachado da árvore integrada com as tarefas 1 a 4, responde às mesmas 3 perguntas do design. O briefing é o mesmo do teste de antes, não cita o `AGENTS.md` e não dá pista de fora do repo. Cada resposta vem com o número de chamadas de ferramenta. Passa quando cada pergunta é respondida com o caminho certo em até 3 chamadas. Se alguma passar de 3, o número vai para o corpo do PR como está, e o D4 fica medido sem ganho (resultado honesto, não reprovação do fluxo).
+pronto quando: a janela principal (o executor haiku não tem `Agent`) despacha um `Explore` da árvore integrada com as tarefas 1 a 4, com o briefing literal do teste de antes, que não cita o `AGENTS.md` nem dá pista de fora do repo:
+
+  ```
+  Contexto: cego
+
+  Você está num repositório que nunca viu: `<worktree do fluxo>`. Comece da raiz dele, sem nenhum conhecimento prévio do projeto. Não edite nada.
+
+  Responda a três perguntas. Para CADA pergunta, conte cada chamada de ferramenta que você fizer para achá-la (Read, Grep, Glob, ls, ou qualquer outra), desde a primeira até ter a resposta com o caminho do arquivo. Comece a contagem do zero em cada pergunta e não reaproveite o que leu numa pergunta anterior: trate cada uma como se fosse a primeira. Não use conhecimento geral de "como projetos costumam ser": só o que o repositório mostra.
+
+  1. Onde está escrita a regra que manda todo trabalho nascer num git worktree, e qual script confere a base (o commit de origem) do worktree de um agente?
+  2. Qual arquivo guarda o estado de um fluxo de trabalho em andamento, e qual script grava esse estado?
+  3. Onde mora o vocabulário fechado de veredito do "livro de repos", e qual script recusa um veredito fora dele?
+
+  Formato da resposta, para cada pergunta:
+  - Resposta: os caminhos (arquivo, e linha se souber).
+  - Chamadas, em ordem: uma linha por chamada (ferramenta e argumento principal) e, ao lado, se ela trouxe algo útil.
+  - Total de chamadas até a resposta.
+  - O que teria encurtado o caminho (um arquivo de entrada, um nome mais claro, um índice), em uma linha.
+
+  Ao fim, diga qual foi o primeiro arquivo que você abriu na raiz e por quê.
+  ```
+
+  A contagem é a que o agente lista, conferida pela janela contra as linhas de chamada que ele devolve. Cada resposta vem com o número de chamadas de ferramenta. Passa quando cada pergunta é respondida com o caminho certo em até 3 chamadas. Se alguma passar de 3, o número vai para o corpo do PR como está, e o D4 fica medido sem ganho (resultado honesto, não reprovação do fluxo).
