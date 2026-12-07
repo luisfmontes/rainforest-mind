@@ -263,6 +263,6 @@ pronto quando: emenda de 2026-12-06, com os achados da revisão rodada 1 (`VERED
    - **Índice:** o bloco `<!-- indice -->` ganha o item "Limites", e `node scripts/conferir-indice-referencias.cjs` sai com exit 0.
 
 Provas finais:
-- `bash scripts/testa-lente-icm.sh` com exit 0 e os 16 casos;
+- `bash scripts/testa-lente-icm.sh` com exit 0 e os 17 casos (11 de antes e os 6 desta tarefa);
 - no rainforest-mind, `node scripts/lente-icm.cjs --raiz .` continua dando `1 quebrados, 9 sem alvo no repo`;
 - `bash scripts/testa-teto-skills.sh`, `bash scripts/testa-indice-referencias.sh` e `bash scripts/testa-plugin-codex.sh` com exit 0.
