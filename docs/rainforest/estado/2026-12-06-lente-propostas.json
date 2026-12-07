@@ -81,23 +81,23 @@
     ]
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "6dab27e65f54b1244ff507fd1bedb7bfdf8304b6",
+      "head": "eece153022d98d10c70e5586ad77105f5e51c80d",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a22adf7922eb1f923",
+        "agente_id": "a2a2d0e93c3f34e32",
         "veredito": "ok",
         "em": "2026-12-06",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a22adf7922eb1f923.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a2a2d0e93c3f34e32.jsonl"
       }
     ],
-    "achados": 2,
+    "achados": 0,
     "base": "b0750667e3df56ef8d0a89b3cf2fe547feab67b1",
-    "head": "6dab27e65f54b1244ff507fd1bedb7bfdf8304b6",
+    "head": "eece153022d98d10c70e5586ad77105f5e51c80d",
     "em": "2026-12-06",
     "voltas": [
       {
@@ -111,13 +111,29 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-afef54e05f8abbf8d.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a22adf7922eb1f923",
+            "veredito": "ok",
+            "em": "2026-12-06",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/85d17bbc-1bf5-4651-8922-16b42a13a5ca/subagents/agent-a22adf7922eb1f923.jsonl"
+          }
+        ]
       }
     ],
     "residuo": "caso (f) nao distingue o ramo -z do elif; comportamento igual nos dois"
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-06"
+    "status": "ok",
+    "em": "2026-12-07",
+    "comando": "bash scripts/testa-lente-no-repo.sh; node scripts/lente-icm.cjs --raiz .; 20 baterias por varrer-baterias.sh --so; conferir-fluxo mutacoes",
+    "saida": "8 ok, 0 falha(s); caminhos: 111 citados, 0 quebrados, 8 sem alvo no repo; AGENTS.md L0 510 dentro; setup 10653 B, modo-dev 8714 B; total=20 vermelhas:[]; tarefas 4 e 8 vermelho; medida do agente sem memoria 2, 2 e 2 chamadas ate o caminho",
+    "sensor_externo": "node scripts/lente-icm.cjs",
+    "head": "eece153022d98d10c70e5586ad77105f5e51c80d"
   },
   "fechar": {
     "status": "pendente",
