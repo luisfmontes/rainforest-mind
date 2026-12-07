@@ -160,3 +160,19 @@ pronto quando: a janela principal (o executor haiku não tem `Agent`) despacha u
   ```
 
   A contagem é a que o agente lista, conferida pela janela contra as linhas de chamada que ele devolve. Cada resposta vem com o número de chamadas de ferramenta. Passa quando cada pergunta é respondida com o caminho certo em até 3 chamadas. Se alguma passar de 3, o número vai para o corpo do PR como está, e o D4 fica medido sem ganho (resultado honesto, não reprovação do fluxo).
+
+### 7. AGENTS.md aponta a regra 11 e a constante do vocabulário [tipo: docs]
+atende: D4
+arquivos: `AGENTS.md`
+depende de: 6
+mutacao: n/a
+  motivo: dois ponteiros num arquivo de ponteiros; a trava de ponteiro quebrado é a bateria da tarefa 4 e a medida é a repetição da tarefa 6
+pronto quando: esta tarefa é uma emenda do plano, feita depois que a tarefa 6 mediu 6, 3 e 5 chamadas. Na Q1 o agente achou o script pelo `AGENTS.md`, mas precisou de grep para achar a regra. Na Q3 precisou de 3 leituras do script para achar a constante. Com o `AGENTS.md` da raiz:
+  - o item "Worktree e base" cita `skills/rainforest-mind/references/regra-11.md` como a regra que manda o trabalho nascer em worktree;
+  - o item "Livro de repos" cita a âncora de símbolo `scripts/conferir-livro-de-repos.cjs#VOCAB` e o arquivo que ele confere.
+
+  Provado por:
+  1. `wc -c < AGENTS.md` imprime número entre 1400 e 3000.
+  2. `node scripts/lente-icm.cjs --raiz . | grep "AGENTS.md"` mostra `L0` com `dentro` e nenhuma linha `quebrado` ou `sem-alvo` com origem `AGENTS.md`.
+  3. `bash scripts/testa-lente-no-repo.sh` imprime `4 ok`.
+  4. A medida da tarefa 6 é repetida com o mesmo briefing literal, e o total de chamadas de cada pergunta vai para o corpo do PR como saiu.

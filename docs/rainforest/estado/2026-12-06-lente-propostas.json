@@ -25,21 +25,15 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-06",
-    "tarefas_ok": 3,
-    "tarefas": 6,
-    "em_voo": [
-      {
-        "agente": "executor",
-        "tarefa": "4 bateria testa-lente-no-repo",
-        "desde": "2026-12-06",
-        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
-      }
-    ],
+    "tarefas_ok": 4,
+    "tarefas": 7,
+    "em_voo": [],
     "em": "2026-12-06",
     "integradas": [
       1,
       2,
-      3
+      3,
+      4
     ]
   },
   "revisar": {
