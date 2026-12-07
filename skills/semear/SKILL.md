@@ -79,6 +79,19 @@ O achado entra no mesmo método abaixo, e a citação é o transcript com a linh
 positivo e levar o repo para onde não devia — ele escolhe as sessões, e escolhe
 o que vira trabalho. Lente da skill `retro` (mattpocock/skills v1.3, MIT).
 
+## Lente ICM
+
+A lente mede como o contexto do repo está organizado: os caminhos citados e o
+tamanho do que carrega na abertura. Roda só quando o dev chama `/semear`, sem
+hook. O comando é `node scripts/lente-icm.cjs [--raiz <dir>]`. Ele mede e não
+propõe; quem propõe é a janela.
+
+Cada proposta vinda da lente cola o `comando:` e as linhas da medição que a
+sustentam. Sem isso, não sai.
+
+O detalhe (faixas, o agente sem memória e o que fica fora da lente) está em
+`references/lente-icm.md`.
+
 ## O método
 
 1. **Agrupe por família, não por item.** Três observações sobre relato de agente
@@ -98,8 +111,7 @@ o que vira trabalho. Lente da skill `retro` (mattpocock/skills v1.3, MIT).
 
 ## A regra que sustenta a skill
 
-**Toda proposta cita o registro que a origina** — id da observação, arquivo do
-relatório, data. Sem registro, não se propõe.
+**Toda proposta cita o registro que a origina, ou a medição que a sustenta** — id da observação, arquivo do relatório e data, ou o comando e a saída colados de uma medição deste repositório. Sem registro nem medição, não se propõe; boa prática genérica continua fora.
 
 Isso não é formalidade: é o que separa esta skill do recomendador oficial. Sem a
 citação ela vira uma segunda opinião genérica sobre boas práticas, e aí o usuário
@@ -108,7 +120,7 @@ tem duas ferramentas fazendo a mesma coisa, uma delas pior.
 ## Fechar
 
 Apresente as propostas numeradas, cada uma com: **o que impede**, **a evidência**
-(id ou arquivo), **o mecanismo** e **como se saberia**. Então **pare**.
+(id, arquivo ou medição), **o mecanismo** e **como se saberia**. Então **pare**.
 
 Ele escolhe. O que ele aceitar vira trabalho — pelo fluxo, se for grande
 (`Skill(brainstorm)`), ou direto, se for pequeno. O que ele não escolher agora
