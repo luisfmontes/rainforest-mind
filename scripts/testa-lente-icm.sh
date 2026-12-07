@@ -224,5 +224,23 @@ else
   falhou_em "span de crase dupla nao esconde a citacao seguinte (exit $EXIT_CD)"
 fi
 
+# 18. caminho relativo a raiz do plugin (pasta com .claude-plugin/) existe; sem o marcador, quebrado
+PL="$T/plugins"
+mkdir -p "$PL/pa/.claude-plugin" "$PL/pa/hooks" "$PL/pa/skills/s" "$PL/pb/hooks" "$PL/pb/skills/s"
+printf '%s\n' '{}' > "$PL/pa/.claude-plugin/plugin.json"
+printf '%s\n' '// h' > "$PL/pa/hooks/trava-a.cjs"
+printf '%s\n' '// h' > "$PL/pb/hooks/trava-b.cjs"
+printf '%s\n' '# s' 'A trava (`hooks/trava-a.cjs`).' > "$PL/pa/skills/s/SKILL.md"
+printf '%s\n' '# s' 'A trava (`hooks/trava-b.cjs`).' > "$PL/pb/skills/s/SKILL.md"
+node "$LENTE" --raiz "$PL" > "$T/saida-pl.txt" 2> "$T/err-pl.txt"
+EXIT_PL=$?
+if [ "$EXIT_PL" -eq 0 ] && grep -qF 'caminhos: 2 citados, 1 quebrados, 0 sem alvo no repo' "$T/saida-pl.txt" \
+  && ! grep -qF 'trava-a.cjs' "$T/saida-pl.txt" \
+  && grep -qF 'quebrado pb/skills/s/SKILL.md:2 -> hooks/trava-b.cjs (existe em pb/hooks/trava-b.cjs)' "$T/saida-pl.txt"; then
+  passou "caminho relativo a raiz do plugin existe; sem .claude-plugin, quebrado"
+else
+  falhou_em "caminho relativo a raiz do plugin existe; sem .claude-plugin, quebrado (exit $EXIT_PL)"
+fi
+
 echo "$ok ok, $falhou falha(s)"
 [ "$falhou" -eq 0 ]

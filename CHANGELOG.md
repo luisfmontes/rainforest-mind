@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.27.1 — 2026-12-07
+
+Conserto: a lente ICM parou de acusar caminho certo como quebrado em repo de vários plugins.
+
+- **Raiz do plugin.** A lente passa a resolver o caminho citado também a partir da pasta mais próxima com `.claude-plugin/`, além da raiz do repo e da pasta do arquivo. Num repo de vários plugins medido em 2026-12-07, um `hooks/<trava>.cjs` citado numa skill saía `quebrado` e é relativo ao plugin: a medida caiu de 3 para 2 quebrados, e os dois restantes são ambíguos de verdade. Bateria `testa-lente-icm` com o caso 18, que exige o marcador: sem `.claude-plugin/`, o mesmo caminho continua `quebrado`.
+
 ## 2.27.0 — 2026-12-06
 
 Conserto e melhoria: a lente ICM passa a medir o próprio repo, e o `setup` e o `modo-dev` ficam menores de ler.

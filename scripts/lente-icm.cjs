@@ -80,6 +80,19 @@ for (const rel of arquivosDe().sort(cmp)) {
   if (!porNome.has(nome)) porNome.set(nome, rel);
 }
 
+// raiz do plugin que contém o arquivo: a pasta mais próxima, subindo até a raiz medida,
+// que tem `.claude-plugin/`. Em repo de vários plugins, `hooks/x.cjs` citado numa skill
+// é relativo a essa pasta, não à raiz do repo (falso positivo medido num repo de vários plugins, 2026-12-07).
+function raizDoPlugin(abs) {
+  let dir = path.dirname(abs);
+  while (dir.startsWith(raiz)) {
+    if (fs.existsSync(path.join(dir, '.claude-plugin'))) return dir;
+    if (dir === raiz) break;
+    dir = path.dirname(dir);
+  }
+  return null;
+}
+
 // CAMINHOS: caminho simples entre crases e citação com linha ou símbolo
 const linhasQuebradas = [];
 const linhasSemAlvo = [];
@@ -89,12 +102,14 @@ let semAlvo = 0;
 for (const { rel } of medidos) {
   const abs = path.join(raiz, rel);
   const linhas = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
+  const plugin = raizDoPlugin(abs);
   linhas.forEach((linha, i) => {
     for (const m of linha.matchAll(RE_CRASES)) {
       const c = m[2];
       if (!RE_CAMINHO.test(c) || RE_EXCLUIDO.test(c)) continue;
       citados++;
-      const existe = fs.existsSync(path.join(raiz, c)) || fs.existsSync(path.join(path.dirname(abs), c));
+      const existe = fs.existsSync(path.join(raiz, c)) || fs.existsSync(path.join(path.dirname(abs), c))
+        || (plugin !== null && fs.existsSync(path.join(plugin, c)));
       if (!existe) {
         const movido = porNome.get(path.posix.basename(c));
         if (movido) {
