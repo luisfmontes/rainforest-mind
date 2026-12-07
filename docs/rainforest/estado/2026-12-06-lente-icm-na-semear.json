@@ -20,9 +20,9 @@
     "em": "2026-12-06"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-06",
-    "tarefas_ok": 5,
+    "tarefas_ok": 6,
     "tarefas": 6,
     "carimbos": [
       {
@@ -73,10 +73,11 @@
       1,
       2,
       4,
-      5
+      5,
+      6
     ],
     "comando": "bash scripts/testa-lente-icm.sh; node scripts/lente-icm.cjs --raiz .",
-    "saida": "11 ok, 0 falha(s); caminhos: 92 citados, 1 quebrados, 9 sem alvo no repo; 21 linhas L2 = 21 do git ls-files; sem L0 (esperado)",
+    "saida": "17 ok, 0 falha(s); caminhos: 92 citados, 1 quebrados, 9 sem alvo no repo",
     "mutacao": [
       {
         "tarefa": 1,
@@ -102,14 +103,11 @@
         "tarefa": 5,
         "resultado": "vermelho",
         "fixture": "testa-lente-icm.sh, caso \"caminho simples inexistente sai como quebrado\""
-      }
-    ],
-    "em_voo": [
+      },
       {
-        "agente": "executor",
-        "tarefa": "6 achados da revisao",
-        "desde": "2026-12-06T23:45:00-03:00",
-        "sessao": "85d17bbc-1bf5-4651-8922-16b42a13a5ca"
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "testa-lente-icm.sh, caso \"citacao relativa ao arquivo que cita existe\""
       }
     ]
   },
