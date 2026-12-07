@@ -61,6 +61,8 @@ A revisão automática apontou que o mapa mascarado esconde o `cd` de um corpo q
 
 Isso é regressão desta rodada, não resíduo da #737: a base barrava. O D1 ganha a soma condicional. Quando o texto que a máscara apagou tem `cd`, `pushd`, `popd`, `chdir` ou `Set-Location`, e o texto fora dos corpos tem `source`, `.`, `eval` ou `exec`, o mapa cru **soma** aos destinos do segmento, e o pior decide. Sem as duas condições, vale o D1 como estava. A união incondicional, a outra sugestão da revisão, foi descartada (ver abaixo). O resíduo do D3 encolhe: a forma que muda o diretório sem nenhuma das palavras acima (ex.: `cd` montado por variável dentro do corpo) continua com a #737.
 
+A segunda revisão automática, sobre a própria emenda, apontou grafias que a regex não reconhece. São `\cd`, `'cd'`, `"source"` e `\eval`, além do corpo referenciado depois por caminho ou variável. Ela sugeriu `somarCru = textoDoMapa !== texto`, isto é, somar o mapa cru sempre que a máscara mudou algo. A sugestão foi descartada: todo heredoc mascarado voltaria a trazer o incerto do mapa cru, e a #780 reabriria inteira. As grafias com aspa ou contrabarra são ofuscação deliberada, fora do D3. O corpo executado por referência é a inversão da #737. Pela regra de parada do plano, ficam registrados como resíduo da #737, e esta rodada não estende a regex.
+
 ## Avaliado e descartado
 
 - **União incondicional dos mapas mascarado e cru (sugestão da revisão de segurança).** Devolve a #780: o mapa cru põe o `gh` do caso `print("it's ok")` como incerto, e o pior decide. A soma fica condicionada a um corpo que muda de diretório e a uma execução no shell atual.
