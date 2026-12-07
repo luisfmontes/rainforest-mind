@@ -1,0 +1,58 @@
+{
+  "slug": "2026-12-07-zerar-issues-24",
+  "titulo": "Gate de publicação lê heredoc como dado no mapa de cwd e diz o que concluiu (#780)",
+  "criado_em": "2026-12-07",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-07-zerar-issues-24.md",
+    "em": "2026-12-07"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  },
+  "decididos": [
+    {
+      "pergunta": "Q1 alcance do conserto do mapa",
+      "escolha": "A: so o gate de publicacao, medir os outros 7 consumidores",
+      "porque": "lib tem 8 consumidores; falha aberta medida e deste gate",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:47.783Z"
+    },
+    {
+      "pergunta": "Q2 conteudo da mensagem",
+      "escolha": "bloco Como o gate concluiu, uma linha por destino com motivo",
+      "porque": "pedido 2 da #780",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:47.955Z"
+    },
+    {
+      "pergunta": "Q3 onde a mensagem entra",
+      "escolha": "nos tres caminhos (gh segmentado, rede, arquivo/commit)",
+      "porque": "os tres dao desconhecida com a mesma mensagem muda",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:48.142Z"
+    },
+    {
+      "pergunta": "Q4 #737",
+      "escolha": "brainstorm logo depois deste fluxo",
+      "porque": "e a fronteira do residuo declarado aqui",
+      "estagio": "design",
+      "em": "2026-12-07T11:28:48.320Z"
+    }
+  ]
+}
