@@ -323,6 +323,9 @@ console.log("== E. repositorio sem trilho de fluxo ==");
   descartar(repo);
 }
 
+// Nas secoes F, G (campo branch) e O o escritor e o resolvedor-de-build, nao o executor:
+// desde a 2.28.0 (#795) os quatro agentes do fluxo rainforest sao recusados em repositorio
+// protheus antes desta regra. O resolvedor declara escreve: true e cai no mesmo ramo.
 // == F. trilho protheus: .gates.json recente libera, antigo nao ==
 console.log("== F. trilho protheus: .gates.json recente libera ==");
 {
@@ -332,14 +335,14 @@ console.log("== F. trilho protheus: .gates.json recente libera ==");
   const gates = path.join(plans, "2026-10-08-teste.gates.json");
   fs.writeFileSync(gates, "{}\n", "utf8");
 
-  const recente = despachar(repo, repo.main, "rainforest-mind:executor");
+  const recente = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
   caso("F1 protheus com .gates.json recente: executor passa: exit 0",
     recente.status === 0, `exit=${recente.status} stderr=${recente.stderr}`);
 
   const umaSemanaAtras = (Date.now() - 2 * 24 * 3600 * 1000) / 1000;
   fs.utimesSync(gates, umaSemanaAtras, umaSemanaAtras);
 
-  const antigo = despachar(repo, repo.main, "rainforest-mind:executor");
+  const antigo = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
   caso("F2 protheus com .gates.json de ha 2 dias: executor sai 2",
     antigo.status === 2, `exit=${antigo.status} stderr=${antigo.stderr}`);
   caso("F2 stderr traz as saidas do fluxo protheus e do caminho leve",
@@ -350,7 +353,7 @@ console.log("== F. trilho protheus: .gates.json recente libera ==");
   caso("F3 estado.cjs leve grava o registro no trilho protheus",
     leve.status === 0, `exit=${leve.status} stdout=${leve.stdout} stderr=${leve.stderr}`);
 
-  const comLeve = despachar(repo, repo.main, "rainforest-mind:executor");
+  const comLeve = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
   caso("F3 com leve na branch, executor no protheus com gates antigo passa: exit 0",
     comLeve.status === 0, `exit=${comLeve.status} stderr=${comLeve.stderr}`);
 
@@ -371,17 +374,17 @@ console.log("== G. trilho protheus: campo branch do .gates.json ==");
   };
 
   gravar(JSON.stringify({ branch: "outra-branch", gates: [] }), 0);
-  const outra = despachar(repo, repo.main, "rainforest-mind:executor");
+  const outra = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
   caso("G1 gates de outra branch com mtime de agora: executor sai 2",
     outra.status === 2, `exit=${outra.status} stderr=${outra.stderr}`);
 
   gravar(JSON.stringify({ branch: "main", gates: [] }), 72);
-  const igual = despachar(repo, repo.main, "rainforest-mind:executor");
+  const igual = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
   caso("G2 gates com a branch atual e mtime de 3 dias: executor passa: exit 0",
     igual.status === 0, `exit=${igual.status} stderr=${igual.stderr}`);
 
   gravar("{ isto nao e json", 0);
-  const ilegivel = despachar(repo, repo.main, "rainforest-mind:executor");
+  const ilegivel = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
   caso("G3 gates ilegivel com mtime de agora e ignorado: executor sai 2, sem queda do hook",
     ilegivel.status === 2, `exit=${ilegivel.status} stderr=${ilegivel.stderr}`);
 
@@ -933,7 +936,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     comRaizVelha(repo);
     const arq = gravarEm(repo.main, rel, texto);
     if (preparar) preparar(arq);
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso(nome, r.status === esperado, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   };
@@ -949,7 +952,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     const repo = novoRepo();
     fs.mkdirSync(path.join(repo.main, "docs", "rainforest", "estado"), { recursive: true });
     if (preparar) preparar(repo);
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso(nome, r.status === esperado, `exit=${r.status} stderr=${r.stderr}`);
     if (confere) caso(`${nome.split(" ")[0]} stderr diz onde procurou o .gates.json`,
       /\/\*\/docs\/plans/.test(r.stderr || ""), r.stderr);
@@ -977,7 +980,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     gravarEm(repo.main, "Cliente/docs/plans/x.gates.json", "{}\n");
     git(repo.main, ["add", "Cliente"]);
     git(repo.main, ["commit", "-q", "-m", "gates"]);
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O13 trilho rainforest na raiz e .gates.json do cliente commitado na branch: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -997,7 +1000,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["add", "Cliente"]);
     git(repo.main, ["commit", "-q", "-m", "fix"]);
     envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O19 (#732) trilho rainforest, branch fix/ sem fluxo, .gates.json do cliente commitado na main ha pouco: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1043,7 +1046,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
       gravarEm(repo.main, "Cliente/docs/plans/x-plan.md", "plano sem commit\n");
       envelhecer(velho);
       envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
-      const r = despachar(repo, repo.main, "rainforest-mind:executor");
+      const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
       caso(nome, r.status === esperado, `exit=${r.status} stderr=${r.stderr}`);
       descartar(repo);
       return;
@@ -1054,7 +1057,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     commitVelho(repo.main, "trabalho");
     envelhecer(velho);
     envelhecer(path.join(repo.main, "Cliente", "docs", "plans", "x.gates.json"));
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso(nome, r.status === esperado, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
   };
@@ -1069,7 +1072,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     // O17: repositorio so com trilho rainforest: a recusa nao fala do trilho protheus.
     const repo = novoRepo();
     fs.mkdirSync(path.join(repo.main, "docs", "rainforest", "estado"), { recursive: true });
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O17 so trilho rainforest: recusa sai 2 sem a linha do trilho protheus",
       r.status === 2 && !/trilho protheus:/.test(r.stderr || ""), `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1081,7 +1084,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["add", "docs/plans/x.gates.json"]);
     commitVelho(repo.main, "gates velho");
     fs.utimesSync(arq, new Date(), new Date());
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O20 .gates.json da raiz commitado ha 2 dias com mtime de agora (worktree novo) nao abre: exit 2",
       r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1093,7 +1096,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["add", "docs/plans/x.gates.json"]);
     git(repo.main, ["commit", "-q", "-m", "gates agora"]);
     envelhecer(arq);
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O21 .gates.json da raiz commitado agora com mtime de 2 dias abre: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1105,7 +1108,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["add", "docs/plans/x.gates.json"]);
     commitVelho(repo.main, "gates velho");
     gravarEm(repo.main, "docs/plans/x.gates.json", '{"x":1}\n');
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O22 .gates.json da raiz commitado ha 2 dias e modificado agora abre: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1117,7 +1120,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["add", ".gitignore"]);
     git(repo.main, ["commit", "-q", "-m", "ignora gates"]);
     gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O23 .gates.json da raiz ignorado pelo .gitignore e recente abre: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1130,7 +1133,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["commit", "-q", "-m", "ignora gates"]);
     const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
     envelhecer(arq);
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O24 .gates.json da raiz ignorado e de 2 dias nao abre: exit 2",
       r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1143,7 +1146,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["add", ".gitignore"]);
     git(repo.main, ["commit", "-q", "-m", "ignora a pasta de planos"]);
     gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O25 .gates.json recente em pasta inteira ignorada abre: exit 0",
       r.status === 0, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);
@@ -1156,7 +1159,7 @@ console.log("== O. multi-cliente (portaria-publicacao D1) ==");
     git(repo.main, ["commit", "-q", "-m", "ignora a pasta de planos"]);
     const arq = gravarEm(repo.main, "docs/plans/x.gates.json", "{}\n");
     envelhecer(arq);
-    const r = despachar(repo, repo.main, "rainforest-mind:executor");
+    const r = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
     caso("O26 .gates.json de 2 dias em pasta inteira ignorada nao abre: exit 2",
       r.status === 2, `exit=${r.status} stderr=${r.stderr}`);
     descartar(repo);

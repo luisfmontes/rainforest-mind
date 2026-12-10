@@ -1,0 +1,33 @@
+{
+  "slug": "2026-12-10-portaria-protheus",
+  "titulo": "Portaria barra agentes do fluxo rainforest em repositório Protheus (#795)",
+  "criado_em": "2026-12-10",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-10-portaria-protheus.md",
+    "em": "2026-12-10"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-10-portaria-protheus.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-10"
+  },
+  "executar": {
+    "status": "pendente",
+    "catraca_mutacao": "2026-12-10"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

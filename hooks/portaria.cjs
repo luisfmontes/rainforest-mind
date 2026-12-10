@@ -264,6 +264,17 @@ function detectarTrilhoFluxo(raiz) {
   return arquivos.some((f) => f.endsWith(".gates.json")) ? "protheus" : null;
 }
 
+/* Os quatro agentes do fluxo rainforest que tem equivalente no trilho protheus
+ * (design 2026-12-10-portaria-protheus, D2). Com o prefixo `rainforest-mind:` ou
+ * nu; outro prefixo (`protheus:...`) nao e deste plugin. */
+const AGENTES_DO_FLUXO_RAINFOREST = new Set(["planejador", "executor", "revisor", "tester"]);
+function agenteDoFluxoRainforest(bruto) {
+  if (typeof bruto !== "string") return false;
+  const i = bruto.indexOf(":");
+  if (i !== -1 && bruto.slice(0, i) !== "rainforest-mind") return false;
+  return AGENTES_DO_FLUXO_RAINFOREST.has(i === -1 ? bruto : bruto.slice(i + 1));
+}
+
 function normalizarNomeAgente(nome) {
   if (!nome || typeof nome !== "string") return null;
   // Remove prefixo tipo 'rainforest-mind:' se existir
@@ -775,6 +786,30 @@ function main() {
       `agente despachado e FOLHA e nao despacha agente (regra 10): faca o trabalho sozinho e, se nao couber, ` +
       `devolva resultado parcial com a lista explicita do que nao conferiu — quem particiona e quem despachou, nunca a folha. ` +
       `Para desligar nesta arvore: "agente-folha": false em .rainforest/config.json do projeto.`;
+    gravarDespacho(raiz, "deny", nomeAgente, estagioLog, sessao, motivo);
+    negar(motivo);
+  }
+
+  // Design 2026-12-10-portaria-protheus (#795), D1-D5: repositorio do trilho
+  // protheus (docs/plans/*.gates.json, sem docs/rainforest/estado/) nao recebe os
+  // agentes do fluxo rainforest. Mesmo criterio do `estado.cjs iniciar`, que ja
+  // recusa abrir fluxo ali. Vem antes do manifesto e nao olha estagio, `leve` nem
+  // `protheusLibera`: o despacho de 2026-12-07 passou justamente porque o trilho
+  // protheus estava aberto para a branch. A recusa e sobre qual plugin atende o
+  // repositorio, nao sobre o estagio.
+  if (detectarTrilhoFluxo(raiz) === "protheus" && agenteDoFluxoRainforest(nomeAgenteBruto)) {
+    const equivalente = {
+      planejador: "/protheus:plan",
+      executor: "/protheus:implement (protheus:protheus-implementer)",
+      revisor: "protheus:protheus-reviewer e protheus:protheus-spec-reviewer",
+      tester: "/protheus:test-web (E2E de tela) ou /protheus:qa",
+    }[nomeAgente];
+    const motivo =
+      `'${nomeAgenteBruto}' e agente do fluxo rainforest, e este repositorio segue o trilho protheus ` +
+      `(docs/plans/*.gates.json, sem docs/rainforest/estado/). Use o equivalente do plugin protheus: ${equivalente}. ` +
+      `Documentador, depurador, arqueologo e os agentes de leitura continuam liberados. ` +
+      `Se este repositorio tambem usa o fluxo do rainforest (script ou doc que nao e AdvPL/TLPP), ` +
+      `crie docs/rainforest/estado/ e ele passa a ser repositorio misto.`;
     gravarDespacho(raiz, "deny", nomeAgente, estagioLog, sessao, motivo);
     negar(motivo);
   }
