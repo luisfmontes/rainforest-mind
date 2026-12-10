@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.29.0 — 2026-12-10
+
+A máscara de heredoc inverteu o padrão: o corpo é dado só quando vai para um destino conhecido (#737, #789, #790).
+
+- **Três classes de destino.** `inerte`: `git commit -F`, `gh --body-file`, `cat`/`tee` para arquivo e leitores, quando o resto do comando é todo de comandos conhecidos. O corpo é dado em todos os gates. `naoshell`: `python -`, `node -` e o arquivo executado só por interpretador não-shell. O corpo também é dado, e o staging lê dele só os trechos `git`. `analisado`: qualquer outro destino e toda dúvida (`${` multilinha, crase, `<(`, aspa solta, heredoc sem fechamento, grupo multilinha com pipe). Antes, o corpo era dado e só virava código quando a lib reconhecia um jeito de executar o arquivo, lista que não fechava. Das 51 formas da #737, o staging passa a barrar 47; antes barrava 10. As quatro restantes estão na #801.
+- **Staging com segunda passada.** O `gate-staging-total` lê o comando de novo com o corpo analisado só pelos trechos `git`. Ela pega o `git add -A` escondido em `awk -f`, `sed -f`, `lua` e `php`.
+- **Mapa de cwd sobre o texto mascarado.** O `gate-fechar-issue`, o `gate-subagente-sem-gh` e o `gate-worktree` montam o mapa de cwd com os corpos que são dado mascarados, como o `gate-publicacao-destino` já fazia (#789). Um `# don't` no corpo deixava o `gh issue comment` de um script em outra pasta passar no `gate-subagente-sem-gh`.
+- **O `.` só é `source` em posição de comando (#790).** O `ls .` e o `find .` não fazem mais do corpo um script. No staging, a prosa `(x). A tabela` e o `.` sozinho não barram, e eram 79 dos 104 bloqueios novos medidos no corpus. O delimitador sem aspas e sem expansão segue as classes do citado.
+
 ## 2.28.0 — 2026-12-10
 
 Trava nova: a portaria recusa os agentes do fluxo rainforest em repositório do trilho protheus (#795).
