@@ -1,0 +1,28 @@
+{
+  "slug": "2026-12-10-heredoc-inverter",
+  "titulo": "Máscara de heredoc: corpo é dado só quando vai para consumidor inerte (#737, #789, #790)",
+  "criado_em": "2026-12-10",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-10-heredoc-inverter.md",
+    "em": "2026-12-10"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
