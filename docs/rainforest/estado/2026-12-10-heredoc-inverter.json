@@ -57,6 +57,13 @@
       "porque": "Analisar o corpo da forma canônica de commit quebrava duas fixtures do gate-worktree (#552) e lia mensagem de commit como shell; eval e bash -c seguem analisados.",
       "estagio": "executar",
       "em": "2026-12-10T19:28:39.140Z"
+    },
+    {
+      "pergunta": "A guarda da D7 no staging (crase ou $( em qualquer lugar do texto) anulava o pulo da prosa: 84 bloqueios novos na medição final. Estreitar?",
+      "escolha": "Guarda local ao parêntese: o ( que casa com o ) não é $(, <(, >( nem extglob, e o miolo não tem aspa, crase, contrabarra nem quebra; prosa com crase dentro do parêntese segue barrando",
+      "porque": "Fecha a D7 sem afrouxar a segurança ($(true). t.sh e $(echo \"(\" ). t.sh barram) e derruba os bloqueios novos para 65, 0,75% do corpus, abaixo do teto de 2% do plano",
+      "estagio": "executar",
+      "em": "2026-12-10T19:56:04.284Z"
     }
   ]
 }
