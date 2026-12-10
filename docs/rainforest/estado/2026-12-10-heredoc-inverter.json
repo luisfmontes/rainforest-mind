@@ -24,7 +24,8 @@
     "em": "2026-12-10"
   },
   "executar": {
-    "status": "pendente"
+    "status": "pendente",
+    "catraca_mutacao": "2026-12-10"
   },
   "revisar": {
     "status": "pendente"
@@ -34,5 +35,28 @@
   },
   "fechar": {
     "status": "pendente"
-  }
+  },
+  "decididos": [
+    {
+      "pergunta": "Tarefa 7 (versão, README, CHANGELOG): despachar ao executor, como o plano dizia?",
+      "escolha": "Feita na janela principal",
+      "porque": "O texto do README descreve as três classes com nuance, são quatro edições pequenas abaixo do limiar de despacho da regra 10, e a Issue da D12 exige gh, que o subagente não pode rodar.",
+      "estagio": "executar",
+      "em": "2026-12-10T19:28:38.584Z"
+    },
+    {
+      "pergunta": "Achados das quatro rodadas de revisão de segurança automática na lib: consertar ou registrar como resíduo?",
+      "escolha": "Consertados na rodada, falhando fechado",
+      "porque": "Cada um era contorno concreto com conserto barato (cópia para caminho, pipe para consumidor desconhecido, flags do git, grupo multilinha, substituição avaliada); forma nova depois desta rodada vira resíduo pela regra de parada.",
+      "estagio": "executar",
+      "em": "2026-12-10T19:28:38.810Z"
+    },
+    {
+      "pergunta": "cat dentro de $(...) (git commit -m \"$(cat <<'EOF'...)\"): analisado, como o protótipo, ou dado?",
+      "escolha": "Dado quando o dono da substituição não avalia (git commit/tag/notes, gh, echo, printf); analisado nos outros",
+      "porque": "Analisar o corpo da forma canônica de commit quebrava duas fixtures do gate-worktree (#552) e lia mensagem de commit como shell; eval e bash -c seguem analisados.",
+      "estagio": "executar",
+      "em": "2026-12-10T19:28:39.140Z"
+    }
+  ]
 }

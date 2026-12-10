@@ -1026,7 +1026,11 @@ function donoDaSubstituicaoNaoAvalia(antes) {
   if (palavras.length === 0) return false;
   const dono = normalizarExecutavel(palavras[0]);
   if (dono === "echo" || dono === "printf") return true;
-  if (dono === "gh") return !palavras.some((w) => w === "alias" || w === "extension" || w === "api");
+  if (dono === "gh") {
+    // Lista fechada: alias e extensao podem ter qualquer nome e avaliar o argumento.
+    const [grupo, acao] = palavras.slice(1).filter((w) => !w.startsWith("-"));
+    return ["pr", "issue", "release"].includes(grupo) && ["create", "edit", "comment", "review", "close", "merge"].includes(acao);
+  }
   if (dono === "git") {
     if (palavras.some((w) => w === "-c" || /^--config-env/.test(w) || /^-c.+=/.test(w))) return false;
     const subc = palavras.slice(1).find((w) => !w.startsWith("-"));
@@ -1191,7 +1195,11 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
       const antesNaLinha = linha.slice(0, linha.indexOf("<<"));
       if (/\$\(|`/.test(antesNaLinha)) {
         // O `$(` da propria linha e o do dono; o composto que importa e o de ANTES da linha.
-        if (!saidaDoCompostoPodeIrParaPipe(fora, ini, fimH) && donoDaSubstituicaoNaoAvalia(antesNaLinha)) return inerte(nome + " dentro de $(...) de comando que nao avalia");
+        // O resto do comando do dono, depois do corpo, nao pode mandar a saida adiante:
+        // `echo $(cat <<'EOF' ...) | sh`. Vai ate o primeiro `;`, `&&`, `||` ou quebra.
+        const restoDoDono = fora.slice(Math.min(fimH, fora.length)).split(/;|&&|\|\||\n/)[0];
+        const saidaSegue = /\||[<>]/.test(restoDoDono);
+        if (!saidaSegue && !saidaDoCompostoPodeIrParaPipe(fora, ini, fimH) && donoDaSubstituicaoNaoAvalia(antesNaLinha)) return inerte(nome + " dentro de $(...) de comando que nao avalia");
         return analisado("substituicao", nome + " dentro de $(...)");
       }
       if (saidaArriscada) return analisado("dentro de composto com pipe", nome + " em grupo/laco");

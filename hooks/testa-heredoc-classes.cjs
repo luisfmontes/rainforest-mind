@@ -138,6 +138,11 @@ caso("substituicao: gh pr create --body \"$(cat <<'EOF' ...)\": inerte", "gh pr 
 caso("contorno eval \"$(cat <<'EOF' ...)\": analisado", "eval  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
 caso("contorno bash -c \"$(cat <<'EOF' ...)\": analisado", "bash -c  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
 caso("contorno git -c x=y commit -m \"$(cat <<'EOF' ...)\": analisado", "git -c alias.commit='!sh' commit -m  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
+// Quinta revisao de seguranca (commit 027e52f3): a saida da substituicao segue adiante.
+caso("contorno echo $(cat <<'EOF' ...) | sh: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n) | sh", "analisado");
+caso("contorno bash <(echo $(cat <<'EOF' ...)): analisado", "bash <(echo  $(cat <<'EOF'\ngit add -A\nEOF\n))", "analisado");
+caso("contorno gh meualias --body $(cat <<'EOF' ...): analisado", "gh meualias --body  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
+caso("vizinho legitimo: git commit -m $(cat ...) && git push: inerte", "git commit -m  $(cat <<'EOF'\nnota (x). Fim\nEOF\n)\" && git push", "inerte");
 // Quarta revisao de seguranca (commit e939a9fd): opcao global desconhecida do git.
 caso("contorno git --bogus clone -u 'sh t.sh': analisado", W + "git --bogus clone -u 'sh t.sh' x y", "analisado");
 caso("vizinho legitimo: git add -u depois de gravar: inerte", "cat > a.txt <<'EOF'\nx\nEOF\ngit add -u", "inerte");
