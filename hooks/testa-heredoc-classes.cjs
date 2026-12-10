@@ -81,6 +81,8 @@ caso("D5 <(", "cat > t.sh <<'EOF' <(echo\n)\ngit add -A\nEOF\nsh t.sh", "analisa
 // Aspa aberta de verdade: a escapada (`it\'s`) e balanceada no bash.
 caso("D5 aspa desbalanceada", "cat > t.sh <<'EOF'; echo \"a\ngit add -A\nEOF", "analisado");
 caso("D5 >&3", "exec 3>t.sh\ncat >&3 <<'EOF'\ngit add -A\nEOF\nsh t.sh", "analisado");
+caso("D5 >&10 (descritor de dois digitos)", "exec 10>t.sh\ncat >&10 <<'EOF'\ngit add -A\nEOF\nsh t.sh", "analisado");
+caso("D5 >&$fd (descritor em variavel)", "exec {fd}>t.sh\ncat >&$fd <<'EOF'\ngit add -A\nEOF\nsh t.sh", "analisado");
 caso("D5 sem fechamento", "cat > t.sh <<'EOF'\ngit add -A", "analisado");
 casoNaoDuvidoso("D5 controle R3b ${x:-$'\\''}<<'A' nao e duvidoso", "echo ${x:-$'" + BS + "''}<<'A'\ngit add -A\nA");
 
@@ -168,6 +170,26 @@ console.log("== invariante: comprimento e \\n preservados ==");
   }
   if (ruins.length === 0) { ok++; console.log("ok   invariante: comprimento e \\n preservados"); }
   else { falhou++; console.log("FALHA invariante: comprimento e \\n preservados: " + ruins.slice(0, 5).join(" | ")); }
+}
+
+// Revisao do fluxo: a classificacao era recursiva e exponencial no numero de heredocs
+// (N=10 levava 8,7 s), e no teto de profundidade deixava de mascarar. Com o ponto fixo,
+// dez corpos que sao dado saem em branco, e depressa.
+{
+  let cmd = "";
+  for (let k = 0; k < 10; k++) cmd += "cat > f" + k + ".txt <<'EOF'\ntexto " + k + "\nEOF\n";
+  cmd += "ls";
+  const t0 = Date.now();
+  const m = mascararCorposDeHeredoc(cmd, { scriptNaoShell: true });
+  const ms = Date.now() - t0;
+  const visiveis = (m.match(/texto \d/g) || []).length;
+  if (visiveis === 0 && ms < 3000) { ok++; console.log("ok   dez heredocs que sao dado: corpos em branco em " + ms + " ms"); }
+  else { falhou++; console.log("FALHA dez heredocs que sao dado: " + visiveis + " corpo(s) visivel(is), " + ms + " ms (esperado 0 e menos de 3000)"); }
+  // O corpo que um corpo vizinho executa segue analisado, com o vizinho ja decidido.
+  const cadeia = "cat > a.sh <<'A'\ngit add -A\nA\ncat > b.sh <<'B'\nsh a.sh\nB\nsh b.sh";
+  const mc = mascararCorposDeHeredoc(cadeia, { scriptNaoShell: true });
+  if (/git add -A/.test(mc)) { ok++; console.log("ok   cadeia sh b.sh -> sh a.sh: corpo de a.sh segue visivel"); }
+  else { falhou++; console.log("FALHA cadeia sh b.sh -> sh a.sh: corpo de a.sh mascarado: " + JSON.stringify(mc)); }
 }
 
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);

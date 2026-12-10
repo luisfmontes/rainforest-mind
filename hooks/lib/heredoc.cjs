@@ -716,23 +716,6 @@ function ehRedirecionamentoDeEntrada(t) {
 }
 
 /**
- * Revisao 1 (zerar-issues-17): o heredoc e o STDIN de um interpretador nao-shell que
- * le o script dele (`node - <<'A'`, `python <<'A'`). Devolve o nome, ou null.
- */
-function interpretadorNaoShellDoHeredoc(cmd, i) {
-  let ini = i;
-  while (ini > 0 && cmd[ini - 1] !== "\n") ini--;
-  let fimLinha = fimDaLinhaLogica(cmd, i);
-  if (fimLinha === -1) fimLinha = cmd.length;
-  const L = tokensSeparados(cmd.slice(ini, i) + "<<").length - 1;
-  const toks = tokensSeparados(cmd.slice(ini, fimLinha));
-  if (L < 0 || !/^<<-?$/.test(toks[L] || "")) return null;
-  const [a, z] = trechoEm(toks, L);
-  const ex = executorDeStdin(lerTrecho(toks, a, z), toks);
-  return ex && INTERPRETADORES_NAO_SHELL.has(ex) ? ex : null;
-}
-
-/**
  * D5 (zerar-issues-17): `spawnSync('git',['add','-A'])`, `subprocess.run(["git",
  * "add", "-A"])` e `new Deno.Command('git', {args: ['add', '-A']})` -- o comando em
  * lista de strings. Acha cada literal `git` entre aspas (com caminho e `.exe`:
@@ -930,7 +913,7 @@ function construcoesDuvidosas(fora, i) {
   if (/`/.test(linha)) achados.push("crase");
   if (/\$\(\(/.test(linha)) achados.push("$((");
   if (/[<>]\(/.test(linha)) achados.push("<( ou >(");
-  if (/(?:^|[^\d&])>&[3-9]\b/.test(linha)) achados.push(">&N (descritor)");
+  if (/(?:^|[^\d&])>&\s*(?:[3-9]|\d{2,}|\$)/.test(linha)) achados.push(">&N (descritor)");
   if (aspaDesbalanceada(resto)) achados.push("aspa desbalanceada apos o heredoc");
   return achados;
 }
@@ -1048,25 +1031,36 @@ function visorSimples(toks, ini, fim) {
   return true;
 }
 
-let profundidadeDaClassificacao = 0;
-// Texto sem o corpo dos heredocs SEGUINTES que nao sao lidos como shell (senao
-// `bash <<'B'` + `sh t.sh` esconderia o uso do arquivo).
-function semCorposDados(texto) {
-  let t = texto, de = 0;
+// Os heredocs de um comando, na mesma progressao de `mascararCorposDeHeredoc`.
+function heredocsDoTexto(texto) {
+  const hs = [];
+  let de = 0;
   for (let g = 0; g < 200; g++) {
-    const k = posicoesDeOperadorHeredoc(t).find((p) => p >= de);
+    const k = posicoesDeOperadorHeredoc(texto).find((p) => p >= de);
     if (k === undefined) break;
-    const hh = corpoDeHeredoc(t, k);
-    if (hh === null) { de = k + 2; continue; }
-    const fh = Math.min(hh.fim, t.length);
-    const ic = inicioDoCorpo(t, k);
-    let analisado = true;
-    if (profundidadeDaClassificacao < 6) {
-      profundidadeDaClassificacao++;
-      try { analisado = classificarDestinoDoHeredoc(t, k, hh, fh).classe === "analisado"; } finally { profundidadeDaClassificacao--; }
-    }
-    if (!analisado && fh > ic) t = t.slice(0, ic) + t.slice(ic, fh).replace(/[^\n]/g, " ") + t.slice(fh);
+    const h = corpoDeHeredoc(texto, k);
+    if (h === null) { de = k + 2; continue; }
+    const fh = Math.min(h.fim, texto.length);
+    hs.push({ k, h, fh, ic: inicioDoCorpo(texto, k) });
     de = Math.max(fh, k + 2);
+  }
+  return hs;
+}
+
+// Ponto fixo em curso (`classesDoComando`): os heredocs do comando e as posicoes dos que
+// ja sairam dado. Fora dele, `semCorposDados` nao mascara nada.
+let dadosEmCurso = null;
+
+// Texto sem o corpo dos OUTROS heredocs que o ponto fixo ja decidiu que sao dado: senao
+// `bash <<'B'` + `sh t.sh` esconderia o uso do arquivo, e um `sh t.sh` escrito num corpo
+// que e dado contaria como uso. `texto` e o comando do ponto fixo, ou um prefixo dele,
+// com as mesmas posicoes; corpo que nao cabe inteiro no prefixo fica como esta.
+function semCorposDados(texto) {
+  if (!dadosEmCurso) return texto;
+  let t = texto;
+  for (const x of dadosEmCurso.hs) {
+    if (!dadosEmCurso.dados.has(x.k) || x.fh > t.length || x.fh <= x.ic) continue;
+    t = t.slice(0, x.ic) + t.slice(x.ic, x.fh).replace(/[^\n]/g, " ") + t.slice(x.fh);
   }
   return t;
 }
@@ -1151,6 +1145,57 @@ function usosEResto(fora, i, fimH, alvos) {
  * - `analisado`: o resto, e toda duvida (D4, D5, D6). O corpo e lido como shell.
  */
 function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
+  if (dadosEmCurso) return classificarUm(cmd, i, h, fimH);
+  const r = classesDoComando(cmd);
+  if (r.classes.has(i)) return r.classes.get(i);
+  // Heredoc fora da progressao (segundo `<<` da mesma linha): classe com os dados ja decididos.
+  const antes = dadosEmCurso;
+  dadosEmCurso = { hs: r.hs, dados: r.dados };
+  try { return classificarUm(cmd, i, h, fimH); } finally { dadosEmCurso = antes; }
+}
+
+/**
+ * Classe de cada heredoc do comando, por ponto fixo: comeca com todo corpo visivel (todo
+ * heredoc `analisado`) e mascara so o corpo que sai dado com os outros ja decididos, ate
+ * nenhuma classe mudar. Um corpo so vira dado se, com todos os corpos analisados a vista,
+ * nada o executa. Custa no maximo N+2 rodadas de N classificacoes; a versao recursiva
+ * anterior crescia exponencialmente no numero de heredocs e, no teto de profundidade,
+ * deixava de mascarar (revisao do fluxo heredoc-inverter). Sem convergir, tudo analisado.
+ */
+let cacheDeClasses = { texto: null, r: null };
+function classesDoComando(cmd) {
+  if (cacheDeClasses.texto === cmd) return cacheDeClasses.r;
+  const hs = heredocsDoTexto(cmd);
+  const dados = new Set();
+  const classes = new Map();
+  const antes = dadosEmCurso;
+  dadosEmCurso = { hs, dados };
+  // Acima de 16 heredocs o custo (cubico no tamanho) passaria de 1 s por gate: tudo analisado.
+  let estavel = false;
+  try {
+    for (let rodada = 0; hs.length <= 16 && rodada < hs.length + 2 && !estavel; rodada++) {
+      estavel = true;
+      for (const x of hs) {
+        const c = classificarUm(cmd, x.k, x.h, x.fh);
+        classes.set(x.k, c);
+        const dado = c.classe !== "analisado";
+        if (dado !== dados.has(x.k)) {
+          if (dado) dados.add(x.k); else dados.delete(x.k);
+          estavel = false;
+        }
+      }
+    }
+  } finally { dadosEmCurso = antes; }
+  if (!estavel) {
+    dados.clear();
+    for (const x of hs) classes.set(x.k, { classe: "analisado", motivo: "ponto fixo sem convergir", consumidor: "(ponto fixo sem convergir)" });
+  }
+  const r = { hs, dados, classes };
+  cacheDeClasses = { texto: cmd, r };
+  return r;
+}
+
+function classificarUm(cmd, i, h, fimH) {
   const fora = cmd;
   const analisado = (motivo, consumidor = motivo) => ({ classe: "analisado", motivo, consumidor });
   const inerte = (consumidor) => ({ classe: "inerte", motivo: "inerte", consumidor });
@@ -1249,35 +1294,20 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
  * sobe.` --, que `posicaoDeComando` le como o builtin `source`, fazendo o gate
  * bloquear por "comando dinamico".
  *
- * QUATRO condicoes, todas obrigatorias. A primeira versao exigia so a quarta
- * e abriu sete formas de atravessar o gate (auditoria do zerar-issues-4).
- * Cada condicao existe por um caso medido:
+ * Quem decide e a classe do destino (#737, `classificarDestinoDoHeredoc`), por
+ * lista fechada: o `<<` tem de ser operador (`posicoesDeOperadorHeredoc`), o
+ * corpo tem de fechar em linha propria, e corpo de delimitador sem aspas com `$`
+ * ou crase expande e e analisado. Depois disso:
+ * - `inerte` (consumidor da lista: `git commit -F`, `gh --body-file`, `cat`/`tee`
+ *   para arquivo e leitores, com o resto do comando todo conhecido): corpo em branco;
+ * - `naoshell` (`python -`, `node -`, arquivo executado so por interpretador
+ *   nao-shell): em branco, ou so os trechos `git` com `{ scriptNaoShell: true }`;
+ * - `analisado` (qualquer outro destino e toda duvida): o corpo fica como esta, ou
+ *   so os trechos `git` com `{ scriptNaoShell: true, soGitNoAnalisado: true }`,
+ *   que e a segunda passada do `gate-staging-total` (D9).
  *
- * 1. O `<<` e operador, nao texto -- `posicoesDeOperadorHeredoc`. Sem isto,
- *    `echo "a << b"` numa linha apaga o `git add -A` da linha seguinte.
- * 2. O delimitador esta entre aspas (`<<'EOF'` ou `<<"EOF"`). Corpo de
- *    heredoc NAO citado expande `$(...)` e crase: `cat <<EOF` com
- *    `$(git add -A)` no corpo EXECUTA o staging. Corpo que expande nao e dado.
- *    E o caso citado que a #258 relata e a propria Issue sugere isentar.
- * 3. O delimitador fecha em linha propria. Sem fechamento, `corpoDeHeredoc`
- *    devolve `fim = cmd.length` e a mascara engole o resto do comando --
- *    inclusive uma linha de fechamento FALSA plantada no fim.
- * 4. O comando receptor nao e interpretador (`bash <<'EOF'`), e o alvo do
- *    redirecionamento nao e executado adiante: nos dois casos o corpo e
- *    comando de verdade.
- *
- * Fora dessas quatro, o corpo segue para a analise como sempre seguiu -- o
- * lado de bloquear. Falha fechada e o unico default aceitavel aqui: este gate
- * existe por um `git add -A` que varreu o trabalho de outra sessao.
- *
- * Opcao `{ scriptNaoShell: true }` (gates-sem-ruido D6). Sem ela, o resultado e o
- * de sempre. Com ela, um corpo que as quatro condicoes deixariam ANALISADO como
- * shell -- porque o arquivo que ele grava e executado depois -- passa a ser
- * mascarado quando TODO executor desse arquivo e interpretador nao-shell
- * (`node x.cjs`, `python x.py`): so os trechos `git ...` ficam visiveis. Ex.:
- * `cat > t.cjs <<'EOF'` + `const m=s.match(/x\.(cjs)/)` + `EOF` + `node t.cjs`
- * deixa de barrar, e `execSync('git add -A')` no mesmo corpo continua barrando.
- * So o `gate-staging-total` passa a opcao; os outros gates chamam sem ela.
+ * Falha fechada e o unico default aceitavel aqui: este gate existe por um
+ * `git add -A` que varreu o trabalho de outra sessao.
  *
  * Movida de `hooks/gate-staging-total.cjs` para `hooks/lib/heredoc.cjs` na
  * Issue #263 (zerar-issues-5, tarefa 2): `gate-mensagem-commit.cjs` tambem
@@ -1295,7 +1325,9 @@ function mascararCorposDeHeredoc(cmd, opcoes = {}) {
     if (heredoc === null) { de = i + 2; continue; }
     const fimDoHeredoc = Math.min(heredoc.fim, fora.length);
     const inicio = inicioDoCorpo(fora, i);
-    const { classe } = classificarDestinoDoHeredoc(fora, i, heredoc, fimDoHeredoc);
+    // A classe sai do comando original, decidida uma vez para todos os heredocs (ponto fixo):
+    // as duas passadas do staging veem as mesmas classes, qualquer que seja a mascara.
+    const { classe } = classificarDestinoDoHeredoc(cmd, i, corpoDeHeredoc(cmd, i), fimDoHeredoc);
     if (fimDoHeredoc > inicio) {
       const corpo = fora.slice(inicio, fimDoHeredoc);
       let mascarado = null;

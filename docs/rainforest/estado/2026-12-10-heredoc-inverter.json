@@ -24,7 +24,7 @@
     "em": "2026-12-10"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-10",
     "comando": "node hooks/testa-heredoc-classes.cjs",
     "saida": "== resultado: 80 ok, 0 falha(s) ==",
@@ -118,10 +118,48 @@
         "motivo": "versao, README, CHANGELOG e Issue: documentacao sem comportamento"
       }
     ],
-    "em": "2026-12-10"
+    "em": "2026-12-10",
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-10"
+    },
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "6a63db3f7831d0e2e80d2e3348a0a9bc193f5d4b",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "abf70c0a66674f158",
+        "veredito": "reprovado",
+        "em": "2026-12-10",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-abf70c0a66674f158.jsonl"
+      }
+    ],
+    "em_voo": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "tarefa": "revisao do diff heredoc-inverter",
+        "desde": "2026-12-10T20:29:06Z",
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02"
+      }
+    ],
+    "em": "2026-12-10",
+    "achados": 7,
+    "pendentes": [
+      "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
+      "[baixa] >&10 e >&$fd fora da regex do descritor (D5)",
+      "[baixa] docstring de mascararCorposDeHeredoc descrevia as quatro condicoes antigas",
+      "[baixa] interpretadorNaoShellDoHeredoc sem chamador",
+      "[baixa] palavra case em prosa desligava a D7 no staging",
+      "[baixa] familia #801: substituicao entre aspas, PS4, GIT_EDITOR, hook e config gravados por heredoc",
+      "[baixa] caso 789 print(its) do subagente-sem-gh nao discrimina na base"
+    ],
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"

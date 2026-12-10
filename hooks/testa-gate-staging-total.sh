@@ -1007,6 +1007,7 @@ gate "D7 guarda case a). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 
 gate "D7 ponto depois de ) com crase noutra linha passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'o campo `x` muda' 'texto (19.980 tokens, L2). A tabela' 'EOF' 'eval true')")"
 gate "D7 guarda \$(true). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(true). t.sh' 'EOF' 'eval true')")"
 gate "D7 guarda \$(echo \"(\" ). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(echo "(" ). t.sh' 'EOF' 'eval true')")"
+gate "D7 ponto depois de ) com a palavra case em prosa passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'texto (19.980 tokens, L2). In that case x' 'EOF' 'eval true')")"
 gate "D7 guarda \$(echo \${x#(}). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(echo ${x#(}). t.sh' 'EOF' 'eval true')")"
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
