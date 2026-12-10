@@ -142,6 +142,9 @@ caso("contorno git -c x=y commit -m \"$(cat <<'EOF' ...)\": analisado", "git -c 
 caso("contorno echo $(cat <<'EOF' ...) | sh: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n) | sh", "analisado");
 caso("contorno bash <(echo $(cat <<'EOF' ...)): analisado", "bash <(echo  $(cat <<'EOF'\ngit add -A\nEOF\n))", "analisado");
 caso("contorno gh meualias --body $(cat <<'EOF' ...): analisado", "gh meualias --body  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
+// Sexta revisao (commit 978c9375): continuacao e aspa depois da substituicao.
+caso("contorno echo $(cat ...) com continuacao antes do | sh: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n) " + BS + "\n| sh", "analisado");
+caso("contorno echo $(cat ...) \"a;b\" | sh: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n) \"a;b\" | sh", "analisado");
 caso("vizinho legitimo: git commit -m $(cat ...) && git push: inerte", "git commit -m  $(cat <<'EOF'\nnota (x). Fim\nEOF\n)\" && git push", "inerte");
 // Quarta revisao de seguranca (commit e939a9fd): opcao global desconhecida do git.
 caso("contorno git --bogus clone -u 'sh t.sh': analisado", W + "git --bogus clone -u 'sh t.sh' x y", "analisado");

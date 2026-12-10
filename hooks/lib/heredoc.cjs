@@ -1197,8 +1197,11 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
         // O `$(` da propria linha e o do dono; o composto que importa e o de ANTES da linha.
         // O resto do comando do dono, depois do corpo, nao pode mandar a saida adiante:
         // `echo $(cat <<'EOF' ...) | sh`. Vai ate o primeiro `;`, `&&`, `||` ou quebra.
-        const restoDoDono = fora.slice(Math.min(fimH, fora.length)).split(/;|&&|\|\||\n/)[0];
-        const saidaSegue = /\||[<>]/.test(restoDoDono);
+        // A continuacao `\`+quebra junta as linhas antes do corte; aspa, crase ou
+        // contrabarra depois do `)"` da substituicao tornam o corte incerto (falha fechada).
+        const restoDoDono = fora.slice(Math.min(fimH, fora.length)).replace(/\\\r?\n/g, " ").split(/;|&&|\|\||\n/)[0];
+        const depoisDoFecho = restoDoDono.replace(/^\s*\)"?/, "");
+        const saidaSegue = /\||[<>]/.test(restoDoDono) || /["'`\\]/.test(depoisDoFecho);
         if (!saidaSegue && !saidaDoCompostoPodeIrParaPipe(fora, ini, fimH) && donoDaSubstituicaoNaoAvalia(antesNaLinha)) return inerte(nome + " dentro de $(...) de comando que nao avalia");
         return analisado("substituicao", nome + " dentro de $(...)");
       }
