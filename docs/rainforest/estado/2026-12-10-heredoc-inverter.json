@@ -24,10 +24,10 @@
     "em": "2026-12-10"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-10",
     "comando": "node hooks/testa-heredoc-classes.cjs",
-    "saida": "== resultado: 84 ok, 0 falha(s) ==",
+    "saida": "== resultado: 85 ok, 0 falha(s) ==",
     "tarefas_ok": 7,
     "tarefas": 7,
     "carimbos": [
@@ -128,6 +128,55 @@
         "iteracao": 2,
         "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
         "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
       }
     ],
     "mutacao": [
@@ -168,11 +217,7 @@
       }
     ],
     "em": "2026-12-10",
-    "reaberturas": 2,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-10"
-    }
+    "reaberturas": 2
   },
   "revisar": {
     "status": "reprovado",
