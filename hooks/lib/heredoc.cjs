@@ -898,6 +898,29 @@ function chaveDuvidosa(linha) {
   return false;
 }
 
+// `${...}` fechado na mesma linha vira uma palavra so, para o tokenizador nao partir a
+// linha nas chaves e perder o comando (`echo ${x:-$'\''}<<'A'`, controle R3b).
+function neutralizarChaves(linha) {
+  let saida = "";
+  let k = 0;
+  while (k < linha.length) {
+    if (linha[k] === "$" && linha[k + 1] === "{") {
+      let prof = 0, fecha = -1;
+      for (let j = k + 2; j < linha.length; j++) {
+        const c = linha[j];
+        if (c === "\n") break;
+        if (c === "\\") { j++; continue; }
+        if (c === "$" && linha[j + 1] === "{") { prof++; j++; continue; }
+        if (c === "}") { if (prof === 0) { fecha = j; break; } prof--; }
+      }
+      if (fecha !== -1) { saida += "__expansao__"; k = fecha + 1; continue; }
+    }
+    saida += linha[k];
+    k++;
+  }
+  return saida;
+}
+
 function construcoesDuvidosas(fora, i) {
   const { ini, fim } = limitesDaLinhaDoHeredoc(fora, i);
   const linha = fora.slice(ini, fim);
@@ -917,7 +940,15 @@ function gitInerte(toks, ini, fim) {
   const sub = toks.slice(ini, fim);
   if (sub.some((t) => t === "-c" || /^--config-env/.test(t) || /^GIT_CONFIG/.test(t) || /^-c.+=/.test(t))) return false;
   // Flag que executa comando (`git grep -O sh`, `fetch --upload-pack=...`): nao e inerte.
-  if (sub.some((t) => /^(?:--exec|--open-files-in-pager|--upload-pack|--receive-pack|-O)(?:=|$)/.test(t) || /^-O./.test(t))) return false;
+  // O git aceita abreviacao de opcao longa (`--upload-p=`), entao vale o prefixo.
+  const PERIGOSAS = ["--exec", "--open-files-in-pager", "--upload-pack", "--receive-pack", "--config", "--config-env"];
+  const subcomando = sub.find((t, k) => k > 0 && !t.startsWith("-"));
+  for (const t of sub) {
+    const nomeDaFlag = t.split("=")[0];
+    if (nomeDaFlag.length >= 3 && nomeDaFlag.startsWith("--") && PERIGOSAS.some((p) => p.startsWith(nomeDaFlag))) return false;
+    if (/^-[A-Za-z]*O/.test(t)) return false;
+    if (/^-[A-Za-z]*u/.test(t) && ["clone", "fetch", "pull", "ls-remote", "archive"].includes(subcomando)) return false;
+  }
   const g = sub.findIndex((t) => nomeBase(t) === "git");
   for (let k = g + 1; k < sub.length; k++) {
     const t = sub[k];
@@ -926,6 +957,43 @@ function gitInerte(toks, ini, fim) {
     return GIT_BUILTINS.has(t);
   }
   return true;
+}
+
+// Todo trecho abaixo do pipe que comeca em `toks[fim]` e conhecido: interpretador
+// nao-shell com script proprio (`node x.js`), ou comando da lista do resto (fora
+// `git`/`gh`). `awk '{system($0)}'` nao e. Devolve os inicios dos trechos, ou null.
+function pipeParaConsumidorConhecido(toks, fim) {
+  const inicios = [];
+  let p = fim;
+  while (p < toks.length && (toks[p] === "|" || toks[p] === "|&")) {
+    p++;
+    while (p < toks.length && /^[({]+$/.test(toks[p])) p++;
+    const [a2, z2] = trechoEm(toks, p);
+    const t2 = lerTrecho(toks, a2, z2);
+    const scriptProprio = INTERPRETADORES_NAO_SHELL.has(t2.nome) && t2.posicionais.length > 0 && !t2.stdinComoScript;
+    const daLista = t2.nome && ALLOW_RESTO.has(t2.nome) && t2.nome !== "git" && t2.nome !== "gh";
+    if (!scriptProprio && !daLista) return null;
+    inicios.push(a2);
+    p = z2;
+    while (p < toks.length && /^[)}]+$/.test(toks[p])) p++;
+  }
+  return inicios;
+}
+
+/**
+ * O heredoc em `i` esta dentro de grupo, subshell, substituicao ou laco (`{`, `(`,
+ * `$(`, `do`, `then`, `case`) ainda aberto, e o resto do comando tem pipe ou
+ * substituicao? Ai a saida dele pode ir para um shell sem estar na mesma linha:
+ * `{` + `cat <<'EOF'` + corpo + `EOF` + `} | sh`. Falha fechada.
+ */
+function saidaDoCompostoPodeIrParaPipe(fora, i, fimH) {
+  let prof = 0;
+  for (const t of tokensSeparados(semCorposDados(fora.slice(0, i)))) {
+    if (/\($/.test(t) || t === "{" || t === "do" || t === "then" || t === "case") prof++;
+    else if (/^\)/.test(t) || t === "}" || t === "done" || t === "fi" || t === "esac") prof = Math.max(0, prof - 1);
+  }
+  if (prof === 0) return false;
+  return /[|`]|\$\(/.test(fora.slice(Math.min(fimH, fora.length)));
 }
 
 // D2.5: leitor isolado -- nao alimenta pipe e nao esta dentro de `$( )` ou `( )`.
@@ -999,20 +1067,17 @@ function usosEResto(fora, i, fimH, alvos) {
     if (VISORES.has(tr.nome) && visorSimples(toks, ini, fimT)) { usos.push({ rot: tr.nome + " (leitura simples)", classe: "inerte" }); continue; }
     // D10: leitor que alimenta pipe sem executor de stdin depois (`cat d.txt | node x.js`).
     // Os trechos de baixo do pipe sao parte deste uso, nao resto.
-    if (VISORES.has(tr.nome) && (toks[fimT] === "|" || toks[fimT] === "|&") && executoresDaPipeline(toks, fimT).length === 0) {
-      for (let p = fimT; p < toks.length && (toks[p] === "|" || toks[p] === "|&"); ) {
-        p++;
-        while (p < toks.length && /^[({]+$/.test(toks[p])) p++;
-        const [a2, z2] = trechoEm(toks, p);
-        trechosUsados.add(a2);
-        p = z2;
-        while (p < toks.length && /^[)}]+$/.test(toks[p])) p++;
-      }
+    const abaixo = VISORES.has(tr.nome) && (toks[fimT] === "|" || toks[fimT] === "|&") ? pipeParaConsumidorConhecido(toks, fimT) : null;
+    if (abaixo) {
+      for (const a2 of abaixo) trechosUsados.add(a2);
       usos.push({ rot: tr.nome + " | (script proprio)", classe: "inerte" });
       continue;
     }
     // Copia do arquivo: o destino entrou nos alvos e e julgado pelos usos dele.
-    if (COPIAM_ARQUIVO.has(tr.nome)) { usos.push({ rot: tr.nome + " (copia)", classe: "inerte" }); continue; }
+    if (COPIAM_ARQUIVO.has(tr.nome) && tr.posicionais.length >= 2) {
+      const destino = String(toks[tr.posicionais[tr.posicionais.length - 1]]).replace(/^["']+|["']+$/g, "");
+      if (!/[\\/~]/.test(destino) && !destino.startsWith(".")) { usos.push({ rot: tr.nome + " (copia)", classe: "inerte" }); continue; }
+    }
     usos.push({ rot: tr.nome || "?", classe: "ruim" });
   }
   const foraDaLista = new Set();
@@ -1050,8 +1115,8 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
   if (!h.delimitadorQuotado && /[$`]/.test(h.corpo)) return analisado("sem aspas com expansao", "(delimitador sem aspas com expansao)");
   const { ini, fim } = limitesDaLinhaDoHeredoc(fora, i);
   const linha = fora.slice(ini, fim);
-  const toks = tokensSeparados(linha);
-  const L = tokensSeparados(fora.slice(ini, i) + "<<").length - 1;
+  const toks = tokensSeparados(neutralizarChaves(linha));
+  const L = tokensSeparados(neutralizarChaves(fora.slice(ini, i)) + "<<").length - 1;
   let tr = null, a = 0, z = 0;
   if (L >= 0 && /^<<-?$/.test(toks[L] || "")) { [a, z] = trechoEm(toks, L); tr = lerTrecho(toks, a, z); }
   const nome = tr && tr.nome;
@@ -1070,14 +1135,16 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
     if (sub.some((t, k) => (t === "--body-file" || t === "-F") && sub[k + 1] === "-")) return inerte("gh --body-file -");
     return analisado("stdin desconhecido", "gh (stdin, outra forma)");
   }
+  const saidaArriscada = saidaDoCompostoPodeIrParaPipe(fora, i, fimH);
   if (nome === "tee" || VISORES.has(nome)) {
     if (alvos.size === 0) {
+      if (saidaArriscada) return analisado("dentro de composto com pipe", nome + " em grupo/laco");
       if (aposPipe) {
         let p2 = depoisDoTrecho + 1;
         while (p2 < toks.length && /^[({]+$/.test(toks[p2])) p2++;
         const [a2, z2] = trechoEm(toks, p2);
         const t2 = lerTrecho(toks, a2, z2);
-        if (INTERPRETADORES_NAO_SHELL.has(t2.nome)) return naoshell("pipe para nao-shell", nome + " | " + t2.nome);
+        if (INTERPRETADORES_NAO_SHELL.has(t2.nome) && pipeParaConsumidorConhecido(toks, z2) !== null) return naoshell("pipe para nao-shell", nome + " | " + t2.nome);
         return analisado("pipe", nome + " | " + (t2.nome || "?"));
       }
       if (/\$\(|`/.test(linha.slice(0, linha.indexOf("<<")))) return analisado("substituicao", nome + " dentro de $(...)");
@@ -1095,6 +1162,9 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
     return inerte(rot + " -> " + (usos.length ? [...new Set(usos.map((u) => u.rot))].join("+") : "(sem uso do nome)"));
   }
   if (nome && INTERPRETADORES_NAO_SHELL.has(nome)) {
+    // A saida do script pode ir para um shell (`python - <<'PY' | sh`).
+    if (saidaArriscada) return analisado("dentro de composto com pipe", nome + " em grupo/laco");
+    if (aposPipe && pipeParaConsumidorConhecido(toks, depoisDoTrecho) === null) return analisado("pipe", nome + " | ?");
     if (executorDeStdin(tr, toks)) return naoshell("stdin de interpretador nao-shell", nome + " (stdin)");
     return naoshell("stdin e dado do script", nome + " <script> (stdin e dado)");
   }

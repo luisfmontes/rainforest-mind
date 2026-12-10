@@ -114,6 +114,18 @@ caso("contorno git rebase -x 'sh t.sh': analisado", W + "git rebase -x 'sh t.sh'
 caso("contorno git submodule foreach 'sh t.sh': analisado", W + "git submodule foreach 'sh t.sh'", "analisado");
 caso("contorno git grep --open-files-in-pager=: analisado", W + "git grep --open-files-in-pager='sh t.sh' x", "analisado");
 caso("contorno gh alias set x '!sh t.sh': analisado", W + "gh alias set --shell x 'sh t.sh'; gh x", "analisado");
+// Segunda revisao de seguranca (commit 2e4dde1f).
+caso("contorno cp t.sh .git/hooks/pre-commit: analisado", W + "cp t.sh .git/hooks/pre-commit", "analisado");
+caso("contorno cp t.sh ~/.bashrc: analisado", W + "cp t.sh ~/.bashrc", "analisado");
+caso("contorno cat t.sh | awk '{system($0)}': analisado", W + "cat t.sh | awk '{system($0)}'", "analisado");
+caso("contorno git fetch --upload-p= (abreviada): analisado", W + "git fetch --upload-p='sh t.sh' origin", "analisado");
+caso("contorno git clone -u 'sh t.sh': analisado", W + "git clone -u 'sh t.sh' x y", "analisado");
+caso("contorno { + cat <<'EOF' + } | sh (multilinha): analisado", "{\ncat <<'EOF'\ngit add -A\nEOF\n} | sh", "analisado");
+caso("contorno while; do cat <<'EOF' ... done | sh: analisado", "while true; do\ncat <<'EOF'\ngit add -A\nEOF\nbreak; done | sh", "analisado");
+caso("contorno python - <<'PY' | sh: analisado", "python - <<'PY' | sh\nprint('git add -A')\nPY", "analisado");
+caso("contorno cat <<'EOF' | python - | sh: analisado", "cat <<'EOF' | python - | sh\nprint('git add -A')\nEOF", "analisado");
+caso("vizinho legitimo: cat d.txt | sort: inerte", "cat > d.txt <<'EOF'\nb\na\nEOF\ncat d.txt | sort", "inerte");
+caso("vizinho legitimo: cat <<'EOF' | node -: naoshell", "cat <<'EOF' | node -\nconsole.log(1)\nEOF", "naoshell");
 caso("vizinho legitimo: git commit -m depois de gravar: inerte", "cat > a.txt <<'EOF'\ngit add -A\nEOF\ngit add a.txt && git commit -m \"nota nova\"", "inerte");
 
 console.log("== invariante: comprimento e \\n preservados ==");
