@@ -88,14 +88,14 @@ mutacao:
 - analisado:
   - "D4 cat > t.sh + sh *.sh: analisado" (o alvo da mutação): id `737-i3`;
   - "D4 cat > t.sh + # don't + sh t.sh": id `737-a1`;
-  - "D4 cat > t.sh + node t": id `737-i1`;
+  - "D3 cat > t.cjs + node t (737-i1)": id `737-i1`, classe `naoshell`. A D3 manda o interpretador não-shell que está no resto sem nomear o arquivo para `naoshell`, e o staging barra pelos trechos `git` do corpo. Corrigido na execução: o plano o listava como `analisado`. No lugar dele, `analisado` ganha "D4 cat > t.sh + while read f; do sh $f" (id `737-i5`);
   - "D4 cat > t.sh + git config alias.x '!sh t.sh'": id `737-k2`;
 - uma construção duvidosa por caso, cada uma na linha do `<<`:
   - "D5 ${ multilinha": id `737-c1`;
   - "D5 crase": id `737-c2`;
   - "D5 $((": `cat > t.sh <<'EOF' $((1+\n1))\ngit add -A\nEOF`;
   - "D5 <(": id `737-c3`;
-  - "D5 aspa desbalanceada": `cat > t.sh <<'EOF'; echo it\\'s\ngit add -A\nEOF`, com a contrabarra montada por `String.fromCharCode(92)`;
+  - "D5 aspa desbalanceada": `cat > t.sh <<'EOF'; echo "a\ngit add -A\nEOF`. É uma aspa aberta de verdade. A escapada (`it\'s`), que estava aqui antes, é balanceada no bash; corrigido na execução;
   - "D5 >&3": id `737-h4`;
   - "D5 sem fechamento": `cat > t.sh <<'EOF'\ngit add -A`;
 - "D5 controle R3b ${x:-$'\\''}<<'A' não é duvidoso": não é `analisado` por construção duvidosa;

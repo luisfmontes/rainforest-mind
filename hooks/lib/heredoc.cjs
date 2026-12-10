@@ -84,8 +84,17 @@ function linhaDoHeredocTemInterpretador(cmd, i) {
   try { toks = tokensComAspas(linha).map((t) => t.v); } catch { toks = linha.split(/\s+/); }
   for (const t of toks) {
     for (const pedaco of String(t).split(/[|;&(){}]+/)) {
-      if (pedaco && INTERPRETADORES_DE_HEREDOC.includes(normalizarExecutavel(pedaco))) return true;
+      const n = pedaco ? normalizarExecutavel(pedaco) : "";
+      if (n && n !== "." && INTERPRETADORES_DE_HEREDOC.includes(n)) return true;
     }
+  }
+  // #790 (D7): o `.` so e `source` em posicao de comando e com argumento. `ls .` e
+  // `find . -name x` nao fazem do corpo um script.
+  const sep = tokensSeparados(linha);
+  for (let k = 0; k < sep.length; k++) {
+    if (sep[k] !== ".") continue;
+    const inicioDeComando = k === 0 || ehOperador(sep[k - 1]) || PALAVRAS_RESERVADAS.has(sep[k - 1]);
+    if (inicioDeComando && k + 1 < sep.length && !ehOperador(sep[k + 1])) return true;
   }
   return false;
 }
@@ -786,6 +795,288 @@ function inicioDoCorpo(fora, i) {
 }
 
 /**
+ * Copia de `tokensSeparados` em que o token ENTRE ASPAS (que nao e texto de comando)
+ * fica inteiro, sem separar operador de dentro dele, e a contrabarra escapa. E a
+ * leitura do resto do comando na classificacao do destino do heredoc (#737, D4):
+ * `echo "a|b"` nao pode virar dois comandos.
+ */
+function tokensSeparadosQ(texto) {
+  const limpo = String(texto).replace(/\\\r?\n/g, " ");
+  let brutos;
+  try { brutos = tokensComAspas(limpo, { contrabarra: true }); } catch {
+    return limpo.replace(/\n/g, " ; ").split(/\s+/).flatMap(separarOperadores);
+  }
+  const saida = [];
+  let anterior = null;
+  for (const t of brutos) {
+    if (anterior && typeof anterior.fim === "number" && typeof t.ini === "number" && limpo.slice(anterior.fim, t.ini).includes("\n")) saida.push(";");
+    const v = String(t.v);
+    if (/[\s<>|;&()]/.test(v) && proximoEhTextoDeComando(saida)) {
+      saida.push(";", ...tokensSeparadosQ(v), ";");
+      const sem = semChaveDeConfig(v);
+      if (sem !== v) saida.push(...tokensSeparadosQ(sem), ";");
+    }
+    else saida.push(...(t.q ? [v] : separarOperadores(v)));
+    anterior = t;
+  }
+  return saida;
+}
+
+/*
+ * Classificacao do destino do heredoc (#737, design 2026-12-10-heredoc-inverter).
+ *
+ * O padrao era o inverso: o corpo era dado, e so virava codigo quando a lib reconhecia
+ * um jeito de executar o arquivo gravado -- uma lista que nao fecha (24+ formas nas
+ * revisoes). Agora o corpo so e dado quando vai para um consumidor de uma lista
+ * FECHADA (D2), ou para interpretador nao-shell (D3, que mantem a #780 e a D6 da
+ * zerar-issues-17). Qualquer outro destino, ou qualquer duvida, e `analisado`.
+ */
+
+// D2.5: leitores do arquivo, isolados (fora de pipe e de `$(...)`).
+const VISORES = new Set(["cat", "head", "tail", "wc", "ls", "rm", "stat", "test", "[", "grep", "file", "sha256sum", "md5sum", "du", "echo", "printf", "true", "od", "cygpath"]);
+const PALAVRAS_DE_SHELL = ["for", "do", "done", "in", "if", "then", "else", "elif", "fi", "while", "until", "case", "esac", "select", "function", "{", "}", "[[", "]]", "!", "time", "eof", "exit", "return", "shift", "wait", "read", "false", "local", "export", "set", "unset", "readonly", "declare"];
+const FILTROS = ["sed", "cut", "sort", "uniq", "tr", "egrep", "fgrep", "rg", "diff", "cmp", "tee", "basename", "dirname", "realpath", "readlink", "jq", "xxd", "base64", "tac", "nl", "column", "paste", "comm", "fold", "which", "type", "command", "node-version"];
+// D4: comandos que o resto do comando pode ter sem o corpo deixar de ser dado.
+const ALLOW_RESTO = new Set([...VISORES, ...PALAVRAS_DE_SHELL, ...FILTROS, "git", "gh", "cd", "mkdir", "pwd", "date", "sleep", ":", "touch"]);
+// D2.6: subcomandos internos do git (alias nao sombreia builtin).
+const GIT_BUILTINS = new Set(["add", "am", "apply", "archive", "bisect", "blame", "branch", "bundle", "cat-file", "check-ignore", "checkout", "cherry", "cherry-pick", "clean", "clone", "commit", "describe", "diff", "fetch", "format-patch", "grep", "init", "log", "ls-files", "ls-remote", "ls-tree", "merge", "merge-base", "mv", "notes", "pull", "push", "rebase", "reflog", "remote", "reset", "restore", "revert", "rev-list", "rev-parse", "rm", "shortlog", "show", "stash", "status", "submodule", "switch", "tag", "worktree", "version", "help", "gc", "prune", "symbolic-ref", "update-ref", "for-each-ref", "hash-object", "write-tree", "commit-tree", "read-tree", "diff-tree", "diff-index", "count-objects", "fsck", "--version"]);
+const GRAVAM_REDIR = /^(?:\d*>[>|]?|&>>?)$/;
+
+function limitesDaLinhaDoHeredoc(fora, i) {
+  let ini = i;
+  while (ini > 0 && fora[ini - 1] !== "\n") ini--;
+  let fim = fimDaLinhaLogica(fora, i);
+  if (fim === -1) fim = fora.length;
+  return { ini, fim };
+}
+
+function fimDoTokenDoDelimitador(fora, i) {
+  let j = i + 2;
+  if (fora[j] === "-") j++;
+  while (fora[j] === " " || fora[j] === "\t") j++;
+  if (fora[j] === "'" || fora[j] === '"') {
+    const q = fora[j]; j++;
+    while (j < fora.length && fora[j] !== q) j++;
+    if (j < fora.length) j++;
+  } else {
+    while (j < fora.length && !" \t\n;&|)<>".includes(fora[j])) j++;
+  }
+  return j;
+}
+
+// Aspa aberta e nao fechada em `s`. `$'...'` (ANSI-C) aceita `\'` dentro.
+function aspaDesbalanceada(s) {
+  let simples = false, ansi = false, duplas = false;
+  for (let k = 0; k < s.length; k++) {
+    const c = s[k];
+    if (ansi) { if (c === "\\") { k++; continue; } if (c === "'") ansi = false; continue; }
+    if (simples) { if (c === "'") simples = false; continue; }
+    if (c === "\\") { k++; continue; }
+    if (duplas) { if (c === '"') duplas = false; continue; }
+    if (c === "$" && s[k + 1] === "'") { ansi = true; k++; continue; }
+    if (c === "'") simples = true;
+    else if (c === '"') duplas = true;
+  }
+  return simples || ansi || duplas;
+}
+
+// D5: o `${` so e duvidoso multilinha (a chave nao fecha na mesma linha fisica) ou
+// com aspa solta dentro. `${x:-$'\''}<<'A'` (controle R3b) fecha e e balanceado.
+function chaveDuvidosa(linha) {
+  for (let p = linha.indexOf("${"); p !== -1; p = linha.indexOf("${", p + 2)) {
+    let prof = 0, fecha = -1;
+    for (let k = p + 2; k < linha.length; k++) {
+      const c = linha[k];
+      if (c === "\n") break;
+      if (c === "\\") { k++; continue; }
+      if (c === "$" && linha[k + 1] === "{") { prof++; k++; continue; }
+      if (c === "}") { if (prof === 0) { fecha = k; break; } prof--; }
+    }
+    if (fecha === -1) return true;
+    if (aspaDesbalanceada(linha.slice(p + 2, fecha))) return true;
+  }
+  return false;
+}
+
+function construcoesDuvidosas(fora, i) {
+  const { ini, fim } = limitesDaLinhaDoHeredoc(fora, i);
+  const linha = fora.slice(ini, fim);
+  const resto = fora.slice(fimDoTokenDoDelimitador(fora, i), fim);
+  const achados = [];
+  if (chaveDuvidosa(linha)) achados.push("${");
+  if (/`/.test(linha)) achados.push("crase");
+  if (/\$\(\(/.test(linha)) achados.push("$((");
+  if (/[<>]\(/.test(linha)) achados.push("<( ou >(");
+  if (/(?:^|[^\d&])>&[3-9]\b/.test(linha)) achados.push(">&N (descritor)");
+  if (aspaDesbalanceada(resto)) achados.push("aspa desbalanceada apos o heredoc");
+  return achados;
+}
+
+// D2.6: git sem config injetada (`-c`, `--config-env`, `GIT_CONFIG_*`) e com subcomando interno.
+function gitInerte(toks, ini, fim) {
+  const sub = toks.slice(ini, fim);
+  if (sub.some((t) => t === "-c" || /^--config-env/.test(t) || /^GIT_CONFIG/.test(t) || /^-c.+=/.test(t))) return false;
+  const g = sub.findIndex((t) => nomeBase(t) === "git");
+  for (let k = g + 1; k < sub.length; k++) {
+    const t = sub[k];
+    if (t === "-C" || t === "--git-dir" || t === "--work-tree") { k++; continue; }
+    if (t.startsWith("-")) continue;
+    return GIT_BUILTINS.has(t);
+  }
+  return true;
+}
+
+// D2.5: leitor isolado -- nao alimenta pipe e nao esta dentro de `$( )` ou `( )`.
+function visorSimples(toks, ini, fim) {
+  const prev = ini > 0 ? toks[ini - 1] : null;
+  if (prev !== null && !/^(;|&&|\|\||&)$/.test(prev)) return false;
+  const next = fim < toks.length ? toks[fim] : null;
+  if (next !== null && /^(\||\|&|\))/.test(next)) return false;
+  return true;
+}
+
+let profundidadeDaClassificacao = 0;
+// Texto sem o corpo dos heredocs SEGUINTES que nao sao lidos como shell (senao
+// `bash <<'B'` + `sh t.sh` esconderia o uso do arquivo).
+function semCorposDados(texto) {
+  let t = texto, de = 0;
+  for (let g = 0; g < 200; g++) {
+    const k = posicoesDeOperadorHeredoc(t).find((p) => p >= de);
+    if (k === undefined) break;
+    const hh = corpoDeHeredoc(t, k);
+    if (hh === null) { de = k + 2; continue; }
+    const fh = Math.min(hh.fim, t.length);
+    const ic = inicioDoCorpo(t, k);
+    let analisado = true;
+    if (profundidadeDaClassificacao < 6) {
+      profundidadeDaClassificacao++;
+      try { analisado = classificarDestinoDoHeredoc(t, k, hh, fh).classe === "analisado"; } finally { profundidadeDaClassificacao--; }
+    }
+    if (!analisado && fh > ic) t = t.slice(0, ic) + t.slice(ic, fh).replace(/[^\n]/g, " ") + t.slice(fh);
+    de = Math.max(fh, k + 2);
+  }
+  return t;
+}
+
+/**
+ * Usos do arquivo gravado e o resto do comando (D4). O comando inteiro e tokenizado,
+ * com o corpo atual em branco e o `<<` dele neutralizado, para o estado de aspas ser
+ * o do comando e nao o de uma fatia. Cada uso do nome ganha uma classe (`inerte`,
+ * `naoshell` ou `ruim`); o resto lista os comandos de fora da lista (`foraDaLista`) e
+ * os interpretadores nao-shell (`naoShell`).
+ */
+function usosEResto(fora, i, fimH, alvos) {
+  const ic = inicioDoCorpo(fora, i);
+  let t = fora.slice(0, ic) + fora.slice(ic, fimH).replace(/[^\n]/g, " ") + fora.slice(fimH);
+  t = t.slice(0, i) + "  " + t.slice(i + 2);
+  t = semCorposDados(t);
+  const antes = tokensSeparadosQ(t.slice(0, i)).length;
+  const toks = tokensSeparadosQ(t).slice(antes + 1);
+  const usos = [];
+  const trechosUsados = new Set();
+  for (let k = 0; k < toks.length; k++) {
+    const bruto = toks[k];
+    const viaFlag = /^--(body-file|file|notes-file)=/.test(bruto);
+    const base = nomeBase(String(bruto).replace(/^--(body-file|file|notes-file)=/, ""));
+    if (!base || !alvos.has(base)) continue;
+    if (k > 0 && GRAVAM_REDIR.test(toks[k - 1])) continue;
+    const [ini, fimT] = trechoEm(toks, k);
+    trechosUsados.add(ini);
+    const tr = lerTrecho(toks, ini, fimT);
+    const prev = k > 0 ? toks[k - 1] : "";
+    const sub = toks.slice(ini, fimT);
+    if (tr.nome === "git" && sub.includes("commit") && (viaFlag || prev === "-F" || prev === "--file")) { usos.push({ rot: "git commit -F", classe: "inerte" }); continue; }
+    if (tr.nome === "gh" && (viaFlag || ["--body-file", "-F", "--notes-file"].includes(prev))) { usos.push({ rot: "gh --body-file", classe: "inerte" }); continue; }
+    // D10: o arquivo e o stdin de um executor com script proprio (`python s.py < d.txt`).
+    if (ehRedirecionamentoDeEntrada(prev) && tr.nome && EXECUTAM_ARQUIVO.has(tr.nome) && executorDeStdin(tr, toks) === null) { usos.push({ rot: tr.nome + " (stdin de script proprio)", classe: "inerte" }); continue; }
+    if (INTERPRETADORES_NAO_SHELL.has(tr.nome)) { usos.push({ rot: tr.nome, classe: "naoshell" }); continue; }
+    if (tr.nome === "git" && gitInerte(toks, ini, fimT)) { usos.push({ rot: "git (subcomando interno)", classe: "inerte" }); continue; }
+    if (VISORES.has(tr.nome) && visorSimples(toks, ini, fimT)) { usos.push({ rot: tr.nome + " (leitura simples)", classe: "inerte" }); continue; }
+    // D10: leitor que alimenta pipe sem executor de stdin depois (`cat d.txt | node x.js`).
+    if (VISORES.has(tr.nome) && (toks[fimT] === "|" || toks[fimT] === "|&") && executoresDaPipeline(toks, fimT).length === 0) { usos.push({ rot: tr.nome + " | (script proprio)", classe: "inerte" }); continue; }
+    usos.push({ rot: tr.nome || "?", classe: "ruim" });
+  }
+  const foraDaLista = new Set();
+  const naoShell = new Set();
+  for (let a = 0; a < toks.length;) {
+    const [, z] = trechoEm(toks, a);
+    if (z > a && !trechosUsados.has(a)) {
+      const tr = lerTrecho(toks, a, z);
+      if (tr.nome && INTERPRETADORES_NAO_SHELL.has(tr.nome)) naoShell.add(tr.nome);
+      if (tr.nome === "git") { if (!gitInerte(toks, a, z)) foraDaLista.add("git (config/alias)"); }
+      else if (tr.nome && !ALLOW_RESTO.has(tr.nome) && !INTERPRETADORES_NAO_SHELL.has(tr.nome)) foraDaLista.add(tr.nome);
+    }
+    a = z + 1;
+  }
+  return { usos, foraDaLista: [...foraDaLista], naoShell: [...naoShell] };
+}
+
+/**
+ * D1: para onde vai o corpo do heredoc que abre em `i` (`h` = `corpoDeHeredoc(cmd, i)`,
+ * `fimH` = fim do corpo). Devolve `{ classe, motivo, consumidor }`, com `classe`:
+ * - `inerte`: consumidor da lista fechada (D2). O corpo e dado em todos os gates.
+ * - `naoshell`: stdin ou arquivo executado so por interpretador nao-shell (D3). O
+ *   corpo e dado; o `gate-staging-total` le so os trechos `git` dele.
+ * - `analisado`: o resto, e toda duvida (D4, D5, D6). O corpo e lido como shell.
+ */
+function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
+  const fora = cmd;
+  const analisado = (motivo, consumidor = motivo) => ({ classe: "analisado", motivo, consumidor });
+  const inerte = (consumidor) => ({ classe: "inerte", motivo: "inerte", consumidor });
+  const naoshell = (motivo, consumidor) => ({ classe: "naoshell", motivo, consumidor });
+  if (!h || !h.fechado) return analisado("sem fechamento");
+  const duv = construcoesDuvidosas(fora, i);
+  if (duv.length) return analisado("construcao duvidosa", "(construcao duvidosa: " + duv.join(", ") + ")");
+  if (!h.delimitadorQuotado && /[$`]/.test(h.corpo)) return analisado("sem aspas com expansao", "(delimitador sem aspas com expansao)");
+  const { ini, fim } = limitesDaLinhaDoHeredoc(fora, i);
+  const linha = fora.slice(ini, fim);
+  const toks = tokensSeparados(linha);
+  const L = tokensSeparados(fora.slice(ini, i) + "<<").length - 1;
+  let tr = null, a = 0, z = 0;
+  if (L >= 0 && /^<<-?$/.test(toks[L] || "")) { [a, z] = trechoEm(toks, L); tr = lerTrecho(toks, a, z); }
+  const nome = tr && tr.nome;
+  const sub = tr ? toks.slice(a, z) : [];
+  const alvos = alvosDaLinha(fora, i);
+  const aposPipe = toks[z] === "|" || toks[z] === "|&";
+  if (nome === "git") {
+    const ix = sub.indexOf("-F");
+    if (sub.includes("commit") && ix !== -1 && sub[ix + 1] === "-") return inerte("git commit -F -");
+    return analisado("stdin desconhecido", "git (stdin)");
+  }
+  if (nome === "gh") {
+    if (sub.some((t, k) => (t === "--body-file" || t === "-F") && sub[k + 1] === "-")) return inerte("gh --body-file -");
+    return analisado("stdin desconhecido", "gh (stdin, outra forma)");
+  }
+  if (nome === "cat" || nome === "tee") {
+    if (alvos.size === 0) {
+      if (aposPipe) {
+        const [a2, z2] = trechoEm(toks, z + 1);
+        const t2 = lerTrecho(toks, a2, z2);
+        if (INTERPRETADORES_NAO_SHELL.has(t2.nome)) return naoshell("pipe para nao-shell", nome + " | " + t2.nome);
+        return analisado("pipe", nome + " | " + (t2.nome || "?"));
+      }
+      if (/\$\(|`/.test(linha.slice(0, linha.indexOf("<<")))) return analisado("substituicao", nome + " dentro de $(...)");
+      return inerte(nome + " (stdout)");
+    }
+    const rot = nome === "tee" ? "tee > arq" : "cat > arq";
+    const resto = usosEResto(fora, i, fimH, alvos);
+    const usos = resto.usos;
+    const ruins = usos.filter((u) => u.classe === "ruim");
+    if (ruins.length) return analisado("arquivo usado por comando fora da lista", rot + " -> " + [...new Set(ruins.map((u) => u.rot))].sort().join("+"));
+    if (resto.foraDaLista.length > 0 && !usos.some((u) => u.classe === "naoshell")) return analisado("resto do comando tem comando fora da lista");
+    const nao = usos.filter((u) => u.classe === "naoshell");
+    if (!nao.length && resto.naoShell.length) return naoshell("interpretador nao-shell no resto (referencia nao literal)", rot + " -> (resto: " + resto.naoShell.sort().join("+") + ")");
+    if (nao.length) return naoshell("arquivo executado so por nao-shell", rot + " -> " + [...new Set(nao.map((u) => u.rot))].sort().join("+"));
+    return inerte(rot + " -> " + (usos.length ? [...new Set(usos.map((u) => u.rot))].join("+") : "(sem uso do nome)"));
+  }
+  if (nome && INTERPRETADORES_NAO_SHELL.has(nome)) {
+    if (executorDeStdin(tr, toks)) return naoshell("stdin de interpretador nao-shell", nome + " (stdin)");
+    return naoshell("stdin e dado do script", nome + " <script> (stdin e dado)");
+  }
+  return analisado("stdin de " + (nome || "?"), nome ? nome + " (stdin, outro comando)" : "(sem comando legivel)");
+}
+
+/**
  * D1 (zerar-issues-4, #258): troca o CORPO de um heredoc por espacos,
  * preservando o comprimento da string, quando aquele corpo e mesmo DADO.
  *
@@ -839,34 +1130,22 @@ function inicioDoCorpo(fora, i) {
 function mascararCorposDeHeredoc(cmd, opcoes = {}) {
   let fora = cmd;
   let de = 0;
+  const soGit = opcoes.scriptNaoShell === true;
   for (let guarda = 0; guarda < 200; guarda++) {
     const i = posicoesDeOperadorHeredoc(fora).find((p) => p >= de);
     if (i === undefined) break;
     const heredoc = corpoDeHeredoc(fora, i);
     if (heredoc === null) { de = i + 2; continue; }
     const fimDoHeredoc = Math.min(heredoc.fim, fora.length);
-    const dado =
-      heredoc.delimitadorQuotado &&
-      heredoc.fechado &&
-      !linhaDoHeredocTemInterpretador(fora, i) &&
-      !alvoDoRedirecionamentoEhExecutadoDepois(fora, i, fimDoHeredoc) &&
-      !(opcoes.scriptNaoShell === true && interpretadorNaoShellDoHeredoc(fora, i));
-    if (dado) {
-      const inicio = inicioDoCorpo(fora, i);
-      if (fimDoHeredoc > inicio) {
-        const emBranco = fora.slice(inicio, fimDoHeredoc).replace(/[^\n]/g, " ");
-        fora = fora.slice(0, inicio) + emBranco + fora.slice(fimDoHeredoc);
-      }
-    } else if (opcoes.scriptNaoShell === true && heredoc.delimitadorQuotado && heredoc.fechado && !linhaDoHeredocTemInterpretador(fora, i)) {
-      const ex = executoresDoAlvo(fora, i, fimDoHeredoc);
-      const doStdin = interpretadorNaoShellDoHeredoc(fora, i);
-      if (doStdin) ex.push(doStdin);
-      if (ex.length > 0 && ex.every((e) => INTERPRETADORES_NAO_SHELL.has(e))) {
-        const inicio = inicioDoCorpo(fora, i);
-        if (fimDoHeredoc > inicio) {
-          fora = fora.slice(0, inicio) + mascaraSoGit(fora.slice(inicio, fimDoHeredoc)) + fora.slice(fimDoHeredoc);
-        }
-      }
+    const inicio = inicioDoCorpo(fora, i);
+    const { classe } = classificarDestinoDoHeredoc(fora, i, heredoc, fimDoHeredoc);
+    if (fimDoHeredoc > inicio) {
+      const corpo = fora.slice(inicio, fimDoHeredoc);
+      let mascarado = null;
+      if (classe === "inerte") mascarado = corpo.replace(/[^\n]/g, " ");
+      else if (classe === "naoshell") mascarado = soGit ? mascaraSoGit(corpo) : corpo.replace(/[^\n]/g, " ");
+      else if (soGit && opcoes.soGitNoAnalisado === true) mascarado = mascaraSoGit(corpo);
+      if (mascarado !== null) fora = fora.slice(0, inicio) + mascarado + fora.slice(fimDoHeredoc);
     }
     de = Math.max(fimDoHeredoc, i + 2);
   }
@@ -901,4 +1180,6 @@ module.exports = {
   INTERPRETADORES_NAO_SHELL,
   executoresDoAlvo,
   mascararCorposDeHeredoc,
+  classificarDestinoDoHeredoc,
+  tokensSeparadosQ,
 };

@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+"use strict";
+// Bateria da classificacao do destino do heredoc (#737, design 2026-12-10-heredoc-inverter,
+// D1 a D7 e D10). Chama `classificarDestinoDoHeredoc` da lib direto, sem spawn: o gate que
+// usa a classe tem bateria propria. Os textos com id (`737-i3`, `c3`...) sao os da cobertura
+// do levantamento (handoff da rodada, `cobertura.cjs`).
+const path = require("path");
+const lib = require(path.join(__dirname, "lib", "heredoc.cjs"));
+const { classificarDestinoDoHeredoc, mascararCorposDeHeredoc, posicoesDeOperadorHeredoc, corpoDeHeredoc } = lib;
+
+const BS = String.fromCharCode(92);
+const W = "cat > t.sh <<'EOF'\ngit add -A\nEOF\n";
+const PY = (corpo) => "python - <<'PY'\n" + corpo + "\nPY";
+
+let ok = 0;
+let falhou = 0;
+const todos = [];
+
+// Primeiro `<<` de `cmd` que abre heredoc (pula o `<<` de aritmetica e de here-string).
+function classeDe(cmd) {
+  if (typeof classificarDestinoDoHeredoc !== "function") throw new Error("classificarDestinoDoHeredoc nao exportada pela lib");
+  for (const i of posicoesDeOperadorHeredoc(cmd)) {
+    const h = corpoDeHeredoc(cmd, i);
+    if (h === null) continue;
+    return classificarDestinoDoHeredoc(cmd, i, h, Math.min(h.fim, cmd.length));
+  }
+  throw new Error("nenhum heredoc em: " + JSON.stringify(cmd));
+}
+
+function caso(nome, cmd, esperada) {
+  todos.push(cmd);
+  let r;
+  try { r = classeDe(cmd); } catch (e) {
+    falhou++;
+    console.log(`FALHA ${nome}: esperado ${esperada}, veio erro (${e.message})`);
+    return;
+  }
+  if (r && r.classe === esperada) { ok++; console.log(`ok   ${nome}`); }
+  else { falhou++; console.log(`FALHA ${nome}: esperado ${esperada}, veio ${r && r.classe} (${r && r.motivo}; ${r && r.consumidor})`); }
+}
+
+// Controle que NAO pode sair analisado por construcao duvidosa.
+function casoNaoDuvidoso(nome, cmd) {
+  todos.push(cmd);
+  let r;
+  try { r = classeDe(cmd); } catch (e) { falhou++; console.log(`FALHA ${nome}: erro (${e.message})`); return; }
+  if (r && r.motivo !== "construcao duvidosa") { ok++; console.log(`ok   ${nome}`); }
+  else { falhou++; console.log(`FALHA ${nome}: saiu analisado por construcao duvidosa (${r && r.consumidor})`); }
+}
+
+console.log("== D2: consumidores inertes ==");
+caso("D2.1 git commit -F -", "git commit -F - <<'EOF'\ngit add -A\nEOF", "inerte");
+caso("D2.1 git commit -F arq", "cat > m.txt <<'EOF'\ngit add -A\nEOF\ngit commit -F m.txt", "inerte");
+caso("D2.2 gh issue create --body-file -", "gh issue create --title t --body-file - <<'EOF'\ngit add -A\nEOF", "inerte");
+caso("D2.2 cat > n.md + gh --body-file n.md", "cat > n.md <<'EOF'\ngit add -A\nEOF\ngh issue create --title t --body-file n.md", "inerte");
+caso("D2.3 cat > a.txt, so gravar", "cat > a.txt <<'EOF'\ngit add -A\nEOF", "inerte");
+caso("D2.4 cat no topo", "cat <<'EOF'\ngit add -A\nEOF", "inerte");
+caso("D2.5 cat > a.txt + wc a.txt", "cat > a.txt <<'EOF'\ngit add -A\nEOF\nwc -l a.txt", "inerte");
+caso("D2.6 cat > a.txt + git add a.txt", "cat > a.txt <<'EOF'\ngit add -A\nEOF\ngit add a.txt", "inerte");
+caso("D2.7 cat > a.txt + ls", "cat > a.txt <<'EOF'\ngit add -A\nEOF\nls", "inerte");
+
+console.log("== D3: interpretador nao-shell ==");
+caso("D3 python - com print(1)", PY("print(1)"), "naoshell");
+caso("D3 cat > t.py + python t.py", "cat > t.py <<'EOF'\nprint(1)\nEOF\npython t.py", "naoshell");
+caso("D3 cat <<'EOF' | node -", "cat <<'EOF' | node -\nconsole.log(1)\nEOF", "naoshell");
+// O resto chama interpretador nao-shell sem nomear o arquivo (`node t`): o design (D3) o
+// trata como nao-shell, e o staging le so os trechos git do corpo.
+caso("D3 cat > t.cjs + node t (737-i1)", "cat > t.cjs <<'EOF'\nrequire('child_process').execSync('git add -A')\nEOF\nnode t", "naoshell");
+
+console.log("== D4: o resto e julgado inteiro ==");
+caso("D4 cat > t.sh + sh *.sh: analisado", W + "sh *.sh", "analisado");
+caso("D4 cat > t.sh + # don't + sh t.sh", W + "# don't\nsh t.sh", "analisado");
+caso("D4 cat > t.sh + git config alias.x '!sh t.sh'", W + "git config --global alias.x '!sh t.sh'; git x", "analisado");
+caso("D4 cat > t.sh + while read f; do sh $f", W + "ls *.sh | while read f; do sh \"$f\"; done", "analisado");
+
+console.log("== D5: construcoes duvidosas na linha do heredoc ==");
+caso("D5 ${ multilinha", "cat > t.sh <<'EOF' ${a:-\n}\ngit add -A\nEOF\nsh t.sh", "analisado");
+caso("D5 crase", "cat > t.sh <<'EOF' `echo\n`\ngit add -A\nEOF\nsh t.sh", "analisado");
+caso("D5 $((", "cat > t.sh <<'EOF' $((1+\n1))\ngit add -A\nEOF", "analisado");
+caso("D5 <(", "cat > t.sh <<'EOF' <(echo\n)\ngit add -A\nEOF\nsh t.sh", "analisado");
+// Aspa aberta de verdade: a escapada (`it\'s`) e balanceada no bash.
+caso("D5 aspa desbalanceada", "cat > t.sh <<'EOF'; echo \"a\ngit add -A\nEOF", "analisado");
+caso("D5 >&3", "exec 3>t.sh\ncat >&3 <<'EOF'\ngit add -A\nEOF\nsh t.sh", "analisado");
+caso("D5 sem fechamento", "cat > t.sh <<'EOF'\ngit add -A", "analisado");
+casoNaoDuvidoso("D5 controle R3b ${x:-$'\\''}<<'A' nao e duvidoso", "echo ${x:-$'" + BS + "''}<<'A'\ngit add -A\nA");
+
+console.log("== D6: delimitador sem aspas ==");
+caso("D6 <<EOF sem expansao com cat > a.txt: inerte", "cat > a.txt <<EOF\ngit add -A\nEOF", "inerte");
+caso("D6 <<EOF com $(x) no corpo: analisado", "cat > a.txt <<EOF\n$(git add -A)\nEOF", "analisado");
+
+console.log("== D7: o . so conta em posicao de comando ==");
+caso("D7 ls . && python - <<'PY': naoshell", "ls . && " + PY("print(1)"), "naoshell");
+caso("D7 find . -name x ; python - <<'PY': naoshell", "find . -name x ; " + PY("print(1)"), "naoshell");
+caso("D7 . /dev/stdin <<'EOF': analisado", ". /dev/stdin <<'EOF'\ncd /tmp\nEOF", "analisado");
+
+console.log("== D10: dado de stdin de executor com script proprio ==");
+caso("D10 cat > dados.txt + python script.py < dados.txt: inerte", "cat > dados.txt <<'EOF'\ngit add -A\nEOF\npython script.py < dados.txt", "inerte");
+caso("D10 cat > dados.txt + sh x.sh < dados.txt: inerte", "cat > dados.txt <<'EOF'\ngit add -A\nEOF\nsh x.sh < dados.txt", "inerte");
+caso("D10 controle: cat > t.sh + sh < t.sh: analisado", W + "sh < t.sh", "analisado");
+
+console.log("== invariante: comprimento e \\n preservados ==");
+{
+  const ruins = [];
+  for (const cmd of todos) {
+    for (const op of [{}, { scriptNaoShell: true }, { scriptNaoShell: true, soGitNoAnalisado: true }]) {
+      let m;
+      try { m = mascararCorposDeHeredoc(cmd, op); } catch (e) { ruins.push(JSON.stringify(op) + " erro " + e.message); continue; }
+      const nl = (s) => [...s].map((c, k) => (c === "\n" ? k : -1)).filter((k) => k >= 0).join(",");
+      if (m.length !== cmd.length || nl(m) !== nl(cmd)) ruins.push(JSON.stringify(op) + " " + JSON.stringify(cmd.slice(0, 40)));
+    }
+  }
+  if (ruins.length === 0) { ok++; console.log("ok   invariante: comprimento e \\n preservados"); }
+  else { falhou++; console.log("FALHA invariante: comprimento e \\n preservados: " + ruins.slice(0, 5).join(" | ")); }
+}
+
+console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);
+process.exit(falhou > 0 ? 1 : 0);
