@@ -336,14 +336,14 @@ console.log("== F. trilho protheus: .gates.json recente libera ==");
   fs.writeFileSync(gates, "{}\n", "utf8");
 
   const recente = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
-  caso("F1 protheus com .gates.json recente: executor passa: exit 0",
+  caso("F1 protheus com .gates.json recente: resolvedor passa: exit 0",
     recente.status === 0, `exit=${recente.status} stderr=${recente.stderr}`);
 
   const umaSemanaAtras = (Date.now() - 2 * 24 * 3600 * 1000) / 1000;
   fs.utimesSync(gates, umaSemanaAtras, umaSemanaAtras);
 
   const antigo = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
-  caso("F2 protheus com .gates.json de ha 2 dias: executor sai 2",
+  caso("F2 protheus com .gates.json de ha 2 dias: resolvedor sai 2",
     antigo.status === 2, `exit=${antigo.status} stderr=${antigo.stderr}`);
   caso("F2 stderr traz as saidas do fluxo protheus e do caminho leve",
     /protheus/.test(antigo.stderr || "") && /scripts[\\/]estado\.cjs' leve --motivo/.test(antigo.stderr || ""),
@@ -354,7 +354,7 @@ console.log("== F. trilho protheus: .gates.json recente libera ==");
     leve.status === 0, `exit=${leve.status} stdout=${leve.stdout} stderr=${leve.stderr}`);
 
   const comLeve = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
-  caso("F3 com leve na branch, executor no protheus com gates antigo passa: exit 0",
+  caso("F3 com leve na branch, resolvedor no protheus com gates antigo passa: exit 0",
     comLeve.status === 0, `exit=${comLeve.status} stderr=${comLeve.stderr}`);
 
   descartar(repo);
@@ -375,17 +375,17 @@ console.log("== G. trilho protheus: campo branch do .gates.json ==");
 
   gravar(JSON.stringify({ branch: "outra-branch", gates: [] }), 0);
   const outra = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
-  caso("G1 gates de outra branch com mtime de agora: executor sai 2",
+  caso("G1 gates de outra branch com mtime de agora: resolvedor sai 2",
     outra.status === 2, `exit=${outra.status} stderr=${outra.stderr}`);
 
   gravar(JSON.stringify({ branch: "main", gates: [] }), 72);
   const igual = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
-  caso("G2 gates com a branch atual e mtime de 3 dias: executor passa: exit 0",
+  caso("G2 gates com a branch atual e mtime de 3 dias: resolvedor passa: exit 0",
     igual.status === 0, `exit=${igual.status} stderr=${igual.stderr}`);
 
   gravar("{ isto nao e json", 0);
   const ilegivel = despachar(repo, repo.main, "rainforest-mind:resolvedor-de-build");
-  caso("G3 gates ilegivel com mtime de agora e ignorado: executor sai 2, sem queda do hook",
+  caso("G3 gates ilegivel com mtime de agora e ignorado: resolvedor sai 2, sem queda do hook",
     ilegivel.status === 2, `exit=${ilegivel.status} stderr=${ilegivel.stderr}`);
 
   descartar(repo);

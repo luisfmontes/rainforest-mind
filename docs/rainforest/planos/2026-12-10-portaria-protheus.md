@@ -49,3 +49,8 @@ depende de: 1
 mutacao: n/a
   motivo: só texto e versão
 pronto quando: `grep -n '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json` mostra 2.28.0 nos dois. `node scripts/conferir-versao.cjs` sai 0. `bash scripts/testa-teto-skills.sh`, `bash hooks/testa-abertura-mod-config.sh` e `bash scripts/testa-plugin-codex.sh` (as que existirem com esse nome) saem 0.
+
+## Rodada 2 (achados [baixa] da revisão 1)
+
+- `hooks/testa-portaria-fluxo-pulado.cjs`: rótulos de F1–F3 e G1–G3 dizem `resolvedor`, o agente que de fato despacham.
+- `hooks/testa-portaria-protheus.cjs`: casos em ordem (o deny no log passa a ser o caso 5) e caso negativo novo, `protheus:tester`. Só os dois formatos exatos (`rainforest-mind:<x>` e `<x>` nu) são do rainforest (D2). Agora são 10 casos, e a mutação continua deixando vermelhos os casos 1–5.

@@ -104,9 +104,6 @@ try {
     c1.status === 2 && c1.saida.includes(MARCA) && c1.saida.includes("trilho protheus") && c1.saida.includes("/protheus:implement"),
     `exit ${c1.status}: ${c1.saida}`);
   const d1 = ultimaDecisao(protheus);
-  caso("9. despachos.jsonl grava deny do executor",
-    d1 !== null && d1.decisao === "deny" && d1.agente === "executor" && String(d1.motivo || "").includes(MARCA),
-    JSON.stringify(d1));
 
   const c2 = despachar(protheus, "tester");
   caso("2. tester nu sai 2 e aponta /protheus:test-web",
@@ -123,23 +120,32 @@ try {
     c4.status === 2 && c4.saida.includes(MARCA) && c4.saida.includes("/protheus:plan"),
     `exit ${c4.status}: ${c4.saida}`);
 
+  caso("5. despachos.jsonl grava deny do executor",
+    d1 !== null && d1.decisao === "deny" && d1.agente === "executor" && String(d1.motivo || "").includes(MARCA),
+    JSON.stringify(d1));
+
   console.log("Contornos que a recusa nao alcanca");
+  // So os dois formatos exatos sao do rainforest (design D2): outro prefixo e de outro plugin.
+  const c6p = despachar(protheus, "protheus:tester");
+  caso("6. protheus:tester (outro plugin, mesmo nome) nao e recusado por este motivo",
+    !c6p.saida.includes(MARCA), `exit ${c6p.status}: ${c6p.saida}`);
+
   const c5 = despachar(protheus, "protheus:protheus-implementer");
-  caso("5. protheus:protheus-implementer nao e recusado por este motivo",
+  caso("7. protheus:protheus-implementer nao e recusado por este motivo",
     !c5.saida.includes(MARCA), `exit ${c5.status}: ${c5.saida}`);
 
   const c6 = despachar(protheus, "rainforest-mind:documentador");
-  caso("6. rainforest-mind:documentador nao e recusado por este motivo",
+  caso("8. rainforest-mind:documentador nao e recusado por este motivo",
     !c6.saida.includes(MARCA), `exit ${c6.status}: ${c6.saida}`);
 
   const semTrilho = novoRepo({ gates: false });
   const c7 = despachar(semTrilho, "rainforest-mind:executor");
-  caso("7. repositorio sem .gates.json nao recusa o executor por este motivo",
+  caso("9. repositorio sem .gates.json nao recusa o executor por este motivo",
     !c7.saida.includes(MARCA), `exit ${c7.status}: ${c7.saida}`);
 
   const misto = novoRepo({ gates: true, estado: true });
   const c8 = despachar(misto, "rainforest-mind:executor");
-  caso("8. repositorio misto (docs/rainforest/estado/) nao recusa por este motivo",
+  caso("10. repositorio misto (docs/rainforest/estado/) nao recusa por este motivo",
     !c8.saida.includes(MARCA), `exit ${c8.status}: ${c8.saida}`);
 } catch (err) {
   falhou++;
