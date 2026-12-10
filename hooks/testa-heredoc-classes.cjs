@@ -144,6 +144,8 @@ caso("contorno bash <(echo $(cat <<'EOF' ...)): analisado", "bash <(echo  $(cat 
 caso("contorno gh meualias --body $(cat <<'EOF' ...): analisado", "gh meualias --body  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
 // Sexta revisao (commit 978c9375): continuacao e aspa depois da substituicao.
 caso("contorno echo $(cat ...) com continuacao antes do | sh: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n) " + BS + "\n| sh", "analisado");
+caso("contorno echo $(cat ...) com comando entre o fecho e o ): analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n; true) | sh", "analisado");
+caso("contorno echo $(cat ...) com ) em linha posterior e redirecionamento: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n\n  ) > a.sh", "analisado");
 caso("contorno echo $(cat ...) \"a;b\" | sh: analisado", "echo  $(cat <<'EOF'\ngit add -A\nEOF\n) \"a;b\" | sh", "analisado");
 caso("vizinho legitimo: git commit -m $(cat ...) && git push: inerte", "git commit -m  $(cat <<'EOF'\nnota (x). Fim\nEOF\n)\" && git push", "inerte");
 // Quarta revisao de seguranca (commit e939a9fd): opcao global desconhecida do git.

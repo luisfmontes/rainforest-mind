@@ -1199,9 +1199,13 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
         // `echo $(cat <<'EOF' ...) | sh`. Vai ate o primeiro `;`, `&&`, `||` ou quebra.
         // A continuacao `\`+quebra junta as linhas antes do corte; aspa, crase ou
         // contrabarra depois do `)"` da substituicao tornam o corte incerto (falha fechada).
-        const restoDoDono = fora.slice(Math.min(fimH, fora.length)).replace(/\\\r?\n/g, " ").split(/;|&&|\|\||\n/)[0];
-        const depoisDoFecho = restoDoDono.replace(/^\s*\)"?/, "");
-        const saidaSegue = /\||[<>]/.test(restoDoDono) || /["'`\\]/.test(depoisDoFecho);
+        // Entre a linha de fecho do heredoc e o `)` da substituicao so cabe espaco: comando ali
+        // (`EOF\n; true) | sh`) esconderia o pipe do corte abaixo, entao falha fechado.
+        const aposFecho = fora.slice(Math.min(fimH, fora.length)).replace(/\\\r?\n/g, " ");
+        const fechoDireto = /^\s*\)/.test(aposFecho);
+        const restoDoDono = aposFecho.replace(/^\s*/, "").split(/;|&&|\|\||\n/)[0];
+        const depoisDoFecho = restoDoDono.replace(/^\)"?/, "");
+        const saidaSegue = !fechoDireto || /\||[<>]/.test(restoDoDono) || /["'`\\]/.test(depoisDoFecho);
         if (!saidaSegue && !saidaDoCompostoPodeIrParaPipe(fora, ini, fimH) && donoDaSubstituicaoNaoAvalia(antesNaLinha)) return inerte(nome + " dentro de $(...) de comando que nao avalia");
         return analisado("substituicao", nome + " dentro de $(...)");
       }
