@@ -39,28 +39,45 @@
     "em": "2026-12-10"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "258dbc2354d4e0c3bde75dccdc84421dfc87755c",
+      "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a13dcc496052549fa",
+        "agente_id": "a6ba08d1d8f559c69",
         "veredito": "ok",
         "em": "2026-12-10",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/0b121fdc-c290-46cb-9d33-b6b33d2cfb51/subagents/agent-a13dcc496052549fa.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/0b121fdc-c290-46cb-9d33-b6b33d2cfb51/subagents/agent-a6ba08d1d8f559c69.jsonl"
       }
     ],
-    "achados": 3,
+    "achados": 0,
     "base": "56b6cfe4",
-    "head": "258dbc2354d4e0c3bde75dccdc84421dfc87755c",
-    "em": "2026-12-10"
+    "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8",
+    "em": "2026-12-10",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a13dcc496052549fa",
+            "veredito": "ok",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/0b121fdc-c290-46cb-9d33-b6b33d2cfb51/subagents/agent-a13dcc496052549fa.jsonl"
+          }
+        ]
+      }
+    ]
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-10"
+    "status": "ok",
+    "em": "2026-12-10",
+    "comando": "node hooks/testa-portaria-protheus.cjs; node hooks/testa-portaria-fluxo-pulado.cjs; node scripts/conferir-versao.cjs; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh",
+    "saida": "tarefa 1: ok 10, falhou 0 (exit 0); fluxo-pulado ok 125 falhou 0; tarefa 2: versao 2.28.0 nos dois manifestos, conferir-versao exit 0; teto-skills 21 OK 0 FALHA; abertura-mod-config ok 20 falhou 0; plugin-codex exit 0",
+    "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8"
   },
   "fechar": {
     "status": "pendente",
