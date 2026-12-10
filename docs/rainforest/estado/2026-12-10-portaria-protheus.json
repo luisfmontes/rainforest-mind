@@ -1,0 +1,93 @@
+{
+  "slug": "2026-12-10-portaria-protheus",
+  "titulo": "Portaria barra agentes do fluxo rainforest em repositório Protheus (#795)",
+  "criado_em": "2026-12-10",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-10-portaria-protheus.md",
+    "em": "2026-12-10"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-10-portaria-protheus.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-10"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-10",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-portaria-protheus.cjs; node hooks/testa-portaria-fluxo-pulado.cjs; conferir-mutacao tarefa 1",
+    "saida": "portaria-protheus ok 10 falhou 0; fluxo-pulado ok 125 falhou 0; mutacao vermelha confirmada em duas rodadas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-portaria-protheus.cjs casos 1-5"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-10"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a6ba08d1d8f559c69",
+        "veredito": "ok",
+        "em": "2026-12-10",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/0b121fdc-c290-46cb-9d33-b6b33d2cfb51/subagents/agent-a6ba08d1d8f559c69.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "56b6cfe4",
+    "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8",
+    "em": "2026-12-10",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a13dcc496052549fa",
+            "veredito": "ok",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/0b121fdc-c290-46cb-9d33-b6b33d2cfb51/subagents/agent-a13dcc496052549fa.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-10",
+    "comando": "node hooks/testa-portaria-protheus.cjs; node hooks/testa-portaria-fluxo-pulado.cjs; node scripts/conferir-versao.cjs; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh",
+    "saida": "tarefa 1: ok 10, falhou 0 (exit 0); fluxo-pulado ok 125 falhou 0; tarefa 2: versao 2.28.0 nos dois manifestos, conferir-versao exit 0; teto-skills 21 OK 0 FALHA; abertura-mod-config ok 20 falhou 0; plugin-codex exit 0",
+    "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-10"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-10",
+      "de": "revisar",
+      "motivo": "revisao 1 aprovada com 3 [baixa] que cabem no PR: rotulos executor->resolvedor na fluxo-pulado, caso negativo protheus:tester, ordem do caso 9"
+    }
+  ]
+}

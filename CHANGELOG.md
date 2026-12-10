@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.28.0 — 2026-12-10
+
+Trava nova: a portaria recusa os agentes do fluxo rainforest em repositório do trilho protheus (#795).
+
+- **Repositório Protheus não recebe `planejador`, `executor`, `revisor` nem `tester` do rainforest.** Com `docs/plans/*.gates.json` na raiz e sem `docs/rainforest/estado/`, o despacho sai com exit 2. A mensagem aponta o equivalente do plugin protheus: `/protheus:plan`, `/protheus:implement`, `protheus-reviewer`/`protheus-spec-reviewer` e `/protheus:test-web` ou `/protheus:qa`. É o mesmo critério com que o `estado.cjs iniciar` já recusava abrir fluxo ali. A recusa vale com o trilho protheus aberto para a branch, que foi o que deixou passar o despacho de 07/12. Na semana de 01 a 08/12, o `tester` avulso num repositório Protheus custou 300M (#794).
+- `documentador`, `depurador`, `arqueologo`, `resolvedor-de-build`, `auditor-de-seguranca` e os agentes nativos continuam liberados.
+- Repositório que também usa o fluxo do rainforest (script ou doc fora do AdvPL/TLPP): crie `docs/rainforest/estado/`. Ele passa a ser misto, e a recusa sai, junto com a do `iniciar`.
+
 ## 2.27.2 — 2026-12-07
 
 Conserto de segurança no gate de publicação: um heredoc antes do `gh` fazia o gate ler o repositório errado (#780).

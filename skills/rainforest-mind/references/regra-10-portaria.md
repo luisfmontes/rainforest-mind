@@ -10,6 +10,7 @@
 - Dívida nomeada: escreve: false é declaração, não trava.
 - Emenda de 2026-09-02 — escreve: true admitido, com worktree obrigatório
 - Emenda de 2026-09-08 — campo runtime
+- Emenda de 2026-12-10 — repositório Protheus
 <!-- /indice -->
 
 A admissão de subagente por manifesto (fluxo 9), separada de `regra-10.md` em
@@ -148,3 +149,6 @@ O manifesto aceita `runtime: "claude" | "codex"` por agente, e a linha
 `Runtime: codex` no briefing vence o manifesto. Mora em `regra-10-runtime.md`,
 porque este arquivo já estava na catraca de bytes.
 
+## Emenda de 2026-12-10 — repositório Protheus
+
+Com `docs/plans/*.gates.json` na raiz e sem `docs/rainforest/estado/`, `planejador`, `executor`, `revisor` e `tester` do rainforest saem com exit 2. Isso vale antes do manifesto e com o trilho protheus aberto, e a mensagem aponta o equivalente do plugin protheus (#795). A saída é `docs/rainforest/estado/` (repositório misto).

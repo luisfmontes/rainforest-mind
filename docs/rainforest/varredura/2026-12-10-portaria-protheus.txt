@@ -1,0 +1,390 @@
+Data: 2026-12-10
+Termos: portaria, protheus, gates.json, planejador, tester, trilho protheus
+
+$ gh issue list --state all --search "portaria" --limit 200 --json number,title,state
+[{"number":795,"state":"OPEN","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"},{"number":732,"state":"CLOSED","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":610,"state":"CLOSED","title":"Portaria aceita só fluxo/<slug> exato: sem worktree por tarefa no despacho paralelo"},{"number":645,"state":"CLOSED","title":"Regra 11: receita manda fluxo/<slug> e a portaria exige o slug sem a data"},{"number":613,"state":"CLOSED","title":"Tarefas paralelas do plano não rodam em paralelo: o fluxo só é reconhecido na branch exata `fluxo/<slug>`"},{"number":565,"state":"CLOSED","title":"Sessão fora de repo git: regra 10 sem saída para agente que escreve"},{"number":438,"state":"CLOSED","title":"Mensagens dos gates de fluxo: caminho com espaço e doc da portaria com 4 casos"},{"number":474,"state":"CLOSED","title":"Portaria imprime comandos com aspas duplas: $(...) num nome de pasta executa ao colar"},{"number":726,"state":"CLOSED","title":"gate-publicacao barra gh api orgs/<org> quando o nome da org esta na lista privada"},{"number":447,"state":"CLOSED","title":"Portaria: fora-de-fluxo nao diz que a branch nao casou com o slug"},{"number":564,"state":"CLOSED","title":"aviso-fluxo não vê escrita pelo Bash: código entra sem fluxo aberto"},{"number":442,"state":"CLOSED","title":"Comando impresso pelos gates de fluxo nao cola em PowerShell"},{"number":241,"state":"CLOSED","title":"Decisao pendente: a portaria vale so neste repo, mas a regra 10 promete portao em toda sessao"},{"number":276,"state":"CLOSED","title":"despachos.jsonl nao tem leitor: fora_de_fluxo e escreve_conferido nascem divida"},{"number":335,"state":"CLOSED","title":"13 baterias .cjs nunca rodam no CI: varrer-baterias.sh so descobre testa-*.sh"},{"number":445,"state":"CLOSED","title":"Nucleo da regra 10 sem as condicoes da barreira de agente que escreve"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":225,"state":"CLOSED","title":"portaria: negação 'sem estágio ativo' lista o mesmo slug uma vez por worktree (~170 linhas repetidas)"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":257,"state":"CLOSED","title":"Portaria: autorizacao de subagente exige a palavra exata e culpa o estagio quando o usuario erra a digitacao"},{"number":275,"state":"CLOSED","title":"gate-verificador-staged barra merge por conteudo que ja esta na main"},{"number":529,"state":"CLOSED","title":"Achado de revisao aprovada que cabe no PR nao tem caminho de volta para executar"},{"number":392,"state":"CLOSED","title":"git e gh chamados por nome: um git.exe na raiz do repo aberto vence o PATH no Windows"},{"number":254,"state":"CLOSED","title":"Catraca de mutacao: 'pulada' fecha o verificar como se fosse medida"},{"number":143,"state":"CLOSED","title":"Os guardas medem o repositorio do cwd da sessao, nao o worktree onde a operacao roda — tres ocorrencias no mesmo dia"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":269,"state":"CLOSED","title":"gate-fechar-issue dita '--saida <saida-ou-arquivo>', e --saida cola o caminho como se fosse a saida"},{"number":268,"state":"CLOSED","title":"Mensagem do gate de publicacao nao oferece o toggle do setup, so as saidas de emergencia"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"},{"number":244,"state":"CLOSED","title":"Bump de versao e feito a mao no fechar, e o esquecimento e silencioso"},{"number":142,"state":"CLOSED","title":"O guarda de \"nao remover worktree sujo\" mede o repositorio PAI, e por isso responde \"sujo\" para tudo"}]
+
+
+$ gh issue list --state all --search "protheus" --limit 200 --json number,title,state
+[{"number":795,"state":"OPEN","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"},{"number":794,"state":"OPEN","title":"Fluxo ficou ~2,5x mais caro na semana de 01-08/12: entender a causa"},{"number":732,"state":"CLOSED","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"},{"number":730,"state":"CLOSED","title":"gate-pergunta-memoria barra pergunta que so repete o nome da branch"},{"number":573,"state":"CLOSED","title":"gate-worktree: escrita via Bash de subagente em worktree isolado barrada como \"diretorio de trabalho principal\""},{"number":429,"state":"CLOSED","title":"aviso-fluxo.cjs: docstring diz que dispara com fluxo aberto; o código dispara sem"},{"number":442,"state":"CLOSED","title":"Comando impresso pelos gates de fluxo nao cola em PowerShell"},{"number":412,"state":"CLOSED","title":"arqueologia: gravar o mapa na pasta de legado que o repo já usa"},{"number":396,"state":"CLOSED","title":"Aviso de fluxo no primeiro Write/Edit de código da sessão"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":509,"state":"CLOSED","title":"memoria-assunto-prompt.cjs estoura o timeout de 5 s sob carga (UserPromptSubmit)"},{"number":329,"state":"CLOSED","title":"veredito-revisor nao grava quando o estado do fluxo mora so no worktree"},{"number":170,"state":"CLOSED","title":"testa-triagem afirma numero fixo de funcoes de um fonte FORA do repo, e fica vermelha quando o fonte muda"},{"number":291,"state":"CLOSED","title":"Regra 6: \"conserta na hora\" nao diz em QUE repo, e eu fui consertar o do vizinho"},{"number":63,"state":"CLOSED","title":"O foco não chega na injeção, e a isenção da regra 17 é cega para a segunda pasta — 10ª vez que o radar cobra desvio onde não devia"},{"number":77,"state":"CLOSED","title":"A ponte gera o arquivo derivado e ninguem confere que ele nao derivou depois — ha um caso real em producao perdendo a regra de encoding"},{"number":153,"state":"CLOSED","title":"A main esta vermelha no CI: 4 baterias que so falham no runner"},{"number":3,"state":"CLOSED","title":"conferir esta vermelho desde 11/08 e nao tem como ficar verde: 35 abertas sem gancho, e o reparar recusa sem texto a mao"},{"number":173,"state":"CLOSED","title":"O gate de publicacao barra merge de conteudo que ja esta na main — e engole o git add da mesma chamada"}]
+
+
+$ gh issue list --state all --search "gates.json" --limit 200 --json number,title,state
+[{"number":795,"state":"OPEN","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":732,"state":"CLOSED","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":632,"state":"CLOSED","title":"testa-rodar-longo.sh intermitente no CI Windows: filho do vigia morto sobrevive ao caso final"},{"number":396,"state":"CLOSED","title":"Aviso de fluxo no primeiro Write/Edit de código da sessão"}]
+
+
+$ gh issue list --state all --search "planejador" --limit 200 --json number,title,state
+[{"number":795,"state":"OPEN","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"},{"number":794,"state":"OPEN","title":"Fluxo ficou ~2,5x mais caro na semana de 01-08/12: entender a causa"},{"number":290,"state":"CLOSED","title":"foco.cjs rotacionar descarta pela posicao, nao pela data: com avanco novo no topo, some o mais recente"},{"number":143,"state":"CLOSED","title":"Os guardas medem o repositorio do cwd da sessao, nao o worktree onde a operacao roda — tres ocorrencias no mesmo dia"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"}]
+
+
+$ gh issue list --state all --search "tester" --limit 200 --json number,title,state
+[{"number":795,"state":"OPEN","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"},{"number":794,"state":"OPEN","title":"Fluxo ficou ~2,5x mais caro na semana de 01-08/12: entender a causa"},{"number":697,"state":"CLOSED","title":"Revisor so leitura gravou no dado real do usuario ao rodar codigo do projeto fora da bateria"},{"number":322,"state":"CLOSED","title":"gate-publicacao-destino recusa o trailer Co-Authored-By e barra Edit de linha que já contém o e-mail"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"},{"number":53,"state":"CLOSED","title":"CORRIGE #4 e #51: a base errada do worktree de agente e deterministica — ele nasce na ponta da origin/main"},{"number":21,"state":"CLOSED","title":"Criterio 'a bateria sai 0' e satisfazivel por fora, e tres instrumentos de conferencia falharam junto"}]
+
+
+$ gh issue list --state all --search "trilho protheus" --limit 200 --json number,title,state
+[{"number":795,"state":"OPEN","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"},{"number":732,"state":"CLOSED","title":"Portaria ignora o trilho protheus quando o repositório também tem docs/rainforest/estado/"},{"number":729,"state":"CLOSED","title":"Portaria não lê o trilho protheus em subpasta de monorepo (docs/plans do cliente)"},{"number":728,"state":"CLOSED","title":"Portaria não acha o .gates.json do trilho protheus na pasta do cliente (repo multi-cliente)"}]
+
+
+$ gh pr list --state all --search "portaria" --limit 200 --json number,title,state
+[{"number":749,"state":"MERGED","title":"Recência do .gates.json pelo git e repositório misto (2.18.0)"},{"number":735,"state":"MERGED","title":"Estado: fechar ok do portaria-publicacao e da zerar-issues-16 (#733, #734)"},{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":651,"state":"MERGED","title":"Branch com slug datado e componentes React no complexas (2.5.1)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":574,"state":"MERGED","title":"Portaria fora de repo e aviso de fluxo pelo shell (#565, #564, 1.71.0)"},{"number":772,"state":"MERGED","title":"Gates de comportamento: S6 barra Issue que cabia no PR, S8 avisa termo recusado (2.23.0)"},{"number":471,"state":"MERGED","title":"Portaria diz por que a branch ficou fora do fluxo (#447), 1.56.1"},{"number":444,"state":"MERGED","title":"gates de fluxo: dica do prefixo & para PowerShell (#442, 1.50.2)"},{"number":478,"state":"MERGED","title":"Portaria e aviso imprimem comandos com aspas simples (#474), 1.57.2"},{"number":328,"state":"MERGED","title":"Agente despachado é folha: não despacha agente (1.23.10)"},{"number":635,"state":"MERGED","title":"Folga no teto de 16 KB de quatro skills (2.2.2)"},{"number":324,"state":"MERGED","title":"prompts: tira arqueologia datada e drift da regra 10"},{"number":472,"state":"MERGED","title":"Nucleo da regra 10 com as condicoes da barreira (#445), 1.56.2"},{"number":267,"state":"MERGED","title":"portaria: deixa de admitir agente e passa a registrar (ver #264)"},{"number":451,"state":"MERGED","title":"Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0"},{"number":255,"state":"MERGED","title":"A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241)"},{"number":246,"state":"MERGED","title":"Triagem de achado e portaria que le autorizacao explicita do usuario"},{"number":271,"state":"MERGED","title":"Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"},{"number":483,"state":"MERGED","title":"Achado que cabe no PR aberto entra nele, sem virar Issue"},{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":336,"state":"MERGED","title":"gate-busca-raiz: subagente nao varre o disco; perfil pede timeout"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"},{"number":130,"state":"MERGED","title":"Designs 9-11 e o indice consolidado v2 entram no repo"},{"number":343,"state":"MERGED","title":"zerar-issues-9: #313 #322 #329 #312 #335 #323 (1.24.0)"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":285,"state":"MERGED","title":"Guias e sensores: marca de categoria, teto por hook, sensor na evidencia do verificar"},{"number":236,"state":"MERGED","title":"Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)"},{"number":190,"state":"MERGED","title":"Inventario do acervo parado: tres mapas, e o manifesto que admite os cinco agentes negados"},{"number":183,"state":"MERGED","title":"Lote 3 — guardas medem o repositorio da operacao; backup fora da maquina; fechar Issue exige criterio rodado"},{"number":201,"state":"MERGED","title":"Fluxo 10 (critico): arquivado como superado, com a substituicao provada item a item"},{"number":203,"state":"MERGED","title":"Adendo do fluxo 5: decisoes registradas, construcao bloqueada pelo gate da propria casa"},{"number":242,"state":"MERGED","title":"Zerar Issues, rodada 2: as 6 que faltavam e as 6 novas (1.12.0)"},{"number":167,"state":"MERGED","title":"Issue #165: o gate confere o COMMIT, nao so a ferramenta de escrita"},{"number":247,"state":"MERGED","title":"zerar-issues rodada 3: heredoc no gate de Issue e radar em 4 chamadas (1.13.2)"},{"number":147,"state":"MERGED","title":"Fluxo 6 — Portoes: oraculos executaveis, e o lint que audita a autoria deles"}]
+
+
+$ gh pr list --state all --search "protheus" --limit 200 --json number,title,state
+[{"number":798,"state":"OPEN","title":"Medição: semana de 01-08/12 custou 2,5x por volume, não pelo plugin (#794)"},{"number":749,"state":"MERGED","title":"Recência do .gates.json pelo git e repositório misto (2.18.0)"},{"number":763,"state":"MERGED","title":"Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0)"},{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":772,"state":"MERGED","title":"Gates de comportamento: S6 barra Issue que cabia no PR, S8 avisa termo recusado (2.23.0)"},{"number":710,"state":"MERGED","title":"Reuso antes de criar: catálogo lê Method TLPP, plano confere reuso, revisar acha duplicata (2.14.0)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"},{"number":444,"state":"MERGED","title":"gates de fluxo: dica do prefixo & para PowerShell (#442, 1.50.2)"},{"number":624,"state":"MERGED","title":"Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e preflight da catraca (2.1.1)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":595,"state":"MERGED","title":"Apoio ao dev, lote 3: baterias pelo diff, duplicata, regras com id, co-mudanca (1.77.0)"},{"number":179,"state":"MERGED","title":"Relatorio: rodada cega de 2026-09-04 (com errata de entrada)"},{"number":267,"state":"MERGED","title":"portaria: deixa de admitir agente e passa a registrar (ver #264)"},{"number":52,"state":"MERGED","title":"Agente arqueologo: triagem, tres passadas e fatia dentro de um arquivo"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"}]
+
+
+$ gh pr list --state all --search "gates.json" --limit 200 --json number,title,state
+[{"number":749,"state":"MERGED","title":"Recência do .gates.json pelo git e repositório misto (2.18.0)"},{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"}]
+
+
+$ gh pr list --state all --search "planejador" --limit 200 --json number,title,state
+[{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":203,"state":"MERGED","title":"Adendo do fluxo 5: decisoes registradas, construcao bloqueada pelo gate da propria casa"},{"number":201,"state":"MERGED","title":"Fluxo 10 (critico): arquivado como superado, com a substituicao provada item a item"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":59,"state":"MERGED","title":"O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas"},{"number":202,"state":"MERGED","title":"Fluxo 8: plano do handover.cjs, com o regente.cjs cortado e o corte justificado"},{"number":147,"state":"MERGED","title":"Fluxo 6 — Portoes: oraculos executaveis, e o lint que audita a autoria deles"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"}]
+
+
+$ gh pr list --state all --search "tester" --limit 200 --json number,title,state
+[{"number":798,"state":"OPEN","title":"Medição: semana de 01-08/12 custou 2,5x por volume, não pelo plugin (#794)"},{"number":759,"state":"MERGED","title":"Enxerto harness2 e obscura: licao com evidencia, regua com manter, corte que diz quanto saiu (2.20.0)"},{"number":717,"state":"MERGED","title":"Rodada 13: fechar pos-squash, busca sem continuacao, revisor isolado (2.15.0)"},{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"},{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"},{"number":136,"state":"MERGED","title":"Fluxo 5 fase 0 — poda: proxy passthrough + medicao"},{"number":190,"state":"MERGED","title":"Inventario do acervo parado: tres mapas, e o manifesto que admite os cinco agentes negados"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":5,"state":"MERGED","title":"Premissa nao-olhada ganha contrapeso, e a Issue #4 ganha a checagem que faltava"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":183,"state":"MERGED","title":"Lote 3 — guardas medem o repositorio da operacao; backup fora da maquina; fechar Issue exige criterio rodado"},{"number":60,"state":"MERGED","title":"Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture"}]
+
+
+$ gh pr list --state all --search "trilho protheus" --limit 200 --json number,title,state
+[{"number":749,"state":"MERGED","title":"Recência do .gates.json pelo git e repositório misto (2.18.0)"},{"number":763,"state":"MERGED","title":"Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0)"},{"number":733,"state":"MERGED","title":"Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":440,"state":"MERGED","title":"Fluxo pulado vira bloqueio com caminho leve declarado (1.50.0)"}]
+
+
+$ git ls-remote --heads origin | grep -F "portaria"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "protheus"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "gates.json"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "planejador"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "tester"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "trilho protheus"
+(vazio)
+
+$ git log --all --grep="portaria" --oneline
+471aea8f Recência do .gates.json pelo git e repositório misto (2.18.0) (#749)
+3b1ecacf Estado: fechar ok do portaria-publicacao e da zerar-issues-16 (PRs #733 e #734) (#735)
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+3e344d23 Branch com slug datado e componentes React no complexas (2.5.1) (#651)
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+3e93ca47 Lote B: paralelo por tarefa, esperar-ci, Issue de outro repo, teto e catraca (2.0.6) (#618)
+46d1574f conferir-mutacao: modo no lugar para runtime vivo (#527, #569, 1.72.0) (#577)
+e83d3122 Portaria fora de repo e aviso de fluxo pelo shell (#565, #564, 1.71.0) (#574)
+20b7190d Livro de repos: buildpartner-plugin nao instala, enxerta (#558)
+74c0b126 Gate flaky com nova tentativa e teto de despachos por fluxo (1.61.0) (#499)
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+d46931b5 gates de fluxo: dica do prefixo & para PowerShell na mensagem
+8903274b Issue #430 emenda 4: node pelo caminho do processo, entre aspas
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+55c2e990 Protheus: fluxo aberto pelo campo branch do .gates.json (#430, D10)
+c4656ce2 portaria: mensagem com estado.cjs absoluto e leve --repo (#430, tarefa 10)
+a06848c7 Tarefa 11: tabela da portaria e NotebookEdit no design
+8c8d16ba T7 e executar fechado na rodada 2
+076b1fa6 Plano: emenda 1, tarefas 5 a 7 para os achados do revisar
+337bc2a3 Docs 1.49.0: aviso-fluxo vira bloqueio, caminho leve e despacho barrado
+c8f1d8a3 T3 integrada; testa-portaria-nucleo acompanha o #430
+9574603f Portaria barra agente que escreve fora do estagio (#430, tarefa 3)
+b6a48e22 Plano do fluxo-pulado-bloqueio: 4 tarefas
+ef97a57c gh .cmd pelo resolvedor e baterias copiam o resolvedor (D9, D10)
+4b2ce642 tarefa 2: hooks gate-* e portaria pelo caminho
+dd52ffb2 estado: zerar-issues-9 executado (rodada 6)
+53e30a70 verificar: casca da portaria rodava 11 .cjs em dobro (#335)
+14b3e4f5 gate-busca-raiz: projeto pelo cwd do evento, heredoc e separadores
+f9cb568e pesquisa: SubagentStop bloqueia e libera ao vivo, isolado do plugin real
+19fa0fd1 portaria: nega pela presenca de agent_id, nao pelo valor
+6bfa8f95 docs: regra 10 e briefing — agente despachado é folha (tarefa 5)
+15677c88 portaria: nega Agent despachado de dentro de subagente (agent_id), toggle agente-folha
+a56533fe prompts: tira arqueologia datada e drift da regra 10
+4018876a fila: tira o beads, avaliado nesta rodada
+13a91945 saude: resume despachos.jsonl da portaria (Issue #276)
+792c50bb plano: os tres artefatos que outra regua obrigou a criar ganham tarefa
+73847e3e as seis baterias restantes: duas causas, nenhuma delas a Tarefa 6
+f7d76692 teto: o Runtime sai do SKILL.md, e a bateria do ledger declara sensor
+5fb11c94 tarefa 6 integrada, e o detalhe do sensor sai do SKILL.md para references
+872485e6 portaria: sensor fora de lista ou ilegível passa a registrar, não nega (Tarefa 6, issue #264)
+5a43d1fc plano e design emendados apos o revisar reprovar, e a peca nova marcada
+f01e01b3 merge: traz origin/main (#271, #267, #274) antes do revisar
+d5b519e1 Merge pull request #267 from luisfmontes/fluxo/portaria-agentes-de-outro-plugin
+d9ad0bf0 Merge da main (#271) — a negacao que o diagnostico da D5 media sumiu
+e79236ff Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador (#271)
+421e6218 catracas de bytes: paga a regra 10 por subtracao, e corta o que a #264 tornou falso
+e77502ab portaria: nome de agente nao vira caminho sem ser um segmento simples
+2a86a3c4 testes: a soma do agentes.extra.json nao tinha caso nenhum
+6f43c713 Merge branch 'worktree-agent-a53745e3acf238c14' into fluxo/portaria-agentes-de-outro-plugin
+a5a3be7a testes: atualiza testa-portaria-diagnostico.cjs para nova política
+7acbec5e testes: atualiza baterias de portaria para política nova (issue #264)
+d1b57b8b regra 10: manifesto vira declaracao, e so a regra 11 barra (#264)
+dd2e7ccd portaria: deixa de admitir agente e passa a registrar (fecha #264)
+72336e70 integra tarefa 7: documenta as duas formas de declaracao de sensor
+206e2051 tarefa 7: documenta as duas formas de declaracao de sensor (D18)
+b4554485 integra tarefa 5: fechar verificar com ok exige sensor na evidencia
+c748d787 integra tarefa 6: campo sensores no manifesto e portao por linha Sensor:
+1cc64b12 portaria: campo sensores no manifesto, gate por linha Sensor: no briefing (Tarefa 6)
+ef77e1e2 A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241) (#255)
+c7bccf50 Docs: D5 e T5 passam a 1.13.2; portaria tem oito baterias
+a200bdec Versao 1.13.2
+fdc0a28f Merge pull request #246 from luisfmontes/fluxo/triagem-de-achado-e-portaria
+9cfdc8d5 Versao 1.13.1: PATCH do lote de consertos de instrumento
+789c8c4d Merge remote-tracking branch 'origin/main' into fluxo/triagem-de-achado-e-portaria
+a14ddb78 Subir para 1.13.0: MINOR, porque entrou capacidade nova
+981e9f9e Marcar revisar e verificar do fluxo da triagem e da portaria
+4ee4652d Merge remote-tracking branch 'origin/main' into fluxo/triagem-de-achado-e-portaria
+944a8db0 Consertar o criterio da tarefa 9, que apontava para uma frase
+82ab605c Espaco a mais e erro de digitacao, nao mudanca de sentido
+ecc9735d Tirar a ancora de comeco: depois do verbo, e so ai
+ef92114a Design e plano: zerar-issues rodada 3 (D1-D5, tarefas 1-5)
+e8570bec Atalho que decide e atalho errado
+062f9ba3 Listar o que qualifica o 'sub', nao o que desqualifica
+69ef22bf Catraca de cobertura por fixture, versionada
+1661fd0c Matar a regra de condicao pendurada, que nao tinha como acertar
+4830663a Revisar (rodada 2): os tres achados do revisor, fechados
+26990b73 Fechar o executar com a catraca de mutacao satisfeita por tarefa
+59354206 Bateria da autorizacao do usuario na portaria (tarefa 7)
+89dec12a Tarefa 33 (D21, D22, D26): README e travas contam o que a rodada 2 trouxe
+77cf02d8 Integrar a consulta de autorizacao na portaria (tarefa 6)
+12900048 Portaria: distinguir casos de negação e mudar estagio por autorização
+1066af63 Portaria consulta autorização do usuário antes de negar por estágio
+e01bfe0e Tarefa 3: Corrigir ponteiro de elaboração para arquivos zero-padded
+00d8f981 Isentar agente nativo do arquivo em agents/, em vez de fabricar stub
+461e6a74 Declarar agentes nativos do Claude Code em todos os seis estágios
+8fbecb18 Declarar agentes nativos do Claude Code no manifesto
+06d53a96 Desenhar a triagem de achado e a portaria fora do fluxo
+63228ff8 Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)
+8a626d24 Fix: Portaria deduplica worktrees na negação (Issue #225)
+d17c69da T8: evidencias (a), (c), (d) da validacao real com Codex
+a2067b94 Suite: SessionStart com 5 hooks e emenda do runtime em reference proprio
+0ae3fc8f T9: corrige tres afirmacoes que nao batiam com o codigo
+f92451cc T9: campo runtime para despacho de agentes em Codex
+fcfca59e Adendo do fluxo 5: decisoes registradas, construcao bloqueada pelo gate da propria casa
+2184eed9 Fluxo 10 (critico) arquivado como superado, com a substituicao provada item a item
+faffa3f9 Manifesto admite os cinco agentes que faltavam, e abre o fluxo do inventario
+67e92cff Tres baterias que so ficavam vermelhas no runner: forma do caminho e conteudo do repo
+1f0be93b Duas baterias que mediam a maquina do dono, nao o codigo
+dab88b1a Adiciona gate que barra pulo de verificacao no git (tarefa 2, D8-D11)
+5179be1f Renomeia o slug para a convencao <data>-<branch>
+f2487c81 Fluxo nao-mente: design aprovado (12 decisoes) e plano ok (4 tarefas)
+67cd1cf9 Merge lote 3 rodada 3 (R3 portaria) into fluxo/guardas
+a7ce1619 Lote 3 rodada 3: R3 estagio do outro worktree lido no worktree dele
+fbe90802 Lote 3: emenda no plano — arquivos que as entregas T3, T12 e T13 tocaram
+84ed5c41 Lote 3 T3: Portaria diz o que leu ao negar
+4b8a1f26 Fluxo 7: catraca de mutacao armada no executar
+72bac1c3 Merge pull request #152 from luisfmontes/fix/portaria-escreve-worktree
+df12ae8e Merge pull request #152 from luisfmontes/fix/portaria-escreve-worktree
+d4f0c52b Doc do conserto da portaria, relatorio de metodo, e versao 0.82.0
+e942b368 Doc do conserto da portaria, relatorio de metodo, e versao 0.82.0
+418fcee1 Handover: onde o conserto da portaria parou, e o que falta
+1cd1c252 Handover: onde o conserto da portaria parou, e o que falta
+519fd271 Portaria: escreve:true admitido com worktree obrigatorio, e as baterias entram na suite
+8315dc36 Portaria: escreve:true admitido com worktree obrigatorio, e as baterias entram na suite
+55403277 Vigias: o plano ganha o cabecalho que a ferramenta le
+7af04d4f Vigias: o plano ganha o cabecalho que a ferramenta le
+b9059ea2 Merge pull request #141 from luisfmontes/fluxo/portaria
+5635137c Merge pull request #141 from luisfmontes/fluxo/portaria
+535218c1 0.80.0 — portaria: admissao de subagente por manifesto (fluxo 9)
+8e667c79 0.80.0 — portaria: admissao de subagente por manifesto (fluxo 9)
+49e55464 Emenda 1 no plano do fluxo 9: tarefa 10 cobre o que a execucao acrescentou
+6ad3375b Emenda 1 no plano do fluxo 9: tarefa 10 cobre o que a execucao acrescentou
+79ef1ad7 Merge remote-tracking branch 'origin/main' into fluxo/portaria
+74ccf02a Merge remote-tracking branch 'origin/main' into fluxo/portaria
+714a15c6 Fluxo 9: auditoria externa (codex) fecha dois buracos que a rede sincrona deixava
+0843a7fb Fluxo 9: auditoria externa (codex) fecha dois buracos que a rede sincrona deixava
+4bd05dbb Fluxo 9: falha interna da portaria NEGA — o critico da rodada 6 era meu
+d9aee5e0 Fluxo 9: falha interna da portaria NEGA — o critico da rodada 6 era meu
+e81d065d Fluxo 9: a FORMA do manifesto passa a ser conferida — critico da rodada 5
+ee3d9a21 Fluxo 9: a FORMA do manifesto passa a ser conferida — critico da rodada 5
+54949c6d Fluxo 9: o resolver de estagio ativo passa a USAR o estado.cjs, nao imitar
+5f7a68df Fluxo 9: o resolver de estagio ativo passa a USAR o estado.cjs, nao imitar
+39d78863 Fluxo 9: os dois criticos da rodada 4 — teste tautologico e allow que mentia
+07c6f35e Fluxo 9: os dois criticos da rodada 4 — teste tautologico e allow que mentia
+61c67b81 Fluxo 9: a chave `tools:` deixa de ser busca literal — critico da rodada 3
+4af5c86b Fluxo 9: a chave `tools:` deixa de ser busca literal — critico da rodada 3
+6adc5553 Fluxo 9: parser de `tools:` passa a ter TRES estados — o critico da rodada 2
+e1274286 Fluxo 9: parser de `tools:` passa a ter TRES estados — o critico da rodada 2
+1a6f5cc7 Fluxo 9: conserto dos 2 críticos — portaria.cjs alinhado com os gates irmãos
+b44f129f Fluxo 9: conserto dos 2 críticos — portaria.cjs alinhado com os gates irmãos
+c18181f0 Fluxo 9 T9: verificacao manual unica, com o log de despacho como evidencia primaria
+2dc5c2fa Fluxo 9 T9: verificacao manual unica, com o log de despacho como evidencia primaria
+695e8bc1 Adiciona bateria dos portoes P1-P5 do fluxo 9 (portaria)
+811ea05b Adiciona bateria dos portoes P1-P5 do fluxo 9 (portaria)
+ca16c4b0 Fluxo 9 T8: manifesto real, com o aceite do bloqueio e a divida nomeada
+da885781 Fluxo 9 T8: manifesto real, com o aceite do bloqueio e a divida nomeada
+105b7cf2 Merge da Tarefa 5 do fluxo 9: portaria --lint e fixtures
+1a671151 Merge da Tarefa 5 do fluxo 9: portaria --lint e fixtures
+d8724044 Tarefa 5 (fluxo 9): portaria.cjs --lint (D5) e fixtures
+2c292ddb Tarefa 5 (fluxo 9): portaria.cjs --lint (D5) e fixtures
+203fa2a0 Fluxo 9: resolver de estagio ativo passa a casar `fluxo-N-<slug>` com `fluxo/<slug>`
+5f7c9de1 Fluxo 9: resolver de estagio ativo passa a casar `fluxo-N-<slug>` com `fluxo/<slug>`
+a14d675a Fluxo 9 T4: o log de despacho sai do git, o manifesto e a amostra ficam
+f3d22fee Fluxo 9 T4: o log de despacho sai do git, o manifesto e a amostra ficam
+c4ae8685 Merge da Tarefa 3 do fluxo 9: nucleo de decisao da portaria
+fe2dabd9 Merge da Tarefa 3 do fluxo 9: nucleo de decisao da portaria
+df8fafdf Tarefa 3: Nucleo de portaria — decisao fail-closed + bateria
+8bc3958f Tarefa 3: Nucleo de portaria — decisao fail-closed + bateria
+836140e9 Divida do merge com a main: nucleo da regra 10 encolhido para caber na catraca
+65223a8f Divida do merge com a main: nucleo da regra 10 encolhido para caber na catraca
+9742dff1 Fluxo 9 T2 fechada: amostra REAL do payload colhida em sessao nova
+67b6f6c2 Fluxo 9 T2 fechada: amostra REAL do payload colhida em sessao nova
+05b53c41 Merge remote-tracking branch 'origin/main' into fluxo/portaria
+9ec08f23 Merge remote-tracking branch 'origin/main' into fluxo/portaria
+cf6bfb3b Handover da fila de fluxos para a proxima sessao
+1fbe3907 Handover da fila de fluxos para a proxima sessao
+0d79e70b Fluxo 9 T2: hook de captura + bateria da catraca + settings.json versionado
+939d6401 Fluxo 9 T2: hook de captura + bateria da catraca + settings.json versionado
+a1993c77 Merge origin/main na fluxo/portaria (branch estava 46 atras)
+1e11402f Merge origin/main na fluxo/portaria (branch estava 46 atras)
+5070645f Remove creep da revisao: hooks/portaria.cjs pertence ao fluxo 9
+28124094 Remove creep da revisao: hooks/portaria.cjs pertence ao fluxo 9
+4dd97310 Revisar da ponte: reprovado, 2 criticos reproduzidos com controle
+44cdbdcd Revisar da ponte: reprovado, 2 criticos reproduzidos com controle
+c08d90e5 Handover da sessao: fluxos 3 (8/10) e 9 (T2 em curso), protocolo de integracao e catracas medidas
+82185640 Handover da sessao: fluxos 3 (8/10) e 9 (T2 em curso), protocolo de integracao e catracas medidas
+6510e972 Merge branch 'worktree-agent-a6276b83053a1dbe2' into fluxo/portaria
+e1289692 Merge branch 'worktree-agent-a6276b83053a1dbe2' into fluxo/portaria
+c6a86f0e Correcoes tarefa 7: condicional em vez de vigencia, caminho correto dos agentes, gitignore ainda nao adicionado
+e03ad2f6 Correcoes tarefa 7: condicional em vez de vigencia, caminho correto dos agentes, gitignore ainda nao adicionado
+2a368197 Tarefa 1 da portaria: resolver de estagio ativo por branch, ambiguidade nega
+2460eca3 Tarefa 1 da portaria: resolver de estagio ativo por branch, ambiguidade nega
+2d973e6f Tarefa 7 da portaria: regra 10 reescrita — admissao por manifesto e estagio, nucleo e elaboracao
+fe285fe8 Tarefa 7 da portaria: regra 10 reescrita — admissao por manifesto e estagio, nucleo e elaboracao
+2ef886ee Rodada de decisoes fechada nas recomendadas: fluxo 9 plano ok (Opcao A), conselho e passo do design
+b4fde61c Rodada de decisoes fechada nas recomendadas: fluxo 9 plano ok (Opcao A), conselho e passo do design
+21ab2d4c Fluxo 1 instalado (design+plano fechados) e fluxo 9 aprovado na estrutura canonica
+a6399d32 Fluxo 1 instalado (design+plano fechados) e fluxo 9 aprovado na estrutura canonica
+edbc8f23 Designs 9-11 e o indice consolidado v2: a fila dos 11 fluxos entra no repo
+da3abe8a Designs 9-11 e o indice consolidado v2: a fila dos 11 fluxos entra no repo
+
+$ git log --all --grep="protheus" --oneline
+dd3fa83a Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0) (#763)
+471aea8f Recência do .gates.json pelo git e repositório misto (2.18.0) (#749)
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+4e5e7cf2 Plano: emenda 3, D10 e tarefa 12 (aberto no protheus pelo campo branch)
+076b1fa6 Plano: emenda 1, tarefas 5 a 7 para os achados do revisar
+f83d24b7 Fluxo pulado: estado.cjs leve --motivo e o leitor caminho-leve (tarefa 1, #430)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+dd2e7ccd portaria: deixa de admitir agente e passa a registrar (fecha #264)
+81fdfc69 Relatorio: rodada cega de 2026-09-04, com errata de entrada
+fe9d84bc Caminho de projeto entra no setup, e os vigias ganham interruptor
+c30165a2 Caminho de projeto entra no setup, e os vigias ganham interruptor
+64fafd7a Um slug por REPO, e o vocabulario ganha como desfazer o slug errado
+f10ae22e Um slug por REPO, e o vocabulario ganha como desfazer o slug errado
+7a0369d5 A esteira de sete estagios, e o /grill vira /brainstorm
+60252094 A esteira de sete estagios, e o /grill vira /brainstorm
+cfd62bfc A esteira ganha maquina de estados que RECUSA, em vez de pedir por favor
+deb1411b A esteira ganha maquina de estados que RECUSA, em vez de pedir por favor
+4c3674f5 Quatro agentes novos por funcao, e a regra 10 encolhe carregando sete nomes
+9e96e72c Quatro agentes novos por funcao, e a regra 10 encolhe carregando sete nomes
+322ae547 v0.45.0: escala de confianca obrigatoria nos tres agentes
+cbad5ae7 v0.45.0: escala de confianca obrigatoria nos tres agentes
+12bcf249 v0.40.0: motor de contexto separado, alarme quando as regras nao carregam, e /relatorio
+71c40bd5 v0.40.0: motor de contexto separado, alarme quando as regras nao carregam, e /relatorio
+214884ed Colhe tres observacoes: saida ff-only na regra 11, ferramenta na 12, hora local na 8
+2d1384d7 Colhe tres observacoes: saida ff-only na regra 11, ferramenta na 12, hora local na 8
+
+$ git log --all --grep="gates.json" --oneline
+471aea8f Recência do .gates.json pelo git e repositório misto (2.18.0) (#749)
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+55c2e990 Protheus: fluxo aberto pelo campo branch do .gates.json (#430, D10)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+42da4f49 O estado vira versionado, e o prazo de sexta volta a chegar na abertura
+e1fd7004 O estado vira versionado, e o prazo de sexta volta a chegar na abertura
+7a0369d5 A esteira de sete estagios, e o /grill vira /brainstorm
+60252094 A esteira de sete estagios, e o /grill vira /brainstorm
+cfd62bfc A esteira ganha maquina de estados que RECUSA, em vez de pedir por favor
+deb1411b A esteira ganha maquina de estados que RECUSA, em vez de pedir por favor
+
+$ git log --all --grep="planejador" --oneline
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+bb30de76 plano: enxerto do desk em 14 tarefas, com mapa e desvio do plano
+7670d9a1 Plano zerar-issues-5: 18 tarefas, 13 paralelas
+7e333a89 T5: insere bloco ponte-codex em todos os 9 agentes
+fcfca59e Adendo do fluxo 5: decisoes registradas, construcao bloqueada pelo gate da propria casa
+6dd373fa Corrige a tarefa 4 do plano: dependencia declarada nao batia com o criterio
+381c95ea Fluxo 8: plano do handover.cjs, com o regente.cjs cortado e o corte justificado
+2184eed9 Fluxo 10 (critico) arquivado como superado, com a substituicao provada item a item
+faffa3f9 Manifesto admite os cinco agentes que faltavam, e abre o fluxo do inventario
+42b6836a Lote 3: plano com 14 tarefas cobrindo D1-D17 (planejador; gravado pela janela)
+ca16c4b0 Fluxo 9 T8: manifesto real, com o aceite do bloqueio e a divida nomeada
+da885781 Fluxo 9 T8: manifesto real, com o aceite do bloqueio e a divida nomeada
+d485d55c Revalidacao contra os originais rebaixados: fluxo 1 restaurado, fluxos 2-8 instalados, plano do fluxo 9
+3727df50 Revalidacao contra os originais rebaixados: fluxo 1 restaurado, fluxos 2-8 instalados, plano do fluxo 9
+1c68627a O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas (#59)
+b4704ff8 O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas (#59)
+4c3674f5 Quatro agentes novos por funcao, e a regra 10 encolhe carregando sete nomes
+9e96e72c Quatro agentes novos por funcao, e a regra 10 encolhe carregando sete nomes
+
+$ git log --all --grep="tester" --oneline
+5d75a2ab Medição: semana de 01-08/12 custou 2,5x por volume, não pelo plugin
+fe0cace2 cd isolado em pipeline e segundo plano nos gates (2.18.2) (#753)
+38fc3315 Portaria: manifesto por estagio e mensagem sem beco (#430, tarefa 6)
+076b1fa6 Plano: emenda 1, tarefas 5 a 7 para os achados do revisar
+f1b5d2a6 conferir-prova: 127 so e aceito na forma simples com arquivo ausente
+1cc64b12 portaria: campo sensores no manifesto, gate por linha Sensor: no briefing (Tarefa 6)
+05919c37 Documentar exit 69, carimbo de base e gate de release nas skills
+7e333a89 T5: insere bloco ponte-codex em todos os 9 agentes
+faffa3f9 Manifesto admite os cinco agentes que faltavam, e abre o fluxo do inventario
+519fd271 Portaria: escreve:true admitido com worktree obrigatorio, e as baterias entram na suite
+8315dc36 Portaria: escreve:true admitido com worktree obrigatorio, e as baterias entram na suite
+ca16c4b0 Fluxo 9 T8: manifesto real, com o aceite do bloqueio e a divida nomeada
+da885781 Fluxo 9 T8: manifesto real, com o aceite do bloqueio e a divida nomeada
+5e07e69c Integra T5/T6/T8 com as baterias reais do tester e o fix do extrator de usage
+1eadf884 Integra T5/T6/T8 com as baterias reais do tester e o fix do extrator de usage
+d485d55c Revalidacao contra os originais rebaixados: fluxo 1 restaurado, fluxos 2-8 instalados, plano do fluxo 9
+3727df50 Revalidacao contra os originais rebaixados: fluxo 1 restaurado, fluxos 2-8 instalados, plano do fluxo 9
+f8dc7599 Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture (#60)
+13acf85e Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture (#60)
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+8badb9c1 Issue #4: a checagem 6 pergunta ao COMMIT, e as outras duas frentes ganham caminho
+cc8d542d Issue #4: a checagem 6 pergunta ao COMMIT, e as outras duas frentes ganham caminho
+46af9026 As tres podas do diagnostico; regra 17 (multi-janela); v0.25.0
+46f87a41 As tres podas do diagnostico; regra 17 (multi-janela); v0.25.0
+03dc578c Regra 12 (validar entrega na saída real) + regra 11 com hash de base no briefing (v0.19.0)
+82bd784e Regra 12 (validar entrega na saída real) + regra 11 com hash de base no briefing (v0.19.0)
+5c3c8292 Agente tester (sonnet, metodo de teste embutido) fecha o time da regra 10; arquiteto descartado de proposito (julgamento fino fica na janela principal); v0.16.0
+dd2b9d77 Agente tester (sonnet, metodo de teste embutido) fecha o time da regra 10; arquiteto descartado de proposito (julgamento fino fica na janela principal); v0.16.0
+
+$ git log --all --grep="trilho protheus" --oneline
+dd3fa83a Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0) (#763)
+471aea8f Recência do .gates.json pelo git e repositório misto (2.18.0) (#749)
+020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
+
+$ cat <dados>/ideias.jsonl
+{"id":"repo-advpl-executa-pelo-plugin-protheus","titulo":"Em repo ADVPL quem executa e o plugin protheus, e o trabalho passa pelo fluxo"}
+{"id":"recomendei-rodada-que-a-portaria-negaria","titulo":"Recomendei abrir estagio e despachar sem conferir quem o manifesto admite — a rodada inteira teria batido na portaria"}
+{"id":"portaria-negou-e-eu-nao-abri-o-fluxo","titulo":"A portaria negou o subagente e eu expliquei a trava em vez de abrir o fluxo que a destrava"}
+{"id":"portaria-injeta-bloco-de-ponte-por-updatedinput","titulo":"Portaria injeta o bloco de ponte no prompt quando runtime=codex (updatedInput)"}
+{"id":"portaria-nega-liberacao-previa-do-usuario","titulo":"Usuário liberou subagente antes e a portaria negou; a janela perguntou de novo"}
+{"id":"obs-2026-09-12-afirmei-alcance-do-plugin-sem-medir","titulo":"Escrevi no design que a portaria vale para qualquer repo que instale o plugin, sem nunca ter aberto o hooks.json"}
+{"id":"ideia-2026-09-14-comparador-de-caminho-da-portaria","titulo":"comparacao de raiz na portaria usa !== de string: no Windows a caixa desliga a captura em silencio"}
+{"id":"portaria-cobrava-o-usuario-2026-09-15","titulo":"Desenhei a portaria como allowlist quando ela devia ser registro"}
+{"id":"obs-2026-09-17-ams-sem-trilho-protheus","titulo":"Chamado de AMS resolvido sem o trilho do plugin protheus"}
+{"id":"hooks-novos-da-main-no-adaptador-codex","titulo":"Avaliar se portaria.cjs e titulo-sessao-end.cjs devem valer no Codex"}
+{"id":"obs-2026-09-22-planejador-rainforest-no-fluxo-protheus","titulo":"Despachei o planejador do rainforest dentro do /protheus:plan"}
+{"id":"obs-2026-09-29-demanda-fora-do-trilho","titulo":"Demanda nova escrita a mao, fora do trilho protheus"}
+{"id":"obs-limiar-regra10-nao-vale-em-repo-protheus","titulo":"Limiar de 3.000 tokens da regra 10 nao vale para fonte ADVPL em repo com fluxo protheus"}
+{"id":"teto-resolver-ignora-estado-ilegivel","titulo":"Resolver de fluxo ignora estado com JSON ilegivel: teto e portaria deixam passar"}
+{"id":"harness-rainforest-para-plugin-protheus","titulo":"Levar pecas do harness do rainforest para o plugin protheus da squad"}
+{"id":"rf-desacoplar-protheus","titulo":"Tirar o conhecimento do trilho protheus de dentro do rainforest"}
+{"id":"obs-gates-nao-e-fonte-de-teste","titulo":"gates.json nao e fonte de verdade de teste"}
+{"id":"obs-2026-10-15-branch-do-fluxo-sem-data","titulo":"Branch do fluxo criada com a data no nome: a portaria recusou os 4 despachos"}
+{"id":"triagem-email-fonte-protheus-direto","titulo":"Email com fonte Protheus anexado entra direto na triagem de fontes"}
+{"id":"pulei-protheus-plan-direto-pro-implementer","titulo":"Despachei o implementer sem /protheus:plan depois do design aprovado"}
+{"id":"stec120-ressarcimento-rh-da-folha-protheus","titulo":"Relatorio Ressarcimento RH lendo a folha do Protheus (GPE) para cliente que tenha RH no Protheus"}
+{"id":"fonte-alterado-na-janela-sem-agente-nem-plugin","titulo":"Alterei fontes AdvPL direto na janela principal, sem agente e sem as skills/agentes do plugin protheus"}
+{"id":"sql-de-escrita-proposto-em-base-protheus","titulo":"Propus UPDATE direto por SQL para corrigir dado em base Protheus"}
+{"id":"obs-2026-11-17-repo-protheus-usa-trilho-protheus-nao-estado-rainforest","titulo":"Repo Protheus: trilho e o /protheus:implement, nao o estado do rainforest"}
+{"id":"design-protheus-fora-do-fluxo-protheus","titulo":"Design de demanda Protheus escrito à mão, fora do /protheus:brainstorm"}
+{"id":"fluxo-rainforest-em-repo-advpl","titulo":"Fluxo do rainforest usado em repo ADVPL onde o fluxo e do protheus"}
+{"id":"plano-protheus-no-planejador-rainforest","titulo":"Plano Protheus despachado ao planejador do rainforest"}
+{"id":"navegacao-webapp-leitura-em-texto","titulo":"Skill navegacao (plugin protheus): conferir valor por leitura em texto, print so para evidencia"}
+{"id":"gates-novos-da-revisao-bimestral-dez","titulo":"Fluxo dos gates que o semear de 2026-12-03 propôs (S1, S3, S6, S8 e o briefing na portaria)"}
+{"id":"agente-rainforest-em-repo-protheus-2026-12-07","titulo":"Despachei agente e preparo do rainforest num repo Protheus"}
+
+
