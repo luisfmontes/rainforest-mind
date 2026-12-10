@@ -944,9 +944,12 @@ function gitInerte(toks, ini, fim) {
   const PERIGOSAS = ["--exec", "--open-files-in-pager", "--upload-pack", "--receive-pack", "--config", "--config-env"];
   const COM_VALOR = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix", "--config-env"]);
   let subcomando = null;
+  const SEM_VALOR = new Set(["--no-pager", "-p", "--paginate", "-P", "--bare", "--no-replace-objects", "--literal-pathspecs", "--no-optional-locks", "--glob-pathspecs", "--noglob-pathspecs", "--icase-pathspecs", "--version", "--help"]);
   for (let k = sub.findIndex((t) => nomeBase(t) === "git") + 1; k < sub.length; k++) {
     if (COM_VALOR.has(sub[k])) { k++; continue; }
-    if (sub[k].startsWith("-")) continue;
+    if (SEM_VALOR.has(sub[k])) continue;
+    // Opcao global que esta lista nao conhece: o subcomando fica incerto (falha fechada).
+    if (sub[k].startsWith("-")) return false;
     subcomando = sub[k];
     break;
   }
@@ -1003,6 +1006,33 @@ function saidaDoCompostoPodeIrParaPipe(fora, i, fimH) {
   // Dentro de composto aberto, o fecho pode mandar a saida para pipe, arquivo ou
   // substituicao (`} | sh`, `} > t.sh`, `done > >(sh)`): falha fechada.
   return prof > 0;
+}
+
+/**
+ * `git commit -m "$(cat <<'EOF' ... EOF)"`: a saida da substituicao vira texto de
+ * argumento de um comando que nao a avalia. So vale com UMA substituicao e sem crase
+ * antes do `<<`, e o dono e `git` (commit, tag ou notes, sem config injetada), `gh`
+ * (fora de alias, extension e api), `echo` ou `printf`. `eval "$(cat <<...)"` e
+ * `bash -c "$(cat <<...)"` seguem analisados.
+ */
+function donoDaSubstituicaoNaoAvalia(antes) {
+  if (antes.includes("`")) return false;
+  const p = antes.lastIndexOf("$(");
+  if (p === -1 || antes.indexOf("$(") !== p) return false;
+  if (!/^\s*cat\s*$/.test(antes.slice(p + 2))) return false;
+  const doDono = antes.slice(0, p);
+  const corte = Math.max(doDono.lastIndexOf(";"), doDono.lastIndexOf("&"), doDono.lastIndexOf("|"), doDono.lastIndexOf("\n"), doDono.lastIndexOf("("));
+  const palavras = doDono.slice(corte + 1).replace(/["']/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (palavras.length === 0) return false;
+  const dono = normalizarExecutavel(palavras[0]);
+  if (dono === "echo" || dono === "printf") return true;
+  if (dono === "gh") return !palavras.some((w) => w === "alias" || w === "extension" || w === "api");
+  if (dono === "git") {
+    if (palavras.some((w) => w === "-c" || /^--config-env/.test(w) || /^-c.+=/.test(w))) return false;
+    const subc = palavras.slice(1).find((w) => !w.startsWith("-"));
+    return subc === "commit" || subc === "tag" || subc === "notes";
+  }
+  return false;
 }
 
 // D2.5: leitor isolado -- nao alimenta pipe e nao esta dentro de `$( )` ou `( )`.
@@ -1150,16 +1180,21 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
   const saidaArriscada = saidaDoCompostoPodeIrParaPipe(fora, i, fimH);
   if (nome === "tee" || VISORES.has(nome)) {
     if (alvos.size === 0) {
-      if (saidaArriscada) return analisado("dentro de composto com pipe", nome + " em grupo/laco");
       if (aposPipe) {
         let p2 = depoisDoTrecho + 1;
         while (p2 < toks.length && /^[({]+$/.test(toks[p2])) p2++;
         const [a2, z2] = trechoEm(toks, p2);
         const t2 = lerTrecho(toks, a2, z2);
-        if (INTERPRETADORES_NAO_SHELL.has(t2.nome) && pipeParaConsumidorConhecido(toks, z2) !== null) return naoshell("pipe para nao-shell", nome + " | " + t2.nome);
+        if (!saidaArriscada && INTERPRETADORES_NAO_SHELL.has(t2.nome) && pipeParaConsumidorConhecido(toks, z2) !== null) return naoshell("pipe para nao-shell", nome + " | " + t2.nome);
         return analisado("pipe", nome + " | " + (t2.nome || "?"));
       }
-      if (/\$\(|`/.test(linha.slice(0, linha.indexOf("<<")))) return analisado("substituicao", nome + " dentro de $(...)");
+      const antesNaLinha = linha.slice(0, linha.indexOf("<<"));
+      if (/\$\(|`/.test(antesNaLinha)) {
+        // O `$(` da propria linha e o do dono; o composto que importa e o de ANTES da linha.
+        if (!saidaDoCompostoPodeIrParaPipe(fora, ini, fimH) && donoDaSubstituicaoNaoAvalia(antesNaLinha)) return inerte(nome + " dentro de $(...) de comando que nao avalia");
+        return analisado("substituicao", nome + " dentro de $(...)");
+      }
+      if (saidaArriscada) return analisado("dentro de composto com pipe", nome + " em grupo/laco");
       return inerte(nome + " (stdout)");
     }
     const rot = nome === "tee" ? "tee > arq" : "cat > arq";

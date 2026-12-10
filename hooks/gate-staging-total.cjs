@@ -192,9 +192,9 @@ function ehPontoForaDePosicaoDeComando(texto, segs, idx) {
   }
   const pos = texto.indexOf(corpo, de);
   if (pos === -1) return false;
-  // So o `)` colado ao `.` (`(x). A`), e nunca com `case` no comando: `a). t.sh`
-  // depois de um padrao de `case` e posicao de comando.
-  if (/(?:^|[\s;&|(])case(?=\s)/.test(texto)) return false;
+  // So o `)` colado ao `.` (`(x). A`), e nunca com `case`, crase ou `$(` no texto:
+  // `a). t.sh` depois de um padrao de `case` e posicao de comando.
+  if (/\bcase\b/.test(texto) || /`|\$\(/.test(texto)) return false;
   return pos > 0 && texto[pos - 1] === ")";
 }
 

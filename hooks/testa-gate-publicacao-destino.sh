@@ -1228,6 +1228,9 @@ confere780 "guarda . de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linh
 confere780 "guarda builtin . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; builtin . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda if . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; if . \"\$f\"; then gh pr edit 1 --body-file $RA780/corpo.md; fi")"
 confere780 "corpo de dado com cd, sem source, repo privado, passa" 0 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "cd $P780" "EOF" "cd $W780 && gh pr edit 1 --body-file $RA780/corpo.md")"
+# #737: script node gravado por heredoc, com gh citado no texto. O corpo e naoshell e
+# vira dado; foi o falso positivo que barrou a sessao que escreveu o plano da #737.
+confere780 "737 gh citado em script node gravado por heredoc passa" 0 "$PRIV780" "$R780" "$(linhas780 "cat > $RA780/e.cjs <<'EOF'" "const t = \"gh issue create --body termo702\"; f(1);" "EOF" "node $RA780/e.cjs")"
 echo
 
 echo "== (#780) mensagem diz o que o gate concluiu =="

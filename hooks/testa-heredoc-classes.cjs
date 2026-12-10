@@ -130,6 +130,16 @@ caso("contorno cp t.sh $D: analisado", W + "cp t.sh $D", "analisado");
 caso("contorno cp -t .git/hooks t.sh: analisado", W + "cp -t .git/hooks t.sh", "analisado");
 caso("contorno cd sub && cp t.sh x.sh: analisado", W + "cd sub && cp t.sh x.sh", "analisado");
 caso("contorno git -C . clone -u 'sh t.sh': analisado", W + "git -C . clone -u 'sh t.sh' x y", "analisado");
+// cat dentro de $(...): o dono da substituicao decide (bateria do gate-worktree, #552).
+// A lib nao acha `<<` dentro de aspas duplas; o gate-worktree (mascaraHeredocsBash) troca
+// `"$(` por ` $(` antes de chamar a mascara, e os casos usam essa forma.
+caso("substituicao: git commit -m \"$(cat <<'EOF' ...)\": inerte", "git commit -m  $(cat <<'EOF'\ncd - e git add -A\nEOF\n)\"", "inerte");
+caso("substituicao: gh pr create --body \"$(cat <<'EOF' ...)\": inerte", "gh pr create --title t --body  $(cat <<'EOF'\nx (y). Z\nEOF\n)\"", "inerte");
+caso("contorno eval \"$(cat <<'EOF' ...)\": analisado", "eval  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
+caso("contorno bash -c \"$(cat <<'EOF' ...)\": analisado", "bash -c  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
+caso("contorno git -c x=y commit -m \"$(cat <<'EOF' ...)\": analisado", "git -c alias.commit='!sh' commit -m  $(cat <<'EOF'\ngit add -A\nEOF\n)\"", "analisado");
+// Quarta revisao de seguranca (commit e939a9fd): opcao global desconhecida do git.
+caso("contorno git --bogus clone -u 'sh t.sh': analisado", W + "git --bogus clone -u 'sh t.sh' x y", "analisado");
 caso("vizinho legitimo: git add -u depois de gravar: inerte", "cat > a.txt <<'EOF'\nx\nEOF\ngit add -u", "inerte");
 caso("vizinho legitimo: cat d.txt | sort: inerte", "cat > d.txt <<'EOF'\nb\na\nEOF\ncat d.txt | sort", "inerte");
 caso("vizinho legitimo: cat <<'EOF' | node -: naoshell", "cat <<'EOF' | node -\nconsole.log(1)\nEOF", "naoshell");

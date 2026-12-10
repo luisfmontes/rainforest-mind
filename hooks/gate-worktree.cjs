@@ -2257,9 +2257,13 @@ function main() {
         // worktree, e o gate liberava lendo o lugar errado. Mais de uma CLI
         // na mesma linha, cada uma com o seu proprio cwd — bloqueia na
         // PRIMEIRA que estiver fora de worktree (bloqueia() sai o processo).
-        const achadas = procuraCLI(entrada.command, CLIS_QUE_ESCREVEM, nome);
+        // #789 (D8): a busca da CLI e o mapa de cwd leem o MESMO texto, com o corpo de
+        // heredoc que e dado mascarado (#737). O casamento e por indice de segmento,
+        // entao nao ha reserva crua: um indice de um texto nao vale no outro.
+        const textoDoMapa = ehPS ? entrada.command : mascaraHeredocsBash(entrada.command);
+        const achadas = procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome);
         if (achadas.length) {
-          const porSegmento = cwdPorSegmento(entrada.command, cwd, ehPS);
+          const porSegmento = cwdPorSegmento(textoDoMapa, cwd, ehPS);
           for (const achado of achadas) {
             const doSegmento = porSegmento[achado.indiceSegmento] || { cwd, incerto: true };
             const incerto = achado.incerto || doSegmento.incerto;

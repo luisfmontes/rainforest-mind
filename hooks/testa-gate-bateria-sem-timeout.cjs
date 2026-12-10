@@ -269,7 +269,9 @@ r = rodar("echo hi #x" + BS736 + "\nbash hooks/testa-x.sh");
 caso("736-b3: comentario terminado em contrabarra nao junta a bateria de baixo → 2", r.status, 2);
 // D3: heredoc sem aspas no delimitador expande $(...); a mascara da lib nao o
 // isenta, e a linha do corpo passa a contar. Com aspas (caso 6) segue 0.
-r = rodar("cat <<EOF\nbash hooks/testa-gate-worktree.sh\nEOF");
+// #737 (D6): sem `$` nem crase, o corpo sem aspas segue as classes do citado (o `cat`
+// no topo e dado); com `$(...)` ele e analisado, e a bateria la dentro conta.
+r = rodar("cat <<EOF\n$(bash hooks/testa-gate-worktree.sh)\nEOF");
 caso("736-b4: cat <<EOF sem aspas com bateria no corpo → 2 (D3)", r.status, 2);
 r = rodar("echo hi # don't\nls");
 caso("736-b5: controle, comentario com aspa e linha sem bateria → 0", r.status, 0);
