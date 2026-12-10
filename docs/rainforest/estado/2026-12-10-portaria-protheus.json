@@ -23,12 +23,12 @@
     "tarefas_ok": 2,
     "tarefas": 2,
     "comando": "node hooks/testa-portaria-protheus.cjs; node hooks/testa-portaria-fluxo-pulado.cjs; conferir-mutacao tarefa 1",
-    "saida": "portaria-protheus ok 9 falhou 0; fluxo-pulado ok 125 falhou 0; mutacao vermelha (casos 1-4 e 9) em duas rodadas, exit 0 da catraca",
+    "saida": "portaria-protheus ok 10 falhou 0; fluxo-pulado ok 125 falhou 0; mutacao vermelha confirmada em duas rodadas",
     "mutacao": [
       {
         "tarefa": 1,
         "resultado": "vermelho",
-        "fixture": "testa-portaria-protheus.cjs casos 1-4"
+        "fixture": "testa-portaria-protheus.cjs casos 1-5"
       },
       {
         "tarefa": 2,
@@ -39,12 +39,38 @@
     "em": "2026-12-10"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "258dbc2354d4e0c3bde75dccdc84421dfc87755c",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a13dcc496052549fa",
+        "veredito": "ok",
+        "em": "2026-12-10",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/0b121fdc-c290-46cb-9d33-b6b33d2cfb51/subagents/agent-a13dcc496052549fa.jsonl"
+      }
+    ],
+    "achados": 3,
+    "base": "56b6cfe4",
+    "head": "258dbc2354d4e0c3bde75dccdc84421dfc87755c",
+    "em": "2026-12-10"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-10"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-10"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-10",
+      "de": "revisar",
+      "motivo": "revisao 1 aprovada com 3 [baixa] que cabem no PR: rotulos executor->resolvedor na fluxo-pulado, caso negativo protheus:tester, ordem do caso 9"
+    }
+  ]
 }
