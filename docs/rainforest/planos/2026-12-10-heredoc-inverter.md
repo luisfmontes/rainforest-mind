@@ -45,7 +45,7 @@ desfecho: estender
 prova: `node hooks/testa-heredoc-classes.cjs`
 mutacao:
   arquivo: `hooks/lib/heredoc.cjs`
-  de: if (resto.foraDaLista.length > 0 && !usos.some((u) => u.classe === "naoshell")) return analisado("resto do comando tem comando fora da lista");
+  de: if (resto.foraDaLista.length > 0) return analisado("resto do comando tem comando fora da lista");
   para: if (false) return analisado("resto do comando tem comando fora da lista");
   bateria: `node hooks/testa-heredoc-classes.cjs`
   fixture: testa-heredoc-classes.cjs, caso "D4 cat > t.sh + sh *.sh: analisado"
@@ -60,7 +60,8 @@ mutacao:
    - interpretador não-shell da D3, pelo stdin ou como único executor do arquivo → `naoshell`;
    - o resto → `analisado`.
 2. A regra da D4, com a linha literal do alvo de mutação, onde o protótipo tem `cfg.restoFechado && r.restoFora.length`. A linha fica numa expressão só, sem ramo extra e sem log:
-   `if (resto.foraDaLista.length > 0 && !usos.some((u) => u.classe === "naoshell")) return analisado("resto do comando tem comando fora da lista");`
+   `if (resto.foraDaLista.length > 0) return analisado("resto do comando tem comando fora da lista");`
+   Corrigido na execução (revisão de segurança do commit 6746a736): a primeira versão da linha tinha a exceção `&& !usos.some((u) => u.classe === "naoshell")`, herdada do protótipo. Com ela, `cat > t.py` + `python t.py; sh *.py` saía `naoshell`, e o corpo virava dado nos gates sem `scriptNaoShell`. A D4 manda analisar sempre que houver comando fora da lista, sem exceção. Na mesma revisão saíram da lista `rebase`, `bisect`, `submodule` e `sed`, por executarem comando, e as flags de exec do git deixaram de ser inertes.
    Os nomes são obrigatórios, e a linha tem de aparecer idêntica no fonte depois do código; senão a catraca não casa o `de:`. `resto` é o objeto devolvido pelo leitor do resto (o `usosEResto` do protótipo), `resto.foraDaLista` é o que o protótipo chama `r.restoFora`, `usos` é a lista `r.usos`, e `analisado(motivo)` é o helper de retorno que o protótipo chama `A(...)`. A lista permitida do resto é a `ALLOW_RESTO` de `<handoff>/proto-core2.cjs:16`, que junta `VISORES`, `PALAVRAS_DE_SHELL` e `FILTROS` (linhas 12 a 15) com `git gh cd mkdir pwd date sleep : touch`. Porte as quatro constantes como estão.
 3. A D10. Quando o arquivo gravado só é usado como stdin (`< arq`, ou `cat arq |`) de um executor que tem script próprio (`python script.py`, `node x.js`, `sh x.sh`), o uso é `inerte`, e não `naoshell` nem `ruim`. A decisão de "tem script próprio" é a de `executorDeStdin`: devolve null quando há script, e o heredoc é dado.
 4. `mascararCorposDeHeredoc(cmd, opcoes)` troca a cadeia de condições das linhas 848 a 870 por `classificarDestinoDoHeredoc`:

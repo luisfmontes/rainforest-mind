@@ -97,6 +97,24 @@ console.log("== D10: dado de stdin de executor com script proprio ==");
 caso("D10 cat > dados.txt + python script.py < dados.txt: inerte", "cat > dados.txt <<'EOF'\ngit add -A\nEOF\npython script.py < dados.txt", "inerte");
 caso("D10 cat > dados.txt + sh x.sh < dados.txt: inerte", "cat > dados.txt <<'EOF'\ngit add -A\nEOF\nsh x.sh < dados.txt", "inerte");
 caso("D10 controle: cat > t.sh + sh < t.sh: analisado", W + "sh < t.sh", "analisado");
+caso("D10 cat dados.txt | node x.js: inerte", "cat > dados.txt <<'EOF'\ngit add -A\nEOF\ncat dados.txt | node x.js", "inerte");
+caso("D10 cat d.txt | node tool.cjs -: inerte", "cat > d.txt <<'EOF'\ngit add -A\nEOF\ncat d.txt | node tool.cjs -", "inerte");
+caso("copia: cp nota.md copia.md: inerte", "cat > nota.md <<'EOF'\ngit add -A\nEOF\ncp nota.md copia.md", "inerte");
+caso("copia: cp t.sh u.sh + sh u.sh: analisado", W + "cp t.sh u.sh\nsh u.sh", "analisado");
+caso("stdin de leitor: grep x <<'EOF': inerte", "grep x <<'EOF'\ngit add -A\nEOF", "inerte");
+
+// Revisao de seguranca do commit 6746a736: formas que a primeira versao deixava inertes.
+console.log("== contornos da revisao de seguranca ==");
+caso("contorno (cat <<'EOF') | sh: analisado", "(cat <<'EOF') | sh\ngit add -A\nEOF", "analisado");
+caso("contorno { cat <<'EOF'; } | sh: analisado", "{ cat <<'EOF'; } | sh\ngit add -A\nEOF", "analisado");
+caso("contorno python t.py; sh *.py: analisado", "cat > t.py <<'EOF'\ngit add -A\nEOF\npython t.py; sh *.py", "analisado");
+caso("contorno sed 'e sh t.sh': analisado", W + "sed -n 'e sh t.sh' a.txt", "analisado");
+caso("contorno git bisect run sh t.sh: analisado", W + "git bisect run sh t.sh", "analisado");
+caso("contorno git rebase -x 'sh t.sh': analisado", W + "git rebase -x 'sh t.sh' HEAD~1", "analisado");
+caso("contorno git submodule foreach 'sh t.sh': analisado", W + "git submodule foreach 'sh t.sh'", "analisado");
+caso("contorno git grep --open-files-in-pager=: analisado", W + "git grep --open-files-in-pager='sh t.sh' x", "analisado");
+caso("contorno gh alias set x '!sh t.sh': analisado", W + "gh alias set --shell x 'sh t.sh'; gh x", "analisado");
+caso("vizinho legitimo: git commit -m depois de gravar: inerte", "cat > a.txt <<'EOF'\ngit add -A\nEOF\ngit add a.txt && git commit -m \"nota nova\"", "inerte");
 
 console.log("== invariante: comprimento e \\n preservados ==");
 {

@@ -835,11 +835,11 @@ function tokensSeparadosQ(texto) {
 // D2.5: leitores do arquivo, isolados (fora de pipe e de `$(...)`).
 const VISORES = new Set(["cat", "head", "tail", "wc", "ls", "rm", "stat", "test", "[", "grep", "file", "sha256sum", "md5sum", "du", "echo", "printf", "true", "od", "cygpath"]);
 const PALAVRAS_DE_SHELL = ["for", "do", "done", "in", "if", "then", "else", "elif", "fi", "while", "until", "case", "esac", "select", "function", "{", "}", "[[", "]]", "!", "time", "eof", "exit", "return", "shift", "wait", "read", "false", "local", "export", "set", "unset", "readonly", "declare"];
-const FILTROS = ["sed", "cut", "sort", "uniq", "tr", "egrep", "fgrep", "rg", "diff", "cmp", "tee", "basename", "dirname", "realpath", "readlink", "jq", "xxd", "base64", "tac", "nl", "column", "paste", "comm", "fold", "which", "type", "command", "node-version"];
+const FILTROS = ["cut", "sort", "uniq", "tr", "egrep", "fgrep", "rg", "diff", "cmp", "tee", "basename", "dirname", "realpath", "readlink", "jq", "xxd", "base64", "tac", "nl", "column", "paste", "comm", "fold", "which", "type", "command", "node-version"];
 // D4: comandos que o resto do comando pode ter sem o corpo deixar de ser dado.
 const ALLOW_RESTO = new Set([...VISORES, ...PALAVRAS_DE_SHELL, ...FILTROS, "git", "gh", "cd", "mkdir", "pwd", "date", "sleep", ":", "touch"]);
 // D2.6: subcomandos internos do git (alias nao sombreia builtin).
-const GIT_BUILTINS = new Set(["add", "am", "apply", "archive", "bisect", "blame", "branch", "bundle", "cat-file", "check-ignore", "checkout", "cherry", "cherry-pick", "clean", "clone", "commit", "describe", "diff", "fetch", "format-patch", "grep", "init", "log", "ls-files", "ls-remote", "ls-tree", "merge", "merge-base", "mv", "notes", "pull", "push", "rebase", "reflog", "remote", "reset", "restore", "revert", "rev-list", "rev-parse", "rm", "shortlog", "show", "stash", "status", "submodule", "switch", "tag", "worktree", "version", "help", "gc", "prune", "symbolic-ref", "update-ref", "for-each-ref", "hash-object", "write-tree", "commit-tree", "read-tree", "diff-tree", "diff-index", "count-objects", "fsck", "--version"]);
+const GIT_BUILTINS = new Set(["add", "am", "apply", "archive", "blame", "branch", "bundle", "cat-file", "check-ignore", "checkout", "cherry", "cherry-pick", "clean", "clone", "commit", "describe", "diff", "fetch", "format-patch", "grep", "init", "log", "ls-files", "ls-remote", "ls-tree", "merge", "merge-base", "mv", "notes", "pull", "push", "reflog", "remote", "reset", "restore", "revert", "rev-list", "rev-parse", "rm", "shortlog", "show", "stash", "status", "switch", "tag", "worktree", "version", "help", "gc", "prune", "symbolic-ref", "update-ref", "for-each-ref", "hash-object", "write-tree", "commit-tree", "read-tree", "diff-tree", "diff-index", "count-objects", "fsck", "--version"]);
 const GRAVAM_REDIR = /^(?:\d*>[>|]?|&>>?)$/;
 
 function limitesDaLinhaDoHeredoc(fora, i) {
@@ -916,6 +916,8 @@ function construcoesDuvidosas(fora, i) {
 function gitInerte(toks, ini, fim) {
   const sub = toks.slice(ini, fim);
   if (sub.some((t) => t === "-c" || /^--config-env/.test(t) || /^GIT_CONFIG/.test(t) || /^-c.+=/.test(t))) return false;
+  // Flag que executa comando (`git grep -O sh`, `fetch --upload-pack=...`): nao e inerte.
+  if (sub.some((t) => /^(?:--exec|--open-files-in-pager|--upload-pack|--receive-pack|-O)(?:=|$)/.test(t) || /^-O./.test(t))) return false;
   const g = sub.findIndex((t) => nomeBase(t) === "git");
   for (let k = g + 1; k < sub.length; k++) {
     const t = sub[k];
@@ -974,6 +976,9 @@ function usosEResto(fora, i, fimH, alvos) {
   const toks = tokensSeparadosQ(t).slice(antes + 1);
   const usos = [];
   const trechosUsados = new Set();
+  // D3 da zerar-issues-17: o arquivo chega a outro nome por copia; os usos do
+  // nome novo sao julgados como os do original.
+  expandirAlvosPorCopia(toks, alvos);
   for (let k = 0; k < toks.length; k++) {
     const bruto = toks[k];
     const viaFlag = /^--(body-file|file|notes-file)=/.test(bruto);
@@ -993,7 +998,21 @@ function usosEResto(fora, i, fimH, alvos) {
     if (tr.nome === "git" && gitInerte(toks, ini, fimT)) { usos.push({ rot: "git (subcomando interno)", classe: "inerte" }); continue; }
     if (VISORES.has(tr.nome) && visorSimples(toks, ini, fimT)) { usos.push({ rot: tr.nome + " (leitura simples)", classe: "inerte" }); continue; }
     // D10: leitor que alimenta pipe sem executor de stdin depois (`cat d.txt | node x.js`).
-    if (VISORES.has(tr.nome) && (toks[fimT] === "|" || toks[fimT] === "|&") && executoresDaPipeline(toks, fimT).length === 0) { usos.push({ rot: tr.nome + " | (script proprio)", classe: "inerte" }); continue; }
+    // Os trechos de baixo do pipe sao parte deste uso, nao resto.
+    if (VISORES.has(tr.nome) && (toks[fimT] === "|" || toks[fimT] === "|&") && executoresDaPipeline(toks, fimT).length === 0) {
+      for (let p = fimT; p < toks.length && (toks[p] === "|" || toks[p] === "|&"); ) {
+        p++;
+        while (p < toks.length && /^[({]+$/.test(toks[p])) p++;
+        const [a2, z2] = trechoEm(toks, p);
+        trechosUsados.add(a2);
+        p = z2;
+        while (p < toks.length && /^[)}]+$/.test(toks[p])) p++;
+      }
+      usos.push({ rot: tr.nome + " | (script proprio)", classe: "inerte" });
+      continue;
+    }
+    // Copia do arquivo: o destino entrou nos alvos e e julgado pelos usos dele.
+    if (COPIAM_ARQUIVO.has(tr.nome)) { usos.push({ rot: tr.nome + " (copia)", classe: "inerte" }); continue; }
     usos.push({ rot: tr.nome || "?", classe: "ruim" });
   }
   const foraDaLista = new Set();
@@ -1004,6 +1023,7 @@ function usosEResto(fora, i, fimH, alvos) {
       const tr = lerTrecho(toks, a, z);
       if (tr.nome && INTERPRETADORES_NAO_SHELL.has(tr.nome)) naoShell.add(tr.nome);
       if (tr.nome === "git") { if (!gitInerte(toks, a, z)) foraDaLista.add("git (config/alias)"); }
+      else if (tr.nome === "gh" && toks.slice(a, z).some((t) => t === "alias" || t === "extension")) foraDaLista.add("gh (alias/extension)");
       else if (tr.nome && !ALLOW_RESTO.has(tr.nome) && !INTERPRETADORES_NAO_SHELL.has(tr.nome)) foraDaLista.add(tr.nome);
     }
     a = z + 1;
@@ -1037,7 +1057,10 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
   const nome = tr && tr.nome;
   const sub = tr ? toks.slice(a, z) : [];
   const alvos = alvosDaLinha(fora, i);
-  const aposPipe = toks[z] === "|" || toks[z] === "|&";
+  let depoisDoTrecho = z;
+  // `{ cat <<EOF; } | sh`: o `;` antes do fecho do grupo tambem e pulado.
+  while (depoisDoTrecho < toks.length && (/^[)}]+$/.test(toks[depoisDoTrecho]) || (toks[depoisDoTrecho] === ";" && /^[)}]+$/.test(toks[depoisDoTrecho + 1] || "")))) depoisDoTrecho++;
+  const aposPipe = toks[depoisDoTrecho] === "|" || toks[depoisDoTrecho] === "|&";
   if (nome === "git") {
     const ix = sub.indexOf("-F");
     if (sub.includes("commit") && ix !== -1 && sub[ix + 1] === "-") return inerte("git commit -F -");
@@ -1047,10 +1070,12 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
     if (sub.some((t, k) => (t === "--body-file" || t === "-F") && sub[k + 1] === "-")) return inerte("gh --body-file -");
     return analisado("stdin desconhecido", "gh (stdin, outra forma)");
   }
-  if (nome === "cat" || nome === "tee") {
+  if (nome === "tee" || VISORES.has(nome)) {
     if (alvos.size === 0) {
       if (aposPipe) {
-        const [a2, z2] = trechoEm(toks, z + 1);
+        let p2 = depoisDoTrecho + 1;
+        while (p2 < toks.length && /^[({]+$/.test(toks[p2])) p2++;
+        const [a2, z2] = trechoEm(toks, p2);
         const t2 = lerTrecho(toks, a2, z2);
         if (INTERPRETADORES_NAO_SHELL.has(t2.nome)) return naoshell("pipe para nao-shell", nome + " | " + t2.nome);
         return analisado("pipe", nome + " | " + (t2.nome || "?"));
@@ -1063,7 +1088,7 @@ function classificarDestinoDoHeredoc(cmd, i, h, fimH) {
     const usos = resto.usos;
     const ruins = usos.filter((u) => u.classe === "ruim");
     if (ruins.length) return analisado("arquivo usado por comando fora da lista", rot + " -> " + [...new Set(ruins.map((u) => u.rot))].sort().join("+"));
-    if (resto.foraDaLista.length > 0 && !usos.some((u) => u.classe === "naoshell")) return analisado("resto do comando tem comando fora da lista");
+    if (resto.foraDaLista.length > 0) return analisado("resto do comando tem comando fora da lista");
     const nao = usos.filter((u) => u.classe === "naoshell");
     if (!nao.length && resto.naoShell.length) return naoshell("interpretador nao-shell no resto (referencia nao literal)", rot + " -> (resto: " + resto.naoShell.sort().join("+") + ")");
     if (nao.length) return naoshell("arquivo executado so por nao-shell", rot + " -> " + [...new Set(nao.map((u) => u.rot))].sort().join("+"));
