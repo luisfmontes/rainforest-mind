@@ -80,8 +80,9 @@
     "head": "60fa7ab328d2972b2079b7bc9c7dfbc700f793b8"
   },
   "fechar": {
-    "status": "pendente",
-    "em": "2026-12-10"
+    "status": "ok",
+    "em": "2026-12-10",
+    "acao": "merge"
   },
   "reaberturas": [
     {
