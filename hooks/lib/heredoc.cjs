@@ -1174,7 +1174,8 @@ function classesDoComando(cmd) {
   // Orcamento: cada classificacao tokeniza o comando inteiro, e o ponto fixo faz N delas por
   // rodada; o `gate-fechar-issue` e o `gate-subagente-sem-gh` refazem o ponto fixo a cada
   // heredoc, entao o custo nesses gates cresce com heredocs^2 x bytes. Acima de 16 heredocs,
-  // ou de 400.000 nesse produto (cerca de 1 s no pior gate), tudo analisado (falha fechada).
+  // ou de 400.000 nesse produto, tudo analisado (falha fechada). Medido nos sete gates
+  // consumidores, nas pontas do orcamento: o acrescimo sobre a base fica abaixo de 1 s.
   // No corpus de 8.641 comandos reais, um passa do teto (568.575) e o p99,9 e 80.950.
   const dentroDoOrcamento = hs.length <= 16 && hs.length * hs.length * cmd.length <= 400000;
   let estavel = false;

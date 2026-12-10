@@ -540,7 +540,8 @@ fs.writeFileSync(path.join(d789, "run.sh"), "gh issue comment 1 --body x\n");
 fs.writeFileSync(path.join(d789ok, "run.sh"), "echo ok\n");
 const cmd789 = (corpo, dir) => "cd '" + r789 + "' && python - <<'PY'\n" + corpo + "\nPY\ncd '" + dir + "' && bash run.sh";
 caso("789 corpo # don't antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("# don't", d789), o789).status, 2);
-caso("789 corpo print(it's) antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("print(\"it's ok\")", d789), o789).status, 2);
+// O `'` solto (fora de aspas duplas) e o que desalinhava o mapa de cwd na base.
+caso("789 corpo print(it's) antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("print(it's)", d789), o789).status, 2);
 caso("789 controle corpo p = 1 barra", rodarComCwd(cmd789("p = 1", d789), o789).status, 2);
 caso("789 legitimo: run.sh sem gh passa", rodarComCwd(cmd789("# don't", d789ok), o789).status, 0);
 

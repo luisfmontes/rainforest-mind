@@ -23,6 +23,21 @@ Três situações param a execução e sobem como `[design]`. Nelas não se ajus
 - um caso de bateria hoje verde vira vermelho por causa de comportamento que o design não prevê (não da D10 nem da D5);
 - o custo medido no corpus passa de 2% (hoje são +61, ou 0,7%).
 
+## Critério de custo (emenda depois das revisões 1 e 2)
+
+As duas primeiras revisões reprovaram por tempo: a classificação recursiva era exponencial no número de heredocs, e o primeiro teto contava só heredocs, não bytes. O conserto é o ponto fixo com orçamento (`classesDoComando` em `hooks/lib/heredoc.cjs`: até 16 heredocs e 400.000 em heredocs² × bytes, e fora disso tudo analisado). O critério de pronto passa a valer também para tempo.
+
+Cenários: 1 heredoc de 390 KB, 2 de 48 KB, 3 de 14 KB, cadeia de 16 e de 8 heredocs em que cada corpo executa o arquivo do anterior, 16 de 95 B (limite do orçamento), 16 de 6 KB e 1 de 1 MB (acima do orçamento). Cada cenário é um comando `cat > dK.md <<'EOF'` repetido, terminando em `ls`. Ele vai como payload `Bash` aos sete gates consumidores (`gate-staging-total`, `gate-fechar-issue`, `gate-subagente-sem-gh`, `gate-worktree`, `gate-publicacao-destino`, `gate-mensagem-commit`, `gate-bateria-sem-timeout`), na base (`9d1e9588`) e no HEAD, com a pasta pessoal num diretório temporário.
+
+Pronto quando, em todo cenário e gate, o tempo do HEAD menos o da base fica abaixo de 1,5 s.
+
+Medido em 2026-12-10 sobre `e46f8913`:
+- o maior acréscimo foi de 0,98 s, no `gate-staging-total` com 1 MB;
+- dentro do orçamento, o gate mais lento levou 2,05 s, contra 2,56 s da base no mesmo comando;
+- a cadeia de 16 ficou em 0,89 s, contra 0,17 s da base.
+
+O timeout padrão de um hook `command` é de 600 s, e um `PreToolUse` que estoura não bloqueia a chamada (documentação de hooks do Claude Code). Por isso o limite fica em segundos, e não perto do timeout.
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:

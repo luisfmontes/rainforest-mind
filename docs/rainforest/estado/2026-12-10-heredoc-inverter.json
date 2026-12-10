@@ -261,6 +261,27 @@
       "porque": "Fecha a D7 sem afrouxar a segurança ($(true). t.sh e $(echo \"(\" ). t.sh barram) e derruba os bloqueios novos para 65, 0,75% do corpus, abaixo do teto de 2% do plano",
       "estagio": "executar",
       "em": "2026-12-10T19:56:04.284Z"
+    },
+    {
+      "pergunta": "Revisão 1 [alta]: a classificação recursiva crescia exponencialmente no número de heredocs e, no teto de profundidade, deixava de mascarar. Como consertar?",
+      "escolha": "Ponto fixo uma vez por comando: parte de todo corpo visível e mascara só o que nada executa com os outros já decididos, até nenhuma classe mudar; sem convergir em N+2 rodadas, tudo analisado",
+      "porque": "É monotônico e conservador (corpo só vira dado se nada o executa com todos os analisados à vista), custa polinomial, e as duas passadas do staging passam a ver as mesmas classes",
+      "estagio": "executar",
+      "em": "2026-12-10T23:46:47.440Z"
+    },
+    {
+      "pergunta": "Revisão 2 [media]: o custo também cresce com o tamanho, e o gate-fechar-issue e o gate-subagente-sem-gh refazem o ponto fixo a cada heredoc. Qual limite?",
+      "escolha": "Orçamento de até 16 heredocs e 400.000 em heredocs² × bytes; fora dele todo corpo é analisado (falha fechada)",
+      "porque": "Mantém o gate mais caro perto de 1 s no limite medido; no corpus de 8.641 comandos reais só um passa do teto e volta a ser lido como shell, um falso positivo aceito em troca de não haver comando que estoure o tempo do hook",
+      "estagio": "executar",
+      "em": "2026-12-10T23:46:47.558Z"
+    },
+    {
+      "pergunta": "Formas novas de contorno achadas pelos revisores (substituição entre aspas, PS4, GIT_EDITOR, hook e config do git, 1>&3): consertar nesta rodada?",
+      "escolha": "Resíduo na Issue #801, com o comando de cada uma em comentário",
+      "porque": "Regra de parada do plano: são da família que a lista não fecha, e a base também deixava todas passarem, então não são regressão",
+      "estagio": "executar",
+      "em": "2026-12-10T23:46:47.708Z"
     }
   ]
 }
