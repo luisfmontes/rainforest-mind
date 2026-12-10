@@ -192,10 +192,10 @@ function ehPontoForaDePosicaoDeComando(texto, segs, idx) {
   }
   const pos = texto.indexOf(corpo, de);
   if (pos === -1) return false;
-  // So o `)` colado ao `.` (`(x). A`), e nunca com `case ... in` no texto: `a). t.sh`
-  // depois de um padrao de `case` e posicao de comando. A palavra `case` sozinha, em
-  // prosa (`In that case`), nao basta: o `case` do shell sempre tem um `in` adiante.
-  if (/\bcase\b[\s\S]*\bin\b/.test(texto)) return false;
+  // So o `)` colado ao `.` (`(x). A`), e nunca com `case ... in ... esac` no texto:
+  // `a). t.sh` depois de um padrao de `case` e posicao de comando. A palavra `case` em
+  // prosa (`In this case the value in`) nao basta: sem `esac` o bash nao executa o `case`.
+  if (/\bcase\b[\s\S]*\bin\b[\s\S]*\besac\b/.test(texto)) return false;
   if (!(pos > 0 && texto[pos - 1] === ")")) return false;
   return parenteseDeProsa(texto, pos - 1);
 }

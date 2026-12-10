@@ -1034,9 +1034,10 @@ function visorSimples(toks, ini, fim) {
 // Os heredocs de um comando, na mesma progressao de `mascararCorposDeHeredoc`.
 function heredocsDoTexto(texto) {
   const hs = [];
+  const posicoes = posicoesDeOperadorHeredoc(texto);
   let de = 0;
   for (let g = 0; g < 200; g++) {
-    const k = posicoesDeOperadorHeredoc(texto).find((p) => p >= de);
+    const k = posicoes.find((p) => p >= de);
     if (k === undefined) break;
     const h = corpoDeHeredoc(texto, k);
     if (h === null) { de = k + 2; continue; }
@@ -1170,10 +1171,15 @@ function classesDoComando(cmd) {
   const classes = new Map();
   const antes = dadosEmCurso;
   dadosEmCurso = { hs, dados };
-  // Acima de 16 heredocs o custo (cubico no tamanho) passaria de 1 s por gate: tudo analisado.
+  // Orcamento: cada classificacao tokeniza o comando inteiro, e o ponto fixo faz N delas por
+  // rodada; o `gate-fechar-issue` e o `gate-subagente-sem-gh` refazem o ponto fixo a cada
+  // heredoc, entao o custo nesses gates cresce com heredocs^2 x bytes. Acima de 16 heredocs,
+  // ou de 400.000 nesse produto (cerca de 1 s no pior gate), tudo analisado (falha fechada).
+  // No corpus de 8.641 comandos reais, um passa do teto (568.575) e o p99,9 e 80.950.
+  const dentroDoOrcamento = hs.length <= 16 && hs.length * hs.length * cmd.length <= 400000;
   let estavel = false;
   try {
-    for (let rodada = 0; hs.length <= 16 && rodada < hs.length + 2 && !estavel; rodada++) {
+    for (let rodada = 0; dentroDoOrcamento && rodada < hs.length + 2 && !estavel; rodada++) {
       estavel = true;
       for (const x of hs) {
         const c = classificarUm(cmd, x.k, x.h, x.fh);

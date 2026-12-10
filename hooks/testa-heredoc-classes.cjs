@@ -185,6 +185,16 @@ console.log("== invariante: comprimento e \\n preservados ==");
   const visiveis = (m.match(/texto \d/g) || []).length;
   if (visiveis === 0 && ms < 3000) { ok++; console.log("ok   dez heredocs que sao dado: corpos em branco em " + ms + " ms"); }
   else { falhou++; console.log("FALHA dez heredocs que sao dado: " + visiveis + " corpo(s) visivel(is), " + ms + " ms (esperado 0 e menos de 3000)"); }
+  // Orcamento de tamanho (revisao 2): 16 corpos de 4 KB passam de 100.000 em heredocs x
+  // bytes; tudo fica analisado (corpo visivel) e a classificacao nao roda.
+  let grande = "";
+  for (let k = 0; k < 16; k++) grande += "cat > d" + k + ".md <<'EOF'\n" + ("linha de texto " + k + "\n").repeat(250) + "EOF\n";
+  grande += "ls";
+  const t1 = Date.now();
+  const mg = mascararCorposDeHeredoc(grande, { scriptNaoShell: true });
+  const ms1 = Date.now() - t1;
+  if (/linha de texto 15/.test(mg) && ms1 < 1000) { ok++; console.log("ok   16 corpos de 4 KB: fora do orcamento, analisados em " + ms1 + " ms"); }
+  else { falhou++; console.log("FALHA 16 corpos de 4 KB: " + ms1 + " ms, corpo visivel=" + /linha de texto 15/.test(mg) + " (esperado visivel e menos de 1000 ms)"); }
   // O corpo que um corpo vizinho executa segue analisado, com o vizinho ja decidido.
   const cadeia = "cat > a.sh <<'A'\ngit add -A\nA\ncat > b.sh <<'B'\nsh a.sh\nB\nsh b.sh";
   const mc = mascararCorposDeHeredoc(cadeia, { scriptNaoShell: true });
