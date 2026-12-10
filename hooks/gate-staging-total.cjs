@@ -192,10 +192,28 @@ function ehPontoForaDePosicaoDeComando(texto, segs, idx) {
   }
   const pos = texto.indexOf(corpo, de);
   if (pos === -1) return false;
-  // So o `)` colado ao `.` (`(x). A`), e nunca com `case`, crase ou `$(` no texto:
-  // `a). t.sh` depois de um padrao de `case` e posicao de comando.
-  if (/\bcase\b/.test(texto) || /`|\$\(/.test(texto)) return false;
-  return pos > 0 && texto[pos - 1] === ")";
+  // So o `)` colado ao `.` (`(x). A`), e nunca com `case` no texto: `a). t.sh` depois de
+  // um padrao de `case` e posicao de comando.
+  if (/\bcase\b/.test(texto)) return false;
+  if (!(pos > 0 && texto[pos - 1] === ")")) return false;
+  return parenteseDeProsa(texto, pos - 1);
+}
+
+// O `(` que casa com o `)` de `fim` abre um parentese de prosa: nao e `$(`, `<(`, `>(` nem
+// extglob (`$(true). t.sh` vira `. t.sh` no bash), e o miolo nao tem aspa, crase, contrabarra
+// nem quebra de linha, que poderiam esconder um `(` ou `)` do casamento. Na duvida, falso.
+function parenteseDeProsa(texto, fim) {
+  let prof = 0;
+  for (let k = fim; k >= 0; k -= 1) {
+    const c = texto[k];
+    if (c === "\n" || c === "\r" || c === '"' || c === "'" || c === "`" || c === "\\") return false;
+    if (c === ")") prof += 1;
+    else if (c === "(") {
+      prof -= 1;
+      if (prof === 0) return k === 0 || !/[$<>@!*+?=(]/.test(texto[k - 1]);
+    }
+  }
+  return false;
 }
 
 function analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "PowerShell" ? "powershell" : "bash") {

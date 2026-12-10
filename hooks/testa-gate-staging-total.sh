@@ -1002,7 +1002,11 @@ gate "D7 ponto depois de ) em prosa passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'
 gate "D7 ponto sozinho passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '.' 'EOF' 'eval true')")"
 gate "D7 guarda ; . t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '(x); . t.sh' 'EOF' 'eval true')")"
 gate "D7 guarda case a). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'case x in a). t.sh;; esac' 'EOF' 'eval true')")"
-
+# A guarda e local ao parentese: crase noutra linha da prosa nao desliga a D7, e o `)` que
+# fecha `$(`, ou que tem aspa no miolo, continua em posicao de comando.
+gate "D7 ponto depois de ) com crase noutra linha passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'o campo `x` muda' 'texto (19.980 tokens, L2). A tabela' 'EOF' 'eval true')")"
+gate "D7 guarda \$(true). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(true). t.sh' 'EOF' 'eval true')")"
+gate "D7 guarda \$(echo \"(\" ). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(echo "(" ). t.sh' 'EOF' 'eval true')")"
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
