@@ -529,6 +529,21 @@ caso(
   JSON.stringify(["cat <<EOF", "gh pr create --title t --body-file a.md"]),
 );
 
+// --- #789: o mapa de cwd le o corpo do heredoc como dado ---
+console.log("== gate-subagente-sem-gh (#789: heredoc antes de bash run.sh) ==");
+const r789 = path.join(caixa, "r789");
+const d789 = path.join(caixa, "d789");
+const d789ok = path.join(caixa, "d789ok");
+const o789 = path.join(caixa, "o789");
+for (const d of [r789, d789, d789ok, o789]) fs.mkdirSync(d, { recursive: true });
+fs.writeFileSync(path.join(d789, "run.sh"), "gh issue comment 1 --body x\n");
+fs.writeFileSync(path.join(d789ok, "run.sh"), "echo ok\n");
+const cmd789 = (corpo, dir) => "cd '" + r789 + "' && python - <<'PY'\n" + corpo + "\nPY\ncd '" + dir + "' && bash run.sh";
+caso("789 corpo # don't antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("# don't", d789), o789).status, 2);
+caso("789 corpo print(it's) antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("print(\"it's ok\")", d789), o789).status, 2);
+caso("789 controle corpo p = 1 barra", rodarComCwd(cmd789("p = 1", d789), o789).status, 2);
+caso("789 legitimo: run.sh sem gh passa", rodarComCwd(cmd789("# don't", d789ok), o789).status, 0);
+
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);
 process.exit(falhou === 0 ? 0 : 1);

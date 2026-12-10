@@ -38,7 +38,7 @@ const {
   WRAPPERS_QUE_REPASSAM, WRAPPERS_DE_COMANDO, desempacotarWrapperDeString,
   OPERADORES_DE_DOIS, colapsaContinuacaoDeLinhaNoTopo, semContrabarra,
 } = require("./lib/tokens-comando.cjs");
-const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc } = require("./lib/heredoc.cjs");
+const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc, mascararCorposDeHeredoc, classificarDestinoDoHeredoc } = require("./lib/heredoc.cjs");
 const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma da base (ver comLeituraAntiga).
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
@@ -334,7 +334,8 @@ function segmentosParaGate(cmd, opcoes = {}) {
         }
         atual += cmd.slice(i + 2, j);
 
-        if (linhaDoHeredocTemInterpretador(cmd, i)) {
+        // #789 (D8): a classe do destino (#737, D1) decide se o corpo e codigo.
+        if (classificarDestinoDoHeredoc(cmd, i, heredoc, Math.min(heredoc.fim, cmd.length)).classe === "analisado") {
           for (const sub of segmentosParaGate(heredoc.corpo)) {
             if (sub.trim()) segmentos.push(sub);
           }
@@ -929,15 +930,23 @@ function main() {
   // de casamento (wrapper de string, heredoc reprocessado) cai no cwd do
   // payload, conservador.
   let porSegmentoCwd = [];
+  let porSegmentoCwdCru = [];
   try {
     // #752: o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
-    porSegmentoCwd = cwdPorSegmento(comando, projeto, undefined, { noclobber: true });
+    // #789 (D8): o mapa é montado sobre o texto com os corpos de heredoc que são
+    // dado mascarados; o do texto cru é a reserva para o segmento que não casa.
+    porSegmentoCwd = cwdPorSegmento(mascararCorposDeHeredoc(comando), projeto, undefined, { noclobber: true });
+    porSegmentoCwdCru = cwdPorSegmento(comando, projeto, undefined, { noclobber: true });
   } catch {
     porSegmentoCwd = [];
+    porSegmentoCwdCru = [];
   }
   function cwdDoSegmento(segmento) {
     const alvo = segmento.trim();
     for (const item of porSegmentoCwd) {
+      if (item.seg.trim() === alvo) return item.cwd;
+    }
+    for (const item of porSegmentoCwdCru) {
       if (item.seg.trim() === alvo) return item.cwd;
     }
     return projeto;

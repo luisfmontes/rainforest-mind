@@ -124,6 +124,13 @@ caso("contorno { + cat <<'EOF' + } | sh (multilinha): analisado", "{\ncat <<'EOF
 caso("contorno while; do cat <<'EOF' ... done | sh: analisado", "while true; do\ncat <<'EOF'\ngit add -A\nEOF\nbreak; done | sh", "analisado");
 caso("contorno python - <<'PY' | sh: analisado", "python - <<'PY' | sh\nprint('git add -A')\nPY", "analisado");
 caso("contorno cat <<'EOF' | python - | sh: analisado", "cat <<'EOF' | python - | sh\nprint('git add -A')\nEOF", "analisado");
+// Terceira revisao de seguranca (commit 61c9fcbe).
+caso("contorno { cat <<'EOF' ... } > t.sh + sh t.sh: analisado", "{\ncat <<'EOF'\ngit add -A\nEOF\n} > t.sh\nsh t.sh", "analisado");
+caso("contorno cp t.sh $D: analisado", W + "cp t.sh $D", "analisado");
+caso("contorno cp -t .git/hooks t.sh: analisado", W + "cp -t .git/hooks t.sh", "analisado");
+caso("contorno cd sub && cp t.sh x.sh: analisado", W + "cd sub && cp t.sh x.sh", "analisado");
+caso("contorno git -C . clone -u 'sh t.sh': analisado", W + "git -C . clone -u 'sh t.sh' x y", "analisado");
+caso("vizinho legitimo: git add -u depois de gravar: inerte", "cat > a.txt <<'EOF'\nx\nEOF\ngit add -u", "inerte");
 caso("vizinho legitimo: cat d.txt | sort: inerte", "cat > d.txt <<'EOF'\nb\na\nEOF\ncat d.txt | sort", "inerte");
 caso("vizinho legitimo: cat <<'EOF' | node -: naoshell", "cat <<'EOF' | node -\nconsole.log(1)\nEOF", "naoshell");
 caso("vizinho legitimo: git commit -m depois de gravar: inerte", "cat > a.txt <<'EOF'\ngit add -A\nEOF\ngit add a.txt && git commit -m \"nota nova\"", "inerte");

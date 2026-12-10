@@ -942,12 +942,20 @@ function gitInerte(toks, ini, fim) {
   // Flag que executa comando (`git grep -O sh`, `fetch --upload-pack=...`): nao e inerte.
   // O git aceita abreviacao de opcao longa (`--upload-p=`), entao vale o prefixo.
   const PERIGOSAS = ["--exec", "--open-files-in-pager", "--upload-pack", "--receive-pack", "--config", "--config-env"];
-  const subcomando = sub.find((t, k) => k > 0 && !t.startsWith("-"));
+  const COM_VALOR = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix", "--config-env"]);
+  let subcomando = null;
+  for (let k = sub.findIndex((t) => nomeBase(t) === "git") + 1; k < sub.length; k++) {
+    if (COM_VALOR.has(sub[k])) { k++; continue; }
+    if (sub[k].startsWith("-")) continue;
+    subcomando = sub[k];
+    break;
+  }
+  const U_SEGURO = new Set(["add", "push", "commit", "status", "stash", "ls-files", "diff", "log", "show", "branch", "checkout", "switch", "reset", "rm", "mv", "tag"]);
   for (const t of sub) {
     const nomeDaFlag = t.split("=")[0];
     if (nomeDaFlag.length >= 3 && nomeDaFlag.startsWith("--") && PERIGOSAS.some((p) => p.startsWith(nomeDaFlag))) return false;
     if (/^-[A-Za-z]*O/.test(t)) return false;
-    if (/^-[A-Za-z]*u/.test(t) && ["clone", "fetch", "pull", "ls-remote", "archive"].includes(subcomando)) return false;
+    if (/^-[A-Za-z]*u/.test(t) && !U_SEGURO.has(subcomando)) return false;
   }
   const g = sub.findIndex((t) => nomeBase(t) === "git");
   for (let k = g + 1; k < sub.length; k++) {
@@ -992,8 +1000,9 @@ function saidaDoCompostoPodeIrParaPipe(fora, i, fimH) {
     if (/\($/.test(t) || t === "{" || t === "do" || t === "then" || t === "case") prof++;
     else if (/^\)/.test(t) || t === "}" || t === "done" || t === "fi" || t === "esac") prof = Math.max(0, prof - 1);
   }
-  if (prof === 0) return false;
-  return /[|`]|\$\(/.test(fora.slice(Math.min(fimH, fora.length)));
+  // Dentro de composto aberto, o fecho pode mandar a saida para pipe, arquivo ou
+  // substituicao (`} | sh`, `} > t.sh`, `done > >(sh)`): falha fechada.
+  return prof > 0;
 }
 
 // D2.5: leitor isolado -- nao alimenta pipe e nao esta dentro de `$( )` ou `( )`.
@@ -1076,7 +1085,10 @@ function usosEResto(fora, i, fimH, alvos) {
     // Copia do arquivo: o destino entrou nos alvos e e julgado pelos usos dele.
     if (COPIAM_ARQUIVO.has(tr.nome) && tr.posicionais.length >= 2) {
       const destino = String(toks[tr.posicionais[tr.posicionais.length - 1]]).replace(/^["']+|["']+$/g, "");
-      if (!/[\\/~]/.test(destino) && !destino.startsWith(".")) { usos.push({ rot: tr.nome + " (copia)", classe: "inerte" }); continue; }
+      const destinoLiteral = !/[\\/~$`*?[\]{}]/.test(destino) && !destino.startsWith(".");
+      const comAlvoDeDiretorio = toks.slice(ini, fimT).some((x) => x === "-t" || /^--target-directory/.test(x) || /^-[A-Za-z]*t$/.test(x));
+      const cdAntes = toks.slice(0, ini).some((x) => x === "cd" || x === "pushd");
+      if (destinoLiteral && !comAlvoDeDiretorio && !cdAntes) { usos.push({ rot: tr.nome + " (copia)", classe: "inerte" }); continue; }
     }
     usos.push({ rot: tr.nome || "?", classe: "ruim" });
   }

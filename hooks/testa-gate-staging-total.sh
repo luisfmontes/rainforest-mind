@@ -1001,6 +1001,7 @@ gate "controle python - com os.system('git add -A') barra (c6)" 2 "$(b "$(hd 'py
 gate "D7 ponto depois de ) em prosa passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'texto (19.980 tokens, L2). A tabela tinha quatro colunas' 'EOF' 'eval true')")"
 gate "D7 ponto sozinho passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '.' 'EOF' 'eval true')")"
 gate "D7 guarda ; . t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '(x); . t.sh' 'EOF' 'eval true')")"
+gate "D7 guarda case a). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'case x in a). t.sh;; esac' 'EOF' 'eval true')")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
