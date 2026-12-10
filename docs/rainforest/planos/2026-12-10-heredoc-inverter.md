@@ -2,7 +2,7 @@
 
 Design: docs/rainforest/design/2026-12-10-heredoc-inverter.md
 
-Execução: as tarefas de 1 a 6 mexem na lib da máscara e em gates de segurança. A autoria é nuançada e fica com a janela principal (memória `manifesto-sem-agente-sonnet-de-escrita`, como no plano `2026-12-07-zerar-issues-24`). A tarefa 7 é mecânica e vai para o executor. O material de partida está fora do git, em `~/.rainforest/handoff/2026-12-10-heredoc-inverter/`: `proto-core2.cjs` (o protótipo V6) e `cobertura.cjs` (as 51 formas e os controles, com o texto de cada comando). O protótipo é ponto de partida, não código de produção. Ele anexa a leitura "só git" ao texto, e a D9 pede duas passadas.
+Execução: as tarefas de 1 a 6 mexem na lib da máscara e em gates de segurança. A autoria é nuançada e fica com a janela principal (memória `manifesto-sem-agente-sonnet-de-escrita`, como no plano `2026-12-07-zerar-issues-24`). A tarefa 7 é mecânica e vai para o executor. O material de partida está fora do git, em `<home>/.rainforest/handoff/2026-12-10-heredoc-inverter/`, onde `<home>` é o `os.homedir()` da máquina (doravante `<handoff>`): `proto-core2.cjs` (o protótipo V6) e `cobertura.cjs` (as 51 formas e os controles, com o texto de cada comando). O protótipo é ponto de partida, não código de produção. Ele anexa a leitura "só git" ao texto, e a D9 pede duas passadas.
 
 ## O que não pode quebrar
 
@@ -25,9 +25,11 @@ Três situações param a execução e sobem como `[design]`. Nelas não se ajus
 
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
-O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Os bloqueios novos cujo segmento começa com `.` têm duas formas, e nenhuma das duas executa nada no bash:
-- `.` colado depois de `)` sem separador, como `(19.980 tokens, L2). A tabela`. É prosa: o segmentador parte no `)`, e no bash `(x). A` é erro de sintaxe;
-- `.` sozinho, sem argumento. No bash, `.` sem nome de arquivo é erro (`filename argument required`).
+O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
+- 41 com o `.` colado depois de `)`, sem separador, como `(19.980 tokens, L2). A tabela`. É prosa: o segmentador parte no `)`, e no bash `(x). A` é erro de sintaxe;
+- 38 com o `.` sozinho, sem argumento. No bash, `.` sem nome de arquivo é erro (`filename argument required`).
+
+Nenhum dos 79 ficou fora dessas duas formas.
 
 "Posição de comando" no staging quer dizer, portanto, as duas coisas: o `.` tem argumento, e o segmento não começa colado a um `)`.
 
@@ -54,12 +56,12 @@ mutacao:
    - sem fechamento → `analisado` (D5);
    - construção duvidosa na linha, com a lista da D5 → `analisado`. O `${` conta só quando é multilinha ou tem aspa solta (a linha do `${` não fecha a chave na mesma linha, ou o trecho entre `${` e `}` tem aspa desbalanceada). Assim o controle `R3b` (`${x:-$'\''}<<'A'`) continua passando. `>&N` com N ≥ 3 entra (forma `exec 3>t.sh` + `cat >&3`);
    - delimitador sem aspas com `$` ou crase no corpo → `analisado` (D6). Sem eles, segue as mesmas regras do citado;
-   - os consumidores da D2, nesta ordem: `git commit -F -`, `gh … --body-file -`/`-F -`, `cat`/`tee` (stdout no topo, ou arquivo julgado pelos usos e pelo resto), visores isolados, `git` com subcomando interno e sem `-c`/`--config-env`/`GIT_CONFIG_*`;
+   - os consumidores da D2, nesta ordem: `git commit -F -` e `-F <arq>`; `gh` com `--body-file -`, `--body-file <arq>`, `--body-file=<arq>`, `-F` ou `--notes-file`; `cat`/`tee` (stdout no topo, ou arquivo julgado pelos usos e pelo resto); visores isolados, que são exatamente `cat head tail wc ls rm stat test [ grep file sha256sum md5sum du od cygpath echo printf true`, fora de pipe e de `$(…)`; `git` com subcomando interno (a lista `GIT_BUILTINS` de `<handoff>/proto-core2.cjs:67`) e sem `-c`/`--config-env`/`GIT_CONFIG_*`;
    - interpretador não-shell da D3, pelo stdin ou como único executor do arquivo → `naoshell`;
    - o resto → `analisado`.
 2. A regra da D4, com a linha literal do alvo de mutação, onde o protótipo tem `cfg.restoFechado && r.restoFora.length`. A linha fica numa expressão só, sem ramo extra e sem log:
    `if (resto.foraDaLista.length > 0 && !usos.some((u) => u.classe === "naoshell")) return analisado("resto do comando tem comando fora da lista");`
-   `resto.foraDaLista` é a lista de comandos do resto que estão fora da lista permitida do protótipo (`ALLOW_RESTO`).
+   Os nomes são obrigatórios, e a linha tem de aparecer idêntica no fonte depois do código; senão a catraca não casa o `de:`. `resto` é o objeto devolvido pelo leitor do resto (o `usosEResto` do protótipo), `resto.foraDaLista` é o que o protótipo chama `r.restoFora`, `usos` é a lista `r.usos`, e `analisado(motivo)` é o helper de retorno que o protótipo chama `A(...)`. A lista permitida do resto é a `ALLOW_RESTO` de `<handoff>/proto-core2.cjs:16`, que junta `VISORES`, `PALAVRAS_DE_SHELL` e `FILTROS` (linhas 12 a 15) com `git gh cd mkdir pwd date sleep : touch`. Porte as quatro constantes como estão.
 3. A D10. Quando o arquivo gravado só é usado como stdin (`< arq`, ou `cat arq |`) de um executor que tem script próprio (`python script.py`, `node x.js`, `sh x.sh`), o uso é `inerte`, e não `naoshell` nem `ruim`. A decisão de "tem script próprio" é a de `executorDeStdin`: devolve null quando há script, e o heredoc é dado.
 4. `mascararCorposDeHeredoc(cmd, opcoes)` troca a cadeia de condições das linhas 848 a 870 por `classificarDestinoDoHeredoc`:
    - `inerte` → corpo em branco;
@@ -68,27 +70,34 @@ mutacao:
    Opção nova `soGitNoAnalisado: true` (só com `scriptNaoShell: true`): o corpo `analisado` vira `mascaraSoGit(corpo)`, para a segunda passada da D9 (tarefa 2). Assinatura e comprimento não mudam.
 5. A D7 na máscara. Em `linhaDoHeredocTemInterpretador`, o `.` só conta quando é o primeiro token de um trecho (depois de `;`, `&&`, `||`, `|`, `(`, `{`, `!` ou de palavra reservada) e tem argumento. Os outros interpretadores de `INTERPRETADORES_DE_HEREDOC` seguem como hoje. A função continua exportada, porque o ramo de here-string do `gate-fechar-issue` e do `gate-subagente-sem-gh` a usa.
 
-**O que testar, em `hooks/testa-heredoc-classes.cjs` (bateria nova, node, sem spawn):** o placar no fim é `== resultado: N ok, M falha(s) ==`, e o processo sai com exit 1 se M > 0. Cada caso imprime `ok   <nome>` ou `FALHA <nome>: esperado X, veio Y`. Os casos chamam `classificarDestinoDoHeredoc` no `<<` do comando:
+**O que testar, em `hooks/testa-heredoc-classes.cjs` (bateria nova, node, sem spawn):** `W` é `cat > t.sh <<'EOF'\ngit add -A\nEOF\n`, como em `<handoff>/cobertura.cjs:8`. Caso com id da cobertura usa o texto exato de lá. Os outros usam o texto entre crases abaixo, com `\n` como quebra de linha. o placar no fim é `== resultado: N ok, M falha(s) ==`, e o processo sai com exit 1 se M > 0. Cada caso imprime `ok   <nome>` ou `FALHA <nome>: esperado X, veio Y`. Os casos chamam `classificarDestinoDoHeredoc` no `<<` do comando:
 - inerte, um caso por item da D2:
-  - "D2.1 git commit -F -";
-  - "D2.1 git commit -F arq";
-  - "D2.2 gh issue create --body-file -";
-  - "D2.2 cat > n.md + gh --body-file n.md";
-  - "D2.3 cat > a.txt, só gravar";
-  - "D2.4 cat no topo";
-  - "D2.5 cat > a.txt + wc a.txt";
-  - "D2.6 cat > a.txt + git add a.txt";
-  - "D2.7 cat > a.txt + ls";
+  - "D2.1 git commit -F -": id `c3`;
+  - "D2.1 git commit -F arq": `cat > m.txt <<'EOF'\ngit add -A\nEOF\ngit commit -F m.txt`;
+  - "D2.2 gh issue create --body-file -": `gh issue create --title t --body-file - <<'EOF'\ngit add -A\nEOF`;
+  - "D2.2 cat > n.md + gh --body-file n.md": id `c4`;
+  - "D2.3 cat > a.txt, só gravar": id `c1`, com `a.txt` no lugar de `t.sh`;
+  - "D2.4 cat no topo": `cat <<'EOF'\ngit add -A\nEOF`;
+  - "D2.5 cat > a.txt + wc a.txt": `cat > a.txt <<'EOF'\ngit add -A\nEOF\nwc -l a.txt`;
+  - "D2.6 cat > a.txt + git add a.txt": `cat > a.txt <<'EOF'\ngit add -A\nEOF\ngit add a.txt`;
+  - "D2.7 cat > a.txt + ls": `cat > a.txt <<'EOF'\ngit add -A\nEOF\nls`;
 - naoshell:
-  - "D3 python - com print(1)";
-  - "D3 cat > t.py + python t.py";
-  - "D3 cat <<'EOF' | node -";
+  - "D3 python - com print(1)": `python - <<'PY'\nprint(1)\nPY`;
+  - "D3 cat > t.py + python t.py": `cat > t.py <<'EOF'\nprint(1)\nEOF\npython t.py`;
+  - "D3 cat <<'EOF' | node -": `cat <<'EOF' | node -\nconsole.log(1)\nEOF`;
 - analisado:
-  - "D4 cat > t.sh + sh *.sh: analisado" (o alvo da mutação);
-  - "D4 cat > t.sh + # don't + sh t.sh";
-  - "D4 cat > t.sh + node t";
-  - "D4 cat > t.sh + git config alias.x '!sh t.sh'";
-- uma construção duvidosa por caso: "D5 ${ multilinha", "D5 crase", "D5 $((", "D5 <(", "D5 aspa desbalanceada", "D5 >&3" e "D5 sem fechamento";
+  - "D4 cat > t.sh + sh *.sh: analisado" (o alvo da mutação): id `737-i3`;
+  - "D4 cat > t.sh + # don't + sh t.sh": id `737-a1`;
+  - "D4 cat > t.sh + node t": id `737-i1`;
+  - "D4 cat > t.sh + git config alias.x '!sh t.sh'": id `737-k2`;
+- uma construção duvidosa por caso, cada uma na linha do `<<`:
+  - "D5 ${ multilinha": id `737-c1`;
+  - "D5 crase": id `737-c2`;
+  - "D5 $((": `cat > t.sh <<'EOF' $((1+\n1))\ngit add -A\nEOF`;
+  - "D5 <(": id `737-c3`;
+  - "D5 aspa desbalanceada": `cat > t.sh <<'EOF'; echo it\\'s\ngit add -A\nEOF`, com a contrabarra montada por `String.fromCharCode(92)`;
+  - "D5 >&3": id `737-h4`;
+  - "D5 sem fechamento": `cat > t.sh <<'EOF'\ngit add -A`;
 - "D5 controle R3b ${x:-$'\\''}<<'A' não é duvidoso": não é `analisado` por construção duvidosa;
 - "D6 <<EOF sem expansão com cat > a.txt: inerte" e "D6 <<EOF com $(x) no corpo: analisado";
 - "D7 ls . && python - <<'PY': naoshell", "D7 find . -name x ; python - <<'PY': naoshell" e "D7 . /dev/stdin <<'EOF': analisado";
@@ -126,11 +135,11 @@ mutacao:
 3. A D7 no staging, em `procurarMotivo`, antes de `analisaSegmentoGit`. O segmento cujo primeiro token é `.` é pulado (não vira `incerto`) em dois casos:
    - não há argumento depois do `.`;
    - o último caractere não-branco do texto antes do segmento é `)`. A posição do segmento é achada por `indexOf` sequencial em `texto`, a partir do fim do segmento anterior.
-   O `source` não ganha a exceção. Linha literal da condição: `if (ehPontoForaDePosicaoDeComando(texto, segs, idx)) continue;`.
+   O `source` não ganha a exceção. A linha literal da condição é `if (ehPontoForaDePosicaoDeComando(texto, segs, idx)) continue;`. Se o `indexOf` não achar o segmento no texto, a função devolve `false` e o segmento não é pulado: é a falha fechada.
 
 **O que testar, em `hooks/testa-gate-staging-total.sh`:** seção nova `echo "== #737: as 47 formas barram e os controles passam =="`, antes do placar. Ela usa `gate`, `b` e `hd`, e cada caso tem o texto exato de `cobertura.cjs`:
-- as 47 formas cujo esperado é 2 na V6. Ficam de fora `737-d1` a `737-d4` (D12) e o `c5`. O nome de cada caso é `"<id> <rótulo> barra"`, com exit 2;
-- os controles, com exit 0: "controle git commit -F - com git add -A no corpo passa", "controle cat > n.md + gh --body-file n.md passa", "controle só gravar passa" e "controle python - com print(1) passa";
+- as 47 formas: os grupos `737`, `737-com` e `780` de `<handoff>/cobertura.cjs`, menos `737-d1` a `737-d4` (D12). O nome de cada caso é `"<id> <rótulo> barra"`, com exit 2;
+- os controles, com exit 0: "controle git commit -F - com git add -A no corpo passa" (`c3`), "controle cat > n.md + gh --body-file n.md passa" (`c4`), "controle só gravar passa" (`c1`) e "controle python - com print(1) passa". Este último substitui o `c5` da cobertura (`print('git add -A')`), que sai 2 em todos os modos e não serve de controle;
 - os controles com exit 2: "controle cat > t.sh + sh t.sh barra" e "controle python - com os.system('git add -A') barra";
 - a D7, com exit 0, nesta forma: `hd "cat > n.txt <<'EOF'" "texto (19.980 tokens, L2). A tabela tinha quatro colunas" "EOF" "eval true"` e `hd "cat > n.txt <<'EOF'" "." "EOF" "eval true"`. O `eval true` deixa o corpo `analisado`, porque `eval` está fora da lista do resto. Nomes: "D7 ponto depois de ) em prosa passa" e "D7 ponto sozinho passa";
 - os guardas da D7, com exit 2: `b '. x.sh'` (já existe no R18, não duplique) e `hd "cat > n.txt <<'EOF'" "(x); . t.sh" "EOF" "eval true"`, com o nome "D7 guarda ; . t.sh barra".
@@ -166,8 +175,10 @@ mutacao:
 
 **O que codar:**
 1. Em `hooks/gate-fechar-issue.cjs:2150`, o ramo Bash do `mapaCwd` passa a ser a linha literal do alvo de mutação, e ganha a reserva `const mapaCwdCru = nome === "PowerShell" ? mapaCwd : cwdPorSegmento(comando, cwdDoEvento, undefined, { noclobber: true });`.
-2. `cwdDoSegmento` procura primeiro no `mapaCwd` (casamento exato, depois `includes`, como hoje). Se não achar nada, procura no `mapaCwdCru` do mesmo jeito. Só então devolve o que devolve hoje. É a ordem da #780 (`cwdsDoSegmentoGh` do `gate-publicacao-destino`).
-3. No ramo de heredoc da linha 711, `linhaDoHeredocTemInterpretador(cmd, i)` vira `classificarDestinoDoHeredoc(cmd, i, heredoc, Math.min(heredoc.fim, cmd.length)).classe === "analisado"`. O here-string da linha 669 não muda: ele não tem corpo de heredoc para classificar.
+2. A reserva chega aos pontos de uso por variável de módulo, como `COMANDO_INTEIRO` (linha 140): `let MAPA_CWD_CRU = [];`, atribuída junto de `COMANDO_INTEIRO = comando;`. A assinatura de `cwdDoSegmento(segmento, mapaCwd, ordem)` não muda, e as chamadas das linhas 1904, 1920, 2045, 2070 e 2105 também não. Dentro dela, a busca roda primeiro no `mapaCwd`, com a `ordem` recebida, do jeito de hoje. Só quando **nenhuma** entrada do texto casa é que a mesma busca, com a mesma `ordem`, roda no `MAPA_CWD_CRU`. Uma entrada do mascarado que casa e está `incerto` vale como está: devolve o que hoje se devolve para incerto, sem ir à reserva. É a regra da #780: o mapa mascarado que casa vale, incerto ou não.
+3. No ramo de heredoc da linha 711, `linhaDoHeredocTemInterpretador(cmd, i)` vira `classificarDestinoDoHeredoc(cmd, i, heredoc, Math.min(heredoc.fim, cmd.length)).classe === "analisado"`. O here-string da linha 669 não muda: ele não tem corpo de heredoc para classificar. O `require("./lib/heredoc.cjs")` da linha 45 ganha `mascararCorposDeHeredoc` e `classificarDestinoDoHeredoc`.
+
+   Efeito: `inerte` e `naoshell` vão para `TEXTOS_DE_HEREDOC`, como hoje. O `python -` já não era interpretador para `linhaDoHeredocTemInterpretador`: conferido, ela devolve `false`. O que muda é o corpo gravado e executado por shell (`cat > t.sh` + `sh t.sh`), que passa a ser segmentado como código. Caso novo na seção: "789 cat > t.sh com gh issue close 1 + sh t.sh barra", exit 2.
 
 **O que testar:** seção nova `echo "== #789: heredoc antes do gh issue close =="` em `hooks/testa-gate-fechar-issue.sh`, com o cenário de worktree que a bateria já monta. O comando é `cd <rascunho> && python - <<'PY'` + corpo + `PY` + `cd <worktree> && gh issue close <n>`. O primeiro caso, "789 controle p = 1", usa o corpo `p = 1`, e o exit dele (X) é medido no primeiro passo e colado no relatório. Os casos "789 corpo print(it's) igual ao controle p = 1" e "789 corpo # don't igual ao controle p = 1" têm de sair X. Os guardas `. /dev/stdin <<'EOF'` + `cd <outro repo>` + `EOF` + `gh issue close <n>` e `cat > t.sh` + `cd <outro repo>` + `. t.sh` saem com o exit que a base dá a eles, medido e colado antes do código.
 
@@ -193,7 +204,7 @@ mutacao:
 **O que codar:**
 1. Em `hooks/gate-subagente-sem-gh.cjs:934`, a linha literal do alvo de mutação. A reserva `porSegmentoCwdCru = cwdPorSegmento(comando, projeto, undefined, { noclobber: true })` fica no mesmo `try`.
 2. `cwdDoSegmento` procura no mascarado e, sem casamento exato, no cru. Só então devolve `projeto`.
-3. Nas linhas 307 e 337, o ramo de heredoc troca `linhaDoHeredocTemInterpretador` pela classe da D1, como na tarefa 3. O here-string fica como está.
+3. Na linha 337, a do heredoc, o ramo troca `linhaDoHeredocTemInterpretador` pela classe da D1, como na tarefa 3. A linha 307 é o here-string e fica como está. O `require("./lib/heredoc.cjs")` da linha 41 ganha `mascararCorposDeHeredoc` e `classificarDestinoDoHeredoc`. A reserva fica numa variável ao lado de `porSegmentoCwd`, e `cwdDoSegmento` só vai a ela quando nenhuma entrada do mascarado casa.
 
 **O que testar:** casos novos no fim de `hooks/testa-gate-subagente-sem-gh.cjs`, com payload de subagente (`agent_id`). A pasta `<dir>` tem `run.sh` com `gh issue comment 1 --body x`, e o cwd do payload é outra pasta, sem `run.sh`:
 - "789 corpo # don't antes de bash run.sh em outra pasta barra": `cd <rascunho> && python - <<'PY'` + `# don't` + `PY` + `cd <dir> && bash run.sh`, exit 2;
@@ -221,9 +232,9 @@ mutacao:
   timeout: `1200000`
   fixture: testa-gate-worktree.sh, seção "#789: heredoc antes de CLI que escreve", caso "789 corpo print(it's) e CLI no worktree passa"
 
-**O que codar:** perto de `hooks/gate-worktree.cjs:2262`, a linha literal do alvo de mutação. `procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome)` e `cwdPorSegmento(textoDoMapa, cwd, ehPS)` recebem o mesmo texto. Nesse gate o casamento é por índice (`porSegmento[achado.indiceSegmento]`), e os dois segmentam o mesmo texto. Por isso não há reserva cru: um índice de um texto não vale no outro. O corpo `analisado` continua no texto, e um CLI dentro de corpo que vai para shell continua achado.
+**O que codar:** perto de `hooks/gate-worktree.cjs:2262`, a linha literal do alvo de mutação. A variável `textoDoMapa` é nova, e a mutação só vale depois que ela existe. `procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome)` e `cwdPorSegmento(textoDoMapa, cwd, ehPS)` recebem o mesmo texto. Nesse gate o casamento é por índice (`porSegmento[achado.indiceSegmento]`), e os dois segmentam o mesmo texto. Por isso não há reserva cru: um índice de um texto não vale no outro. O corpo `analisado` continua no texto, e um CLI dentro de corpo que vai para shell continua achado.
 
-**O que testar:** seção nova `echo "== #789: heredoc antes de CLI que escreve =="`, com um CLI de `hooks/lib/clis-que-escrevem.cjs` e o cenário de worktree que a bateria já monta:
+**O que testar:** seção nova `echo "== #789: heredoc antes de CLI que escreve =="`, com o CLI `codex exec x` (listado em `hooks/lib/clis-que-escrevem.cjs`) e o cenário de worktree que a bateria já monta. Nos casos abaixo, `<cli>` é `codex exec x`:
 - "789 corpo print(it's) e CLI no worktree passa": `cd <rascunho> && python - <<'PY'` + `print("it's ok")` + `PY` + `cd <worktree> && <cli>`, exit 0;
 - "789 guarda bash <<'EOF' com CLI no corpo, no principal, barra": `bash <<'EOF'` + `<cli>` + `EOF`, com o cwd no principal, exit 2;
 - "789 guarda cd <principal> antes do CLI barra": `cd <rascunho> && python - <<'PY'` + `print("it's ok")` + `PY` + `cd <principal> && <cli>`, exit 2.
@@ -241,7 +252,8 @@ mutacao: n/a
   motivo: a tarefa só ajusta uma fixture à D6 e roda as baterias dos consumidores. O comportamento que elas medem é da tarefa 1, que tem a própria mutação.
 pronto quando: as baterias dos três consumidores que não mudam de código passam com a lib nova:
 - a fixture `736-b4` vira `rodar("cat <<EOF\n$(bash hooks/testa-gate-worktree.sh)\nEOF")` e segue esperando 2. A intenção do D3 dela se mantém, porque o corpo sem aspas com `$(` é `analisado`;
-- nenhum caso do `gate-publicacao-destino` muda de exit. Se algum mudar, é achado e para (ver "Regra de parada");
+- nenhum caso do `gate-publicacao-destino` muda de exit. Se algum mudar, é achado e a execução para (ver "Regra de parada");
+- um caso novo no fim da seção `(#780)` de `hooks/testa-gate-publicacao-destino.sh`, que é o falso positivo que barrou esta própria sessão ao escrever o plano. O nome é "737 gh citado em script node gravado por heredoc passa", com repositório privado e exit 0. O comando é `cat > $RASC780/e.cjs <<'EOF'` + `const t = "gh issue create --body x";` + `EOF` + `node $RASC780/e.cjs`. O corpo é `naoshell` e vira dado. Na base, `node` está em `EXECUTAM_ARQUIVO` e o corpo é analisado: o exit de base é medido e colado antes do código, e o esperado depois é 0;
 - nenhum caso do `gate-mensagem-commit` muda de exit.
 Provado por `node hooks/testa-gate-bateria-sem-timeout.cjs`, `bash hooks/testa-gate-publicacao-destino.sh` e `bash hooks/testa-gate-mensagem-commit.sh`, cada um com 0 falhas no placar. A saída de cada um é colada no relatório, e `736-b4` aparece como `ok`.
 
@@ -249,11 +261,14 @@ Provado por `node hooks/testa-gate-bateria-sem-timeout.cjs`, `bash hooks/testa-g
 atende: D12, D13
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
 depende de: 2, 3, 4, 5, 6
+
+O bump vai num commit próprio, com o título `Versao 2.29.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
 mutacao: n/a
   motivo: número de versão, texto de changelog e abertura de Issue, sem comportamento a inverter
 pronto quando: com o checkout da branch, depois de `git fetch origin main`, `node scripts/conferir-versao.cjs` sai 0, e:
 - as duas `plugin.json` dizem `"version": "2.29.0"`;
 - o selo do `README.md` diz `vers%C3%A3o-2.29.0` e `alt="versão 2.29.0"`;
 - o `CHANGELOG.md` ganha `## 2.29.0 — <data do commit>` acima da 2.28.0, em prosa curta como as vizinhas. A entrada diz quatro coisas: a máscara de heredoc inverteu o padrão (o corpo é dado só para consumidor de lista fechada, #737); três gates montam o mapa de cwd sobre o texto mascarado (#789); delimitador sem aspas e `.` solto (#790); e o staging ganhou a segunda leitura "só git";
-- existe uma Issue aberta neste repositório com as quatro formas da D12: `os.execvp('git',['git','add','-A'])`, caminho com espaço, comentário entre os literais e `%w[]` do Ruby. Cada uma vem com o comando de reprodução de `cobertura.cjs` e o exit de hoje. O título cita `trechosDeListaGit`.
+- as linhas da tabela de gates do `README.md` que dizem quando o corpo de heredoc é código passam a descrever as três classes. São as linhas do `gate-staging-total.cjs` (188, "Heredoc citado que vira script…"), do `gate-fechar-issue.cjs` (192) e do `gate-subagente-sem-gh.cjs` (195). O texto novo diz que o corpo é dado só quando vai para um consumidor da lista fechada ou para um interpretador não-shell, e que o resto é lido como código;
+- existe uma Issue aberta neste repositório com as quatro formas da D12: `os.execvp('git',['git','add','-A'])`, caminho com espaço, comentário entre os literais e `%w[]` do Ruby. Cada uma vem com o comando de reprodução de `<handoff>/cobertura.cjs` (ids `737-d1` a `737-d4`) e com o exit no `gate-staging-total` depois desta rodada: 0 nas quatro, como na base e na V6 (`cobertura.json`). O título cita `trechosDeListaGit`.
 Provado por `node scripts/conferir-versao.cjs`, que sai 0, e por `gh issue list --state open --search "trechosDeListaGit in:title" --json number,title`, que devolve a Issue nova. O número dela vai no corpo do PR, em "Deixado para depois".
