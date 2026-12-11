@@ -24,7 +24,7 @@
     "em": "2026-12-10"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-10",
     "comando": "node hooks/testa-heredoc-classes.cjs",
     "saida": "== resultado: 85 ok, 0 falha(s) ==",
@@ -177,6 +177,55 @@
         "iteracao": 3,
         "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
         "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
       }
     ],
     "mutacao": [
@@ -217,11 +266,7 @@
       }
     ],
     "em": "2026-12-10",
-    "reaberturas": 3,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-10"
-    }
+    "reaberturas": 3
   },
   "revisar": {
     "status": "reprovado",
