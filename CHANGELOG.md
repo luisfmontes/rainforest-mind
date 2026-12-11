@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.29.0 — 2026-12-11
+
+A barra do mod mostra o nome da sessão para mensagens.
+
+- **`Sessão <nome>` ao lado de pronto/trabalhando.** É o nome que outra sessão usa no `SendMessage`, o mesmo que o `ListAgents` lista. A API de mod não o expõe, então `scripts/nome-de-mensagem.cjs` o lê do registro de sessões do Claude Code (`<config dir>/sessions/<pid>.json`), casando o id da sessão. O mod relê a cada minuto, o que acompanha o renome automático pelo assunto e o `/clear`.
+- O nome nunca é cortado, porque pela metade ele não serve de endereço. Sem espaço para ele inteiro, a figura sai e as menores entram. O sufixo `[xxxxxx]` do `ListAgents` não está no registro e não aparece: ele só desempata nomes iguais.
+
 ## 2.28.0 — 2026-12-10
 
 Trava nova: a portaria recusa os agentes do fluxo rainforest em repositório do trilho protheus (#795).
