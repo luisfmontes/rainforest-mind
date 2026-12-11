@@ -42,3 +42,20 @@ A revisão 5 reprovou com dois achados que existem desde a rodada 3 e que nenhum
 O gate também ficou sem tarefa no plano (creep).
 
 Cinco rodadas, cada uma achando o gate seguinte. A causa comum é que a inversão expõe como código, a gates escritos para corpo-dado, texto que antes eles nunca segmentavam. O custo e a cobertura de cada gate sobre corpo analisado nunca foram desenhados: entraram rodada a rodada, por achado.
+
+## Rodada 6 (redesenho D14 a D18) e revisão 6
+
+O redesenho entrou: teto de 32 KB ou 1.000 linhas de corpo analisado (acima disso os sete gates barram), `${G}` reconhecido no topo, deduplicação do `gh` repetido no `gate-publicacao-destino` e a bateria `testa-heredoc-custo.cjs`. A revisão 6 confirmou a régua de detecção nos 260 pares (nenhum par com base 2 e HEAD 0 nas formas da D17) e reprovou com três achados altos e um baixo:
+
+1. **Detecção:** `${x}gh issue close 7` (e a família `x=1 ${x}gh`, `${x}${y}gh`, `${x}'gh'`, `${x}gh.exe`, `env ${x}gh`) barra na base e passa no HEAD no `gate-subagente-sem-gh`. O `indiceSequenciaGh` só aceita a variável sozinha no token.
+2. **Custo:** o teto mede bytes, não o número de heredocs. 1.000 heredocs vazios levam 5,5 s no `fechar-issue` e no `subagente-sem-gh`; 20.000 estouram o tempo do hook e o comando passa.
+3. **Custo:** 700 heredocs de uma linha publicando, dentro do teto de bytes, levam 46 s no `gate-publicacao-destino` (a base passa de 60 s; não é regressão, mas o teto não cobre).
+4. **[baixa]** A mensagem do teto não cita a contagem de heredocs.
+
+## O que falta e quanto custa
+
+Os achados 2 e 3 têm o mesmo conserto: o teto passa a contar também o número de heredocs (máximo no corpus de 9.335 comandos: 8; teto proposto: 64). O achado 1 é normalizar o token antes de comparar com `gh`: tirar `${NOME}`/`$NOME` e aspas. Estimativa: uma rodada, sem mexer em decisão do design além de estender a D14.
+
+## Decisão pedida
+
+Liberar a sétima rodada para o conserto acima, ou parar o fluxo e abrir o PR com o que está (os achados 2 e 3 viram Issue; o 1 é regressão e precisaria entrar).
