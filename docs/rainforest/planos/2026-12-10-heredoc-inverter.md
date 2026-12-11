@@ -53,6 +53,12 @@ Medido em 2026-12-10 sobre `e46f8913`:
 
 O timeout padrão de um hook `command` é de 600 s, e um `PreToolUse` que estoura não bloqueia a chamada (documentação de hooks do Claude Code). Por isso o limite fica em segundos, e não perto do timeout.
 
+## Emenda depois da revisão 5 (D14 a D18, 11/12)
+
+O critério de custo acima mediu cenário a cenário, e cada revisão achou o gate seguinte. A partir daqui o custo é fechado por teto (D14): acima de `TETO_ANALISADO_BYTES` bytes ou `TETO_ANALISADO_LINHAS` linhas de corpo analisado, os sete gates barram antes de segmentar. Até o teto, a bateria `hooks/testa-heredoc-custo.cjs` (D15, D16) prova exit 0 ou 2 e no máximo 5 s por gate. O acréscimo sobre a base fica abaixo de 1,5 s, medido no `verificar` com o roteiro `<handoff>/medicao-custo/tempo-todos.cjs` estendido às formas da D15, contra `git archive 9d1e9588`. Acima de 5 s, ou acima de 1,5 s sobre a base, conserta-se o gate dentro da lista fechada ou baixa-se o teto, nunca abaixo do piso (32 KB, 1.000 linhas). Se nem assim fechar, o achado sobe como `[design]`.
+
+Os cenários "acima do orçamento" da emenda anterior (16 × 60 KB, 1 MB e outros) passam a cair no teto e barrar. Eles deixam de ser medida documentada e viram casos de exit 2 da bateria.
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
@@ -70,9 +76,9 @@ atende: D1, D2, D3, D4, D5, D6, D7, D10
 arquivos: `hooks/lib/heredoc.cjs`, `hooks/testa-heredoc-classes.cjs`
 depende de: nenhuma
 busca:
-- catalogo | listar --raiz hooks/lib | reaproveito executorDeStdin de hooks/lib/heredoc.cjs:507, alvosDaLinha de hooks/lib/heredoc.cjs:542, executoresDoAlvo de hooks/lib/heredoc.cjs:672 e mascaraSoGit de hooks/lib/heredoc.cjs:764
+- catalogo | listar --raiz hooks/lib | reaproveito executorDeStdin de hooks/lib/heredoc.cjs:516, alvosDaLinha de hooks/lib/heredoc.cjs:551, executoresDoAlvo de hooks/lib/heredoc.cjs:681 e mascaraSoGit de hooks/lib/heredoc.cjs:756
 desfecho: estender
-prova: `node hooks/testa-heredoc-classes.cjs`
+prova-na-base: verde — tarefa entregue e carimbada na rodada 1 (a bateria nasceu nela e passou vermelha na base antes do código). Depois da emenda de 11/12, a bateria existe no branch e a prova não se repete.
 mutacao:
   arquivo: `hooks/lib/heredoc.cjs`
   de: if (resto.foraDaLista.length > 0) return analisado("resto do comando tem comando fora da lista");
@@ -144,7 +150,7 @@ atende: D7, D9, D11
 arquivos: `hooks/gate-staging-total.cjs`, `hooks/testa-gate-staging-total.sh`
 depende de: 1
 busca:
-- catalogo | listar --raiz hooks | estendo analisaSegmentoGit de hooks/gate-staging-total.cjs:175 e reaproveito mascaraSoGit de hooks/lib/heredoc.cjs:764
+- catalogo | listar --raiz hooks | estendo analisaSegmentoGit de hooks/gate-staging-total.cjs:221 e reaproveito mascaraSoGit de hooks/lib/heredoc.cjs:756
 desfecho: estender
 prova-na-base: verde — os casos novos entram numa bateria que já existe e passa na base. A base barra 10 de 51 formas, medido no levantamento (`cobertura.json`). O primeiro passo da execução escreve a seção e a roda vermelha contra a base antes do código (ver "Ordem").
 mutacao:
@@ -288,18 +294,123 @@ pronto quando: as baterias dos três consumidores que não mudam de código pass
 - nenhum caso do `gate-mensagem-commit` muda de exit.
 Provado por `node hooks/testa-gate-bateria-sem-timeout.cjs`, `bash hooks/testa-gate-publicacao-destino.sh` e `bash hooks/testa-gate-mensagem-commit.sh`, cada um com 0 falhas no placar. A saída de cada um é colada no relatório, e `736-b4` aparece como `ok`.
 
-### 7. Versão 2.29.0, README, CHANGELOG e a Issue da D12 [tipo: configurar]
+### 8. Teto de corpo analisado na lib [tipo: implementar]
+atende: D14
+arquivos: `hooks/lib/heredoc.cjs`, `hooks/testa-heredoc-classes.cjs`
+depende de: 1
+busca:
+- catalogo | listar --raiz hooks/lib | estendo classesDoComando de hooks/lib/heredoc.cjs:1167
+desfecho: estender
+prova: `node -e "process.exit(typeof require('./hooks/lib/heredoc.cjs').tetoDoAnalisado === 'function' ? 0 : 1)"`
+mutacao:
+  arquivo: `hooks/lib/heredoc.cjs`
+  de: const excede = bytes > TETO_ANALISADO_BYTES || linhas > TETO_ANALISADO_LINHAS;
+  para: const excede = false;
+  bateria: `node hooks/testa-heredoc-classes.cjs`
+  fixture: testa-heredoc-classes.cjs, caso "teto: uma linha acima do teto de linhas excede"
+
+**O que codar:** em `hooks/lib/heredoc.cjs`, as constantes `TETO_ANALISADO_BYTES = 32768` e `TETO_ANALISADO_LINHAS = 1000` (o piso da D14; a tarefa 12 pode subir os valores com a medida). Também a função `tetoDoAnalisado(cmd)`, exportada, que soma `corpo.length` e as linhas dos heredocs de classe `analisado` de `classesDoComando(cmd)` (com cache; fora do orçamento todo corpo é analisado e conta) e devolve `{ excede, bytes, linhas }` com a linha literal do alvo de mutação. E `mensagemDoTeto(t)`, exportada, com o texto da D14: "corpo de heredoc lido como código passa de 32 KB ou 1.000 linhas (este tem <bytes> bytes, <linhas> linhas); grave o script com a ferramenta Write e rode o arquivo noutro comando". Os números vêm das constantes.
+
+**O que testar** (em `hooks/testa-heredoc-classes.cjs`): "teto: corpo analisado exatamente no teto não excede" (`bash <<'EOF'` + 32.768 bytes em linhas `echo x` com até 1.000 linhas); "teto: um byte acima do teto excede"; "teto: uma linha acima do teto de linhas excede" (1.001 linhas curtas); "teto: corpo inerte de 1 MB não conta" (`cat > n.md <<'EOF'`, `excede: false`, `bytes: 0`); "teto: 17 heredocs pequenos fora do orçamento contam todos"; "teto: comando sem heredoc dá zero".
+
+pronto quando: `node hooks/testa-heredoc-classes.cjs` imprime `ok` para os seis casos `teto:` e para os de hoje, com `0 falha(s)`. Com a mutação, o caso da fixture falha.
+
+### 9. Os sete gates barram acima do teto, antes de segmentar [tipo: implementar]
+atende: D14, D16
+arquivos: `hooks/gate-bateria-sem-timeout.cjs`, `hooks/gate-fechar-issue.cjs`, `hooks/gate-mensagem-commit.cjs`, `hooks/gate-publicacao-destino.cjs`, `hooks/gate-staging-total.cjs`, `hooks/gate-subagente-sem-gh.cjs`, `hooks/gate-worktree.cjs`, `hooks/testa-heredoc-custo.cjs` (novo)
+depende de: 8
+busca:
+- catalogo | listar --raiz hooks/lib | reaproveito classesDoComando de hooks/lib/heredoc.cjs:1167 pela tetoDoAnalisado da tarefa 8
+- repo | rg "testa-heredoc|tempo-todos" hooks scripts | só testa-heredoc-classes.cjs, que não roda gate; a bateria de custo é nova
+desfecho: compor
+prova: `node hooks/testa-heredoc-custo.cjs`
+mutacao:
+  arquivo: `hooks/gate-subagente-sem-gh.cjs`
+  de: const tetoHeredoc = tetoDoAnalisado(comando);
+  para: const tetoHeredoc = { excede: false };
+  bateria: `node hooks/testa-heredoc-custo.cjs`
+  fixture: testa-heredoc-custo.cjs, caso "acima do teto barra nos sete (gate-subagente-sem-gh)"
+
+**O que codar:** em cada um dos sete gates, logo depois de ler o payload `Bash` e o comando, antes de qualquer segmentação ou classificação: `const tetoHeredoc = tetoDoAnalisado(comando);` e `if (tetoHeredoc.excede)` barra com exit 2 e `mensagemDoTeto(tetoHeredoc)` no stderr, no formato de bloqueio do gate. O evento `PowerShell` não passa por isso. No `gate-subagente-sem-gh`, a checagem vale para todo payload `Bash`, com ou sem `agent_id`: a D14 manda os sete barrarem.
+
+**O que testar:** bateria nova `hooks/testa-heredoc-custo.cjs` (`// @categoria: bateria`, payload pelo stdin montado no node, `windowsHide: true`, pasta pessoal temporária, um gate por vez). Casos de exit desta tarefa, um por gate: "acima do teto barra nos sete (<gate>)", com `bash <<'EOF'` + 33.000 bytes de `echo x` + `EOF`, exit 2 e stderr com "grave o script com a ferramenta Write"; e "no teto passa nos sete (<gate>)", com o mesmo corpo em 32.000 bytes, exit 0. Para o `gate-subagente-sem-gh`, os dois casos com `agent_id`.
+
+pronto quando: `node hooks/testa-heredoc-custo.cjs` imprime `ok` para os 14 casos e `0 falha(s)`, e as baterias dos sete gates seguem com 0 falhas (`node hooks/testa-gate-subagente-sem-gh.cjs`, `bash hooks/testa-gate-staging-total.sh`, `bash hooks/testa-gate-worktree.sh` com `timeout: 1200000`, `bash hooks/testa-gate-publicacao-destino.sh`, `bash hooks/testa-gate-mensagem-commit.sh`, `node hooks/testa-gate-bateria-sem-timeout.cjs` e a bateria do `gate-fechar-issue`). Com a mutação, o caso da fixture falha.
+
+### 10. `gate-publicacao-destino`: corpos embutidos e veredito uma vez por comando [tipo: implementar]
+atende: D18
+arquivos: `hooks/gate-publicacao-destino.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 9
+busca:
+- catalogo | listar --raiz hooks | estendo corposEmbutidos de hooks/gate-publicacao-destino.cjs:1126
+desfecho: estender
+prova: `node hooks/testa-heredoc-custo.cjs`
+mutacao:
+  arquivo: `hooks/gate-publicacao-destino.cjs`
+  de: if (cacheCorposEmbutidos.cmd === cmd) return cacheCorposEmbutidos.saida;
+  para: if (false) return cacheCorposEmbutidos.saida;
+  bateria: `node hooks/testa-heredoc-custo.cjs`
+  fixture: testa-heredoc-custo.cjs, caso "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s"
+
+**O que codar:** `corposEmbutidos(cmd)` (`hooks/gate-publicacao-destino.cjs:1126`) guarda o último par `{ cmd, saida }` em `cacheCorposEmbutidos` e devolve a cópia guardada para o mesmo `cmd`, com a linha literal do alvo de mutação. Se a medida ainda passar de 5 s, a conferência dos textos de cada segmento `gh` também ganha memória por `(texto, repositório alvo)`, porque o mesmo texto contra o mesmo destino dá o mesmo veredito.
+
+**O que testar:** em `hooks/testa-heredoc-custo.cjs`, "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s". É um `bash <<'EOF'` com linhas `cd d<i> && gh issue create --title t --body x` até perto de 32 KB, com exit 0 ou 2 e tempo de parede ≤ 5 s.
+
+pronto quando: `node hooks/testa-heredoc-custo.cjs` imprime `ok` para o caso novo e para os 14 da tarefa 9. `bash hooks/testa-gate-publicacao-destino.sh` segue com 0 falhas. Com a mutação, o caso da fixture falha por tempo.
+
+### 11. `${G}` no topo e corpo analisado igual ao topo [tipo: implementar]
+atende: D17
+arquivos: `hooks/gate-subagente-sem-gh.cjs`, `hooks/testa-gate-subagente-sem-gh.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 9, 10
+busca:
+- catalogo | listar --raiz hooks | estendo segmentosParaGate de hooks/gate-subagente-sem-gh.cjs:214
+desfecho: estender
+prova: `node hooks/testa-heredoc-custo.cjs`
+mutacao:
+  arquivo: `hooks/gate-subagente-sem-gh.cjs`
+  de: const executavelEmChaves = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}/.test(primeiro);
+  para: const executavelEmChaves = false;
+  bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "D17 ${G} issue close 7 no topo barra"
+
+**O que codar:** no `gate-subagente-sem-gh`, onde o token do executável `$NOME` já é ilegível e barra, o `${NOME}`, sozinho ou colado (`${G}h`), passa a ser lido do mesmo jeito, com a linha literal do alvo de mutação. Os segmentos de corpo `analisado` (`segmentosParaGate(heredoc.corpo)`, linha 342) já vão para a mesma lista. Depois do conserto do topo, a régua corpo-contra-topo abaixo confere que nenhuma checagem do topo ficou de fora para eles.
+
+**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, todos com `agent_id`: "D17 ${G} issue close 7 no topo barra" (exit 2); "D17 cat > t.sh com ${G} issue close 7 e bash t.sh barra" (exit 2, a perda da revisão 5); e "D17 echo ${G} passa" (exit 0, `${G}` fora da posição do executável). Em `hooks/testa-heredoc-custo.cjs`, a régua: "corpo igual ao topo: <grafia> (<gate>)", para as 26 grafias de `<handoff>/medicao-custo/rev5-pares.cjs` (copiadas como lista literal na bateria, montadas com `String.fromCharCode(92)` onde há contrabarra) nos dois gates. O exit de `bash <<'EOF'` / `cd a && <grafia> issue close 7` / `EOF` tem de ser igual ao exit de `<grafia> issue close 7`.
+
+pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` imprime `ok` para os três casos `D17` e para os de hoje, com 0 falhas. `node hooks/testa-heredoc-custo.cjs` imprime `ok` para os 52 casos da régua. Com a mutação, "D17 ${G} issue close 7 no topo barra" falha.
+
+### 12. Calibração do teto: os casos de tempo da D15 [tipo: teste]
+atende: D15, D16
+arquivos: `hooks/testa-heredoc-custo.cjs`, `hooks/lib/heredoc.cjs`
+depende de: 10, 11
+prova: `node hooks/testa-heredoc-custo.cjs`
+mutacao:
+  arquivo: `hooks/gate-staging-total.cjs`
+  de: const tetoHeredoc = tetoDoAnalisado(comando);
+  para: const tetoHeredoc = { excede: false };
+  bateria: `node hooks/testa-heredoc-custo.cjs`
+  fixture: testa-heredoc-custo.cjs, caso "1 MB analisado: gate-staging-total sai 2 em até 5 s"
+
+**O que testar:** casos de tempo em `hooks/testa-heredoc-custo.cjs`. Cada um vale para os sete gates, com exit 0 ou 2 e no máximo 5 s, um gate por vez e sem paralelo:
+- no teto: linhas repetidas; `cd d<i>` distintos com o mesmo `gh`; `cd x` relativo repetido; 16 heredocs analisados repartindo o teto; heredoc único `cat > t.sh` + `bash t.sh`;
+- acima do teto, exit 2: 1 MB analisado; 16 × 60 KB; e a cadeia de 16 da emenda anterior, com corpos grandes.
+
+Os nomes seguem "<forma>: <gate> ...". Se algum gate passar de 5 s no teto, conserta-se o gate (lista fechada) ou baixa-se o teto em `hooks/lib/heredoc.cjs`, sem cair do piso. O valor final vai para o relatório.
+
+pronto quando: `node hooks/testa-heredoc-custo.cjs` sai 0 com `0 falha(s)`, e cada caso de tempo imprime o tempo medido. Com a mutação, o caso da fixture falha, por tempo ou por exit. O diferencial contra a base (acréscimo abaixo de 1,5 s no teto, e nenhum par de `rev5-pares.cjs` com 2 na base e 0 no HEAD) é do `verificar`.
+
+### 7. Versão 2.30.0, README, CHANGELOG e a Issue da D12 [tipo: configurar]
 atende: D12, D13
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
-depende de: 2, 3, 4, 5, 6
+depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12
 
-O bump vai num commit próprio, com o título `Versao 2.29.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
+O bump vai num commit próprio, com o título `Versao 2.30.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
 mutacao: n/a
   motivo: número de versão, texto de changelog e abertura de Issue, sem comportamento a inverter
 pronto quando: com o checkout da branch, depois de `git fetch origin main`, `node scripts/conferir-versao.cjs` sai 0, e:
-- as duas `plugin.json` dizem `"version": "2.29.0"`;
-- o selo do `README.md` diz `vers%C3%A3o-2.29.0` e `alt="versão 2.29.0"`;
-- o `CHANGELOG.md` ganha `## 2.29.0 — <data do commit>` acima da 2.28.0, em prosa curta como as vizinhas. A entrada diz quatro coisas: a máscara de heredoc inverteu o padrão (o corpo é dado só para consumidor de lista fechada, #737); três gates montam o mapa de cwd sobre o texto mascarado (#789); delimitador sem aspas e `.` solto (#790); e o staging ganhou a segunda leitura "só git";
+- as duas `plugin.json` dizem `"version": "2.30.0"`;
+- o selo do `README.md` diz `vers%C3%A3o-2.30.0` e `alt="versão 2.30.0"`;
+- o `CHANGELOG.md` ganha `## 2.30.0 — <data do commit>` acima da 2.29.0, em prosa curta como as vizinhas. A entrada diz quatro coisas: a máscara de heredoc inverteu o padrão (o corpo é dado só para consumidor de lista fechada, #737); três gates montam o mapa de cwd sobre o texto mascarado (#789); delimitador sem aspas e `.` solto (#790); o staging ganhou a segunda leitura "só git"; e acima do teto de corpo analisado (D14) os sete gates barram com a mensagem que manda gravar o script com Write;
 - as linhas da tabela de gates do `README.md` que dizem quando o corpo de heredoc é código passam a descrever as três classes. São as linhas do `gate-staging-total.cjs` (188, "Heredoc citado que vira script…"), do `gate-fechar-issue.cjs` (192) e do `gate-subagente-sem-gh.cjs` (195). O texto novo diz que o corpo é dado só quando vai para um consumidor da lista fechada ou para um interpretador não-shell, e que o resto é lido como código;
 - existe uma Issue aberta neste repositório com as quatro formas da D12: `os.execvp('git',['git','add','-A'])`, caminho com espaço, comentário entre os literais e `%w[]` do Ruby. Cada uma vem com o comando de reprodução de `<handoff>/cobertura.cjs` (ids `737-d1` a `737-d4`) e com o exit no `gate-staging-total` depois desta rodada: 0 nas quatro, como na base e na V6 (`cobertura.json`). O título cita `trechosDeListaGit`.
 Provado por `node scripts/conferir-versao.cjs`, que sai 0, e por `gh issue list --state open --search "trechosDeListaGit in:title" --json number,title`, que devolve a Issue nova. O número dela vai no corpo do PR, em "Deixado para depois".
