@@ -24,7 +24,7 @@
     "em": "2026-12-10"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-11",
     "comando": "node hooks/testa-heredoc-classes.cjs",
     "saida": "== resultado: 86 ok, 0 falha(s) ==",
@@ -315,33 +315,37 @@
       }
     ],
     "em": "2026-12-11",
-    "reaberturas": 4
+    "reaberturas": 5,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-11"
+    }
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "17c49c57bc1c4ab77e707e8ee0f0fa0c08bc004c",
+      "head": "74aa3530a30612c29f93dc3de26917ad4e4bd280",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "acb349ad4b2da253e",
+        "agente_id": "aa094f4eefafc47ba",
         "veredito": "reprovado",
-        "em": "2026-12-10",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-acb349ad4b2da253e.jsonl"
+        "em": "2026-12-11",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-aa094f4eefafc47ba.jsonl"
       }
     ],
     "em_voo": [
       {
         "agente": "rainforest-mind:revisor",
-        "tarefa": "revisao rodada 4 do heredoc-inverter",
-        "desde": "2026-12-11T01:12:00Z",
+        "tarefa": "revisao rodada 5 do heredoc-inverter",
+        "desde": "2026-12-11T03:01:25Z",
         "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02"
       }
     ],
-    "em": "2026-12-10",
-    "achados": 2,
+    "em": "2026-12-11",
+    "achados": 4,
     "pendentes": [
       "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
       "[baixa] >&10 e >&$fd fora da regex do descritor (D5)",
@@ -356,9 +360,13 @@
       "[media] fora do orcamento todo corpo e analisado e segmentado linha a linha; cwdDoSegmento varre o mapa (e a reserva crua) por segmento: 16 x 60 KB leva +7,7 s no gate-subagente-sem-gh e +4,0 s no gate-fechar-issue, e 1 MB fura 1,5 s em 5 de 11 repeticoes",
       "[baixa] familia #801: comentario no fim de linha (echo a # its) antes do sh t.sh",
       "[media] heredoc unico analisado de 200-390 KB: +2,3 s a +13 s no gate-publicacao-destino e OOM acima; cwdsDoSegmentoGh filtra o mapa por segmento e acumula cwds repetidos",
-      "[baixa] sem caso de bateria para hs.length <= 1 nem para o indice de cwd"
+      "[baixa] sem caso de bateria para hs.length <= 1 nem para o indice de cwd",
+      "[media] publicacao-destino: heredoc unico analisado com o mesmo gh em cwds distintos e quadratico (N^2 textosDoSegmentoGh/corposEmbutidos); 7 KB +4,2 s, 248 KB exit 134 (falta de heap, o comando passa)",
+      "[media] regressao de deteccao no subagente-sem-gh desde a rodada 3: ${G} issue close 7 num corpo executado barrava na base e passa no HEAD",
+      "[media] creep: hooks/gate-publicacao-destino.cjs sem tarefa no plano",
+      "[baixa] tres indices por texto parecidos nos tres gates (MEDIUM, observacao)"
     ],
-    "tentativas": 4,
+    "tentativas": 5,
     "voltas": [
       {
         "volta": 1,
@@ -395,6 +403,18 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-a9a0c64687c47258f.jsonl"
           }
         ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acb349ad4b2da253e",
+            "veredito": "reprovado",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-acb349ad4b2da253e.jsonl"
+          }
+        ]
       }
     ],
     "rodadas_extra": [
@@ -406,8 +426,7 @@
         "texto": "Luís liberou a 5a rodada em 10/12: indice por texto e cwds sem repeticao no cwdsDoSegmentoGh do gate-publicacao-destino, com caso de bateria de heredoc unico grande",
         "em": "2026-12-10"
       }
-    ],
-    "liberado_em": "2026-12-10"
+    ]
   },
   "verificar": {
     "status": "pendente"

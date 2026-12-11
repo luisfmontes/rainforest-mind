@@ -31,3 +31,14 @@ A quinta rodada foi liberada pelo Luís: índice por texto e cwds sem repetiçã
 ## Rodada 5
 
 O índice do `gate-publicacao-destino` guardava as entradas brutas, e a deduplicação ainda percorria as 13.000 cópias por segmento. O índice passou a guardar os pares já sem repetição. Com 1 MB analisado, o `gate-subagente-sem-gh` levava +2,7 s: ele calculava o mapa cru igual ao mascarado e desescapava todo token. Agora reaproveita o mapa e pula o token que não pode virar `gh`.
+
+## Revisão 5: o padrão não converge
+
+A revisão 5 reprovou com dois achados que existem desde a rodada 3 e que nenhuma revisão anterior mediu:
+
+- **Detecção:** `${G} issue close 7` num corpo executado barrava na base, porque o corpo era lido como texto, e no HEAD passa pelo `gate-subagente-sem-gh`.
+- **Custo:** no `gate-publicacao-destino`, o mesmo `gh` em cwds distintos dentro de um corpo analisado é quadrático (`textosDoSegmentoGh` refaz `corposEmbutidos(cmd)` para cada cwd). Com 7 KB são +4,2 s, e com 248 KB o gate morre sem memória (exit 134), o que deixa o comando passar.
+
+O gate também ficou sem tarefa no plano (creep).
+
+Cinco rodadas, cada uma achando o gate seguinte. A causa comum é que a inversão expõe como código, a gates escritos para corpo-dado, texto que antes eles nunca segmentavam. O custo e a cobertura de cada gate sobre corpo analisado nunca foram desenhados: entraram rodada a rodada, por achado.
