@@ -1,0 +1,23 @@
+# Impasse: heredoc-inverter, três reprovações no revisar
+
+As três revisões reprovaram por **tempo**, cada uma num eixo que a rodada anterior não mediu. A lógica de segurança passou nas três: nenhuma achou regressão de detecção, e a terceira rodou 109 contornos sem achar um que a base barrasse e o HEAD deixasse passar.
+
+| Rodada | Achado que reprovou | Conserto aplicado |
+|---|---|---|
+| 1 | [alta] A classificação recursiva era exponencial no número de heredocs: 10 heredocs levavam 93 s no staging, e no teto de profundidade a máscara deixava de valer | Ponto fixo, calculado uma vez por comando |
+| 2 | [media] Custo por tamanho: 16 heredocs de 4 KB levavam 40 s no `gate-fechar-issue`, que refaz o ponto fixo a cada heredoc | Orçamento de 16 heredocs e 400.000 em heredocs² × bytes; fora dele, tudo analisado. O plano ganhou critério de custo: HEAD menos base abaixo de 1,5 s |
+| 3 | [media] Fora do orçamento, todo corpo é analisado e segmentado linha a linha, e o `cwdDoSegmento` do `gate-subagente-sem-gh` e do `gate-fechar-issue` varre o mapa de cwd (e a reserva crua da #789) a cada segmento | Pendente |
+
+Medidas da rodada 3:
+- 16 corpos de 60 KB: +7,7 s no `subagente-sem-gh` e +4,0 s no `fechar-issue`;
+- 1 MB: fura 1,5 s em 5 de 11 repetições.
+
+O custo quadrático é anterior a esta rodada: a base também varre a lista. Só que, na base, esses corpos eram dado e não viravam segmentos.
+
+## O que falta e quanto custa
+
+Indexar os dois mapas de cwd por texto do segmento (um `Map`), nos dois gates, em vez de varrer a lista. Com isso a busca fica constante, e o caminho fora do orçamento volta a ser linear no número de segmentos. Também entram no roteiro de tempo do plano os cenários novos do revisor: 16 × 60 KB, 16 × 40 KB, 16 × 20 KB e 10 × 100 KB.
+
+## Decisão pedida
+
+Liberar a quarta rodada (`estado.cjs liberar --rodada-extra`) para o conserto acima, ou parar o fluxo aqui.

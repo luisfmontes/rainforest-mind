@@ -24,7 +24,7 @@
     "em": "2026-12-10"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-10",
     "comando": "node hooks/testa-heredoc-classes.cjs",
     "saida": "== resultado: 85 ok, 0 falha(s) ==",
@@ -217,33 +217,37 @@
       }
     ],
     "em": "2026-12-10",
-    "reaberturas": 2
+    "reaberturas": 3,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-10"
+    }
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "25ffc787b56beececa6dd8ba975e13fa7ef8ce31",
+      "head": "87cae8df1e24a7ce872d7ee5826111ff5c364438",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ae03245b875eb6d73",
+        "agente_id": "a9a0c64687c47258f",
         "veredito": "reprovado",
         "em": "2026-12-10",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-ae03245b875eb6d73.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-a9a0c64687c47258f.jsonl"
       }
     ],
     "em_voo": [
       {
         "agente": "rainforest-mind:revisor",
-        "tarefa": "revisao rodada 2 do heredoc-inverter",
-        "desde": "2026-12-10T23:02:42Z",
+        "tarefa": "revisao rodada 3 do heredoc-inverter",
+        "desde": "2026-12-10T23:52:18Z",
         "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02"
       }
     ],
     "em": "2026-12-10",
-    "achados": 4,
+    "achados": 2,
     "pendentes": [
       "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
       "[baixa] >&10 e >&$fd fora da regex do descritor (D5)",
@@ -254,9 +258,11 @@
       "[baixa] caso 789 print(its) do subagente-sem-gh nao discrimina na base",
       "[media] custo por tamanho: 16 heredocs de 4 KB levavam 40 s no gate-fechar-issue; o teto contava so heredocs e os gates refazem o ponto fixo a cada heredoc",
       "[baixa] case seguido de in em prosa ainda desligava a D7",
-      "[baixa] familia #801: 1>&3 com descritor depois de stdout explicito"
+      "[baixa] familia #801: 1>&3 com descritor depois de stdout explicito",
+      "[media] fora do orcamento todo corpo e analisado e segmentado linha a linha; cwdDoSegmento varre o mapa (e a reserva crua) por segmento: 16 x 60 KB leva +7,7 s no gate-subagente-sem-gh e +4,0 s no gate-fechar-issue, e 1 MB fura 1,5 s em 5 de 11 repeticoes",
+      "[baixa] familia #801: comentario no fim de linha (echo a # its) antes do sh t.sh"
     ],
-    "tentativas": 2,
+    "tentativas": 3,
     "voltas": [
       {
         "volta": 1,
@@ -267,6 +273,18 @@
             "veredito": "reprovado",
             "em": "2026-12-10",
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-abf70c0a66674f158.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae03245b875eb6d73",
+            "veredito": "reprovado",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-ae03245b875eb6d73.jsonl"
           }
         ]
       }
