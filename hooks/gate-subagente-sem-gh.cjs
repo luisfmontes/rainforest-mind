@@ -941,14 +941,24 @@ function main() {
     porSegmentoCwd = [];
     porSegmentoCwdCru = [];
   }
+  // Indice por texto (trim) -> cwd da PRIMEIRA entrada, como a varredura linear fazia.
+  // Comando grande gera milhares de segmentos (corpo analisado linha a linha), e varrer
+  // a lista a cada um era quadratico (revisao 3 do heredoc-inverter: +7,7 s com 16
+  // corpos de 60 KB).
+  function indicePorTexto(lista) {
+    const m = new Map();
+    for (const item of lista) {
+      const k = item.seg.trim();
+      if (!m.has(k)) m.set(k, item.cwd);
+    }
+    return m;
+  }
+  const indiceCwd = indicePorTexto(porSegmentoCwd);
+  const indiceCwdCru = indicePorTexto(porSegmentoCwdCru);
   function cwdDoSegmento(segmento) {
     const alvo = segmento.trim();
-    for (const item of porSegmentoCwd) {
-      if (item.seg.trim() === alvo) return item.cwd;
-    }
-    for (const item of porSegmentoCwdCru) {
-      if (item.seg.trim() === alvo) return item.cwd;
-    }
+    if (indiceCwd.has(alvo)) return indiceCwd.get(alvo);
+    if (indiceCwdCru.has(alvo)) return indiceCwdCru.get(alvo);
     return projeto;
   }
 

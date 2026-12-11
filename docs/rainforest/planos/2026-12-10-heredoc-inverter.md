@@ -29,7 +29,13 @@ As duas primeiras revisões reprovaram por tempo: a classificação recursiva er
 
 Cenários: 1 heredoc de 390 KB, 2 de 48 KB, 3 de 14 KB, cadeia de 16 e de 8 heredocs em que cada corpo executa o arquivo do anterior, 16 de 95 B (limite do orçamento), 16 de 6 KB e 1 de 1 MB (acima do orçamento). Cada cenário é um comando `cat > dK.md <<'EOF'` repetido, terminando em `ls`. Ele vai como payload `Bash` aos sete gates consumidores (`gate-staging-total`, `gate-fechar-issue`, `gate-subagente-sem-gh`, `gate-worktree`, `gate-publicacao-destino`, `gate-mensagem-commit`, `gate-bateria-sem-timeout`), na base (`9d1e9588`) e no HEAD, com a pasta pessoal num diretório temporário.
 
-Pronto quando, em todo cenário e gate, o tempo do HEAD menos o da base fica abaixo de 1,5 s.
+Pronto quando, em todo cenário e gate DENTRO do orçamento (inclusive heredoc único de qualquer tamanho), o tempo do HEAD menos o da base fica abaixo de 1,5 s, na mediana de 3 repetições.
+
+Escopo (emenda depois da revisão 3, decisão do Luís em 2026-12-10). Acima do orçamento (dois ou mais heredocs e heredocs² × bytes acima de 400.000) todo corpo é analisado, e o gate processa o texto dele como código. O acréscimo cresce com o tamanho e não entra no limite.
+
+Pior caso medido sobre o índice por texto do mapa de cwd: +5,0 s no `gate-subagente-sem-gh` com 16 corpos de 60 KB (940 KB), 5,4 s na base e 10,4 s no HEAD. Os cenários 16 × 20 KB, 16 × 40 KB, 16 × 60 KB e 10 × 100 KB ficam como medida documentada. No corpus, 1 de 8.641 comandos passa do orçamento.
+
+Medido sobre o índice e o heredoc único: o maior acréscimo dentro do orçamento foi de 1,09 s (`gate-fechar-issue`, 16 × 95 B), e 1 heredoc de 1 MB ficou em +0,69 s.
 
 Medido em 2026-12-10 sobre `e46f8913`:
 - o maior acréscimo foi de 0,98 s, no `gate-staging-total` com 1 MB;

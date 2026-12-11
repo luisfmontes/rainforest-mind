@@ -1792,16 +1792,30 @@ function ehPrefixoOuWrapperConhecido(exe) {
  * dessincroniza a contagem), devolve `null` (conservador, mesma postura de
  * antes).
  */
+// Indice de cada mapa por texto (trim) -> entradas na ordem do mapa. Comando grande gera
+// milhares de segmentos (corpo analisado linha a linha), e varrer o mapa a cada um era
+// quadratico (revisao 3 do heredoc-inverter: +4,0 s com 16 corpos de 60 KB).
+const INDICES_DE_MAPA = new WeakMap();
+function indiceDoMapa(mapaCwd) {
+  let m = INDICES_DE_MAPA.get(mapaCwd);
+  if (m) return m;
+  m = new Map();
+  for (const entrada of mapaCwd) {
+    const k = entrada.seg.trim();
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(entrada);
+  }
+  INDICES_DE_MAPA.set(mapaCwd, m);
+  return m;
+}
 function cwdDoSegmento(segmento, mapaCwd, ordem) {
   if (!mapaCwd) return null;
   const alvo = segmento.trim();
-  let contagem = 0;
-  for (const entrada of mapaCwd) {
-    if (entrada.seg.trim() !== alvo) continue;
-    if (contagem === ordem) {
-      return entrada.incerto ? null : entrada.cwd;
-    }
-    contagem += 1;
+  const iguais = indiceDoMapa(mapaCwd).get(alvo) || [];
+  const contagem = iguais.length;
+  if (ordem < contagem) {
+    const entrada = iguais[ordem];
+    return entrada.incerto ? null : entrada.cwd;
   }
   // #789 (D8): o mapa de cima e montado sobre o texto com os corpos de heredoc que
   // sao dado mascarados. Segmento que nao casa com NENHUMA entrada dele (o texto

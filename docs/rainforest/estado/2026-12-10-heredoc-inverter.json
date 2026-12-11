@@ -288,6 +288,13 @@
           }
         ]
       }
+    ],
+    "liberado_em": "2026-12-10",
+    "rodadas_extra": [
+      {
+        "texto": "Luís liberou a 4a rodada em 10/12: indexar o mapa de cwd por texto no gate-subagente-sem-gh e no gate-fechar-issue e medir com os cenarios do revisor",
+        "em": "2026-12-10"
+      }
     ]
   },
   "verificar": {
@@ -345,6 +352,13 @@
       "porque": "Regra de parada do plano: são da família que a lista não fecha, e a base também deixava todas passarem, então não são regressão",
       "estagio": "executar",
       "em": "2026-12-10T23:46:47.708Z"
+    },
+    {
+      "pergunta": "Revisão 3: fora do orçamento, com vários heredocs grandes, a falha fechada faz o gate processar os corpos como código (até +5 s num comando de 940 KB). O critério de 1,5 s vale para tudo?",
+      "escolha": "Critério de 1,5 s vale dentro do orçamento e para heredoc único de qualquer tamanho; acima do orçamento o custo cresce com o tamanho e fica documentado com o pior medido (decisão do Luís, 10/12)",
+      "porque": "Dentro do orçamento o maior acréscimo é 1,09 s; acima dele está 1 comando em 8.641 do corpus, e o timeout padrão de hook é 600 s; baratear o caminho acima do orçamento mexeria de novo na lógica de segurança",
+      "estagio": "executar",
+      "em": "2026-12-11T00:58:48.793Z"
     }
   ]
 }
