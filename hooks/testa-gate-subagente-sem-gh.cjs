@@ -552,6 +552,10 @@ caso("D17 cat > t.sh com ${G} issue close 7 e bash t.sh barra", rodar("cat > t.s
 // Controles: `${G}` fora da sequencia `gh <familia> <verbo>` passa, como `$G` passa.
 caso("D17 echo ${G} > nota.txt passa", rodar("echo ${G} > nota.txt").status, 0);
 caso("D17 x=${G:-gh}; echo ok passa", rodar("x=${G:-gh}; echo ok").status, 0);
+// Revisao de seguranca do commit 5c964878: so `${NOME}` simples fica inteiro. O que roda dentro
+// das chaves (substituicao, funsub do bash 5.3) segue virando segmento, como na base.
+caso("D17 echo ${x:-$(gh issue close 7)} barra", rodar("echo ${x:-$(gh issue close 7)}").status, 2);
+caso("D17 echo ${ gh issue close 7; } barra", rodar("echo ${ gh issue close 7; }").status, 2);
 
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);

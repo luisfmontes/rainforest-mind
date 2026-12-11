@@ -276,11 +276,14 @@ function segmentosParaGate(cmd, opcoes = {}) {
     }
     // D17 (revisao 5): `${NOME}` e expansao de parametro, nao grupo de comandos. Partir nas
     // chaves deixava `${G} issue close 7` em tres pedacos, e o `gh` sumia da frente da familia.
+    // So o nome simples fica inteiro: `${x:-$(gh ...)}`, `${ gh ...; }` (funsub do bash 5.3) e
+    // crase dentro das chaves seguem partidos, para o que roda la dentro virar segmento
+    // (revisao de seguranca do commit 5c964878).
     if (c === "$" && cmd[i + 1] === "{") {
-      const fim = cmd.indexOf("}", i + 2);
-      if (fim !== -1) {
-        atual += cmd.slice(i, fim + 1);
-        i = fim;
+      const m = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}/.exec(cmd.slice(i, i + 260));
+      if (m) {
+        atual += m[0];
+        i += m[0].length - 1;
         continue;
       }
     }
