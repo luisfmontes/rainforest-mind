@@ -227,8 +227,8 @@ desfecho: compor
 prova-na-base: verde — os casos novos entram na bateria que já existe. Na base, o arquivo executado é resolvido contra o cwd do payload (#789, "sem casamento exato"). A execução roda os casos vermelhos antes do código.
 mutacao:
   arquivo: `hooks/gate-subagente-sem-gh.cjs`
-  de: porSegmentoCwd = cwdPorSegmento(mascararCorposDeHeredoc(comando), projeto, undefined, { noclobber: true });
-  para: porSegmentoCwd = cwdPorSegmento(comando, projeto, undefined, { noclobber: true });
+  de: const textoMascarado = mascararCorposDeHeredoc(comando);
+  para: const textoMascarado = comando;
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
   fixture: testa-gate-subagente-sem-gh.cjs, caso "789 corpo # don't antes de bash run.sh em outra pasta barra"
 
