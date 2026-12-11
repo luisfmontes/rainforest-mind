@@ -59,6 +59,10 @@ O critério de custo acima mediu cenário a cenário, e cada revisão achou o ga
 
 Os cenários "acima do orçamento" da emenda anterior (16 × 60 KB, 1 MB e outros) passam a cair no teto e barrar. Eles deixam de ser medida documentada e viram casos de exit 2 da bateria.
 
+## Emenda depois da revisão 6 (11/12, sétima rodada liberada pelo Luís)
+
+A revisão 6 achou duas falhas no redesenho. A primeira: o teto de bytes não pega muitos heredocs pequenos. Com 1.000 heredocs vazios, dois gates levam 5,5 s. Com 20.000, o hook estoura o tempo e o comando passa. No `gate-publicacao-destino`, 700 heredocs de uma linha levam 46 s. A segunda: a junção do `${NOME}` da tarefa 11 fez `${x}gh issue close 7` deixar de barrar. A D14 passa a contar também os heredocs (tarefa 13), e a cabeça do `gh` ignora a variável colada (tarefa 14). O teto de contagem foi medido em 11/12. O corpus tem no máximo 15 operadores `<<` num comando. Com 64 heredocs, o pior caso leva 8,5 s no `gate-publicacao-destino` e 15 s no `gate-worktree`. Com 16 heredocs, que é o mesmo número do orçamento da lib, leva 3,5 s e 2,7 s. **O teto de contagem fica em 16.**
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
@@ -401,10 +405,52 @@ Os nomes seguem "<forma>: <gate> ...". Se algum gate passar de 5 s no teto, cons
 
 pronto quando: `node hooks/testa-heredoc-custo.cjs` sai 0 com `0 falha(s)`, e cada caso de tempo imprime o tempo medido. Com a mutação, o caso da fixture falha, por tempo ou por exit. O diferencial contra a base (acréscimo abaixo de 1,5 s no teto, e nenhum par de `rev5-pares.cjs` com 2 na base e 0 no HEAD) é do `verificar`.
 
+### 13. Teto de contagem de heredocs na lib [tipo: implementar]
+atende: D14
+arquivos: `hooks/lib/heredoc.cjs`, `hooks/testa-heredoc-classes.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 12
+busca:
+- catalogo | listar --raiz hooks/lib | estendo tetoDoAnalisado de hooks/lib/heredoc.cjs:1225
+desfecho: estender
+prova: `node hooks/testa-heredoc-classes.cjs`
+mutacao:
+  arquivo: `hooks/lib/heredoc.cjs`
+  de: if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
+  para: if (false) return { excede: true, bytes, linhas, heredocs };
+  bateria: `node hooks/testa-heredoc-classes.cjs`
+  fixture: testa-heredoc-classes.cjs, caso "teto: 17 heredocs vazios excedem pela contagem"
+
+**O que codar:** em `hooks/lib/heredoc.cjs`, a constante `TETO_HEREDOCS = 16`, exportada. `tetoDoAnalisado(cmd)` conta os operadores (`posicoesDeOperadorHeredoc(cmd).length`) antes de classificar e, acima do teto, devolve excede sem chamar `classesDoComando`. A contagem vai no retorno (`heredocs`). `mensagemDoTeto` cita a contagem: quando o motivo é a contagem, "O comando tem <n> heredocs, acima do teto de 16"; quando são os bytes, o número de heredocs entra junto com bytes e linhas.
+
+**O que testar:** em `hooks/testa-heredoc-classes.cjs`, "teto: 16 heredocs analisados somam todos" (excede false), "teto: 17 heredocs vazios excedem pela contagem" e "teto: 17 heredocs inertes também contam". O antigo caso "17 heredocs pequenos fora do orçamento contam todos" sai, porque não chega mais a somar. Em `hooks/testa-heredoc-custo.cjs`, no teto: "16 heredocs de uma linha publicando" e "16 cat > t.sh publicando e executados", com no máximo 5 s nos sete gates. Acima do teto, exit 2 em no máximo 5 s nos sete gates: "17 heredocs vazios", "20000 heredocs vazios", "700 heredocs de uma linha publicando" e "5000 cat > t.sh vazios e bash t.sh". E "mensagem do teto cita 17 heredocs".
+
+pronto quando: `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` saem com 0 falhas, e as baterias dos sete gates seguem com 0 falhas. Com a mutação, o caso da fixture falha.
+
+### 14. Cabeça do `gh` sem a variável colada no `gate-subagente-sem-gh` [tipo: implementar]
+atende: D17
+arquivos: `hooks/gate-subagente-sem-gh.cjs`, `hooks/testa-gate-subagente-sem-gh.cjs`
+depende de: 11, 13
+busca:
+- catalogo | listar --raiz hooks | estendo indiceSequenciaGh de hooks/gate-subagente-sem-gh.cjs:188
+desfecho: estender
+prova: `node hooks/testa-gate-subagente-sem-gh.cjs`
+mutacao:
+  arquivo: `hooks/gate-subagente-sem-gh.cjs`
+  de: return token.includes("$") ? token.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*/g, "") : token;
+  para: return token;
+  bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 6: ${x}gh issue close 7 barra"
+
+**O que codar:** a causa: na base, o segmentador partia o comando nas chaves e `${x}gh` virava `gh`. Depois da tarefa 11, a cabeça do comando é `${x}gh`, que nem a W2 nem a posição de comando leem como `gh`. O conserto: `semVariavelColada(token)` tira `${NOME}` e `$NOME`, e `cabecaViraGh` compara o resultado sem contrabarra, sem aspas e em minúsculas com `gh` ou `gh.exe`. As duas funções valem na W2 (`indiceSequenciaGh`) e na posição de comando depois de wrapper (`processarSegmento`, onde `env ${x}gh` não chegava à W2).
+
+**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, todos com `agent_id`: "revisao 6: <forma> issue close 7 barra" para `${x}gh`, `${x}${y}gh`, `${x}'gh'`, `${x}GH`, `${x}gh.exe`, `x=1 ${x}gh`, `env ${x}gh`, `time ${x}gh`, `nohup ${x}gh` e `$x${y}gh`; "revisao 6: bash <<EOF com ${x}gh issue close 7 barra"; e o controle "revisao 6 controle: ${x}ghx issue close 7 passa".
+
+pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` sai com 0 falhas, e as formas do revisor 6 (`formas-nome.cjs`) não têm nenhum par com 2 na base e 0 no HEAD. Com a mutação, o caso da fixture falha.
+
 ### 7. Versão 2.30.0, README, CHANGELOG e a Issue da D12 [tipo: configurar]
 atende: D12, D13
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
-depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12
+depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14
 
 O bump vai num commit próprio, com o título `Versao 2.30.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
 mutacao: n/a

@@ -16,7 +16,7 @@ const path = require("node:path");
 const { spawnSync, execFileSync } = require("node:child_process");
 
 const SRC = path.resolve(__dirname, "..");
-const { TETO_ANALISADO_BYTES, TETO_ANALISADO_LINHAS } = require("./lib/heredoc.cjs");
+const { TETO_ANALISADO_BYTES, TETO_ANALISADO_LINHAS, TETO_HEREDOCS } = require("./lib/heredoc.cjs");
 
 const GATES = [
   "gate-bateria-sem-timeout",
@@ -92,6 +92,9 @@ const formasNoTeto = [
   ["heredoc unico gravado e executado", "cat > t.sh <<'EOF'\n" + corpoEcho(31900) + "\ngh issue close 7\nEOF\nbash t.sh"],
   // D18: o N^2 da revisao 5 no gate-publicacao-destino (o mesmo gh em cwds distintos).
   ["mesmo gh publicando em cwds distintos", analisado(linhasAte(32000, (i) => "cd d" + i + " && gh issue create --title t --body x\n"))],
+  // Revisao 6: no teto de contagem, o pior caso medido e um heredoc por publicacao.
+  [TETO_HEREDOCS + " heredocs de uma linha publicando", Array.from({ length: TETO_HEREDOCS }, (_, i) => "bash <<'E'\ncd d" + i + " && gh issue create --title t --body x\nE\n").join("") + "ls"],
+  [TETO_HEREDOCS + " cat > t.sh publicando e executados", Array.from({ length: TETO_HEREDOCS }, (_, i) => "cat > t" + i + ".sh <<'E'\ncd d" + i + " && gh issue create --title t\nE\nbash t" + i + ".sh\n").join("")],
 ];
 console.log("== D15: no teto, cada gate em ate " + LIMITE_MS + " ms com exit 0 ou 2 ==");
 for (const [forma, cmd] of formasNoTeto) {
@@ -105,6 +108,12 @@ const formasAcima = [
   ["1 MB analisado", analisado(corpoEcho(1000000))],
   ["16 x 60 KB analisados", Array.from({ length: 16 }, (_, k) => "bash <<'E" + k + "'\n" + corpoEcho(60000) + "\nE" + k + "\n").join("") + "ls"],
   ["cadeia de 16 com corpos de 3 KB", cadeiaGrande],
+  // Revisao 6: o teto de bytes nao pegava N heredocs pequenos (1.000 vazios = 5,5 s; 20.000
+  // estouravam o tempo do hook e o comando passava).
+  [(TETO_HEREDOCS + 1) + " heredocs vazios", "bash <<'E'\nE\n".repeat(TETO_HEREDOCS + 1) + "ls"],
+  ["20000 heredocs vazios", "bash <<'E'\nE\n".repeat(20000) + "ls"],
+  ["700 heredocs de uma linha publicando", Array.from({ length: 700 }, (_, i) => "bash <<'E'\ncd d" + i + " && gh issue create --title t --body x\nE\n").join("") + "ls"],
+  ["5000 cat > t.sh vazios e bash t.sh", "cat > t.sh <<'E'\nE\n".repeat(5000) + "bash t.sh"],
 ];
 console.log("== D14/D16: acima do teto, exit 2 em ate " + LIMITE_MS + " ms ==");
 for (const [forma, cmd] of formasAcima) {
@@ -112,6 +121,12 @@ for (const [forma, cmd] of formasAcima) {
     const r = rodar(g, cmd, 120000);
     caso(forma + ": " + g + " sai 2 em " + r.ms + " ms", r.status === 2 && r.ms <= LIMITE_MS, resumo(r));
   }
+}
+
+// A mensagem do teto de contagem cita quantos heredocs o comando tem.
+{
+  const r = rodar("gate-fechar-issue", "bash <<'E'\nE\n".repeat(TETO_HEREDOCS + 1) + "ls");
+  caso("mensagem do teto cita " + (TETO_HEREDOCS + 1) + " heredocs", r.status === 2 && r.stderr.includes((TETO_HEREDOCS + 1) + " heredocs"), resumo(r));
 }
 
 // ---- D17: corpo analisado nunca mais fraco que o topo ----

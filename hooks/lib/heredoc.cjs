@@ -1212,6 +1212,10 @@ function classesDoComando(cmd) {
 // do piso.
 const TETO_ANALISADO_BYTES = 32768;
 const TETO_ANALISADO_LINHAS = 1000;
+// Revisao 6: o teto de bytes nao pega N heredocs pequenos. Os gates retokenizam o comando por
+// heredoc, e 1.000 vazios custam 5,5 s; 20.000 estouram o tempo do hook e o comando passa. O
+// corpus de 11/12 tem no maximo 15 operadores `<<` num comando (9.335 comandos).
+const TETO_HEREDOCS = 16;
 
 /**
  * Soma bytes (caracteres) e linhas dos corpos de classe `analisado` do comando. Fora do
@@ -1221,8 +1225,12 @@ const TETO_ANALISADO_LINHAS = 1000;
 function tetoDoAnalisado(cmd) {
   let bytes = 0;
   let linhas = 0;
+  let heredocs = 0;
   try {
-    if (typeof cmd !== "string" || !cmd.includes("<<")) return { excede: false, bytes: 0, linhas: 0 };
+    if (typeof cmd !== "string" || !cmd.includes("<<")) return { excede: false, bytes: 0, linhas: 0, heredocs: 0 };
+    // Conta antes de classificar: com milhares de heredocs, so classificar ja custa.
+    heredocs = posicoesDeOperadorHeredoc(cmd).length;
+    if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
     const r = classesDoComando(cmd);
     for (const x of r.hs) {
       const c = r.classes.get(x.k);
@@ -1234,16 +1242,20 @@ function tetoDoAnalisado(cmd) {
       if (corpo) linhas += corpo.split("\n").length;
     }
   } catch {
-    return { excede: true, bytes, linhas, erro: true };
+    return { excede: true, bytes, linhas, heredocs, erro: true };
   }
   const excede = bytes > TETO_ANALISADO_BYTES || linhas > TETO_ANALISADO_LINHAS;
-  return { excede, bytes, linhas };
+  return { excede, bytes, linhas, heredocs };
 }
 
 function mensagemDoTeto(t) {
+  if ((t.heredocs || 0) > TETO_HEREDOCS) {
+    return "O comando tem " + t.heredocs + " heredocs, acima do teto de " + TETO_HEREDOCS +
+      ". Acima disso os gates não conseguem analisá-lo a tempo: grave o script com a ferramenta Write e rode o arquivo noutro comando.\n";
+  }
   return "Corpo de heredoc lido como código passa de " + Math.round(TETO_ANALISADO_BYTES / 1024) + " KB ou " +
     TETO_ANALISADO_LINHAS.toLocaleString("pt-BR") + " linhas (este tem " + t.bytes + " bytes, " + t.linhas +
-    " linhas). Acima disso os gates não conseguem analisá-lo a tempo: grave o script com a ferramenta Write e rode o arquivo noutro comando.\n";
+    " linhas, em " + (t.heredocs || 0) + " heredocs). Acima disso os gates não conseguem analisá-lo a tempo: grave o script com a ferramenta Write e rode o arquivo noutro comando.\n";
 }
 
 function classificarUm(cmd, i, h, fimH) {
@@ -1426,4 +1438,5 @@ module.exports = {
   mensagemDoTeto,
   TETO_ANALISADO_BYTES,
   TETO_ANALISADO_LINHAS,
+  TETO_HEREDOCS,
 };

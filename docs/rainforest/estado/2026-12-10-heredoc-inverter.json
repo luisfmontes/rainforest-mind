@@ -498,8 +498,13 @@
       {
         "texto": "Luís liberou a 5a rodada em 10/12: indice por texto e cwds sem repeticao no cwdsDoSegmentoGh do gate-publicacao-destino, com caso de bateria de heredoc unico grande",
         "em": "2026-12-10"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 7ª rodada para teto por contagem de heredocs e normalização de ${x}gh",
+        "em": "2026-12-11"
       }
-    ]
+    ],
+    "liberado_em": "2026-12-11"
   },
   "verificar": {
     "status": "pendente"

@@ -211,7 +211,7 @@ console.log("== invariante: comprimento e \\n preservados ==");
 
 // D14: teto de corpo analisado.
 {
-  const { tetoDoAnalisado, TETO_ANALISADO_BYTES, TETO_ANALISADO_LINHAS } = require("./lib/heredoc.cjs");
+  const { tetoDoAnalisado, TETO_ANALISADO_BYTES, TETO_ANALISADO_LINHAS, TETO_HEREDOCS } = require("./lib/heredoc.cjs");
   const teto = (nome, cond, detalhe) => { if (cond) { ok++; console.log("ok   " + nome); } else { falhou++; console.log("FALHA " + nome + ": " + detalhe); } };
   // Corpo analisado com exatamente N bytes, em linhas "echo xx...", sem passar de L linhas.
   const corpoDe = (bytes, linhaTam) => { const l = "echo " + "x".repeat(linhaTam - 6) + "\n"; let c = l.repeat(Math.floor(bytes / l.length)); c += "#".repeat(bytes - c.length); return c; };
@@ -225,9 +225,15 @@ console.log("== invariante: comprimento e \\n preservados ==");
   teto("teto: uma linha acima do teto de linhas excede", t2.excede === true && t2.linhas === TETO_ANALISADO_LINHAS + 1, JSON.stringify(t2));
   const t3 = tetoDoAnalisado("cat > n.md <<'EOF'\n" + "texto\n".repeat(200000) + "EOF");
   teto("teto: corpo inerte de 1 MB nao conta", t3.excede === false && t3.bytes === 0, JSON.stringify(t3));
-  let fora = ""; for (let i = 0; i < 17; i++) fora += "cat > f" + i + ".md <<'E" + i + "'\n" + "y".repeat(2000) + "\nE" + i + "\n";
+  // Revisao 6: o teto de contagem (TETO_HEREDOCS) coincide com o orcamento da lib; acima dele
+  // barra antes de classificar, entao o caminho "fora do orcamento" nao chega a somar bytes.
+  let fora = ""; for (let i = 0; i < TETO_HEREDOCS; i++) fora += "bash <<'E" + i + "'\n" + "y".repeat(2000) + "\nE" + i + "\n";
   const t4 = tetoDoAnalisado(fora + "ls");
-  teto("teto: 17 heredocs pequenos fora do orcamento contam todos", t4.bytes === 17 * 2000 && t4.excede === true, JSON.stringify(t4));
+  teto("teto: " + TETO_HEREDOCS + " heredocs analisados somam todos", t4.bytes === TETO_HEREDOCS * 2000 && t4.excede === false && t4.heredocs === TETO_HEREDOCS, JSON.stringify(t4));
+  const t6 = tetoDoAnalisado("bash <<'E'\nE\n".repeat(TETO_HEREDOCS + 1) + "ls");
+  teto("teto: " + (TETO_HEREDOCS + 1) + " heredocs vazios excedem pela contagem", t6.excede === true && t6.heredocs === TETO_HEREDOCS + 1, JSON.stringify(t6));
+  const t7 = tetoDoAnalisado("cat > n.md <<'E'\nE\n".repeat(TETO_HEREDOCS + 1) + "ls");
+  teto("teto: " + (TETO_HEREDOCS + 1) + " heredocs inertes tambem contam", t7.excede === true, JSON.stringify(t7));
   const t5 = tetoDoAnalisado("git status && ls");
   teto("teto: comando sem heredoc da zero", t5.excede === false && t5.bytes === 0 && t5.linhas === 0, JSON.stringify(t5));
 }

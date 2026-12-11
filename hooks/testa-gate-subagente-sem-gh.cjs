@@ -556,6 +556,13 @@ caso("D17 x=${G:-gh}; echo ok passa", rodar("x=${G:-gh}; echo ok").status, 0);
 // das chaves (substituicao, funsub do bash 5.3) segue virando segmento, como na base.
 caso("D17 echo ${x:-$(gh issue close 7)} barra", rodar("echo ${x:-$(gh issue close 7)}").status, 2);
 caso("D17 echo ${ gh issue close 7; } barra", rodar("echo ${ gh issue close 7; }").status, 2);
+// Revisao 6: com `${NOME}` inteiro no token, `${x}gh` deixou de ser lido como `gh` (na base o
+// segmentador partia nas chaves e barrava). A variavel pode valer vazio: sai da comparacao.
+for (const t of ["${x}gh", "${x}${y}gh", "${x}'gh'", "${x}GH", "${x}gh.exe", "x=1 ${x}gh", "env ${x}gh", "time ${x}gh", "nohup ${x}gh", "$x${y}gh"]) {
+  caso("revisao 6: " + t + " issue close 7 barra", rodar(t + " issue close 7").status, 2);
+}
+caso("revisao 6: bash <<EOF com ${x}gh issue close 7 barra", rodar("bash <<'EOF'\n${x}gh issue close 7\nEOF").status, 2);
+caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue close 7").status, 0);
 
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);

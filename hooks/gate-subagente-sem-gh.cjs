@@ -166,6 +166,19 @@ function comandoGhEhEscrita(subcomandos, { familiaDesconhecidaEscreve = false } 
   return verbos.has(posicionais[1].v);
 }
 
+// Revisao 6: `${x}gh` (variavel colada ao `gh`) barrava na base porque o segmentador partia
+// nas chaves; com o `${NOME}` juntado ao token (D17), a cabeca passou a ser `${x}gh`. A
+// variavel pode valer vazio, entao sai da comparacao, junto com as aspas e o `.exe`.
+// Vale tambem na posicao de comando depois de wrapper (`env ${x}gh`), onde a W2 nao olha.
+function semVariavelColada(token) {
+  return token.includes("$") ? token.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*/g, "") : token;
+}
+
+function cabecaViraGh(cabeca) {
+  const t = semContrabarra(semVariavelColada(cabeca)).replace(/['"]/g, "").toLowerCase();
+  return t === "gh" || t === "gh.exe";
+}
+
 /**
  * Índice da primeira ocorrência de `padrao` (par [família, verbo]) como
  * sub-sequência CONTÍGUA (case-insensitive, sem contrabarra) em `tokens`, ou
@@ -181,7 +194,7 @@ function indiceSequenciaGh(tokens, padrao) {
     // Token sem `g` e sem contrabarra nao vira `gh` depois de desescapado (o `\x67` tem
     // contrabarra): pula o `semContrabarra`, que pesava em corpo analisado de 1 MB.
     if (!ehVariavel && !/[gG\\]/.test(cabeca)) continue;
-    if (!ehVariavel && semContrabarra(cabeca).toLowerCase() !== "gh") continue;
+    if (!ehVariavel && !cabecaViraGh(cabeca)) continue;
     const familia = semContrabarra(tokens[i + 1]).toLowerCase();
     if (familia !== padrao[0]) continue;
     if (familia === "api") return i; // api decidido à parte, por flags
@@ -784,7 +797,7 @@ function processarSegmento(segmento, cwd) {
   if (toks.length === 0) return;
 
   const pos = posicaoDeComando(toks);
-  if (pos !== null && normalizarExecutavel(toks[pos].v) === "gh") {
+  if (pos !== null && normalizarExecutavel(semVariavelColada(toks[pos].v)) === "gh") {
     const subcomandos = toks.slice(pos + 1).map((t) => t.v);
     if (comandoGhEhEscrita(subcomandos, { familiaDesconhecidaEscreve: true })) {
       bloqueiaEscrita(segmento);
