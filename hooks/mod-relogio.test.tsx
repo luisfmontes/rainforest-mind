@@ -83,6 +83,9 @@ async function montar($: any, on: any, surface: Surface, inicio: number, dadosFa
     foco: true,
     runsFoco: 0,
     focoLento: false,
+    // Nome de mensagem (scripts/nome-de-mensagem.cjs): o que o registro de sessoes responde.
+    nome: 'Janela de teste' as string | null,
+    argvN: [] as string[][],
   }
   const resposta = (modo: Modo, corpo: unknown) => {
     if (modo === 'exit1') return saida('', 1)
@@ -108,6 +111,10 @@ async function montar($: any, on: any, surface: Surface, inicio: number, dadosFa
       s.argvS.push([...e.argv])
       s.cwdS.push(e.init?.cwd)
       return resposta(s.modoS, s.sessoes)
+    }
+    if (alvo.endsWith('nome-de-mensagem.cjs')) {
+      s.argvN.push([...e.argv])
+      return saida(JSON.stringify({ nome: s.nome }))
     }
     if (alvo.endsWith('jornada.cjs')) {
       s.runsJ += 1
@@ -559,6 +566,39 @@ for (const surface of ['terminal', 'desktop'] as const) {
       await relogio.advance(120000)
       expect(s.runsS).toBe(antes.s)
       expect(s.runsJ).toBe(antes.j)
+    })
+
+    await ui.unmount()
+  })
+
+  test(`relogio (${surface}): nome de mensagem ao lado do estado, relido com o id novo`, async ($, on) => {
+    const m = await montar($, on, surface, em(20, 40))
+    const { relogio, s, ui, comecar, caso, juntos } = m
+
+    await caso('a barra mostra o nome lido com o id da sessao', async () => {
+      await comecar()
+      await relogio.advance(2000)
+      const argv = s.argvN[s.argvN.length - 1]
+      expect(argv[argv.indexOf('--sessao') + 1]).toBe('sessao-atual')
+      expect(await juntos()).toContain('Sessão Janela de teste')
+    })
+
+    await caso('depois do /clear e do renome, o minuto seguinte le o id novo e troca o nome', async () => {
+      s.sessaoId = 'sessao-nova'
+      s.nome = 'Assunto novo'
+      await $.session.end({ reason: 'clear', sessionId: 'sessao-atual' } as never)
+      await relogio.advance(60000)
+      const argv = s.argvN[s.argvN.length - 1]
+      expect(argv[argv.indexOf('--sessao') + 1]).toBe('sessao-nova')
+      const texto = await juntos()
+      expect(texto).toContain('Sessão Assunto novo')
+      expect(texto).not.toContain('Janela de teste')
+    })
+
+    await caso('sem nome no registro a figura some', async () => {
+      s.nome = null
+      await relogio.advance(60000)
+      expect(await juntos()).not.toContain('Sessão ')
     })
 
     await ui.unmount()

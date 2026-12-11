@@ -366,6 +366,9 @@ export const register: Register = (on, options) => {
   let armadoPor: string | null = null
   // 2.0.0 (D6): o relogio so arma (jornada, janelas e nota da regra 8) com o foco ligado.
   let relogioComFoco = false
+  // Nome pelo qual outra sessao manda mensagem a esta (o `to` do SendMessage), lido do
+  // registro de sessoes do Claude Code por scripts/nome-de-mensagem.cjs. Null apaga a figura.
+  let nomeMensagem: string | null = null
   // O tique da barra (1 s) so existe depois de alguma atividade (ferramenta, passo, subagente,
   // turno) ou de um compact que pediu medicao nova, e se desarma quando nada mais conta: parado,
   // nao ha timer nenhum.
@@ -529,6 +532,28 @@ export const register: Register = (on, options) => {
           // o tique nunca quebra nada
         }
       }
+
+      // O nome muda sozinho (o harness renomeia a sessao pelo assunto, e /clear troca o id):
+      // relido a cada minuto, sempre com o id atual. Nao depende do foco.
+      let nomeEmCurso = false
+      const lerNome = async () => {
+        if (nomeEmCurso) return
+        nomeEmCurso = true
+        try {
+          const bruto = (await rodarJson(io, [`${raiz}/scripts/nome-de-mensagem.cjs`, '--sessao', await $.session.id()], 5000, {})) as { nome?: unknown } | null
+          const novo = bruto !== null && typeof bruto.nome === 'string' ? bruto.nome : null
+          if (novo !== nomeMensagem) {
+            nomeMensagem = novo
+            $.ui.invalidate('ui.render')
+          }
+        } catch {
+          // sem nome, a barra segue sem a figura
+        } finally {
+          nomeEmCurso = false
+        }
+      }
+      timers.push($.clock.after(1500, lerNome))
+      timers.push($.clock.every(60000, lerNome))
 
       if (relogioComFoco) {
         timers.push($.clock.after(1000, lerSessoes))
@@ -1318,6 +1343,7 @@ export const register: Register = (on, options) => {
       const figuras = figurasDaBarra(
         {
           trabalhando,
+          mensagem: nomeMensagem ?? undefined,
           tokens: s.tokensNovos + s.tokensCacheLido + s.tokensCacheEscrito + s.tokensSaida,
           custoUsd: s.custoUsd,
           ctxPct: s.ctxPct ?? undefined,

@@ -313,6 +313,60 @@ caso("o texto da barra tambem passa por semControle", async () => {
 });
 
 // ------------------------------------------------------------------ fixture do engine
+caso("nome de mensagem: logo depois do estado, inteiro, com o prefixo Sessao", async () => {
+  const m = await importar(PAINEL);
+  const figuras = m.figurasDaBarra({ ...STATS, mensagem: "Handover heredoc inverter custo" }, await linhaDoRelogio(), 250);
+  igual(figuras.map((x) => x.id).slice(0, 3), ["estado", "mensagem", "tokens"], "ordem de exibicao");
+  igual(figuras[1].texto, "Sessão Handover heredoc inverter custo", "texto da figura");
+});
+
+caso("sem nome de mensagem (ausente, vazio ou so espaco) nao ha figura", async () => {
+  const m = await importar(PAINEL);
+  for (const mensagem of [undefined, null, "", "   ", 42]) {
+    const ids = m.figurasDaBarra({ ...STATS, mensagem }, null, 250).map((x) => x.id);
+    afirma(!ids.includes("mensagem"), "figura com mensagem " + JSON.stringify(mensagem));
+  }
+});
+
+caso("apertando, o nome entra logo depois do estado; sem caber inteiro sai e o Tokens entra", async () => {
+  const m = await importar(PAINEL);
+  const f = await importar(FAIXA);
+  const nome = "Handover heredoc inverter custo";
+  const st = { ...STATS, trabalhando: false, mensagem: nome };
+  const cols = f.largura("○ pronto") + 2 + f.largura("Sessão " + nome);
+  igual(m.figurasDaBarra(st, null, cols).map((x) => x.id), ["estado", "mensagem"], cols + " colunas");
+  const menos = m.figurasDaBarra(st, null, cols - 1);
+  afirma(!menos.some((x) => x.id === "mensagem"), "nome cortado entrou com " + (cols - 1) + " colunas");
+  afirma(menos.some((x) => x.id === "tokens"), "o Tokens nao entrou no lugar: " + menos.map((x) => x.id));
+});
+
+caso("nome de mensagem com ESC e override bidi chega limpo", async () => {
+  const m = await importar(PAINEL);
+  const figuras = m.figurasDaBarra({ ...STATS, mensagem: "janela\u001b[2J‮ x" }, null, 250);
+  const t = figuras.find((x) => x.id === "mensagem").texto;
+  afirma(!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(t), "controle na figura: " + JSON.stringify(t));
+});
+
+caso("nome-de-mensagem.cjs le o registro de sessoes pelo sessionId", () => {
+  const cfg = caixa("painel-cfg-");
+  const dir = path.join(cfg, "sessions");
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, "111.json"), JSON.stringify({ pid: 111, sessionId: "id-outra", name: "Outra janela" }));
+  fs.writeFileSync(path.join(dir, "222.json"), JSON.stringify({ pid: 222, sessionId: "id-esta", name: "Esta janela" }));
+  fs.writeFileSync(path.join(dir, "333.json"), "{ nao e json");
+  fs.writeFileSync(path.join(dir, "444.json"), JSON.stringify({ pid: 444, sessionId: "id-sem-nome" }));
+  fs.writeFileSync(path.join(dir, "id-esta.json"), JSON.stringify({ sessionId: "id-esta", name: "Fora do padrao" }));
+  const SCRIPT = path.join(SRC, "scripts", "nome-de-mensagem.cjs");
+  const rodar = (...args) => spawnSync("node", [SCRIPT, ...args], { env: { ...process.env, CLAUDE_CONFIG_DIR: cfg }, encoding: "utf8" });
+  const esta = rodar("--sessao", "id-esta");
+  igual(esta.status, 0, "exit da sessao achada");
+  igual(JSON.parse(esta.stdout), { nome: "Esta janela" }, "nome da sessao achada");
+  igual(JSON.parse(rodar("--sessao", "id-sem-nome").stdout), { nome: null }, "registro sem name");
+  const nenhuma = rodar("--sessao", "id-que-nao-existe");
+  igual([nenhuma.status, JSON.parse(nenhuma.stdout)], [0, { nome: null }], "sessao ausente");
+  igual(rodar().status, 2, "sem --sessao");
+});
+
 caso("FIXTURE_DADOS de mod-painel.test.tsx tem as chaves exatas da saida real do script (e nenhum foco)", () => {
   const fonte = fs.readFileSync(path.join(SRC, "hooks", "mod-painel.test.tsx"), "utf8");
   const m = /^const FIXTURE_DADOS = ({.*})s*$/m.exec(fonte);
