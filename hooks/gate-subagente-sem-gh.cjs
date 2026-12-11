@@ -178,6 +178,9 @@ function indiceSequenciaGh(tokens, padrao) {
     // sozinha na posição do `gh` conta como `gh` — o gate não sabe o valor.
     const cabeca = tokens[i];
     const ehVariavel = /^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?$/.test(cabeca);
+    // Token sem `g` e sem contrabarra nao vira `gh` depois de desescapado (o `\x67` tem
+    // contrabarra): pula o `semContrabarra`, que pesava em corpo analisado de 1 MB.
+    if (!ehVariavel && !/[gG\\]/.test(cabeca)) continue;
     if (!ehVariavel && semContrabarra(cabeca).toLowerCase() !== "gh") continue;
     const familia = semContrabarra(tokens[i + 1]).toLowerCase();
     if (familia !== padrao[0]) continue;
@@ -935,8 +938,10 @@ function main() {
     // #752: o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
     // #789 (D8): o mapa é montado sobre o texto com os corpos de heredoc que são
     // dado mascarados; o do texto cru é a reserva para o segmento que não casa.
-    porSegmentoCwd = cwdPorSegmento(mascararCorposDeHeredoc(comando), projeto, undefined, { noclobber: true });
-    porSegmentoCwdCru = cwdPorSegmento(comando, projeto, undefined, { noclobber: true });
+    const textoMascarado = mascararCorposDeHeredoc(comando);
+    porSegmentoCwd = cwdPorSegmento(textoMascarado, projeto, undefined, { noclobber: true });
+    // Sem corpo mascarado os dois textos sao o mesmo: o mapa cru e o mesmo mapa.
+    porSegmentoCwdCru = textoMascarado === comando ? porSegmentoCwd : cwdPorSegmento(comando, projeto, undefined, { noclobber: true });
   } catch {
     porSegmentoCwd = [];
     porSegmentoCwdCru = [];

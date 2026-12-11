@@ -21,3 +21,13 @@ Indexar os dois mapas de cwd por texto do segmento (um `Map`), nos dois gates, e
 ## Decisão pedida
 
 Liberar a quarta rodada (`estado.cjs liberar --rodada-extra`) para o conserto acima, ou parar o fluxo aqui.
+
+## Rodada 4 (liberada pelo Luís)
+
+O índice por texto entrou no `gate-subagente-sem-gh` e no `gate-fechar-issue`, e o critério de custo passou a valer só dentro do orçamento, por decisão do Luís. A revisão 4 achou a detecção idêntica à base em 112 pares e reprovou por tempo no `gate-publicacao-destino`: um heredoc único analisado de 390 KB levava +13 s, e um maior estourava a memória. O `cwdsDoSegmentoGh` filtra o mapa a cada segmento e acumula cwds repetidos. Esse é o último gate com o padrão.
+
+A quinta rodada foi liberada pelo Luís: índice por texto e cwds sem repetição nesse gate, mais um caso de bateria de heredoc único grande.
+
+## Rodada 5
+
+O índice do `gate-publicacao-destino` guardava as entradas brutas, e a deduplicação ainda percorria as 13.000 cópias por segmento. O índice passou a guardar os pares já sem repetição. Com 1 MB analisado, o `gate-subagente-sem-gh` levava +2,7 s: ele calculava o mapa cru igual ao mascarado e desescapava todo token. Agora reaproveita o mapa e pula o token que não pode virar `gh`.

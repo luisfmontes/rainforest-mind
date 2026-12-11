@@ -37,6 +37,15 @@ Pior caso medido sobre o índice por texto do mapa de cwd: +5,0 s no `gate-subag
 
 Medido sobre o índice e o heredoc único: o maior acréscimo dentro do orçamento foi de 1,09 s (`gate-fechar-issue`, 16 × 95 B), e 1 heredoc de 1 MB ficou em +0,69 s.
 
+Emenda depois da revisão 4. Cenário novo: heredoc único ANALISADO, ou seja, `cat > t.sh <<'EOF'` com N bytes de linhas iguais e `gh issue close 7`, depois `bash t.sh`, com N de 50 KB, 200 KB, 390 KB e 1 MB, nos sete gates, base contra HEAD, mediana de 3. Ele entra no critério.
+
+A revisão 4 mediu +13 s com 390 KB no `gate-publicacao-destino`, e falta de memória acima disso. Esse gate filtrava o mapa de cwd a cada segmento e somava as cópias iguais do mesmo cwd. O conserto:
+- o `gate-publicacao-destino` passou a ter índice por texto com pares sem repetição;
+- os dois gates da #789 reaproveitam o mapa cru quando o texto mascarado é igual ao cru;
+- o `gate-subagente-sem-gh` pula o desescape de token que não pode virar `gh`.
+
+Depois do conserto, em duas medidas do cenário de 1 MB, o maior acréscimo foi de +0,67 s (`gate-staging-total`).
+
 Medido em 2026-12-10 sobre `e46f8913`:
 - o maior acréscimo foi de 0,98 s, no `gate-staging-total` com 1 MB;
 - dentro do orçamento, o gate mais lento levou 2,05 s, contra 2,56 s da base no mesmo comando;

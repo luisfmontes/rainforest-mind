@@ -1375,11 +1375,43 @@ function executaNoShellAtual(mascarado) {
   return /(?:^|[\s;&|({`])(?:source|eval|exec|\.)(?=\s)/.test(mascarado);
 }
 
+// Indice de cada mapa por texto (trim) -> entradas. Corpo de heredoc analisado vira
+// milhares de segmentos, muitos com o mesmo texto: filtrar o mapa a cada um era
+// quadratico, e somar todas as copias iguais estourava a memoria (revisao 4 do
+// heredoc-inverter: +13 s com um heredoc de 390 KB, e falta de heap acima disso).
+const INDICES_DE_MAPA_GH = new WeakMap();
+// Pares (cwd, incerto) sem repeticao: as copias iguais nao mudam o destino.
+function paresSemRepeticao(itens) {
+  const vistos = new Set();
+  const saida = [];
+  for (const x of itens) {
+    const par = { cwd: x.cwd, incerto: Boolean(x.incerto) };
+    const k = String(par.cwd) + "\u0000" + par.incerto;
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    saida.push(par);
+  }
+  return saida;
+}
+function indiceDoMapaGh(mapa) {
+  let m = INDICES_DE_MAPA_GH.get(mapa);
+  if (m) return m;
+  const brutos = new Map();
+  for (const x of mapa) {
+    const k = x.seg.trim();
+    if (!brutos.has(k)) brutos.set(k, []);
+    brutos.get(k).push(x);
+  }
+  m = new Map();
+  for (const [k, itens] of brutos) m.set(k, paresSemRepeticao(itens));
+  INDICES_DE_MAPA_GH.set(mapa, m);
+  return m;
+}
 function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {
   const s = segmento.trim();
   const casar = (m) => {
-    const exato = m.filter((x) => x.seg.trim() === s);
-    return exato.length ? exato : m.filter((x) => x.seg.includes(s));
+    const exato = indiceDoMapaGh(m).get(s);
+    return exato && exato.length ? exato : paresSemRepeticao(m.filter((x) => x.seg.includes(s)));
   };
   let itens = casar(mapa);
   // #780: o mapa é do texto com heredoc mascarado; o `gh` citado num corpo de
@@ -1390,7 +1422,8 @@ function cwdsDoSegmentoGh(mapa, segmento, cwdDoEvento, reserva = null) {
   // passar o que ele marcou (revisão de segurança, 2026-11-13). Preço aceito:
   // `{ gh ...; }` com termo num repositório privado barra.
   if (itens.length === 0) return [{ cwd: cwdDoEvento, incerto: true }];
-  return itens.map((m) => ({ cwd: m.cwd, incerto: Boolean(m.incerto) }));
+  // Copia: quem chama pode mexer nos pares, e o indice e compartilhado.
+  return itens.map((p) => ({ cwd: p.cwd, incerto: p.incerto }));
 }
 
 /**
@@ -1489,7 +1522,11 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
       // Aí o mapa cru SOMA aos destinos, e o pior decide. Não se procura o `cd` no
       // corpo: `\cd`, `'cd'` e `cd` por variável escapariam de qualquer regex.
       const somarCru = textoDoMapa !== texto && executaNoShellAtual(textoDoMapa);
-      const mapas = origens.map((o) => ({ o, mapa: cwdPorSegmento(textoDoMapa, o.cwd, ps, { noclobber: true }), reserva: cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) }));
+      // Sem corpo mascarado os dois textos sao o mesmo: a reserva e o mesmo mapa.
+      const mapas = origens.map((o) => {
+        const mapa = cwdPorSegmento(textoDoMapa, o.cwd, ps, { noclobber: true });
+        return { o, mapa, reserva: textoDoMapa === texto ? mapa : cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) };
+      });
       for (const s of segmentosParaGate(texto, { powershell: ps })) {
         const locais = [];
         for (const { o, mapa: m, reserva } of mapas) {

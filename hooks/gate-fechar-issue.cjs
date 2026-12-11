@@ -2173,7 +2173,11 @@ function main() {
     // #752: no Bash, o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
     : cwdPorSegmento(mascararCorposDeHeredoc(comando), cwdDoEvento, undefined, { noclobber: true });
   MAPA_CWD_MASCARADO = mapaCwd;
-  MAPA_CWD_CRU = nome === "PowerShell" ? mapaCwd : cwdPorSegmento(comando, cwdDoEvento, undefined, { noclobber: true });
+  // Sem corpo mascarado os dois textos sao o mesmo: o mapa cru e o mesmo mapa (a
+  // classificacao esta em cache para este comando, e a mascara e linear).
+  MAPA_CWD_CRU = nome === "PowerShell" || mascararCorposDeHeredoc(comando) === comando
+    ? mapaCwd
+    : cwdPorSegmento(comando, cwdDoEvento, undefined, { noclobber: true });
 
   // Rodada 16, lote 3, 2026-09-04: contador por texto de segmento,
   // compartilhado com toda a recursão de `processarSegmento` — resolve a

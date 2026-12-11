@@ -195,6 +195,13 @@ console.log("== invariante: comprimento e \\n preservados ==");
   const ms1 = Date.now() - t1;
   if (/linha de texto 15/.test(mg) && ms1 < 1000) { ok++; console.log("ok   16 corpos de 4 KB: fora do orcamento, analisados em " + ms1 + " ms"); }
   else { falhou++; console.log("FALHA 16 corpos de 4 KB: " + ms1 + " ms, corpo visivel=" + /linha de texto 15/.test(mg) + " (esperado visivel e menos de 1000 ms)"); }
+  // Heredoc unico nao tem orcamento (revisao 4): 500 KB de dado saem em branco, e depressa.
+  const unico = "cat > doc.md <<'EOF'\n" + "linha de texto do documento\n".repeat(18000) + "EOF\nls";
+  const t2 = Date.now();
+  const mu = mascararCorposDeHeredoc(unico, { scriptNaoShell: true });
+  const ms2 = Date.now() - t2;
+  if (!/linha de texto/.test(mu) && ms2 < 3000) { ok++; console.log("ok   heredoc unico de 500 KB que e dado: corpo em branco em " + ms2 + " ms"); }
+  else { falhou++; console.log("FALHA heredoc unico de 500 KB: " + ms2 + " ms, corpo visivel=" + /linha de texto/.test(mu) + " (esperado em branco e menos de 3000 ms)"); }
   // O corpo que um corpo vizinho executa segue analisado, com o vizinho ja decidido.
   const cadeia = "cat > a.sh <<'A'\ngit add -A\nA\ncat > b.sh <<'B'\nsh a.sh\nB\nsh b.sh";
   const mc = mascararCorposDeHeredoc(cadeia, { scriptNaoShell: true });
