@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-11-mod-nome-mensagem",
+  "titulo": "fluxo/mod-nome-mensagem",
+  "criado_em": "2026-12-11",
+  "leve": {
+    "motivo": "Mod: barra mostra, ao lado de pronto/trabalhando, o nome que outras sessões usam no SendMessage (pedido do Luís, script de leitura + figura + bateria)",
+    "data": "2026-12-11"
+  }
+}

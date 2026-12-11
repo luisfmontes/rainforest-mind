@@ -313,6 +313,57 @@ caso("o texto da barra tambem passa por semControle", async () => {
 });
 
 // ------------------------------------------------------------------ fixture do engine
+caso("nome de mensagem: logo depois do estado, inteiro, com o prefixo Sessao", async () => {
+  const m = await importar(PAINEL);
+  const figuras = m.figurasDaBarra({ ...STATS, mensagem: "Handover heredoc inverter custo" }, await linhaDoRelogio(), 250);
+  igual(figuras.map((x) => x.id).slice(0, 3), ["estado", "mensagem", "tokens"], "ordem de exibicao");
+  igual(figuras[1].texto, "Sessão Handover heredoc inverter custo", "texto da figura");
+});
+
+caso("sem nome de mensagem (ausente, vazio ou so espaco) nao ha figura", async () => {
+  const m = await importar(PAINEL);
+  for (const mensagem of [undefined, null, "", "   ", 42]) {
+    const ids = m.figurasDaBarra({ ...STATS, mensagem }, null, 250).map((x) => x.id);
+    afirma(!ids.includes("mensagem"), "figura com mensagem " + JSON.stringify(mensagem));
+  }
+});
+
+caso("apertando, o nome entra logo depois do estado; sem caber inteiro sai e o Tokens entra", async () => {
+  const m = await importar(PAINEL);
+  const f = await importar(FAIXA);
+  const nome = "Handover heredoc inverter custo";
+  const st = { ...STATS, trabalhando: false, mensagem: nome };
+  const cols = f.largura("○ pronto") + 2 + f.largura("Sessão " + nome);
+  igual(m.figurasDaBarra(st, null, cols).map((x) => x.id), ["estado", "mensagem"], cols + " colunas");
+  const menos = m.figurasDaBarra(st, null, cols - 1);
+  afirma(!menos.some((x) => x.id === "mensagem"), "nome cortado entrou com " + (cols - 1) + " colunas");
+  afirma(menos.some((x) => x.id === "tokens"), "o Tokens nao entrou no lugar: " + menos.map((x) => x.id));
+});
+
+caso("nome de mensagem com ESC e override bidi chega limpo", async () => {
+  const m = await importar(PAINEL);
+  const figuras = m.figurasDaBarra({ ...STATS, mensagem: "janela\u001b[2J‮ x" }, null, 250);
+  const t = figuras.find((x) => x.id === "mensagem").texto;
+  afirma(!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(t), "controle na figura: " + JSON.stringify(t));
+});
+
+// Primeira linha real do ListAgents (Claude Code 2.1.341, 11/12/2026), copiada da saida da ferramenta.
+const LISTAGEM_REAL = "This session is Handover heredoc inverter custo [57eb11] — the name other sessions use to message it (it is not listed below; a message to it would be a message to yourself).\n\nPeer sessions (9):\n  abapa-11 [4fe3f3]  ·  interactive  ·  busy  ·  started 3h ago\n";
+
+caso("enderecoDaListagem le nome [ref] da primeira linha real do ListAgents", async () => {
+  const m = await importar(PAINEL);
+  igual(m.enderecoDaListagem(LISTAGEM_REAL), "Handover heredoc inverter custo [57eb11]", "sessao principal");
+  igual(m.enderecoDaListagem("This process's main session is abapa-11 [4fe3f3] — the name other sessions use to message it (it is not listed below; ...)."), "abapa-11 [4fe3f3]", "de dentro de subagente");
+});
+
+caso("enderecoDaListagem sem a linha da propria sessao devolve null (nunca o nome de um par)", async () => {
+  const m = await importar(PAINEL);
+  igual(m.enderecoDaListagem("\nNo reachable agents — no other Claude session is running on this machine right now."), null, "sem sessoes");
+  igual(m.enderecoDaListagem("Peer sessions (1):\n  abapa-11 [4fe3f3]  ·  interactive"), null, "so pares");
+  igual(m.enderecoDaListagem(undefined), null, "ausente");
+  igual(m.enderecoDaListagem(42), null, "fora de forma");
+});
+
 caso("FIXTURE_DADOS de mod-painel.test.tsx tem as chaves exatas da saida real do script (e nenhum foco)", () => {
   const fonte = fs.readFileSync(path.join(SRC, "hooks", "mod-painel.test.tsx"), "utf8");
   const m = /^const FIXTURE_DADOS = ({.*})s*$/m.exec(fonte);

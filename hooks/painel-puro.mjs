@@ -105,6 +105,16 @@ export function tarefasEmFundo(lista) {
   return Array.isArray(lista) ? lista.length : 0;
 }
 
+// Endereco desta sessao para mensagem, como o ListAgents o da: `nome [ref]`. Le a primeira
+// linha da listagem ("This session is <nome> [<ref>] — ..." ou, de dentro de um subagente,
+// "This process's main session is <nome> [<ref>] — ..."). O ref vai junto porque o nome
+// sozinho pode ser de outra sessao. Sem a linha (mensagens desligadas, formato novo), null.
+export function enderecoDaListagem(listing) {
+  if (typeof listing !== 'string') return null;
+  const m = listing.match(/^(?:This session is|This process's main session is) (.+?) \[([0-9A-Za-z]+)\](?= )/m);
+  return m ? m[1].trim() + ' [' + m[2] + ']' : null;
+}
+
 // "Trabalhando" nao e so o turno do modelo: subagente em andamento ou tarefa em segundo
 // plano em voo (Bash em background, Monitor, workflow, espera de CI) tambem contam. Sem
 // isso, a barra dizia "pronto" com trabalho ainda rodando.
@@ -112,8 +122,10 @@ export function emTrabalho({ turno, subagentes, fundo }) {
   return turno === true || (subagentes ?? 0) > 0 || (fundo ?? 0) > 0;
 }
 
-// stats: { trabalhando, tokens, custoUsd, ctxPct, ctxTokens, modelo, ttlMs,
+// stats: { trabalhando, mensagem, tokens, custoUsd, ctxPct, ctxTokens, modelo, ttlMs,
 //          ultimaRequisicaoMs, agora, deixado, carimbos, subagentes, turnos, erros }
+// mensagem: o endereco pelo qual outra sessao manda mensagem a esta (`nome [ref]`, o `to` do SendMessage);
+// ausente ou vazio, a figura nao aparece. Nunca e cortado: nome pela metade nao endereca.
 // relogio: linha pronta de `linhaRelogio` (string) ou null.
 // Devolve as figuras que cabem em `cols`, na ordem de exibicao: [{ id, texto, largura }].
 // Quando aperta, caem da direita; o estado e o relogio ficam por ultimo, o relogio por ultimo.
@@ -129,9 +141,12 @@ export function figurasDaBarra(stats, relogio, cols) {
   });
   const todas = [
     ['estado', s.trabalhando ? '● trabalhando' : '○ pronto'],
+  ];
+  if (typeof s.mensagem === 'string' && s.mensagem.trim() !== '') todas.push(['mensagem', 'Sessão ' + s.mensagem.trim()]);
+  todas.push(
     ['tokens', 'Tokens ' + compacto(s.tokens ?? 0)],
     ['custo', 'Custo ' + dinheiro(s.custoUsd ?? null)],
-  ];
+  );
   if (typeof s.ctxPct === 'number') todas.push(['contexto', 'Contexto 0 ' + barraContexto(s.ctxPct) + ' 100 ' + Math.round(s.ctxPct) + '%']);
   todas.push([
     'cache',
@@ -154,6 +169,8 @@ export function figurasDaBarra(stats, relogio, cols) {
   // depois, o resto na ordem de exibicao. Cada uma entra se couber; a que nao cabe nao
   // impede as seguintes. As demais so entram com o estado ja dentro: estreito demais para os
   // dois prioritarios juntos, sobra o relogio sozinho, nunca uma figura menor no lugar do estado.
+  // O nome de mensagem, logo depois do estado na exibicao, e o terceiro a tentar entrar; nao
+  // cabendo inteiro fica de fora sem barrar as menores.
   const prioridade = ['relogio', 'estado'];
   const ordemDeEntrada = [...prioridade, ...figuras.map((f) => f.id).filter((id) => !prioridade.includes(id))];
   const mantidas = new Set();

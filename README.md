@@ -46,7 +46,7 @@ Python e do orçamento de contexto em [`docs/runtime-e-orcamento.md`](docs/runti
 **Claude Code 2.1, patch 287 em diante, para a abertura inteira.** Nessa versão o plugin entrega
 as regras e as elaborações como seção do system prompt (`hooks/register.ts`). Sem
 ela, ou no Codex, a abertura vem pelo hook com o núcleo, como antes. A mesma versão desenha
-a barra de sessão acima do prompt (`hooks/mod.tsx`): estado (● trabalhando enquanto houver turno, subagente ou tarefa em segundo plano em voo; ○ pronto só sem nenhum), tokens, custo, contexto, cache,
+a barra de sessão acima do prompt (`hooks/mod.tsx`): estado (● trabalhando enquanto houver turno, subagente ou tarefa em segundo plano em voo; ○ pronto só sem nenhum), ao lado dele o endereço da sessão (`Sessão <nome> [ref]`, o que outra sessão usa no `SendMessage`, lido da primeira linha do próprio `ListAgents` e relido a cada minuto), tokens, custo, contexto, cache,
 subagentes, erros e, com o foco ligado, o relógio ⏰ dos avisos de jornada (regra 8) e de janela parada (regra 17), mais o
 comando `/painel` (no quadro "Deixado para depois", cada item tem "Faz agora" e "Vira pendência de <fluxo>", que só preenchem o prompt: quem envia é você), o painel de PR (`/pr`), que abre sozinho a cada `gh pr` e acorda o Claude
 quando o PR da sessão fica verde, vermelho, em conflito ou mergeado, e o `/plugins-em-dia`, que
