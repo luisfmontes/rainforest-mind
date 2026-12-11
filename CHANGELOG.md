@@ -12,10 +12,10 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
 ## 2.29.0 — 2026-12-11
 
-A barra do mod mostra o nome da sessão para mensagens.
+A barra do mod mostra o endereço da sessão para mensagens.
 
-- **`Sessão <nome>` ao lado de pronto/trabalhando.** É o nome que outra sessão usa no `SendMessage`, o mesmo que o `ListAgents` lista. A API de mod não o expõe, então `scripts/nome-de-mensagem.cjs` o lê do registro de sessões do Claude Code (`<config dir>/sessions/<pid>.json`), casando o id da sessão. O mod relê a cada minuto, o que acompanha o renome automático pelo assunto e o `/clear`.
-- O nome nunca é cortado, porque pela metade ele não serve de endereço. Sem espaço para ele inteiro, a figura sai e as menores entram. O sufixo `[xxxxxx]` do `ListAgents` não está no registro e não aparece: ele só desempata nomes iguais.
+- **`Sessão <nome> [ref]` ao lado de pronto/trabalhando.** É o endereço que outra sessão usa no `SendMessage`, como o `ListAgents` o escreve. O mod chama o próprio `ListAgents` (`$.tool.call`) e lê a primeira linha, porque o ref não está em disco e a API de mod não expõe nem o nome. Relê a cada minuto, o que acompanha o renome automático pelo assunto.
+- O endereço nunca é cortado, porque pela metade ele não serve. Sem espaço para ele inteiro, a figura sai e as menores entram.
 
 ## 2.28.0 — 2026-12-10
 

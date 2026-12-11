@@ -347,24 +347,21 @@ caso("nome de mensagem com ESC e override bidi chega limpo", async () => {
   afirma(!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(t), "controle na figura: " + JSON.stringify(t));
 });
 
-caso("nome-de-mensagem.cjs le o registro de sessoes pelo sessionId", () => {
-  const cfg = caixa("painel-cfg-");
-  const dir = path.join(cfg, "sessions");
-  fs.mkdirSync(dir);
-  fs.writeFileSync(path.join(dir, "111.json"), JSON.stringify({ pid: 111, sessionId: "id-outra", name: "Outra janela" }));
-  fs.writeFileSync(path.join(dir, "222.json"), JSON.stringify({ pid: 222, sessionId: "id-esta", name: "Esta janela" }));
-  fs.writeFileSync(path.join(dir, "333.json"), "{ nao e json");
-  fs.writeFileSync(path.join(dir, "444.json"), JSON.stringify({ pid: 444, sessionId: "id-sem-nome" }));
-  fs.writeFileSync(path.join(dir, "id-esta.json"), JSON.stringify({ sessionId: "id-esta", name: "Fora do padrao" }));
-  const SCRIPT = path.join(SRC, "scripts", "nome-de-mensagem.cjs");
-  const rodar = (...args) => spawnSync("node", [SCRIPT, ...args], { env: { ...process.env, CLAUDE_CONFIG_DIR: cfg }, encoding: "utf8" });
-  const esta = rodar("--sessao", "id-esta");
-  igual(esta.status, 0, "exit da sessao achada");
-  igual(JSON.parse(esta.stdout), { nome: "Esta janela" }, "nome da sessao achada");
-  igual(JSON.parse(rodar("--sessao", "id-sem-nome").stdout), { nome: null }, "registro sem name");
-  const nenhuma = rodar("--sessao", "id-que-nao-existe");
-  igual([nenhuma.status, JSON.parse(nenhuma.stdout)], [0, { nome: null }], "sessao ausente");
-  igual(rodar().status, 2, "sem --sessao");
+// Primeira linha real do ListAgents (Claude Code 2.1.341, 11/12/2026), copiada da saida da ferramenta.
+const LISTAGEM_REAL = "This session is Handover heredoc inverter custo [57eb11] — the name other sessions use to message it (it is not listed below; a message to it would be a message to yourself).\n\nPeer sessions (9):\n  abapa-11 [4fe3f3]  ·  interactive  ·  busy  ·  started 3h ago\n";
+
+caso("enderecoDaListagem le nome [ref] da primeira linha real do ListAgents", async () => {
+  const m = await importar(PAINEL);
+  igual(m.enderecoDaListagem(LISTAGEM_REAL), "Handover heredoc inverter custo [57eb11]", "sessao principal");
+  igual(m.enderecoDaListagem("This process's main session is abapa-11 [4fe3f3] — the name other sessions use to message it (it is not listed below; ...)."), "abapa-11 [4fe3f3]", "de dentro de subagente");
+});
+
+caso("enderecoDaListagem sem a linha da propria sessao devolve null (nunca o nome de um par)", async () => {
+  const m = await importar(PAINEL);
+  igual(m.enderecoDaListagem("\nNo reachable agents — no other Claude session is running on this machine right now."), null, "sem sessoes");
+  igual(m.enderecoDaListagem("Peer sessions (1):\n  abapa-11 [4fe3f3]  ·  interactive"), null, "so pares");
+  igual(m.enderecoDaListagem(undefined), null, "ausente");
+  igual(m.enderecoDaListagem(42), null, "fora de forma");
 });
 
 caso("FIXTURE_DADOS de mod-painel.test.tsx tem as chaves exatas da saida real do script (e nenhum foco)", () => {

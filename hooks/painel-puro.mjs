@@ -105,6 +105,16 @@ export function tarefasEmFundo(lista) {
   return Array.isArray(lista) ? lista.length : 0;
 }
 
+// Endereco desta sessao para mensagem, como o ListAgents o da: `nome [ref]`. Le a primeira
+// linha da listagem ("This session is <nome> [<ref>] — ..." ou, de dentro de um subagente,
+// "This process's main session is <nome> [<ref>] — ..."). O ref vai junto porque o nome
+// sozinho pode ser de outra sessao. Sem a linha (mensagens desligadas, formato novo), null.
+export function enderecoDaListagem(listing) {
+  if (typeof listing !== 'string') return null;
+  const m = listing.match(/^(?:This session is|This process's main session is) (.+?) \[([0-9A-Za-z]+)\](?= )/m);
+  return m ? m[1].trim() + ' [' + m[2] + ']' : null;
+}
+
 // "Trabalhando" nao e so o turno do modelo: subagente em andamento ou tarefa em segundo
 // plano em voo (Bash em background, Monitor, workflow, espera de CI) tambem contam. Sem
 // isso, a barra dizia "pronto" com trabalho ainda rodando.
@@ -114,7 +124,7 @@ export function emTrabalho({ turno, subagentes, fundo }) {
 
 // stats: { trabalhando, mensagem, tokens, custoUsd, ctxPct, ctxTokens, modelo, ttlMs,
 //          ultimaRequisicaoMs, agora, deixado, carimbos, subagentes, turnos, erros }
-// mensagem: o nome pelo qual outra sessao manda mensagem a esta (o `to` do SendMessage);
+// mensagem: o endereco pelo qual outra sessao manda mensagem a esta (`nome [ref]`, o `to` do SendMessage);
 // ausente ou vazio, a figura nao aparece. Nunca e cortado: nome pela metade nao endereca.
 // relogio: linha pronta de `linhaRelogio` (string) ou null.
 // Devolve as figuras que cabem em `cols`, na ordem de exibicao: [{ id, texto, largura }].

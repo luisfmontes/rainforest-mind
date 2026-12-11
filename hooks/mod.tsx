@@ -30,7 +30,7 @@ import { acharNode } from './conta-puro.mjs'
 import { CHECAR_MIN_FERRAMENTAS, deferimentos, lerResolvidosChecker, lerRespostaChecker, marcadoresEmArquivo, montarPromptChecker, perguntaDecisao, rascunhoFazAgora, rascunhoViraPendencia } from './deixado-puro.mjs'
 import { largura, cortar, semControle } from './faixa-puro.mjs'
 import { ESCRITORAS, escritaDe, mapaVazio, registrar, trocarCaminho } from './mapa-puro.mjs'
-import { cacheDe, compacto, dinheiro, emTrabalho, fatias, figurasDaBarra, restante, ritmoPorMinuto, rotuloSubagente, tarefasEmFundo } from './painel-puro.mjs'
+import { cacheDe, compacto, dinheiro, emTrabalho, enderecoDaListagem, fatias, figurasDaBarra, restante, ritmoPorMinuto, rotuloSubagente, tarefasEmFundo } from './painel-puro.mjs'
 import { avaliarRelogio, linhaRelogio, notaJornada } from './relogio-puro.mjs'
 
 type Fatia = RainforestMindPainelFatia
@@ -366,8 +366,9 @@ export const register: Register = (on, options) => {
   let armadoPor: string | null = null
   // 2.0.0 (D6): o relogio so arma (jornada, janelas e nota da regra 8) com o foco ligado.
   let relogioComFoco = false
-  // Nome pelo qual outra sessao manda mensagem a esta (o `to` do SendMessage), lido do
-  // registro de sessoes do Claude Code por scripts/nome-de-mensagem.cjs. Null apaga a figura.
+  // Endereco pelo qual outra sessao manda mensagem a esta (`nome [ref]`, o `to` do SendMessage),
+  // lido da primeira linha do proprio ListAgents. O ref nao esta em disco: so a listagem o da.
+  // Null apaga a figura.
   let nomeMensagem: string | null = null
   // O tique da barra (1 s) so existe depois de alguma atividade (ferramenta, passo, subagente,
   // turno) ou de um compact que pediu medicao nova, e se desarma quando nada mais conta: parado,
@@ -533,15 +534,15 @@ export const register: Register = (on, options) => {
         }
       }
 
-      // O nome muda sozinho (o harness renomeia a sessao pelo assunto, e /clear troca o id):
-      // relido a cada minuto, sempre com o id atual. Nao depende do foco.
+      // O nome muda sozinho (o harness renomeia a sessao pelo assunto): relido a cada minuto.
+      // Nao depende do foco.
       let nomeEmCurso = false
       const lerNome = async () => {
         if (nomeEmCurso) return
         nomeEmCurso = true
         try {
-          const bruto = (await rodarJson(io, [`${raiz}/scripts/nome-de-mensagem.cjs`, '--sessao', await $.session.id()], 5000, {})) as { nome?: unknown } | null
-          const novo = bruto !== null && typeof bruto.nome === 'string' ? bruto.nome : null
+          const r = (await $.tool.call({ tool: 'ListAgents' } as never)) as { result?: { listing?: unknown }; text?: unknown; deny?: unknown }
+          const novo = r.deny ? null : (enderecoDaListagem(r.result?.listing) ?? enderecoDaListagem(r.text)) as string | null
           if (novo !== nomeMensagem) {
             nomeMensagem = novo
             $.ui.invalidate('ui.render')
