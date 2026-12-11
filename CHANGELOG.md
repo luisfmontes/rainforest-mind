@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.29.0 — 2026-12-11
+
+A barra do mod mostra o endereço da sessão para mensagens.
+
+- **`Sessão <nome> [ref]` ao lado de pronto/trabalhando.** É o endereço que outra sessão usa no `SendMessage`, como o `ListAgents` o escreve. O mod chama o próprio `ListAgents` (`$.tool.call`) e lê a primeira linha, porque o ref não está em disco e a API de mod não expõe nem o nome. Relê a cada minuto, o que acompanha o renome automático pelo assunto.
+- O endereço nunca é cortado, porque pela metade ele não serve. Sem espaço para ele inteiro, a figura sai e as menores entram.
+
 ## 2.28.0 — 2026-12-10
 
 Trava nova: a portaria recusa os agentes do fluxo rainforest em repositório do trilho protheus (#795).

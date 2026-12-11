@@ -83,6 +83,9 @@ async function montar($: any, on: any, surface: Surface, inicio: number, dadosFa
     foco: true,
     runsFoco: 0,
     focoLento: false,
+    // Endereco de mensagem: o que a primeira linha do ListAgents traz (null = so pares listados).
+    nome: 'Janela de teste [ab12cd]' as string | null,
+    listagens: 0,
   }
   const resposta = (modo: Modo, corpo: unknown) => {
     if (modo === 'exit1') return saida('', 1)
@@ -122,6 +125,14 @@ async function montar($: any, on: any, surface: Surface, inicio: number, dadosFa
       }
     }
     return saida(JSON.stringify(s.faixa))
+  })
+  // ListAgents de verdade (a primeira linha diz o endereco desta sessao); sem nome, so os pares.
+  on('tool.call', { tool: 'ListAgents' }, async () => {
+    s.listagens += 1
+    const listing = s.nome === null
+      ? 'Peer sessions (1):\n  outra [ffffff]  ·  interactive  ·  idle'
+      : `This session is ${s.nome} — the name other sessions use to message it (it is not listed below; a message to it would be a message to yourself).\n`
+    return { ref: 'x', result: { listing }, text: listing } as never
   })
   on('session.cwd', async () => ({ value: '/projeto' }))
   on('session.id', async () => ({ value: s.sessaoId }))
@@ -559,6 +570,35 @@ for (const surface of ['terminal', 'desktop'] as const) {
       await relogio.advance(120000)
       expect(s.runsS).toBe(antes.s)
       expect(s.runsJ).toBe(antes.j)
+    })
+
+    await ui.unmount()
+  })
+
+  test(`relogio (${surface}): endereco de mensagem ao lado do estado, relido a cada minuto`, async ($, on) => {
+    const m = await montar($, on, surface, em(20, 40))
+    const { relogio, s, ui, comecar, caso, juntos } = m
+
+    await caso('a barra mostra nome [ref] lido do ListAgents', async () => {
+      await comecar()
+      await relogio.advance(2000)
+      expect(s.listagens).toBeGreaterThan(0)
+      expect(await juntos()).toContain('Sessão Janela de teste [ab12cd]')
+    })
+
+    await caso('depois do /clear e do renome, o minuto seguinte troca o endereco', async () => {
+      s.nome = 'Assunto novo [ef34ab]'
+      await $.session.end({ reason: 'clear', sessionId: 'sessao-atual' } as never)
+      await relogio.advance(60000)
+      const texto = await juntos()
+      expect(texto).toContain('Sessão Assunto novo [ef34ab]')
+      expect(texto).not.toContain('Janela de teste')
+    })
+
+    await caso('sem nome no registro a figura some', async () => {
+      s.nome = null
+      await relogio.advance(60000)
+      expect(await juntos()).not.toContain('Sessão ')
     })
 
     await ui.unmount()
