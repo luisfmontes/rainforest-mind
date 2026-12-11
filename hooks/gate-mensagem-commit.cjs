@@ -75,7 +75,7 @@ const { segmentosComAspas, dialetoDoWrapper, emLeituraAntiga } = require("./lib/
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require("./lib/tokens-comando.cjs");
-const { mascararCorposDeHeredoc } = require("./lib/heredoc.cjs");
+const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
 // Flags globais do git (antes do subcomando) que consomem o token seguinte.
 const FLAG_GLOBAL_COM_VALOR = new Set([
@@ -317,6 +317,14 @@ function main() {
   if (ev.tool_name !== "Bash" && ev.tool_name !== "PowerShell") process.exit(0);
   const cmd = (ev.tool_input || {}).command;
   if (typeof cmd !== "string") process.exit(0);
+  if (ev.tool_name === "Bash") {
+    // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+    const tetoHeredoc = tetoDoAnalisado(cmd);
+    if (tetoHeredoc.excede) {
+      process.stderr.write("BLOQUEADO pelo gate de mensagem de commit do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+      process.exit(2);
+    }
+  }
 
   // Issue #263: corpo de heredoc nao e comando, e nao pode ser varrido em
   // busca de `git commit` — mesma mascara que `gate-staging-total.cjs` usa.

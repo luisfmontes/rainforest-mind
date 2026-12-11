@@ -62,7 +62,7 @@ const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, emLeituraAntiga } =
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require("./lib/tokens-comando.cjs");
-const { mascararCorposDeHeredoc } = require("./lib/heredoc.cjs");
+const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
 // Flags globais do git que consomem o token seguinte (`git -C <dir> add`).
 const FLAG_COM_VALOR = new Set([
@@ -372,6 +372,14 @@ function main() {
   if (ev.tool_name !== "Bash" && ev.tool_name !== "PowerShell") process.exit(0);
   const cmd = (ev.tool_input || {}).command;
   if (typeof cmd !== "string") process.exit(0);
+  if (ev.tool_name === "Bash") {
+    // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+    const tetoHeredoc = tetoDoAnalisado(cmd);
+    if (tetoHeredoc.excede) {
+      process.stderr.write("BLOQUEADO pelo gate de staging total do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+      process.exit(2);
+    }
+  }
 
   // Na leitura antiga (D4), chama o segmentador sem o PowerShell, como a base.
   const ehPowerShell = ev.tool_name === "PowerShell" && !emLeituraAntiga();

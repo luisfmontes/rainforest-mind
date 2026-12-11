@@ -22,8 +22,8 @@
     "catraca_mutacao": "2026-12-11",
     "comando": "node hooks/testa-heredoc-classes.cjs",
     "saida": "== resultado: 86 ok, 0 falha(s) ==",
-    "tarefas_ok": 7,
-    "tarefas": 7,
+    "tarefas_ok": 8,
+    "tarefas": 12,
     "carimbos": [
       {
         "tarefa": 1,
@@ -269,6 +269,13 @@
         "iteracao": 5,
         "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
         "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 8,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T17:44:16.779Z"
       }
     ],
     "mutacao": [

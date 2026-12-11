@@ -1123,7 +1123,18 @@ const FLAGS_GH_VALOR = {
  * são texto que vira Issue ou PR; o resto do comando conta só contra a lista
  * de termos privados (revisão 4, 2026-11-13: JID em heredoc saía 0).
  */
+// D18 (revisao 5): `textosDoSegmentoGh` chama isto uma vez por segmento `gh` e por cwd, sempre
+// com o mesmo comando; refazer a varredura de heredocs a cada chamada era o N^2 que levava
+// +4,2 s com 7 KB e exit 134 com 248 KB. Guarda o ultimo comando e devolve copia rasa.
+let cacheCorposEmbutidos = { cmd: null, saida: [] };
 function corposEmbutidos(cmd) {
+  if (cacheCorposEmbutidos.cmd === cmd) return cacheCorposEmbutidos.saida.slice();
+  const saida = corposEmbutidosSemCache(cmd);
+  cacheCorposEmbutidos = { cmd, saida };
+  return saida.slice();
+}
+
+function corposEmbutidosSemCache(cmd) {
   const { posicoesDeOperadorHeredoc, corpoDeHeredoc } = require("./lib/heredoc.cjs");
   const saida = [];
   try {
@@ -1527,11 +1538,19 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
         const mapa = cwdPorSegmento(textoDoMapa, o.cwd, ps, { noclobber: true });
         return { o, mapa, reserva: textoDoMapa === texto ? mapa : cwdPorSegmento(texto, o.cwd, ps, { noclobber: true }) };
       });
+      // D18 (revisao 5): os cwds de um segmento saem do indice POR TEXTO, entao o mesmo texto
+      // tem os mesmos cwds possiveis. Calculados uma vez por texto, e o mesmo array volta para
+      // as repeticoes: a conferencia abaixo reconhece a repeticao pela identidade dele.
+      const locaisPorTexto = new Map();
       for (const s of segmentosParaGate(texto, { powershell: ps })) {
-        const locais = [];
-        for (const { o, mapa: m, reserva } of mapas) {
-          for (const l of cwdsDoSegmentoGh(m, s, o.cwd, reserva)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
-          if (somarCru) for (const l of cwdsDoSegmentoGh(reserva, s, o.cwd)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
+        let locais = locaisPorTexto.get(s);
+        if (!locais) {
+          locais = [];
+          for (const { o, mapa: m, reserva } of mapas) {
+            for (const l of cwdsDoSegmentoGh(m, s, o.cwd, reserva)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
+            if (somarCru) for (const l of cwdsDoSegmentoGh(reserva, s, o.cwd)) locais.push({ cwd: l.cwd, incerto: l.incerto || o.incerto });
+          }
+          locaisPorTexto.set(s, locais);
         }
         segmentos.push({ segmento: s, locais });
         if (profundidade >= 4) continue;
@@ -1550,7 +1569,18 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
     return memo.get(texto);
   };
   let ghTextoSegmentos = 0;
+  // D18: o mesmo texto com o mesmo array de cwds (ver `locaisPorTexto`) da o mesmo veredito.
+  // A repeticao so soma na contagem da rede; sem isso, 700 `gh` iguais em 700 cwds eram
+  // 700 x 700 leituras (7 s no teto de corpo analisado).
+  const jaConferidos = new Map();
   for (const { segmento, locais } of segmentos) {
+    let porTexto = jaConferidos.get(locais);
+    if (!porTexto) { porTexto = new Map(); jaConferidos.set(locais, porTexto); }
+    if (porTexto.has(segmento)) {
+      const familia = porTexto.get(segmento);
+      if (familia === "issue" || familia === "pr") ghTextoSegmentos += 1;
+      continue;
+    }
     // O `--body-file` relativo se lê contra CADA cwd possível do segmento, e os
     // achados se somam: com o segmento repetido, cada ocorrência lê o seu.
     let r = null;
@@ -1564,6 +1594,7 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
         if (res && res.achados) for (const a of res.achados) if (origem !== "comando" || a.id === "termo-privado") achados.push({ ...a, origem });
       }
     }
+    porTexto.set(segmento, r ? r.familia : null);
     if (!r) continue;
     // #707 (D5): a rede só conhece `issue`/`pr`; as famílias novas não entram na conta.
     if (r.familia === "issue" || r.familia === "pr") ghTextoSegmentos += 1;
@@ -1684,6 +1715,15 @@ function main() {
   // O commit é o ponto por onde tudo passa (Issue #165). Vem ANTES do filtro de
   // ferramentas de escrita porque `Bash` nunca esteve nele. O texto de `gh`
   // (Issue #702) vem antes do commit, que sai 0 em comando que não é commit.
+  if (nome === "Bash" && ev.tool_input && typeof ev.tool_input.command === "string") {
+    const { tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
+    // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+    const tetoHeredoc = tetoDoAnalisado(ev.tool_input.command);
+    if (tetoHeredoc.excede) {
+      process.stderr.write("BLOQUEADO pelo gate de publicação do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+      process.exit(2);
+    }
+  }
   if (nome === "Bash" || nome === "PowerShell") conferirGh(ev, cwdDoEvento, agente);
   if (nome === "Bash" || nome === "PowerShell") conferirCommit(ev, cwdDoEvento, agente);
 

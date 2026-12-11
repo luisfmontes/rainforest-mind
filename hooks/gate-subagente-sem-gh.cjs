@@ -38,7 +38,7 @@ const {
   WRAPPERS_QUE_REPASSAM, WRAPPERS_DE_COMANDO, desempacotarWrapperDeString,
   OPERADORES_DE_DOIS, colapsaContinuacaoDeLinhaNoTopo, semContrabarra,
 } = require("./lib/tokens-comando.cjs");
-const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc, mascararCorposDeHeredoc, classificarDestinoDoHeredoc } = require("./lib/heredoc.cjs");
+const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc, mascararCorposDeHeredoc, classificarDestinoDoHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma da base (ver comLeituraAntiga).
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
@@ -273,6 +273,16 @@ function segmentosParaGate(cmd, opcoes = {}) {
       atual = "";
       i++;
       continue;
+    }
+    // D17 (revisao 5): `${NOME}` e expansao de parametro, nao grupo de comandos. Partir nas
+    // chaves deixava `${G} issue close 7` em tres pedacos, e o `gh` sumia da frente da familia.
+    if (c === "$" && cmd[i + 1] === "{") {
+      const fim = cmd.indexOf("}", i + 2);
+      if (fim !== -1) {
+        atual += cmd.slice(i, fim + 1);
+        i = fim;
+        continue;
+      }
     }
     if (c === ";" || c === "|" || c === "\n" || c === "(" || c === ")" || c === "{" || c === "}") {
       if (atual.trim()) segmentos.push(atual);
@@ -924,6 +934,12 @@ function main() {
 
   const comando = ev.tool_input && ev.tool_input.command;
   if (typeof comando !== "string" || !comando) process.exit(0);
+  // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+  const tetoHeredoc = tetoDoAnalisado(comando);
+  if (tetoHeredoc.excede) {
+    process.stderr.write("BLOQUEADO pelo gate de subagente sem GitHub do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+    process.exit(2);
+  }
 
   // D4: cwd EFETIVO de cada segmento de nível superior (`cd`/`pushd`/`popd`/
   // `env -C`/`git -C`, via a lib comum) — para resolver caminho relativo de

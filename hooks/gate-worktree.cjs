@@ -70,7 +70,7 @@ const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
 const { normalizarComando, corposDeSubstituicao, expandirChaves } = require(path.join(__dirname, "lib", "palavra-bash.cjs"));
-const { mascararCorposDeHeredoc } = require(path.join(__dirname, "lib", "heredoc.cjs"));
+const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require(path.join(__dirname, "lib", "heredoc.cjs"));
 const {
   tokensComAspas, ehComando, WRAPPERS_QUE_REPASSAM, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require(path.join(__dirname, "lib", "tokens-comando.cjs"));
@@ -2219,6 +2219,14 @@ function main() {
     if (alvo) { alvos = [{ dir: alvo, incerto: false }]; motivo = `Escrita (${nome}) em ${alvo}`; }
   } else if ((nome === "Bash" || nome === "PowerShell") && typeof entrada.command === "string") {
     const ehPS = nome === "PowerShell";
+    if (!ehPS) {
+      // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+      const tetoHeredoc = tetoDoAnalisado(entrada.command);
+      if (tetoHeredoc.excede) {
+        process.stderr.write("BLOQUEADO pelo gate de worktree do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+        process.exit(2);
+      }
+    }
     // #530 (D5): expansao de chaves que estoura o teto nao e conferida em nenhum
     // segmento. Barrar antes de qualquer outra conta, com o motivo no stderr.
     if (cwdPorSegmento(entrada.command, cwd, ehPS).some((s) => s.estouro)) {

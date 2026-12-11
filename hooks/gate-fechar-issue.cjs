@@ -42,7 +42,7 @@ const {
 const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma do `segmentosParaGate` deste gate.
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
-const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc, mascararCorposDeHeredoc, classificarDestinoDoHeredoc } = require("./lib/heredoc.cjs");
+const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc, mascararCorposDeHeredoc, classificarDestinoDoHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
 /**
  * Normaliza o nome de um executável: remove caminho, extensão e aspas.
@@ -2158,6 +2158,14 @@ function main() {
 
   const comando = (ev.tool_input && ev.tool_input.command) || "";
   if (!comando) process.exit(0);
+  if (nome === "Bash") {
+    // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+    const tetoHeredoc = tetoDoAnalisado(comando);
+    if (tetoHeredoc.excede) {
+      process.stderr.write("BLOQUEADO pelo gate de fechamento de Issue do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+      process.exit(2);
+    }
+  }
 
   // Rodada 15, lote 3, 2026-09-04: cwd de CADA segmento da linha, calculado
   // uma vez sobre a linha inteira (mesma função que `gate-worktree.cjs` e

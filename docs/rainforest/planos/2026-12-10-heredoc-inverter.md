@@ -331,7 +331,7 @@ mutacao:
   bateria: `node hooks/testa-heredoc-custo.cjs`
   fixture: testa-heredoc-custo.cjs, caso "acima do teto barra nos sete (gate-subagente-sem-gh)"
 
-**O que codar:** em cada um dos sete gates, logo depois de ler o payload `Bash` e o comando, antes de qualquer segmentação ou classificação: `const tetoHeredoc = tetoDoAnalisado(comando);` e `if (tetoHeredoc.excede)` barra com exit 2 e `mensagemDoTeto(tetoHeredoc)` no stderr, no formato de bloqueio do gate. O evento `PowerShell` não passa por isso. No `gate-subagente-sem-gh`, a checagem vale para todo payload `Bash`, com ou sem `agent_id`: a D14 manda os sete barrarem.
+**O que codar:** em cada um dos sete gates, logo depois de ler o payload `Bash` e o comando, antes de qualquer segmentação ou classificação: `const tetoHeredoc = tetoDoAnalisado(comando);` e `if (tetoHeredoc.excede)` barra com exit 2 e `mensagemDoTeto(tetoHeredoc)` no stderr, no formato de bloqueio do gate. O evento `PowerShell` não passa por isso. A checagem entra depois dos filtros de escopo que cada gate já tem (o `agent_id` do `gate-bateria-sem-timeout`, do `gate-subagente-sem-gh` e do `gate-worktree`, e o toggle de config de cada um), porque fora do escopo o gate sai antes de segmentar. Na janela principal barram os outros quatro.
 
 **O que testar:** bateria nova `hooks/testa-heredoc-custo.cjs` (`// @categoria: bateria`, payload pelo stdin montado no node, `windowsHide: true`, pasta pessoal temporária, um gate por vez). Casos de exit desta tarefa, um por gate: "acima do teto barra nos sete (<gate>)", com `bash <<'EOF'` + 33.000 bytes de `echo x` + `EOF`, exit 2 e stderr com "grave o script com a ferramenta Write"; e "no teto passa nos sete (<gate>)", com o mesmo corpo em 32.000 bytes, exit 0. Para o `gate-subagente-sem-gh`, os dois casos com `agent_id`.
 
@@ -347,12 +347,12 @@ desfecho: estender
 prova: `node hooks/testa-heredoc-custo.cjs`
 mutacao:
   arquivo: `hooks/gate-publicacao-destino.cjs`
-  de: if (cacheCorposEmbutidos.cmd === cmd) return cacheCorposEmbutidos.saida;
-  para: if (false) return cacheCorposEmbutidos.saida;
+  de: if (porTexto.has(segmento)) {
+  para: if (false) {
   bateria: `node hooks/testa-heredoc-custo.cjs`
   fixture: testa-heredoc-custo.cjs, caso "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s"
 
-**O que codar:** `corposEmbutidos(cmd)` (`hooks/gate-publicacao-destino.cjs:1126`) guarda o último par `{ cmd, saida }` em `cacheCorposEmbutidos` e devolve a cópia guardada para o mesmo `cmd`, com a linha literal do alvo de mutação. Se a medida ainda passar de 5 s, a conferência dos textos de cada segmento `gh` também ganha memória por `(texto, repositório alvo)`, porque o mesmo texto contra o mesmo destino dá o mesmo veredito.
+**O que codar:** `corposEmbutidos(cmd)` (`hooks/gate-publicacao-destino.cjs:1126`) guarda o último par `{ cmd, saida }` em `cacheCorposEmbutidos` e devolve a cópia guardada para o mesmo `cmd`, com a linha literal do alvo de mutação. Medido em 11/12 depois disso: 7,0 s. O perfil mostrou 488 mil tokenizações em `textosDoSegmentoGh`, porque os 700 segmentos `gh` de mesmo texto recebem do índice por texto os mesmos 700 cwds (700 × 700). O conserto que fecha: `conferirGhLeitura` calcula os cwds uma vez por texto (`locaisPorTexto`), e a conferência reconhece a repetição de mesmo texto com o mesmo array de cwds (`jaConferidos`), que só soma na contagem da rede. A linha literal do alvo de mutação é o teste dessa repetição. Com isso, 0,88 s.
 
 **O que testar:** em `hooks/testa-heredoc-custo.cjs`, "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s". É um `bash <<'EOF'` com linhas `cd d<i> && gh issue create --title t --body x` até perto de 32 KB, com exit 0 ou 2 e tempo de parede ≤ 5 s.
 
@@ -368,16 +368,16 @@ desfecho: estender
 prova: `node hooks/testa-heredoc-custo.cjs`
 mutacao:
   arquivo: `hooks/gate-subagente-sem-gh.cjs`
-  de: const executavelEmChaves = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}/.test(primeiro);
-  para: const executavelEmChaves = false;
+  de: if (c === "$" && cmd[i + 1] === "{") {
+  para: if (false) {
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
   fixture: testa-gate-subagente-sem-gh.cjs, caso "D17 ${G} issue close 7 no topo barra"
 
-**O que codar:** no `gate-subagente-sem-gh`, onde o token do executável `$NOME` já é ilegível e barra, o `${NOME}`, sozinho ou colado (`${G}h`), passa a ser lido do mesmo jeito, com a linha literal do alvo de mutação. Os segmentos de corpo `analisado` (`segmentosParaGate(heredoc.corpo)`, linha 342) já vão para a mesma lista. Depois do conserto do topo, a régua corpo-contra-topo abaixo confere que nenhuma checagem do topo ficou de fora para eles.
+**O que codar:** a causa, medida em 11/12, é que `segmentosParaGate` (`hooks/gate-subagente-sem-gh.cjs:214`) parte o segmento em `{` e `}`, e `${G} issue close 7` vira três pedaços (`$`, `G`, ` issue close 7`), sem o `gh` na frente da família. A rede W2 (`indiceSequenciaGh`) já trata `${NOME}` como `gh`. O conserto: no segmentador, fora de aspas, `${` copia até o `}` que fecha para dentro do segmento, sem separar, com a linha literal do alvo de mutação. Os segmentos de corpo `analisado` (`segmentosParaGate(heredoc.corpo)`, linha 342) já vão para a mesma lista. Depois do conserto do topo, a régua corpo-contra-topo abaixo confere que nenhuma checagem do topo ficou de fora para eles.
 
-**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, todos com `agent_id`: "D17 ${G} issue close 7 no topo barra" (exit 2); "D17 cat > t.sh com ${G} issue close 7 e bash t.sh barra" (exit 2, a perda da revisão 5); e "D17 echo ${G} passa" (exit 0, `${G}` fora da posição do executável). Em `hooks/testa-heredoc-custo.cjs`, a régua: "corpo igual ao topo: <grafia> (<gate>)", para as 26 grafias de `<handoff>/medicao-custo/rev5-pares.cjs` (copiadas como lista literal na bateria, montadas com `String.fromCharCode(92)` onde há contrabarra) nos dois gates. O exit de `bash <<'EOF'` / `cd a && <grafia> issue close 7` / `EOF` tem de ser igual ao exit de `<grafia> issue close 7`.
+**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, todos com `agent_id`: "D17 ${G} issue close 7 no topo barra" (exit 2); "D17 cat > t.sh com ${G} issue close 7 e bash t.sh barra" (exit 2, a perda da revisão 5); e os controles "D17 echo ${G} > nota.txt passa" e "D17 x=${G:-gh}; echo ok passa" (exit 0; `echo ${G} issue close 7` barra como `echo $G issue close 7` já barrava na base). Em `hooks/testa-heredoc-custo.cjs`, a régua: "corpo igual ao topo: <grafia> (<gate>)", para as 26 grafias de `<handoff>/medicao-custo/rev5-pares.cjs` (copiadas como lista literal na bateria, montadas com `String.fromCharCode(92)` onde há contrabarra) nos dois gates. O exit de `bash <<'EOF'` / `cd a && <grafia> issue close 7` / `EOF` tem de ser igual ao exit de `<grafia> issue close 7`.
 
-pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` imprime `ok` para os três casos `D17` e para os de hoje, com 0 falhas. `node hooks/testa-heredoc-custo.cjs` imprime `ok` para os 52 casos da régua. Com a mutação, "D17 ${G} issue close 7 no topo barra" falha.
+pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` imprime `ok` para os quatro casos `D17` e para os de hoje, com 0 falhas. `node hooks/testa-heredoc-custo.cjs` imprime `ok` para os 52 casos da régua. Com a mutação, "D17 ${G} issue close 7 no topo barra" falha.
 
 ### 12. Calibração do teto: os casos de tempo da D15 [tipo: teste]
 atende: D15, D16
@@ -386,7 +386,7 @@ depende de: 10, 11
 prova: `node hooks/testa-heredoc-custo.cjs`
 mutacao:
   arquivo: `hooks/gate-staging-total.cjs`
-  de: const tetoHeredoc = tetoDoAnalisado(comando);
+  de: const tetoHeredoc = tetoDoAnalisado(cmd);
   para: const tetoHeredoc = { excede: false };
   bateria: `node hooks/testa-heredoc-custo.cjs`
   fixture: testa-heredoc-custo.cjs, caso "1 MB analisado: gate-staging-total sai 2 em até 5 s"
@@ -396,6 +396,8 @@ mutacao:
 - acima do teto, exit 2: 1 MB analisado; 16 × 60 KB; e a cadeia de 16 da emenda anterior, com corpos grandes.
 
 Os nomes seguem "<forma>: <gate> ...". Se algum gate passar de 5 s no teto, conserta-se o gate (lista fechada) ou baixa-se o teto em `hooks/lib/heredoc.cjs`, sem cair do piso. O valor final vai para o relatório.
+
+**Calibração medida em 11/12** (`medir64.cjs` no scratchpad da sessão, teto elevado só durante a medida e restaurado). No teto de 32 KB, o maior tempo da bateria foi 983 ms (`gate-worktree`, `mesmo gh publicando em cwds distintos`). Com 64 KB, nas formas `cd d<i> && gh issue close 7`, `cd x` relativo e `gh issue create` em cwds distintos, o `gate-worktree` foi a 2,9 s, 3,4 s e 2,2 s, e o `gate-publicacao-destino` a 1,5 s. O crescimento é quase quadrático, e 64 KB não cabe no critério de 1,5 s sobre a base. **O teto fica no piso: 32 KB e 1.000 linhas.**
 
 pronto quando: `node hooks/testa-heredoc-custo.cjs` sai 0 com `0 falha(s)`, e cada caso de tempo imprime o tempo medido. Com a mutação, o caso da fixture falha, por tempo ou por exit. O diferencial contra a base (acréscimo abaixo de 1,5 s no teto, e nenhum par de `rev5-pares.cjs` com 2 na base e 0 no HEAD) é do `verificar`.
 

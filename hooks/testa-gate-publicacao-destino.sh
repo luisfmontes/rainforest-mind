@@ -1234,7 +1234,8 @@ confere780 "737 gh citado em script node gravado por heredoc passa" 0 "$PRIV780"
 # Revisao 4 do heredoc-inverter: heredoc unico analisado (o arquivo e executado) com
 # 13.000 linhas iguais. Cada linha vira segmento, e o gate somava todas as copias do
 # mesmo cwd: +13 s com 390 KB e falta de memoria acima (exit 134). Tem que decidir, e
-# depressa.
+# depressa. Desde a D14 (revisao 5) o corpo passa do teto de corpo analisado (32 KB): o
+# gate barra antes de segmentar, com a mensagem que manda gravar o script com Write.
 # O comando tem 377 KB: vai pelo stdin, montado dentro do node (argumento desse tamanho
 # passa do limite de linha de comando do Windows e o payload chegava vazio ao gate).
 rm -f "$D702/cache-visibilidade-repo.json"
@@ -1248,8 +1249,8 @@ const r = spawnSync(process.execPath, [gate], { input: p, encoding: "utf8", wind
 console.log((r.status === null ? "sinal" : r.status) + " " + (Date.now() - t0) + " " + p.length);
 ' "$GATE" "$R780" "$RASC780")
 set -- $R737
-if [ "$1" = "0" ] && [ "${2:-999999}" -le 20000 ] && [ "${3:-0}" -gt 370000 ]; then ok=$((ok+1)); echo "  ok   780 737 heredoc unico analisado de 13.000 linhas iguais: exit $1 em $2 ms (payload $3 B, teto 20 s)"
-else falhou=$((falhou+1)); echo "  FALHA 780 737 heredoc unico analisado de 13.000 linhas iguais: exit ${1:-?} em ${2:-?} ms, payload ${3:-?} B (esperado exit 0 em ate 20 s, payload acima de 370 KB)"; fi
+if [ "$1" = "2" ] && [ "${2:-999999}" -le 20000 ] && [ "${3:-0}" -gt 370000 ]; then ok=$((ok+1)); echo "  ok   780 737 heredoc unico analisado de 13.000 linhas iguais barra no teto (D14): exit $1 em $2 ms (payload $3 B, teto 20 s)"
+else falhou=$((falhou+1)); echo "  FALHA 780 737 heredoc unico analisado de 13.000 linhas iguais: exit ${1:-?} em ${2:-?} ms, payload ${3:-?} B (esperado exit 2 do teto da D14 em ate 20 s, payload acima de 370 KB)"; fi
 echo
 
 echo "== (#780) mensagem diz o que o gate concluiu =="

@@ -545,6 +545,14 @@ caso("789 corpo print(it's) antes de bash run.sh em outra pasta barra", rodarCom
 caso("789 controle corpo p = 1 barra", rodarComCwd(cmd789("p = 1", d789), o789).status, 2);
 caso("789 legitimo: run.sh sem gh passa", rodarComCwd(cmd789("# don't", d789ok), o789).status, 0);
 
+// D17 (revisao 5): o segmentador partia em `{`/`}` e `${G} issue close 7` virava `$`, `G` e o
+// resto, sem o `gh` na frente da familia. `$G` sempre barrou; `${G}` passava na base e no HEAD.
+caso("D17 ${G} issue close 7 no topo barra", rodar("${G} issue close 7").status, 2);
+caso("D17 cat > t.sh com ${G} issue close 7 e bash t.sh barra", rodar("cat > t.sh <<'EOF'\n${G} issue close 7\nEOF\nbash t.sh").status, 2);
+// Controles: `${G}` fora da sequencia `gh <familia> <verbo>` passa, como `$G` passa.
+caso("D17 echo ${G} > nota.txt passa", rodar("echo ${G} > nota.txt").status, 0);
+caso("D17 x=${G:-gh}; echo ok passa", rodar("x=${G:-gh}; echo ok").status, 0);
+
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);
 process.exit(falhou === 0 ? 0 : 1);
