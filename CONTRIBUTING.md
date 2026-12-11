@@ -323,8 +323,10 @@ Até 2026-08-26 **todo** release foi MINOR, inclusive os que só consertavam
 defeito — o PATCH existia e nunca foi usado. A distinção não é burocracia: o
 número é o único sinal que diz se quem instala precisa reler o README ou não.
 
-**Dois lugares repetem o número e têm que andar juntos:** o
-`.claude-plugin/plugin.json` e o badge de versão no topo do `README.md`.
+**Três lugares repetem o número e têm que andar juntos:** o
+`.claude-plugin/plugin.json`, o `.codex-plugin/plugin.json` e o badge de versão no topo do
+`README.md`. O `testa-plugin-codex.sh` e o `testa-versao.sh` reprovam quando o manifesto
+Codex fica para trás.
 
 **A tag e a release do GitHub não são passo de ninguém.** O push do bump à `main`
 dispara `.github/workflows/release.yml`, que chama `scripts/release-da-versao.cjs`:
