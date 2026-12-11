@@ -1204,6 +1204,48 @@ function classesDoComando(cmd) {
   return r;
 }
 
+// D14 (revisao 5): teto de corpo analisado. Acima dele os sete gates consumidores barram antes
+// de segmentar: a inversao (#737) entrega como codigo texto que eles nunca segmentavam, e o
+// custo por segmento cresce mais que linear (cinco revisoes acharam um gate de cada vez). O
+// piso vem do corpus de 11/12 (9.335 comandos com `<<`): o maior corpo analisado tem 29,8 KB e
+// 840 linhas. A calibracao (hooks/testa-heredoc-custo.cjs) pode subir os valores, nunca descer
+// do piso.
+const TETO_ANALISADO_BYTES = 32768;
+const TETO_ANALISADO_LINHAS = 1000;
+
+/**
+ * Soma bytes (caracteres) e linhas dos corpos de classe `analisado` do comando. Fora do
+ * orcamento de heredocs todo corpo e analisado e conta. Nunca lanca: erro conta como teto
+ * estourado (falha fechada).
+ */
+function tetoDoAnalisado(cmd) {
+  let bytes = 0;
+  let linhas = 0;
+  try {
+    if (typeof cmd !== "string" || !cmd.includes("<<")) return { excede: false, bytes: 0, linhas: 0 };
+    const r = classesDoComando(cmd);
+    for (const x of r.hs) {
+      const c = r.classes.get(x.k);
+      if (!c || c.classe !== "analisado") continue;
+      // O corpo da lib traz o \n da ultima linha, antes do delimitador: ele nao conta.
+      const bruto = x.h.corpo || "";
+      const corpo = bruto.endsWith("\n") ? bruto.slice(0, -1) : bruto;
+      bytes += corpo.length;
+      if (corpo) linhas += corpo.split("\n").length;
+    }
+  } catch {
+    return { excede: true, bytes, linhas, erro: true };
+  }
+  const excede = bytes > TETO_ANALISADO_BYTES || linhas > TETO_ANALISADO_LINHAS;
+  return { excede, bytes, linhas };
+}
+
+function mensagemDoTeto(t) {
+  return "Corpo de heredoc lido como código passa de " + Math.round(TETO_ANALISADO_BYTES / 1024) + " KB ou " +
+    TETO_ANALISADO_LINHAS.toLocaleString("pt-BR") + " linhas (este tem " + t.bytes + " bytes, " + t.linhas +
+    " linhas). Acima disso os gates não conseguem analisá-lo a tempo: grave o script com a ferramenta Write e rode o arquivo noutro comando.\n";
+}
+
 function classificarUm(cmd, i, h, fimH) {
   const fora = cmd;
   const analisado = (motivo, consumidor = motivo) => ({ classe: "analisado", motivo, consumidor });
@@ -1380,4 +1422,8 @@ module.exports = {
   mascararCorposDeHeredoc,
   classificarDestinoDoHeredoc,
   tokensSeparadosQ,
+  tetoDoAnalisado,
+  mensagemDoTeto,
+  TETO_ANALISADO_BYTES,
+  TETO_ANALISADO_LINHAS,
 };
