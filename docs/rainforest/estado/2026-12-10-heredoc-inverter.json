@@ -8,7 +8,7 @@
   "design": {
     "status": "aprovado",
     "doc": "docs/rainforest/design/2026-12-10-heredoc-inverter.md",
-    "em": "2026-12-10"
+    "em": "2026-12-11"
   },
   "plano": {
     "status": "ok",
@@ -497,6 +497,13 @@
       "porque": "Consertar achado a achado não converge; o custo de cada gate sobre corpo analisado nunca foi desenhado (decisão do Luís, 11/12)",
       "estagio": "executar",
       "em": "2026-12-11T14:54:06.343Z"
+    },
+    {
+      "pergunta": "Q1 da revisão 5: como limitar o custo dos sete gates sobre corpo analisado?",
+      "escolha": "A: teto de corpo analisado; acima, os sete gates barram. Teto calibrado por bateria adversária (maior tamanho com todo gate < 1,5 s sobre a base), piso 32 KB e 1.000 linhas",
+      "porque": "Recomendada; o Luís mandou seguir no automático (11/12). No corpus de 9.335 comandos o maior corpo analisado tem 29,8 KB e 840 linhas: o piso não bloqueia nenhum. Lista fechada de 7 gates x 4 formas, em vez de rodada por achado",
+      "estagio": "executar",
+      "em": "2026-12-11T17:33:12.414Z"
     }
   ]
 }
