@@ -490,6 +490,13 @@
       "porque": "Dentro do orçamento o maior acréscimo é 1,09 s; acima dele está 1 comando em 8.641 do corpus, e o timeout padrão de hook é 600 s; baratear o caminho acima do orçamento mexeria de novo na lógica de segurança",
       "estagio": "executar",
       "em": "2026-12-11T00:58:48.793Z"
+    },
+    {
+      "pergunta": "Cinco reprovações no revisar, cada uma achando o gate seguinte, e a quinta com perda de detecção desde a rodada 3. Como seguir?",
+      "escolha": "Voltar ao design: decisão nova sobre custo e cobertura dos sete gates sobre corpo analisado, roteiro adversário como bateria, ${G} no corpo analisado e tarefa para o gate-publicacao-destino; numa sessão nova, com handover",
+      "porque": "Consertar achado a achado não converge; o custo de cada gate sobre corpo analisado nunca foi desenhado (decisão do Luís, 11/12)",
+      "estagio": "executar",
+      "em": "2026-12-11T14:54:06.343Z"
     }
   ]
 }
