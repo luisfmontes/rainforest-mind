@@ -18,12 +18,12 @@
     "em": "2026-12-11"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-11",
     "comando": "node hooks/testa-heredoc-custo.cjs",
-    "saida": "== resultado: 130 ok, 0 falha(s) ==",
-    "tarefas_ok": 12,
-    "tarefas": 12,
+    "saida": "== resultado: 173 ok, 0 falha(s) ==",
+    "tarefas_ok": 14,
+    "tarefas": 14,
     "carimbos": [
       {
         "tarefa": 1,
@@ -373,14 +373,20 @@
         "tarefa": 12,
         "resultado": "vermelho",
         "fixture": "testa-heredoc-custo.cjs, caso 1 MB analisado: gate-staging-total sai 2"
+      },
+      {
+        "tarefa": 13,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-classes.cjs, caso teto: 17 heredocs vazios excedem pela contagem"
+      },
+      {
+        "tarefa": 14,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 6: ${x}gh issue close 7 barra"
       }
     ],
     "em": "2026-12-11",
-    "reaberturas": 6,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-11"
-    }
+    "reaberturas": 6
   },
   "revisar": {
     "status": "reprovado",
