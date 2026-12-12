@@ -92,6 +92,8 @@ A revisão 10 não achou perda de detecção nem falso positivo novo. Ela reprov
 
 A catraca do `verificar` recusou duas tarefas. **Tarefa 10:** com a mutação, o caso de 32 KB levou 3,7 s, abaixo dos 5 s, porque as rodadas 8 a 10 baratearam cada segmento. O N² continua lá, mas cabia no limite. Medido no topo, onde não há teto de corpo, com `cd d<i> && gh issue create`: em 98 KB, 734 ms sem a mutação e 29.672 ms com ela, mas o `gate-worktree` levou 3,3 s nessa forma, perto demais dos 5 s para um runner lento. Em 64 KB, 686 ms sem a mutação e 13.627 ms com ela. A fixture passa a ser o caso de 64 KB. **Tarefa 9:** com 250 casos e o teto desligado no `gate-subagente-sem-gh`, a bateria mutada passa dos 300 s do padrão. A mutação ganha `timeout: 1200000`.
 
+Na segunda passada do verificar, a tarefa 19 passou dos 300 s depois de ter ficado vermelha na primeira: o tempo da bateria mutada varia com a carga da máquina. Medido com teto de 20 min, as três mutações de custo sobre essa bateria ficam vermelhas: a 17 em 137 s, a 18 em 232 s e a 19 em 271 s. As tarefas 17, 18 e 19 ganham o mesmo `timeout: 1200000`.
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
@@ -532,6 +534,7 @@ mutacao:
   de: semDolar(semChaves(cabeca)),
   para: semDolar(cabeca.replace(/\$\{[^}]*\}/g, "")),
   bateria: `node hooks/testa-heredoc-custo.cjs`
+  timeout: `1200000`
   fixture: testa-heredoc-custo.cjs, caso "token com 8000 ${x:- sem fechar no topo: gate-subagente-sem-gh"
 
 **O que codar:** `semChaves(token, comPalavra)` tira os `${...}` por varredura linear (`indexOf`). Sem `}` à frente, ela para. Com `comPalavra`, troca `${NOME:-palavra}` pela palavra. `semVariavelColada` e as duas últimas leituras de `cabecaViraGh` passam a usá-la, e nenhum regex `[^}]*` sobra na cabeça do `gh`.
@@ -553,6 +556,7 @@ mutacao:
   de: if (temCaseComEsac(texto)) return false;
   para: if (/\bcase\b[\s\S]*\bin\b[\s\S]*\besac\b/.test(texto)) return false;
   bateria: `node hooks/testa-heredoc-custo.cjs`
+  timeout: `1200000`
   fixture: testa-heredoc-custo.cjs, caso "case in repetido sem esac no topo, 96 KB: gate-staging-total"
 
 **O que codar:** `temCaseComEsac(texto)` responde a mesma pergunta do regex antigo com três buscas lineares: o primeiro `case`, o primeiro `in` depois dele e algum `esac` depois desse. `inicioDoSegmento(texto, segs, idx)` guarda num `WeakMap`, por `segs`, o início de cada segmento já achado, e o laço `for k < idx` sai.
@@ -574,6 +578,7 @@ mutacao:
   de: casamentoDeProsa = { texto, par, ultimoRuim };
   para: casamentoDeProsa = { texto: null, par, ultimoRuim };
   bateria: `node hooks/testa-heredoc-custo.cjs`
+  timeout: `1200000`
   fixture: testa-heredoc-custo.cjs, caso "14000 parenteses de prosa aninhados no topo, 98 KB: gate-staging-total"
 
 **O que codar:** `parenteseDeProsa(texto, fim)` casa os parênteses do texto numa passada só, com pilha, e guarda, para cada posição, o último caractere que invalida a prosa. O resultado fica guardado por texto. A resposta é a mesma da varredura para trás: o `(` que casa com o `)` de `fim`, sem caractere inválido entre os dois e sem `$`, `<`, `>` ou extglob antes dele. A equivalência foi conferida em 47.243 casos aleatórios, 0 diferenças.

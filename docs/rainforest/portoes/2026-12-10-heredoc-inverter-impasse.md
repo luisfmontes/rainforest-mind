@@ -95,3 +95,7 @@ A revisão 10 não achou perda de detecção nem falso positivo novo. Ela reprov
 ## Revisão 11 e verificar
 
 A revisão 11 aprovou. O `verificar` recusou na catraca de mutações duas tarefas, e o defeito era do teste, não do gate. Na tarefa 10, o caso de 32 KB não separava mais o gate com o atalho do gate sem ele: o mutado levava 3,7 s, abaixo dos 5 s. Na tarefa 9, a bateria mutada passava dos 300 s. A rodada 12 troca a fixture da tarefa 10 por um caso de 64 KB no topo, que leva 0,7 s sem a mutação e 12,9 s com ela, e dá `timeout` de 20 min à mutação da tarefa 9. O código dos gates não muda.
+
+## Revisão 12 e a segunda passada do verificar
+
+A revisão 12 aprovou. A segunda passada do verificar ainda recusou a tarefa 19 por tempo: a bateria mutada passou dos 300 s, depois de ter ficado vermelha na primeira passada. As mutações de custo das tarefas 17, 18 e 19 levam de 137 a 271 s e ganham o mesmo `timeout` de 20 min da tarefa 9. Só o plano muda.
