@@ -206,7 +206,9 @@ function semChavesAteParar(token, comPalavra) {
     if (n === t) return n;
     t = n;
   }
-  return t;
+  // Revisao 10: 16 passadas sem parar e aninhamento que nenhum comando de verdade usa. Falha
+  // fechada: a cabeca conta como `gh`.
+  return "gh";
 }
 
 function semVariavelColada(token) {

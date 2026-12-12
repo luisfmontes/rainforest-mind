@@ -87,3 +87,7 @@ A revisão 9 confirmou o conserto da rodada 9 e não achou regressão nas 1.114 
 - `${x}$y'gh'`, que perdia a fronteira da aspa no tokenizador.
 
 A revisão de segurança automática achou também as chaves aninhadas. A rodada 10 conserta os quatro e mantém a mesma classe de bateria. Sinal de convergência a acompanhar: desde a revisão 8, os achados vêm de partes do código que as revisões anteriores não atacavam, e não da classe consertada na rodada anterior.
+
+## Revisão 10 e rodada 11
+
+A revisão 10 não achou perda de detecção nem falso positivo novo. Ela reprovou por um laço quadrático no `parenteseDeProsa` do `gate-staging-total`, com parênteses de prosa aninhados: 47 s em 98 KB no topo. A rodada 11 casa os parênteses numa passada só, e a equivalência com a versão antiga foi conferida em 47.243 casos aleatórios, sem nenhuma diferença. Também faz a varredura de chaves falhar fechada depois de 16 passadas. A convergência segue a mesma tendência: o achado veio de um ponto que nenhuma revisão anterior tinha atacado, e a classe já consertada não voltou.

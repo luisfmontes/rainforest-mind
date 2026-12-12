@@ -21,9 +21,9 @@
     "status": "ok",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
-    "saida": "== resultado: 236 ok, 0 falha(s) ==",
-    "tarefas_ok": 18,
-    "tarefas": 18,
+    "saida": "== resultado: 250 ok, 0 falha(s) ==",
+    "tarefas_ok": 19,
+    "tarefas": 19,
     "carimbos": [
       {
         "tarefa": 1,
@@ -387,7 +387,7 @@
       {
         "tarefa": 16,
         "resultado": "vermelho",
-        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 504 combinacoes de grafia x wrapper x contexto barram"
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 522 combinacoes de grafia x wrapper x contexto barram"
       },
       {
         "tarefa": 17,
@@ -400,13 +400,18 @@
         "fixture": "testa-heredoc-custo.cjs, caso case in repetido sem esac no topo, 96 KB: gate-staging-total"
       },
       {
+        "tarefa": 19,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso 14000 parenteses de prosa aninhados no topo, 98 KB: gate-staging-total"
+      },
+      {
         "tarefa": 14,
         "resultado": "vermelho",
-        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 504 combinacoes de grafia x wrapper x contexto barram"
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 522 combinacoes de grafia x wrapper x contexto barram"
       }
     ],
     "em": "2026-12-12",
-    "reaberturas": 9
+    "reaberturas": 10
   },
   "revisar": {
     "status": "reprovado",
@@ -442,6 +447,13 @@
         "veredito": "reprovado",
         "em": "2026-12-12",
         "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a713d7eb5f1d67350.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2c0a6cbec8933a66",
+        "veredito": "reprovado",
+        "em": "2026-12-12",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a2c0a6cbec8933a66.jsonl"
       }
     ],
     "em_voo": [
@@ -474,7 +486,7 @@
       "[media] creep: hooks/gate-publicacao-destino.cjs sem tarefa no plano",
       "[baixa] tres indices por texto parecidos nos tres gates (MEDIUM, observacao)"
     ],
-    "tentativas": 9,
+    "tentativas": 10,
     "voltas": [
       {
         "volta": 1,
@@ -560,6 +572,10 @@
       },
       {
         "texto": "Luís: pode fazer enquanto achar que é valido — 10ª rodada, staging linear e quarta leitura do gh (achados da revisão 9)",
+        "em": "2026-12-12"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 11ª rodada, parenteseDeProsa numa passada (achado de custo da revisão 10)",
         "em": "2026-12-12"
       }
     ],

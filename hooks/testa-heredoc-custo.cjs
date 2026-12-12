@@ -104,6 +104,9 @@ const formasNoTeto = [
   ["case in repetido sem esac no topo, 96 KB", ". a; " + "case in ".repeat(12000)],
   ["4500 linhas (x). a", "(x). a\n".repeat(4500)],
   ["14000 linhas (x). a no topo, 98 KB", "(x). a\n".repeat(14000)],
+  // Revisao 10: parenteses de prosa aninhados, cada `). a` casando com um `(` distante.
+  ["4500 parenteses de prosa aninhados, 31 KB", "a (".repeat(4500) + "x" + "). a".repeat(4500)],
+  ["14000 parenteses de prosa aninhados no topo, 98 KB", "a (".repeat(14000) + "x" + "). a".repeat(14000)],
   [TETO_HEREDOCS + " cat > t.sh publicando e executados", Array.from({ length: TETO_HEREDOCS }, (_, i) => "cat > t" + i + ".sh <<'E'\ncd d" + i + " && gh issue create --title t\nE\nbash t" + i + ".sh\n").join("")],
 ];
 console.log("== D15: no teto, cada gate em ate " + LIMITE_MS + " ms com exit 0 ou 2 ==");

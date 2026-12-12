@@ -172,14 +172,6 @@ function analisaGit(toksComAspas) {
 
 // #736 (D3): `dialeto` e o do texto do segmento (o da ferramenta no topo, o do
 // wrapper no texto desempacotado), e segmenta o interno com o dialeto do wrapper.
-/**
- * #790 (D7): o `.` so e `source` em posicao de comando. O segmento que comeca por
- * `.` nao e lido como `source` quando o `.` nao tem argumento (`.` sozinho e
- * erro no bash) ou quando ele vem colado a um `)` (prosa: `(x). A tabela`; no bash,
- * `(x). A` e erro de sintaxe). Medido em 2026-12-10: 79 dos 104 bloqueios novos da
- * inversao da mascara eram essas duas formas. O `source` nao ganha a excecao.
- * Segmento que nao se acha no texto conta como posicao de comando (falha fechada).
- */
 // Revisao 9: o inicio de cada segmento no texto era recalculado do zero a cada segmento
 // (quadratico: 4.500 linhas `(x). a` levavam 4,3 s; 14.000, 43 s). Fica guardado por `segs`.
 const inicioDosSegmentos = new WeakMap();
@@ -210,6 +202,14 @@ function temCaseComEsac(texto) {
   return reEsac.test(texto);
 }
 
+/**
+ * #790 (D7): o `.` so e `source` em posicao de comando. O segmento que comeca por
+ * `.` nao e lido como `source` quando o `.` nao tem argumento (`.` sozinho e
+ * erro no bash) ou quando ele vem colado a um `)` (prosa: `(x). A tabela`; no bash,
+ * `(x). A` e erro de sintaxe). Medido em 2026-12-10: 79 dos 104 bloqueios novos da
+ * inversao da mascara eram essas duas formas. O `source` nao ganha a excecao.
+ * Segmento que nao se acha no texto conta como posicao de comando (falha fechada).
+ */
 function ehPontoForaDePosicaoDeComando(texto, segs, idx) {
   const seg = String(segs[idx]);
   const corpo = seg.trim();
@@ -230,18 +230,31 @@ function ehPontoForaDePosicaoDeComando(texto, segs, idx) {
 // extglob (`$(true). t.sh` vira `. t.sh` no bash), e o miolo nao tem aspa, crase, contrabarra,
 // quebra de linha, `$`, `{`, `}` nem `#`, que poderiam esconder um `(` ou `)` do casamento
 // (`$(echo ${x#(}). t.sh`). Na duvida, falso.
+// Revisao 10: a varredura para tras a cada `). ` era quadratica com parenteses aninhados
+// (`a ( a ( ... x ). a ). a`: 47 s com 98 KB). O casamento e feito numa passada so por texto,
+// com pilha, e guarda a ultima posicao de caractere que invalida a prosa. Mesma resposta da
+// varredura: o `(` que casa com o `)` de `fim`, sem caractere invalido entre os dois.
+const RUINS_NA_PROSA = "\n\r\"'`\\${}#";
+let casamentoDeProsa = { texto: null, par: null, ultimoRuim: null };
 function parenteseDeProsa(texto, fim) {
-  let prof = 0;
-  for (let k = fim; k >= 0; k -= 1) {
-    const c = texto[k];
-    if ("\n\r\"'`\\${}#".includes(c)) return false;
-    if (c === ")") prof += 1;
-    else if (c === "(") {
-      prof -= 1;
-      if (prof === 0) return k === 0 || !/[$<>@!*+?=(]/.test(texto[k - 1]);
+  if (casamentoDeProsa.texto !== texto) {
+    const par = new Int32Array(texto.length).fill(-1);
+    const ultimoRuim = new Int32Array(texto.length);
+    const pilha = [];
+    let ruim = -1;
+    for (let k = 0; k < texto.length; k += 1) {
+      const c = texto[k];
+      if (RUINS_NA_PROSA.includes(c)) ruim = k;
+      ultimoRuim[k] = ruim;
+      if (c === "(") pilha.push(k);
+      else if (c === ")" && pilha.length > 0) par[k] = pilha.pop();
     }
+    casamentoDeProsa = { texto, par, ultimoRuim };
   }
-  return false;
+  const abre = casamentoDeProsa.par[fim];
+  if (abre === undefined || abre < 0) return false;
+  if (casamentoDeProsa.ultimoRuim[fim] >= abre) return false;
+  return abre === 0 || !/[$<>@!*+?=(]/.test(texto[abre - 1]);
 }
 
 function analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "PowerShell" ? "powershell" : "bash") {

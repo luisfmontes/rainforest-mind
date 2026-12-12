@@ -67,7 +67,7 @@ A revisão 6 achou duas falhas no redesenho. A primeira: o teto de bytes não pe
 
 A revisão 7 achou dois furos. Na contagem: `posicoesDeOperadorHeredoc` pula `${...}` e aspas duplas, mas o laço de heredoc dos gates não pula. Com 20.000 `x=${y:-$(cat <<'E' ...)}`, o hook estourava o tempo e o comando passava. Na cabeça do `gh`: `${x}$'g'h`, `g\h` atrás de wrapper e `sudo $'g'h` num `cat > t.sh` executado davam 2 na base e 0 no HEAD. Foi a terceira revisão seguida com uma grafia nova da mesma classe, então o conserto desta rodada fecha a classe inteira em vez de tapar a forma:
 - a contagem passa a contar os heredocs de verdade (`heredocsDoTexto`, que pula os corpos) e, quando o texto tem mais de 16 `<<`, também a contagem bruta fora dos corpos que são dado. A contagem bruta só conta a mais, então falha fechada (tarefa 15);
-- a cabeça do `gh` falha fechada, com três candidatos. O segmentador junta `${NOME:-palavra}` com palavra inerte. O corpo analisado também passa pela varredura de texto da base nos dois gates, o que garante por construção que o corpo nunca fica mais fraco que a base. A bateria gera os casos da classe: 25 grafias × 6 wrappers × 3 contextos (tarefa 16).
+- a cabeça do `gh` falha fechada, com três candidatos. O segmentador junta `${NOME:-palavra}` com palavra inerte. O corpo analisado também passa pela varredura de texto da base nos dois gates, o que garante por construção que o corpo nunca fica mais fraco que a base. A bateria gera os casos da classe: 25 grafias × 6 wrappers × 3 contextos (tarefa 16), que passaram a 29 grafias (522 combinações) nas emendas das revisões 9 e 10.
 
 ## Emenda depois da revisão 8 (12/12, nona rodada)
 
@@ -80,7 +80,13 @@ A revisão 9 confirmou o conserto da rodada 9 e achou três defeitos que já est
 - no mesmo gate, o início de cada segmento `.` era recalculado do zero: 43 s com 14.000 linhas `(x). a`;
 - no `gate-subagente-sem-gh`, `${x}$y'gh'` chegava ao gate como `${x}$ygh`, porque o tokenizador tira as aspas, e passava. A base barrava.
 
-A revisão de segurança automática achou ainda `${x:-${y}}gh`, com chaves aninhadas. A tarefa 18 cuida do staging. A tarefa 16 ganha a quarta leitura da cabeça do `gh` e a varredura de chaves repetida até parar. A classe da bateria passa a 28 grafias (504 combinações).
+A revisão de segurança automática achou ainda `${x:-${y}}gh`, com chaves aninhadas. A tarefa 18 cuida do staging. A tarefa 16 ganha a quarta leitura da cabeça do `gh` e a varredura de chaves repetida até parar. A classe da bateria passa a 28 grafias (504 combinações), e a 29 (522) na emenda da revisão 10.
+
+## Emenda depois da revisão 10 (12/12, décima primeira rodada)
+
+A revisão 10 não achou perda de detecção nem falso positivo novo. Ela reprovou por custo: `parenteseDeProsa`, do `gate-staging-total`, varria para trás a cada `). `. Com parênteses de prosa aninhados (`a ( a ( ... x ). a ). a`), isso era quadrático: 47 s com 98 KB no topo e 6 s com 31 KB. A tarefa 19 casa os parênteses numa passada só. A revisão apontou ainda duas lacunas, e as duas entram na tarefa 16:
+- `semChavesAteParar` parava em 16 passadas sem falhar fechado, e agora falha fechado;
+- a bateria não exercitava o aninhamento entre aspas, e agora ganha `"${a:-${b:-g}}h"` e o aninhamento com 2, 15, 17 e 40 níveis.
 
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
@@ -458,7 +464,7 @@ mutacao:
   de: return token.includes("$") ? semChavesAteParar(token.replace(/\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "")) : token;
   para: return token;
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
-  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 504 combinacoes de grafia x wrapper x contexto barram" (emenda da rodada 8: com as três leituras da tarefa 16, `${x}gh` barra mesmo sem esta função; o que depende só dela é `$x${y}gh`, `$1gh` e `$@gh`, que caem na mutação)
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 522 combinacoes de grafia x wrapper x contexto barram" (emenda da rodada 8: com as três leituras da tarefa 16, `${x}gh` barra mesmo sem esta função; o que depende só dela é `$x${y}gh`, `$1gh` e `$@gh`, que caem na mutação)
 
 **O que codar:** a causa: na base, o segmentador partia o comando nas chaves e `${x}gh` virava `gh`. Depois da tarefa 11, a cabeça do comando é `${x}gh`, que nem a W2 nem a posição de comando leem como `gh`. O conserto: `semVariavelColada(token)` tira `${NOME}` e `$NOME`, e `cabecaViraGh` compara o resultado sem contrabarra, sem aspas e em minúsculas com `gh` ou `gh.exe`. As duas funções valem na W2 (`indiceSequenciaGh`) e na posição de comando depois de wrapper (`processarSegmento`, onde `env ${x}gh` não chegava à W2).
 
@@ -500,11 +506,11 @@ mutacao:
   de: if (/(^|\/)gh(\.exe)?$/.test(t)) return true;
   para: if (false) return true;
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
-  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 504 combinacoes de grafia x wrapper x contexto barram"
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 522 combinacoes de grafia x wrapper x contexto barram"
 
 **O que codar:** no `gate-subagente-sem-gh`, `semVariavelColada` tira toda expansão que pode valer vazio (`${...}`, `$NOME` e os parâmetros especiais). `cabecaViraGh` testa três candidatos, e basta um virar `gh` (ou terminar em `/gh`): sem as expansões; sem os `${...}` e depois sem os `$`, porque `$'g'h` chega como `$gh`; e com `${NOME:-palavra}` trocado pela palavra. Na posição de comando, `cabecaViraGh` vale junto com `normalizarExecutavel`. Quando o token da posição de comando tem `$`, a W2 olha dali em diante, mesmo depois de wrapper conhecido. O segmentador junta `${NOME:-palavra}` cuja palavra seja só letras, dígitos e `_./-`. Nos dois gates, o corpo analisado também vai para `TEXTOS_DE_HEREDOC`, como todo corpo ia na base.
 
-**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, a seção "revisao 7 classe". São 25 grafias que o bash lê como `gh` com as variáveis vazias, × 6 wrappers (nenhum, `env`, `sudo`, `nice -n 5`, `timeout 5`, `command`) × 3 contextos (topo, corpo `bash <<'EOF'`, `cat > t.sh` mais `sh t.sh`), e todas barram. Há também os controles `${x}ghost issue close 7`, `npm run ${x}gh`, `ls ${HOME}/gh` e `echo $HOME/ghx issue close 7`, que passam.
+**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, a seção "revisao 7 classe". São 29 grafias que o bash lê como `gh` com as variáveis vazias (25 na rodada 8, mais 3 da revisão 9 e 1 da revisão 10), × 6 wrappers (nenhum, `env`, `sudo`, `nice -n 5`, `timeout 5`, `command`) × 3 contextos (topo, corpo `bash <<'EOF'`, `cat > t.sh` mais `sh t.sh`), e todas barram (522 combinações). Também barram 2, 15, 17 e 40 níveis de `${a:-` entre aspas. Há também os controles `${x}ghost issue close 7`, `npm run ${x}gh`, `ls ${HOME}/gh` e `echo $HOME/ghx issue close 7`, que passam.
 
 pronto quando: a bateria sai com 0 falhas, e as formas do revisor 7 (`formas-novas`, `formas-reg` e `formas-nome`) não têm nenhum par com 2 na base e 0 no HEAD. Com a mutação, o caso da fixture falha.
 
@@ -550,10 +556,31 @@ mutacao:
 
 pronto quando: `node hooks/testa-heredoc-custo.cjs` e `bash hooks/testa-gate-staging-total.sh` saem com 0 falhas. Com a mutação, o caso da fixture passa de 5 s.
 
+### 19. `parenteseDeProsa` numa passada só [tipo: implementar]
+atende: D7, D15
+arquivos: `hooks/gate-staging-total.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 18
+busca:
+- catalogo | listar --raiz hooks | estendo ehPontoForaDePosicaoDeComando de hooks/gate-staging-total.cjs:213
+desfecho: estender
+prova: `node hooks/testa-heredoc-custo.cjs`
+mutacao:
+  arquivo: `hooks/gate-staging-total.cjs`
+  de: casamentoDeProsa = { texto, par, ultimoRuim };
+  para: casamentoDeProsa = { texto: null, par, ultimoRuim };
+  bateria: `node hooks/testa-heredoc-custo.cjs`
+  fixture: testa-heredoc-custo.cjs, caso "14000 parenteses de prosa aninhados no topo, 98 KB: gate-staging-total"
+
+**O que codar:** `parenteseDeProsa(texto, fim)` casa os parênteses do texto numa passada só, com pilha, e guarda, para cada posição, o último caractere que invalida a prosa. O resultado fica guardado por texto. A resposta é a mesma da varredura para trás: o `(` que casa com o `)` de `fim`, sem caractere inválido entre os dois e sem `$`, `<`, `>` ou extglob antes dele. A equivalência foi conferida em 47.243 casos aleatórios, 0 diferenças.
+
+**O que testar:** em `hooks/testa-heredoc-custo.cjs`, nos sete gates, com no máximo 5 s e exit 0 ou 2: "4500 parenteses de prosa aninhados, 31 KB" e "14000 parenteses de prosa aninhados no topo, 98 KB".
+
+pronto quando: `node hooks/testa-heredoc-custo.cjs` e `bash hooks/testa-gate-staging-total.sh` saem com 0 falhas. Com a mutação, o caso da fixture passa de 5 s.
+
 ### 7. Versão 2.30.0, README, CHANGELOG e a Issue da D12 [tipo: configurar]
 atende: D12, D13
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
-depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
 O bump vai num commit próprio, com o título `Versao 2.30.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
 mutacao: n/a

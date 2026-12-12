@@ -572,7 +572,7 @@ caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue clo
   const B = String.fromCharCode(92);
   const GRAFIAS_GH = ["gh", "g" + B + "h", B + "gh", "'gh'", '"gh"', "g''h", 'g""h', "$'" + B + "x67h'", "$'" + B + "147h'",
     "$'g'h", '$"g"h', "${x}gh", "${x}$'g'h", "${x}g" + B + "h", "$x${y}gh", "${x:-}gh", "$1gh", "$@gh", "/usr/bin/gh",
-    "${x}/usr/bin/gh", "gh.exe", "${x}$'" + B + "x67'h", "${x:-g}h", "${G:-gh}", "${x-gh}", "${x}$y'gh'", '${x}$y"gh"', "${x:-${y}}gh"];
+    "${x}/usr/bin/gh", "gh.exe", "${x}$'" + B + "x67'h", "${x:-g}h", "${G:-gh}", "${x-gh}", "${x}$y'gh'", '${x}$y"gh"', "${x:-${y}}gh", '"${a:-${b:-g}}h"'];
   const WRAPPERS = ["", "env ", "sudo ", "nice -n 5 ", "timeout 5 ", "command "];
   const CONTEXTOS = [
     ["topo", (c) => c + " issue close 7"],
@@ -587,6 +587,12 @@ caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue clo
         if (st !== 2) { falhasClasse++; caso("revisao 7 classe: " + nomeCtx + " / " + JSON.stringify(w + g) + " barra", st, 2); }
       }
     }
+  }
+  // Revisao 10: aspas duplas entregam o token inteiro; so a varredura repetida de chaves desfaz
+  // o aninhamento, e acima de 16 niveis ela falha fechada.
+  for (const n of [2, 15, 17, 40]) {
+    const t = '"' + "${a:-".repeat(n) + "g" + "}".repeat(n) + 'h" issue close 7';
+    caso("revisao 10: " + n + " niveis de ${a:- entre aspas barra", rodar(t).status, 2);
   }
   caso("revisao 7 classe: " + GRAFIAS_GH.length * WRAPPERS.length * CONTEXTOS.length + " combinacoes de grafia x wrapper x contexto barram", falhasClasse, 0);
   // Controles: o que nao vira `gh` segue passando.
