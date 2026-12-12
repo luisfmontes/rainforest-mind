@@ -1222,6 +1222,11 @@ const TETO_HEREDOCS = 16;
  * orcamento de heredocs todo corpo e analisado e conta. Nunca lanca: erro conta como teto
  * estourado (falha fechada).
  */
+// Toda ocorrencia de `<<` que nao faz parte de `<<<`, sem olhar aspas nem expansao.
+function contaOperadoresBrutos(texto) {
+  return (texto.match(/(?<!<)<<(?!<)/g) || []).length;
+}
+
 function tetoDoAnalisado(cmd) {
   let bytes = 0;
   let linhas = 0;
@@ -1229,8 +1234,18 @@ function tetoDoAnalisado(cmd) {
   try {
     if (typeof cmd !== "string" || !cmd.includes("<<")) return { excede: false, bytes: 0, linhas: 0, heredocs: 0 };
     // Conta antes de classificar: com milhares de heredocs, so classificar ja custa.
-    heredocs = posicoesDeOperadorHeredoc(cmd).length;
+    // Heredocs de verdade, pulando o corpo de cada um (`<<` de C++ num corpo nao conta).
+    // `heredocsDoTexto` para em 200: acima do teto do mesmo jeito.
+    heredocs = heredocsDoTexto(cmd).length;
     if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
+    // Revisao 7: `posicoesDeOperadorHeredoc` pula `${...}` e aspas duplas, mas o laco de heredoc
+    // dos gates nao pula (`x=${y:-$(cat <<'E' ...)}` repetido 20.000 vezes estourava o hook).
+    // A contagem bruta de `<<` (sem `<<<`), fora dos corpos que sao dado, so conta a mais:
+    // falha fechada. Corpo inerte com `<<` (C++, texto sobre heredoc) sai pela mascara.
+    if (contaOperadoresBrutos(cmd) > TETO_HEREDOCS) {
+      heredocs = Math.max(heredocs, contaOperadoresBrutos(mascararCorposDeHeredoc(cmd)));
+      if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
+    }
     const r = classesDoComando(cmd);
     for (const x of r.hs) {
       const c = r.classes.get(x.k);
@@ -1250,7 +1265,7 @@ function tetoDoAnalisado(cmd) {
 
 function mensagemDoTeto(t) {
   if ((t.heredocs || 0) > TETO_HEREDOCS) {
-    return "O comando tem " + t.heredocs + " heredocs, acima do teto de " + TETO_HEREDOCS +
+    return "O comando tem " + t.heredocs + " operadores `<<` (heredoc ou deslocamento), acima do teto de " + TETO_HEREDOCS +
       ". Acima disso os gates não conseguem analisá-lo a tempo: grave o script com a ferramenta Write e rode o arquivo noutro comando.\n";
   }
   return "Corpo de heredoc lido como código passa de " + Math.round(TETO_ANALISADO_BYTES / 1024) + " KB ou " +

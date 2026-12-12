@@ -170,13 +170,29 @@ function comandoGhEhEscrita(subcomandos, { familiaDesconhecidaEscreve = false } 
 // nas chaves; com o `${NOME}` juntado ao token (D17), a cabeca passou a ser `${x}gh`. A
 // variavel pode valer vazio, entao sai da comparacao, junto com as aspas e o `.exe`.
 // Vale tambem na posicao de comando depois de wrapper (`env ${x}gh`), onde a W2 nao olha.
+// Revisao 7: qualquer expansao que pode valer vazio sai (`${...}` em qualquer forma, `$NOME`,
+// `$1`, `$@`, `$*`, `$#`, `$?`, `$!`, `$$`, `$-`).
 function semVariavelColada(token) {
-  return token.includes("$") ? token.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*/g, "") : token;
+  return token.includes("$") ? token.replace(/\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "") : token;
 }
 
+// Falha fechada (revisao 7): `$'g'h` chega ao token como `$gh`, e `${x}$'g'h` como `${x}$gh`.
+// Uma so leitura nao cobre as formas. Tres candidatos, e basta um virar `gh`: sem as expansoes;
+// sem os `${...}` e depois sem os `$` (o `$'...'` do ANSI-C); e com `${NOME:-palavra}` (e
+// `-`, `=`, `+`, `?`) trocado pela palavra, que e o que o bash usa com a variavel vazia.
+// Depois, escapes decodificados, contrabarra e aspas fora.
 function cabecaViraGh(cabeca) {
-  const t = semContrabarra(semVariavelColada(cabeca)).replace(/['"]/g, "").toLowerCase();
-  return t === "gh" || t === "gh.exe";
+  const semDolar = (t) => t.split("$").join("");
+  const candidatos = cabeca.includes("$") ? [
+    semVariavelColada(cabeca),
+    semDolar(cabeca.replace(/\$\{[^}]*\}/g, "")),
+    semDolar(cabeca.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*:?[-=+?]([^}]*)\}/g, (_, palavra) => palavra).replace(/\$\{[^}]*\}/g, "")),
+  ] : [cabeca];
+  for (const c of candidatos) {
+    const t = semContrabarra(c).replace(/['"]/g, "").toLowerCase();
+    if (/(^|\/)gh(\.exe)?$/.test(t)) return true;
+  }
+  return false;
 }
 
 /**
@@ -292,8 +308,11 @@ function segmentosParaGate(cmd, opcoes = {}) {
     // So o nome simples fica inteiro: `${x:-$(gh ...)}`, `${ gh ...; }` (funsub do bash 5.3) e
     // crase dentro das chaves seguem partidos, para o que roda la dentro virar segmento
     // (revisao de seguranca do commit 5c964878).
+    // Revisao 7: `${NOME:-palavra}` (e `-`, `=`, `+`, `?`) com palavra so de letras, digitos e
+    // `_./-` tambem fica inteiro: nada roda la dentro, e com a variavel vazia o bash usa a
+    // palavra (`${x:-g}h` executa `gh`). Palavra com `$`, crase ou espaco segue partida.
     if (c === "$" && cmd[i + 1] === "{") {
-      const m = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}/.exec(cmd.slice(i, i + 260));
+      const m = /^\$\{[A-Za-z_][A-Za-z0-9_]*(?::?[-=+?][A-Za-z0-9_.\/-]*)?\}/.exec(cmd.slice(i, i + 260));
       if (m) {
         atual += m[0];
         i += m[0].length - 1;
@@ -368,9 +387,10 @@ function segmentosParaGate(cmd, opcoes = {}) {
           for (const sub of segmentosParaGate(heredoc.corpo)) {
             if (sub.trim()) segmentos.push(sub);
           }
-        } else {
-          TEXTOS_DE_HEREDOC.push(heredoc.corpo);
         }
+        // Revisao 7 (D17): o corpo analisado tambem passa pela varredura de texto, como todo corpo
+        // passava na base. Assim ele nunca fica mais fraco que a base, qualquer que seja a grafia.
+        TEXTOS_DE_HEREDOC.push(heredoc.corpo);
 
         const inicioCorpo = fimDaLinhaLogica(cmd, i);
         if (inicioCorpo !== -1 && inicioCorpo < heredoc.fim) {
@@ -797,7 +817,7 @@ function processarSegmento(segmento, cwd) {
   if (toks.length === 0) return;
 
   const pos = posicaoDeComando(toks);
-  if (pos !== null && normalizarExecutavel(semVariavelColada(toks[pos].v)) === "gh") {
+  if (pos !== null && (normalizarExecutavel(semVariavelColada(toks[pos].v)) === "gh" || cabecaViraGh(toks[pos].v))) {
     const subcomandos = toks.slice(pos + 1).map((t) => t.v);
     if (comandoGhEhEscrita(subcomandos, { familiaDesconhecidaEscreve: true })) {
       bloqueiaEscrita(segmento);
@@ -903,14 +923,19 @@ function processarSegmento(segmento, cwd) {
   const toksSemComentario = idxComentario === -1 ? toks : toks.slice(0, idxComentario);
   const valores = toksSemComentario.map((t) => t.v);
   const primeiro = valores.length ? normalizarExecutavel(valores[0]) : null;
-  if (primeiro !== null && !ehPrefixoOuWrapperConhecido(primeiro)) {
+  // Revisao 7: depois de wrapper conhecido a W2 nao olhava, e `sudo $xgh pr merge 3` (variavel na
+  // posicao de comando) passava. Com expansao na posicao de comando, a W2 olha dali em diante.
+  const inicioW2 = primeiro !== null && !ehPrefixoOuWrapperConhecido(primeiro) ? 0
+    : pos !== null && pos < valores.length && toks[pos].v.includes("$") ? pos : -1;
+  if (inicioW2 !== -1) {
+    const valoresW2 = valores.slice(inicioW2);
     for (const padrao of PADROES_DE_ESCRITA) {
-      const idx = indiceSequenciaGh(valores, padrao);
+      const idx = indiceSequenciaGh(valoresW2, padrao);
       if (idx === -1) continue;
       if (padrao[0] === "api") {
         // `api` decidido por flags — recolhe o resto do segmento a partir
         // dali e aplica a mesma checagem de `comandoGhEhEscrita`.
-        if (comandoGhEhEscrita(valores.slice(idx + 1))) bloqueiaEscrita(segmento);
+        if (comandoGhEhEscrita(valoresW2.slice(idx + 1))) bloqueiaEscrita(segmento);
       } else {
         bloqueiaEscrita(segmento);
       }

@@ -59,3 +59,19 @@ Os achados 2 e 3 têm o mesmo conserto: o teto passa a contar também o número 
 ## Decisão pedida
 
 Liberar a sétima rodada para o conserto acima, ou parar o fluxo e abrir o PR com o que está (os achados 2 e 3 viram Issue; o 1 é regressão e precisaria entrar).
+
+## Rodada 7 e revisão 7
+
+A sétima rodada foi liberada pelo Luís ("pode fazer enquanto achar que é valido"). Ela fechou os quatro achados da revisão 6: o teto passou a contar heredocs (16) e `${x}gh` voltou a barrar. A revisão 7 reprovou com dois achados altos:
+1. **Cabeça do `gh`:** `${x}$'g'h`, `g\h` atrás de wrapper e `sudo $'g'h` num `cat > t.sh` executado davam 2 na base e 0 no HEAD. Foi a terceira revisão seguida com uma grafia nova da mesma classe.
+2. **Contagem:** `posicoesDeOperadorHeredoc` pula `${...}` e aspas duplas, mas o laço dos gates não. Com 20.000 heredocs dentro de `${y:-$(...)}`, o hook estourava o tempo.
+
+## Rodada 8 (liberada pela mesma autorização)
+
+Como a classe se repetiu, o conserto passou a cobri-la inteira, sem tapar a forma:
+- a cabeça do `gh` falha fechada, com três leituras do token;
+- o corpo analisado também passa pela varredura de texto da base, nos dois gates;
+- a bateria gera 450 casos (grafia × wrapper × contexto);
+- a contagem usa os heredocs que os gates processam, com a contagem bruta fora dos corpos de dado como piso.
+
+Nenhuma forma do revisor 7 ficou com 2 na base e 0 no HEAD, e as sete baterias de gate fecham com 0 falhas.

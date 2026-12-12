@@ -712,11 +712,11 @@ function segmentosParaGate(cmd) {
           for (const sub of segmentosParaGate(heredoc.corpo)) {
             if (sub.trim()) segmentos.push(sub);
           }
-        } else {
-          // Corpo é dado: não gera segmento, mas o texto fica para a
-          // varredura de padrões diretos (ver TEXTOS_DE_HEREDOC).
-          TEXTOS_DE_HEREDOC.push(heredoc.corpo);
         }
+        // O texto do corpo vai para a varredura de padrões diretos (ver TEXTOS_DE_HEREDOC).
+        // Revisao 7 (D17): também o corpo analisado, como todo corpo ia na base. Assim ele nunca
+        // fica mais fraco que a base (`sudo $'g'h pr merge 3` num `cat > t.sh` executado).
+        TEXTOS_DE_HEREDOC.push(heredoc.corpo);
 
         // Revisão do fluxo zerar-issues-3 (2026-09-13): só o CORPO é dado. O
         // resto da linha do heredoc (`cat <<EOF; gh issue close 12`, `&& gh`,

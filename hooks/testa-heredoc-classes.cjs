@@ -234,6 +234,11 @@ console.log("== invariante: comprimento e \\n preservados ==");
   teto("teto: " + (TETO_HEREDOCS + 1) + " heredocs vazios excedem pela contagem", t6.excede === true && t6.heredocs === TETO_HEREDOCS + 1, JSON.stringify(t6));
   const t7 = tetoDoAnalisado("cat > n.md <<'E'\nE\n".repeat(TETO_HEREDOCS + 1) + "ls");
   teto("teto: " + (TETO_HEREDOCS + 1) + " heredocs inertes tambem contam", t7.excede === true, JSON.stringify(t7));
+  // Revisao 7: heredoc dentro de `${...}` conta pela contagem bruta; `<<` no corpo de dado nao.
+  const t8 = tetoDoAnalisado("x=${y:-$(cat <<'E'\nE\n)}\n".repeat(TETO_HEREDOCS + 1) + "ls");
+  teto("teto: " + (TETO_HEREDOCS + 1) + " heredocs dentro de ${...} excedem", t8.excede === true && t8.heredocs > TETO_HEREDOCS, JSON.stringify(t8));
+  const t9 = tetoDoAnalisado("cat > x.cpp <<'EOF'\n" + "cout << a << b;\n".repeat(20) + "EOF");
+  teto("teto: 40 << de C++ num corpo de dado nao contam", t9.excede === false, JSON.stringify(t9));
   const t5 = tetoDoAnalisado("git status && ls");
   teto("teto: comando sem heredoc da zero", t5.excede === false && t5.bytes === 0 && t5.linhas === 0, JSON.stringify(t5));
 }

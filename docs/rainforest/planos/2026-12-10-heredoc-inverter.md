@@ -63,6 +63,12 @@ Os cenários "acima do orçamento" da emenda anterior (16 × 60 KB, 1 MB e outro
 
 A revisão 6 achou duas falhas no redesenho. A primeira: o teto de bytes não pega muitos heredocs pequenos. Com 1.000 heredocs vazios, dois gates levam 5,5 s. Com 20.000, o hook estoura o tempo e o comando passa. No `gate-publicacao-destino`, 700 heredocs de uma linha levam 46 s. A segunda: a junção do `${NOME}` da tarefa 11 fez `${x}gh issue close 7` deixar de barrar. A D14 passa a contar também os heredocs (tarefa 13), e a cabeça do `gh` ignora a variável colada (tarefa 14). O teto de contagem foi medido em 11/12. O corpus tem no máximo 15 operadores `<<` num comando. Com 64 heredocs, o pior caso leva 8,5 s no `gate-publicacao-destino` e 15 s no `gate-worktree`. Com 16 heredocs, que é o mesmo número do orçamento da lib, leva 3,5 s e 2,7 s. **O teto de contagem fica em 16.**
 
+## Emenda depois da revisão 7 (11/12, oitava rodada)
+
+A revisão 7 achou dois furos. Na contagem: `posicoesDeOperadorHeredoc` pula `${...}` e aspas duplas, mas o laço de heredoc dos gates não pula. Com 20.000 `x=${y:-$(cat <<'E' ...)}`, o hook estourava o tempo e o comando passava. Na cabeça do `gh`: `${x}$'g'h`, `g\h` atrás de wrapper e `sudo $'g'h` num `cat > t.sh` executado davam 2 na base e 0 no HEAD. Foi a terceira revisão seguida com uma grafia nova da mesma classe, então o conserto desta rodada fecha a classe inteira em vez de tapar a forma:
+- a contagem passa a contar os heredocs de verdade (`heredocsDoTexto`, que pula os corpos) e, quando o texto tem mais de 16 `<<`, também a contagem bruta fora dos corpos que são dado. A contagem bruta só conta a mais, então falha fechada (tarefa 15);
+- a cabeça do `gh` falha fechada, com três candidatos. O segmentador junta `${NOME:-palavra}` com palavra inerte. O corpo analisado também passa pela varredura de texto da base nos dois gates, o que garante por construção que o corpo nunca fica mais fraco que a base. A bateria gera os casos da classe: 25 grafias × 6 wrappers × 3 contextos (tarefa 16).
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
@@ -447,10 +453,52 @@ mutacao:
 
 pronto quando: `node hooks/testa-gate-subagente-sem-gh.cjs` sai com 0 falhas, e as formas do revisor 6 (`formas-nome.cjs`) não têm nenhum par com 2 na base e 0 no HEAD. Com a mutação, o caso da fixture falha.
 
+### 15. Contagem de heredocs que os gates realmente processam [tipo: implementar]
+atende: D14
+arquivos: `hooks/lib/heredoc.cjs`, `hooks/testa-heredoc-classes.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 13
+busca:
+- catalogo | listar --raiz hooks/lib | estendo tetoDoAnalisado de hooks/lib/heredoc.cjs:1225
+desfecho: estender
+prova: `node hooks/testa-heredoc-classes.cjs`
+mutacao:
+  arquivo: `hooks/lib/heredoc.cjs`
+  de: if (contaOperadoresBrutos(cmd) > TETO_HEREDOCS) {
+  para: if (false) {
+  bateria: `node hooks/testa-heredoc-classes.cjs`
+  fixture: testa-heredoc-classes.cjs, caso "teto: 17 heredocs dentro de ${...} excedem"
+
+**O que codar:** em `tetoDoAnalisado`, a primeira contagem é `heredocsDoTexto(cmd).length`, que pula o corpo de cada heredoc e para em 200. Quando `contaOperadoresBrutos(cmd)` (todo `<<` que não é `<<<`, sem olhar aspas nem expansão) passa de 16, a contagem passa a ser o máximo entre as duas. A bruta é feita sobre `mascararCorposDeHeredoc(cmd)`, para que o `<<` de um corpo de dado (C++, texto sobre heredoc) não conte. A mensagem diz "operadores `<<` (heredoc ou deslocamento)".
+
+**O que testar:** em `hooks/testa-heredoc-classes.cjs`, "teto: 17 heredocs dentro de ${...} excedem" e "teto: 40 << de C++ num corpo de dado nao contam". Em `hooks/testa-heredoc-custo.cjs`, acima do teto e com exit 2 em no máximo 5 s nos sete gates: "20000 heredocs dentro de ${y:-$(...)}" e "20000 heredocs dentro de "$(...)"". A mensagem do teto passa a citar "17 operadores".
+
+pronto quando: as duas baterias saem com 0 falhas, e os 9.335 comandos do corpus seguem sem nenhum acima do teto (o máximo medido é 8 heredocs). Com a mutação, o caso da fixture falha.
+
+### 16. Cabeça do `gh` em falha fechada e corpo analisado nunca mais fraco que a base [tipo: implementar]
+atende: D17
+arquivos: `hooks/gate-subagente-sem-gh.cjs`, `hooks/gate-fechar-issue.cjs`, `hooks/testa-gate-subagente-sem-gh.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 14
+busca:
+- catalogo | listar --raiz hooks | estendo indiceSequenciaGh de hooks/gate-subagente-sem-gh.cjs:188
+desfecho: estender
+prova: `node hooks/testa-gate-subagente-sem-gh.cjs`
+mutacao:
+  arquivo: `hooks/gate-subagente-sem-gh.cjs`
+  de: if (/(^|\/)gh(\.exe)?$/.test(t)) return true;
+  para: if (false) return true;
+  bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 450 combinacoes de grafia x wrapper x contexto barram"
+
+**O que codar:** no `gate-subagente-sem-gh`, `semVariavelColada` tira toda expansão que pode valer vazio (`${...}`, `$NOME` e os parâmetros especiais). `cabecaViraGh` testa três candidatos, e basta um virar `gh` (ou terminar em `/gh`): sem as expansões; sem os `${...}` e depois sem os `$`, porque `$'g'h` chega como `$gh`; e com `${NOME:-palavra}` trocado pela palavra. Na posição de comando, `cabecaViraGh` vale junto com `normalizarExecutavel`. Quando o token da posição de comando tem `$`, a W2 olha dali em diante, mesmo depois de wrapper conhecido. O segmentador junta `${NOME:-palavra}` cuja palavra seja só letras, dígitos e `_./-`. Nos dois gates, o corpo analisado também vai para `TEXTOS_DE_HEREDOC`, como todo corpo ia na base.
+
+**O que testar:** em `hooks/testa-gate-subagente-sem-gh.cjs`, a seção "revisao 7 classe". São 25 grafias que o bash lê como `gh` com as variáveis vazias, × 6 wrappers (nenhum, `env`, `sudo`, `nice -n 5`, `timeout 5`, `command`) × 3 contextos (topo, corpo `bash <<'EOF'`, `cat > t.sh` mais `sh t.sh`), e todas barram. Há também os controles `${x}ghost issue close 7`, `npm run ${x}gh`, `ls ${HOME}/gh` e `echo $HOME/ghx issue close 7`, que passam.
+
+pronto quando: a bateria sai com 0 falhas, e as formas do revisor 7 (`formas-novas`, `formas-reg` e `formas-nome`) não têm nenhum par com 2 na base e 0 no HEAD. Com a mutação, o caso da fixture falha.
+
 ### 7. Versão 2.30.0, README, CHANGELOG e a Issue da D12 [tipo: configurar]
 atende: D12, D13
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
-depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14
+depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
 O bump vai num commit próprio, com o título `Versao 2.30.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
 mutacao: n/a

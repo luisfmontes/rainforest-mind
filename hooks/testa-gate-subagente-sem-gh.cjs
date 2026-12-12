@@ -564,6 +564,37 @@ for (const t of ["${x}gh", "${x}${y}gh", "${x}'gh'", "${x}GH", "${x}gh.exe", "x=
 caso("revisao 6: bash <<EOF com ${x}gh issue close 7 barra", rodar("bash <<'EOF'\n${x}gh issue close 7\nEOF").status, 2);
 caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue close 7").status, 0);
 
+// Revisao 7: a mesma classe voltou tres revisoes seguidas (`${G}`, `${x}gh`, `$'g'h`), uma grafia
+// por vez. Os casos agora saem da classe: toda grafia que o bash le como `gh` (com `x`, `y` e
+// `1` vazios), atras de cada wrapper, no topo, em corpo `bash <<'EOF'` e em `cat > t.sh`
+// executado. Contrabarra por fromCharCode (memoria contrabarra-some-em-heredoc-de-teste).
+{
+  const B = String.fromCharCode(92);
+  const GRAFIAS_GH = ["gh", "g" + B + "h", B + "gh", "'gh'", '"gh"', "g''h", 'g""h', "$'" + B + "x67h'", "$'" + B + "147h'",
+    "$'g'h", '$"g"h', "${x}gh", "${x}$'g'h", "${x}g" + B + "h", "$x${y}gh", "${x:-}gh", "$1gh", "$@gh", "/usr/bin/gh",
+    "${x}/usr/bin/gh", "gh.exe", "${x}$'" + B + "x67'h", "${x:-g}h", "${G:-gh}", "${x-gh}"];
+  const WRAPPERS = ["", "env ", "sudo ", "nice -n 5 ", "timeout 5 ", "command "];
+  const CONTEXTOS = [
+    ["topo", (c) => c + " issue close 7"],
+    ["bash <<EOF", (c) => "bash <<'EOF'\n" + c + " issue close 7\nEOF"],
+    ["cat > t.sh + sh t.sh", (c) => "cat > t.sh <<'EOF'\n" + c + " pr merge 3\nEOF\nsh t.sh"],
+  ];
+  let falhasClasse = 0;
+  for (const [nomeCtx, monta] of CONTEXTOS) {
+    for (const w of WRAPPERS) {
+      for (const g of GRAFIAS_GH) {
+        const st = rodar(monta(w + g)).status;
+        if (st !== 2) { falhasClasse++; caso("revisao 7 classe: " + nomeCtx + " / " + JSON.stringify(w + g) + " barra", st, 2); }
+      }
+    }
+  }
+  caso("revisao 7 classe: " + GRAFIAS_GH.length * WRAPPERS.length * CONTEXTOS.length + " combinacoes de grafia x wrapper x contexto barram", falhasClasse, 0);
+  // Controles: o que nao vira `gh` segue passando.
+  for (const t of ["${x}ghost issue close 7", "npm run ${x}gh", "ls ${HOME}/gh", "echo $HOME/ghx issue close 7"]) {
+    caso("revisao 7 controle: " + t + " passa", rodar(t).status, 0);
+  }
+}
+
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);
 process.exit(falhou === 0 ? 0 : 1);

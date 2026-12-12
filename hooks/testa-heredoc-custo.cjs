@@ -114,6 +114,9 @@ const formasAcima = [
   ["20000 heredocs vazios", "bash <<'E'\nE\n".repeat(20000) + "ls"],
   ["700 heredocs de uma linha publicando", Array.from({ length: 700 }, (_, i) => "bash <<'E'\ncd d" + i + " && gh issue create --title t --body x\nE\n").join("") + "ls"],
   ["5000 cat > t.sh vazios e bash t.sh", "cat > t.sh <<'E'\nE\n".repeat(5000) + "bash t.sh"],
+  // Revisao 7: heredoc dentro de `${...}` e de `"$(...)"`, que a contagem por operador nao via.
+  ["20000 heredocs dentro de ${y:-$(...)}", "x=${y:-$(cat <<'E'\nE\n)}\n".repeat(20000) + "gh issue close 7"],
+  ["20000 heredocs dentro de \"$(...)\"", "echo \"$(cat <<'E'\nE\n)\"\n".repeat(20000) + "git add -A"],
 ];
 console.log("== D14/D16: acima do teto, exit 2 em ate " + LIMITE_MS + " ms ==");
 for (const [forma, cmd] of formasAcima) {
@@ -126,7 +129,7 @@ for (const [forma, cmd] of formasAcima) {
 // A mensagem do teto de contagem cita quantos heredocs o comando tem.
 {
   const r = rodar("gate-fechar-issue", "bash <<'E'\nE\n".repeat(TETO_HEREDOCS + 1) + "ls");
-  caso("mensagem do teto cita " + (TETO_HEREDOCS + 1) + " heredocs", r.status === 2 && r.stderr.includes((TETO_HEREDOCS + 1) + " heredocs"), resumo(r));
+  caso("mensagem do teto cita " + (TETO_HEREDOCS + 1) + " operadores", r.status === 2 && r.stderr.includes((TETO_HEREDOCS + 1) + " operadores"), resumo(r));
 }
 
 // ---- D17: corpo analisado nunca mais fraco que o topo ----
