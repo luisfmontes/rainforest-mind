@@ -622,6 +622,17 @@ gate "codex citado em posicao de comando BARRA (aspas simples)" 2 "$(b "'codex' 
 gate "codex citado em posicao de argumento (echo) PASSA"        0 "$(b 'echo "codex"' "$R")"
 
 echo
+echo "== #789: heredoc antes de CLI que escreve =="
+# O mapa de cwd e a busca da CLI leem o mesmo texto, com o corpo de heredoc que e dado
+# mascarado. Com parentese ou aspa no corpo, o `cd` depois do heredoc ficava incerto.
+# O nome do interpretador entra como argumento: so o texto do comando, nunca executado (testa-dependencias-de-bateria).
+h789() { printf 'cd %s && %s - <<'"'"'PY'"'"'\n%s\nPY\ncd %s && codex exec x' "$1" "python" "$2" "$3"; }
+gate "789 corpo print(it's) e CLI no worktree passa" 0 "$(b "$(h789 "$RAIZ" 'print("it'"'"'s ok")' "$WT")" "$R")"
+gate "789 corpo # don't e CLI no worktree passa"     0 "$(b "$(h789 "$RAIZ" "# don't" "$WT")" "$R")"
+gate "789 guarda bash <<'EOF' com CLI no corpo, no principal, barra" 2 "$(b "$(printf 'bash <<'"'"'EOF'"'"'\ncodex exec x\nEOF')" "$R")"
+gate "789 guarda cd <principal> antes do CLI barra"  2 "$(b "$(h789 "$RAIZ" 'print("it'"'"'s ok")' "$R")" "$WT")"
+
+echo
 echo "== A1: alvosBash usa o ULTIMO -C, nao o primeiro (rodada 4, lote 3) =="
 # `git -C <a> -C <b> commit` roda em <b> de verdade — o git usa o ultimo. Um
 # match unico no regex pegava o PRIMEIRO, entao worktree-depois-principal

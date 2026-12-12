@@ -70,7 +70,7 @@ const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
 const { normalizarComando, corposDeSubstituicao, expandirChaves } = require(path.join(__dirname, "lib", "palavra-bash.cjs"));
-const { mascararCorposDeHeredoc } = require(path.join(__dirname, "lib", "heredoc.cjs"));
+const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require(path.join(__dirname, "lib", "heredoc.cjs"));
 const {
   tokensComAspas, ehComando, WRAPPERS_QUE_REPASSAM, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require(path.join(__dirname, "lib", "tokens-comando.cjs"));
@@ -2219,6 +2219,14 @@ function main() {
     if (alvo) { alvos = [{ dir: alvo, incerto: false }]; motivo = `Escrita (${nome}) em ${alvo}`; }
   } else if ((nome === "Bash" || nome === "PowerShell") && typeof entrada.command === "string") {
     const ehPS = nome === "PowerShell";
+    if (!ehPS) {
+      // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+      const tetoHeredoc = tetoDoAnalisado(entrada.command);
+      if (tetoHeredoc.excede) {
+        process.stderr.write("BLOQUEADO pelo gate de worktree do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+        process.exit(2);
+      }
+    }
     // #530 (D5): expansao de chaves que estoura o teto nao e conferida em nenhum
     // segmento. Barrar antes de qualquer outra conta, com o motivo no stderr.
     if (cwdPorSegmento(entrada.command, cwd, ehPS).some((s) => s.estouro)) {
@@ -2257,9 +2265,13 @@ function main() {
         // worktree, e o gate liberava lendo o lugar errado. Mais de uma CLI
         // na mesma linha, cada uma com o seu proprio cwd — bloqueia na
         // PRIMEIRA que estiver fora de worktree (bloqueia() sai o processo).
-        const achadas = procuraCLI(entrada.command, CLIS_QUE_ESCREVEM, nome);
+        // #789 (D8): a busca da CLI e o mapa de cwd leem o MESMO texto, com o corpo de
+        // heredoc que e dado mascarado (#737). O casamento e por indice de segmento,
+        // entao nao ha reserva crua: um indice de um texto nao vale no outro.
+        const textoDoMapa = ehPS ? entrada.command : mascaraHeredocsBash(entrada.command);
+        const achadas = procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome);
         if (achadas.length) {
-          const porSegmento = cwdPorSegmento(entrada.command, cwd, ehPS);
+          const porSegmento = cwdPorSegmento(textoDoMapa, cwd, ehPS);
           for (const achado of achadas) {
             const doSegmento = porSegmento[achado.indiceSegmento] || { cwd, incerto: true };
             const incerto = achado.incerto || doSegmento.incerto;

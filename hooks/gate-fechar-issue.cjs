@@ -42,7 +42,7 @@ const {
 const { cwdPorSegmento: cwdPorSegmentoDaLib, normalizarMsys, comLeituraAntiga, pipeDeNoclobber } = require("./lib/cwd-efetivo.cjs");
 // #736: o mapa de cwd sai da leitura antiga, a mesma do `segmentosParaGate` deste gate.
 const cwdPorSegmento = (...a) => comLeituraAntiga(() => cwdPorSegmentoDaLib(...a));
-const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc } = require("./lib/heredoc.cjs");
+const { corpoDeHeredoc, linhaDoHeredocTemInterpretador, fimDaLinhaLogica, restoDepoisDoHeredoc, mascararCorposDeHeredoc, classificarDestinoDoHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
 /**
  * Normaliza o nome de um executável: remove caminho, extensão e aspas.
@@ -705,18 +705,18 @@ function segmentosParaGate(cmd) {
         }
         atual += cmd.slice(i + 2, j);
 
-        // Se o comando é um interpretador, processar o corpo recursivamente
-        // `heredoc.comando` continua no contrato da função; a decisão usa a
-        // linha inteira (sexta revisão): `(bash)`, `{ bash; }`, `| bash`.
-        if (linhaDoHeredocTemInterpretador(cmd, i)) {
+        // Se o corpo vai para shell, processar o corpo recursivamente.
+        // #789 (D8): quem decide é a classe do destino (#737, D1): `analisado` é
+        // código; `inerte` e `naoshell` são dado e vão para a varredura direta.
+        if (classificarDestinoDoHeredoc(cmd, i, heredoc, Math.min(heredoc.fim, cmd.length)).classe === "analisado") {
           for (const sub of segmentosParaGate(heredoc.corpo)) {
             if (sub.trim()) segmentos.push(sub);
           }
-        } else {
-          // Corpo é dado: não gera segmento, mas o texto fica para a
-          // varredura de padrões diretos (ver TEXTOS_DE_HEREDOC).
-          TEXTOS_DE_HEREDOC.push(heredoc.corpo);
         }
+        // O texto do corpo vai para a varredura de padrões diretos (ver TEXTOS_DE_HEREDOC).
+        // Revisao 7 (D17): também o corpo analisado, como todo corpo ia na base. Assim ele nunca
+        // fica mais fraco que a base (`sudo $'g'h pr merge 3` num `cat > t.sh` executado).
+        TEXTOS_DE_HEREDOC.push(heredoc.corpo);
 
         // Revisão do fluxo zerar-issues-3 (2026-09-13): só o CORPO é dado. O
         // resto da linha do heredoc (`cat <<EOF; gh issue close 12`, `&& gh`,
@@ -1792,19 +1792,43 @@ function ehPrefixoOuWrapperConhecido(exe) {
  * dessincroniza a contagem), devolve `null` (conservador, mesma postura de
  * antes).
  */
+// Indice de cada mapa por texto (trim) -> entradas na ordem do mapa. Comando grande gera
+// milhares de segmentos (corpo analisado linha a linha), e varrer o mapa a cada um era
+// quadratico (revisao 3 do heredoc-inverter: +4,0 s com 16 corpos de 60 KB).
+const INDICES_DE_MAPA = new WeakMap();
+function indiceDoMapa(mapaCwd) {
+  let m = INDICES_DE_MAPA.get(mapaCwd);
+  if (m) return m;
+  m = new Map();
+  for (const entrada of mapaCwd) {
+    const k = entrada.seg.trim();
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(entrada);
+  }
+  INDICES_DE_MAPA.set(mapaCwd, m);
+  return m;
+}
 function cwdDoSegmento(segmento, mapaCwd, ordem) {
   if (!mapaCwd) return null;
   const alvo = segmento.trim();
-  let contagem = 0;
-  for (const entrada of mapaCwd) {
-    if (entrada.seg.trim() !== alvo) continue;
-    if (contagem === ordem) {
-      return entrada.incerto ? null : entrada.cwd;
-    }
-    contagem += 1;
+  const iguais = indiceDoMapa(mapaCwd).get(alvo) || [];
+  const contagem = iguais.length;
+  if (ordem < contagem) {
+    const entrada = iguais[ordem];
+    return entrada.incerto ? null : entrada.cwd;
+  }
+  // #789 (D8): o mapa de cima e montado sobre o texto com os corpos de heredoc que
+  // sao dado mascarados. Segmento que nao casa com NENHUMA entrada dele (o texto
+  // dele vem de dentro de um corpo) procura no mapa do texto cru, com a mesma
+  // ordem. Entrada que casa e esta incerta vale como esta, como na #780.
+  if (contagem === 0 && mapaCwd === MAPA_CWD_MASCARADO && MAPA_CWD_CRU !== mapaCwd) {
+    return cwdDoSegmento(segmento, MAPA_CWD_CRU, ordem);
   }
   return null;
 }
+// Os dois mapas do comando inteiro (#789): o mascarado e a reserva crua.
+let MAPA_CWD_MASCARADO = null;
+let MAPA_CWD_CRU = null;
 
 // Arquivos ja lidos por `source`/`.` neste processo (corta ciclo `. a` -> `. a`).
 const ARQUIVOS_SOURCE_VISTOS = new Set();
@@ -2134,6 +2158,14 @@ function main() {
 
   const comando = (ev.tool_input && ev.tool_input.command) || "";
   if (!comando) process.exit(0);
+  if (nome === "Bash") {
+    // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+    const tetoHeredoc = tetoDoAnalisado(comando);
+    if (tetoHeredoc.excede) {
+      process.stderr.write("BLOQUEADO pelo gate de fechamento de Issue do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+      process.exit(2);
+    }
+  }
 
   // Rodada 15, lote 3, 2026-09-04: cwd de CADA segmento da linha, calculado
   // uma vez sobre a linha inteira (mesma função que `gate-worktree.cjs` e
@@ -2147,6 +2179,12 @@ function main() {
   const mapaCwd = nome === "PowerShell"
     ? cwdPorSegmento(comando, cwdDoEvento, false, { ferramentaPowerShell: true })
     // #752: no Bash, o `>|` é redirecionamento, e a palavra seguinte é o arquivo.
+    : cwdPorSegmento(mascararCorposDeHeredoc(comando), cwdDoEvento, undefined, { noclobber: true });
+  MAPA_CWD_MASCARADO = mapaCwd;
+  // Sem corpo mascarado os dois textos sao o mesmo: o mapa cru e o mesmo mapa (a
+  // classificacao esta em cache para este comando, e a mascara e linear).
+  MAPA_CWD_CRU = nome === "PowerShell" || mascararCorposDeHeredoc(comando) === comando
+    ? mapaCwd
     : cwdPorSegmento(comando, cwdDoEvento, undefined, { noclobber: true });
 
   // Rodada 16, lote 3, 2026-09-04: contador por texto de segmento,

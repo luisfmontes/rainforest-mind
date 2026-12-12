@@ -27,7 +27,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { colapsaContinuacaoDeLinha, tokensComAspas, posicaoDeComando, textoAPartir, desempacotarWrapperDeString, pularFlagsDoWrapper } = require("./lib/tokens-comando.cjs");
 const { segmentosComAspas } = require("./lib/cwd-efetivo.cjs");
-const { mascararCorposDeHeredoc } = require("./lib/heredoc.cjs");
+const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
 // Corpo de heredoc é texto, não comando
 function semCorpoDeHeredoc(comando) {
@@ -314,6 +314,12 @@ function main() {
   const entrada = payload.tool_input;
   const comando = entrada && entrada.command;
   if (typeof comando !== "string") process.exit(0);
+  // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
+  const tetoHeredoc = tetoDoAnalisado(comando);
+  if (tetoHeredoc.excede) {
+    process.stderr.write("BLOQUEADO pelo gate de bateria sem timeout do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
+    process.exit(2);
+  }
 
   // Projeto do evento, mesmo que worktree em isolamento
   const projeto = payload.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();

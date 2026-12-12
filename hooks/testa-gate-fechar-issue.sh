@@ -5053,6 +5053,21 @@ C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi5 "cd $SBP_WIN_WT && gh pr create -t x 
 printf '%s\n' 'gh pr create -t x --body-file corpo.txt >| log.txt' > "$SBP_WIN_PRINCIPAL/f752.sh"
 T752=PowerShell C752="$SBP_WIN_PRINCIPAL" caso_752 752-fi6 ". ./f752.sh" 0
 
+# #789 (D8): heredoc com corpo que e dado antes do gh. O mapa de cwd le o corpo como dado,
+# e o `cd` depois do heredoc leva o gh ao worktree (corpo.txt fecha #12, sem evidencia: barra)
+# ou ao principal (corpo.txt nao fecha nada: passa). O cwd do evento e o outro lado.
+# O nome do interpretador entra como argumento: so o texto do comando, nunca executado (testa-dependencias-de-bateria).
+c789() { printf 'cd %s && %s - <<'"'"'PY'"'"'\n%s\nPY\ncd %s && gh pr create -t x --body-file corpo.txt' "$1" "python" "$2" "$3"; }
+C752="$SBP_WIN_PRINCIPAL" caso_752 789-ctl "$(c789 "$SBP_WIN_PRINCIPAL" 'p = 1' "$SBP_WIN_WT")" 2 "#12"
+C752="$SBP_WIN_PRINCIPAL" caso_752 789-print "$(c789 "$SBP_WIN_PRINCIPAL" 'print("it'"'"'s ok")' "$SBP_WIN_WT")" 2 "#12"
+C752="$SBP_WIN_PRINCIPAL" caso_752 789-dont "$(c789 "$SBP_WIN_PRINCIPAL" "# don't" "$SBP_WIN_WT")" 2 "#12"
+caso_752 789-ctl-volta "$(c789 "$SBP_WIN_WT" 'p = 1' "$SBP_WIN_PRINCIPAL")" 0
+caso_752 789-print-volta "$(c789 "$SBP_WIN_WT" 'print("it'"'"'s ok")' "$SBP_WIN_PRINCIPAL")" 0
+caso_752 789-dont-volta "$(c789 "$SBP_WIN_WT" "# don't" "$SBP_WIN_PRINCIPAL")" 0
+# Guardas: corpo que vai para shell continua codigo, e o `cd` dele move o gh.
+C752="$SBP_WIN_PRINCIPAL" caso_752 789-g-stdin "$(printf '. /dev/stdin <<'"'"'EOF'"'"'\ncd %s\nEOF\ngh pr create -t x --body-file corpo.txt' "$SBP_WIN_WT")" 2 "#12"
+caso_752 789-catsh "$(printf 'cat > t789.sh <<'"'"'EOF'"'"'\ngh issue close 1\nEOF\nsh t789.sh')" 2
+
 # Resultado final
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="

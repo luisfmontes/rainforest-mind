@@ -529,6 +529,78 @@ caso(
   JSON.stringify(["cat <<EOF", "gh pr create --title t --body-file a.md"]),
 );
 
+// --- #789: o mapa de cwd le o corpo do heredoc como dado ---
+console.log("== gate-subagente-sem-gh (#789: heredoc antes de bash run.sh) ==");
+const r789 = path.join(caixa, "r789");
+const d789 = path.join(caixa, "d789");
+const d789ok = path.join(caixa, "d789ok");
+const o789 = path.join(caixa, "o789");
+for (const d of [r789, d789, d789ok, o789]) fs.mkdirSync(d, { recursive: true });
+fs.writeFileSync(path.join(d789, "run.sh"), "gh issue comment 1 --body x\n");
+fs.writeFileSync(path.join(d789ok, "run.sh"), "echo ok\n");
+const cmd789 = (corpo, dir) => "cd '" + r789 + "' && python - <<'PY'\n" + corpo + "\nPY\ncd '" + dir + "' && bash run.sh";
+caso("789 corpo # don't antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("# don't", d789), o789).status, 2);
+// O `'` solto (fora de aspas duplas) e o que desalinhava o mapa de cwd na base.
+caso("789 corpo print(it's) antes de bash run.sh em outra pasta barra", rodarComCwd(cmd789("print(it's)", d789), o789).status, 2);
+caso("789 controle corpo p = 1 barra", rodarComCwd(cmd789("p = 1", d789), o789).status, 2);
+caso("789 legitimo: run.sh sem gh passa", rodarComCwd(cmd789("# don't", d789ok), o789).status, 0);
+
+// D17 (revisao 5): o segmentador partia em `{`/`}` e `${G} issue close 7` virava `$`, `G` e o
+// resto, sem o `gh` na frente da familia. `$G` sempre barrou; `${G}` passava na base e no HEAD.
+caso("D17 ${G} issue close 7 no topo barra", rodar("${G} issue close 7").status, 2);
+caso("D17 cat > t.sh com ${G} issue close 7 e bash t.sh barra", rodar("cat > t.sh <<'EOF'\n${G} issue close 7\nEOF\nbash t.sh").status, 2);
+// Controles: `${G}` fora da sequencia `gh <familia> <verbo>` passa, como `$G` passa.
+caso("D17 echo ${G} > nota.txt passa", rodar("echo ${G} > nota.txt").status, 0);
+caso("D17 x=${G:-gh}; echo ok passa", rodar("x=${G:-gh}; echo ok").status, 0);
+// Revisao de seguranca do commit 5c964878: so `${NOME}` simples fica inteiro. O que roda dentro
+// das chaves (substituicao, funsub do bash 5.3) segue virando segmento, como na base.
+caso("D17 echo ${x:-$(gh issue close 7)} barra", rodar("echo ${x:-$(gh issue close 7)}").status, 2);
+caso("D17 echo ${ gh issue close 7; } barra", rodar("echo ${ gh issue close 7; }").status, 2);
+// Revisao 6: com `${NOME}` inteiro no token, `${x}gh` deixou de ser lido como `gh` (na base o
+// segmentador partia nas chaves e barrava). A variavel pode valer vazio: sai da comparacao.
+for (const t of ["${x}gh", "${x}${y}gh", "${x}'gh'", "${x}GH", "${x}gh.exe", "x=1 ${x}gh", "env ${x}gh", "time ${x}gh", "nohup ${x}gh", "$x${y}gh"]) {
+  caso("revisao 6: " + t + " issue close 7 barra", rodar(t + " issue close 7").status, 2);
+}
+caso("revisao 6: bash <<EOF com ${x}gh issue close 7 barra", rodar("bash <<'EOF'\n${x}gh issue close 7\nEOF").status, 2);
+caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue close 7").status, 0);
+
+// Revisao 7: a mesma classe voltou tres revisoes seguidas (`${G}`, `${x}gh`, `$'g'h`), uma grafia
+// por vez. Os casos agora saem da classe: toda grafia que o bash le como `gh` (com `x`, `y` e
+// `1` vazios), atras de cada wrapper, no topo, em corpo `bash <<'EOF'` e em `cat > t.sh`
+// executado. Contrabarra por fromCharCode (memoria contrabarra-some-em-heredoc-de-teste).
+{
+  const B = String.fromCharCode(92);
+  const GRAFIAS_GH = ["gh", "g" + B + "h", B + "gh", "'gh'", '"gh"', "g''h", 'g""h', "$'" + B + "x67h'", "$'" + B + "147h'",
+    "$'g'h", '$"g"h', "${x}gh", "${x}$'g'h", "${x}g" + B + "h", "$x${y}gh", "${x:-}gh", "$1gh", "$@gh", "/usr/bin/gh",
+    "${x}/usr/bin/gh", "gh.exe", "${x}$'" + B + "x67'h", "${x:-g}h", "${G:-gh}", "${x-gh}", "${x}$y'gh'", '${x}$y"gh"', "${x:-${y}}gh", '"${a:-${b:-g}}h"'];
+  const WRAPPERS = ["", "env ", "sudo ", "nice -n 5 ", "timeout 5 ", "command "];
+  const CONTEXTOS = [
+    ["topo", (c) => c + " issue close 7"],
+    ["bash <<EOF", (c) => "bash <<'EOF'\n" + c + " issue close 7\nEOF"],
+    ["cat > t.sh + sh t.sh", (c) => "cat > t.sh <<'EOF'\n" + c + " pr merge 3\nEOF\nsh t.sh"],
+  ];
+  let falhasClasse = 0;
+  for (const [nomeCtx, monta] of CONTEXTOS) {
+    for (const w of WRAPPERS) {
+      for (const g of GRAFIAS_GH) {
+        const st = rodar(monta(w + g)).status;
+        if (st !== 2) { falhasClasse++; caso("revisao 7 classe: " + nomeCtx + " / " + JSON.stringify(w + g) + " barra", st, 2); }
+      }
+    }
+  }
+  // Revisao 10: aspas duplas entregam o token inteiro; so a varredura repetida de chaves desfaz
+  // o aninhamento, e acima de 16 niveis ela falha fechada.
+  for (const n of [2, 15, 17, 40]) {
+    const t = '"' + "${a:-".repeat(n) + "g" + "}".repeat(n) + 'h" issue close 7';
+    caso("revisao 10: " + n + " niveis de ${a:- entre aspas barra", rodar(t).status, 2);
+  }
+  caso("revisao 7 classe: " + GRAFIAS_GH.length * WRAPPERS.length * CONTEXTOS.length + " combinacoes de grafia x wrapper x contexto barram", falhasClasse, 0);
+  // Controles: o que nao vira `gh` segue passando.
+  for (const t of ["${x}ghost issue close 7", "npm run ${x}gh", "ls ${HOME}/gh", "echo $HOME/ghx issue close 7"]) {
+    caso("revisao 7 controle: " + t + " passa", rodar(t).status, 0);
+  }
+}
+
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);
 process.exit(falhou === 0 ? 0 : 1);

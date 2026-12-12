@@ -1,0 +1,808 @@
+{
+  "slug": "2026-12-10-heredoc-inverter",
+  "titulo": "Máscara de heredoc: corpo é dado só quando vai para consumidor inerte (#737, #789, #790)",
+  "criado_em": "2026-12-10",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-10-heredoc-inverter.md",
+    "em": "2026-12-11"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-10-heredoc-inverter.md",
+    "tarefas": 12,
+    "paralelas": [],
+    "em": "2026-12-11"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-12",
+    "comando": "node hooks/testa-heredoc-custo.cjs",
+    "saida": "== resultado: 257 ok, 0 falha(s) ==",
+    "tarefas_ok": 19,
+    "tarefas": 19,
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T20:28:34.209Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 2,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:02:14.206Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 3,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-10T23:51:50.541Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 4,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T01:11:30.521Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 4,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 6,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 5,
+        "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02",
+        "ts": "2026-12-11T03:00:55.888Z"
+      },
+      {
+        "tarefa": 8,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T17:44:16.779Z"
+      },
+      {
+        "tarefa": 9,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T18:53:05.722Z"
+      },
+      {
+        "tarefa": 10,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T18:53:05.722Z"
+      },
+      {
+        "tarefa": 11,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T18:53:05.722Z"
+      },
+      {
+        "tarefa": 12,
+        "hash_base": "9d1e9588",
+        "iteracao": 1,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T18:53:05.722Z"
+      },
+      {
+        "tarefa": 7,
+        "hash_base": "9d1e9588",
+        "iteracao": 6,
+        "sessao": "b4647302-1dce-4e3c-8efd-dbd307f0549a",
+        "ts": "2026-12-11T19:01:19.898Z"
+      }
+    ],
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-classes.cjs, caso D4 cat > t.sh + sh *.sh: analisado"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-staging-total.sh, secao #737, casos 737-f1 a 737-f5"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-fechar-issue.sh, casos 789-print e 789-dont"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso 789 corpo # dont antes de bash run.sh em outra pasta barra"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-worktree.sh, caso 789 corpo print(its) e CLI no worktree passa"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "tarefa so ajusta a fixture 736-b4 e confere consumidores; sem comportamento novo a inverter"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "versao, README, CHANGELOG: documentacao sem comportamento"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-classes.cjs, caso teto: uma linha acima do teto de linhas excede"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso acima do teto barra nos sete (gate-subagente-sem-gh)"
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso mesmo gh publicando em cwds distintos no topo, 64 KB: gate-publicacao-destino"
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso D17 ${G} issue close 7 no topo barra"
+      },
+      {
+        "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso 1 MB analisado: gate-staging-total sai 2"
+      },
+      {
+        "tarefa": 13,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-classes.cjs, caso teto: 17 heredocs vazios excedem pela contagem"
+      },
+      {
+        "tarefa": 15,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-classes.cjs, caso teto: 17 heredocs dentro de ${...} excedem"
+      },
+      {
+        "tarefa": 16,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 522 combinacoes de grafia x wrapper x contexto barram"
+      },
+      {
+        "tarefa": 17,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso token com 8000 ${x:- sem fechar no topo: gate-subagente-sem-gh"
+      },
+      {
+        "tarefa": 18,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso case in repetido sem esac no topo, 96 KB: gate-staging-total"
+      },
+      {
+        "tarefa": 19,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso 14000 parenteses de prosa aninhados no topo, 98 KB: gate-staging-total"
+      },
+      {
+        "tarefa": 14,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 522 combinacoes de grafia x wrapper x contexto barram"
+      }
+    ],
+    "em": "2026-12-12",
+    "reaberturas": 12
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "1cb0bb1dc89caf8985b57e1efc7f57d694674021",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-10-heredoc-inverter.json"
+      ]
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "abb004d0f1b320535",
+        "veredito": "ok",
+        "em": "2026-12-12",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-abb004d0f1b320535.jsonl"
+      }
+    ],
+    "em": "2026-12-12",
+    "achados": 0,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "abf70c0a66674f158",
+            "veredito": "reprovado",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-abf70c0a66674f158.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae03245b875eb6d73",
+            "veredito": "reprovado",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-ae03245b875eb6d73.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a9a0c64687c47258f",
+            "veredito": "reprovado",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-a9a0c64687c47258f.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acb349ad4b2da253e",
+            "veredito": "reprovado",
+            "em": "2026-12-10",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-acb349ad4b2da253e.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa094f4eefafc47ba",
+            "veredito": "reprovado",
+            "em": "2026-12-11",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a7da4fd3-b105-46ad-bb9c-d5ade2a68b02/subagents/agent-aa094f4eefafc47ba.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 6,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a27bfe031a0866d2f",
+            "veredito": "reprovado",
+            "em": "2026-12-11",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a27bfe031a0866d2f.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a4301ae046b3be561",
+            "veredito": "reprovado",
+            "em": "2026-12-11",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a4301ae046b3be561.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7f354cf216f544d9",
+            "veredito": "reprovado",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a7f354cf216f544d9.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a713d7eb5f1d67350",
+            "veredito": "reprovado",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a713d7eb5f1d67350.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a2c0a6cbec8933a66",
+            "veredito": "reprovado",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a2c0a6cbec8933a66.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a414e7f6499f2c343",
+            "veredito": "ok",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a414e7f6499f2c343.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 7,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a414e7f6499f2c343",
+            "veredito": "ok",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a414e7f6499f2c343.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 8,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ae5e46ed0fb791e19",
+            "veredito": "ok",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-ae5e46ed0fb791e19.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 9,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acee551956ecc0251",
+            "veredito": "ok",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-acee551956ecc0251.jsonl"
+          }
+        ]
+      }
+    ],
+    "rodadas_extra": [
+      {
+        "texto": "Luís liberou a 4a rodada em 10/12: indexar o mapa de cwd por texto no gate-subagente-sem-gh e no gate-fechar-issue e medir com os cenarios do revisor",
+        "em": "2026-12-10"
+      },
+      {
+        "texto": "Luís liberou a 5a rodada em 10/12: indice por texto e cwds sem repeticao no cwdsDoSegmentoGh do gate-publicacao-destino, com caso de bateria de heredoc unico grande",
+        "em": "2026-12-10"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 7ª rodada para teto por contagem de heredocs e normalização de ${x}gh",
+        "em": "2026-12-11"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 8ª rodada, classe da cabeça do gh em falha fechada e contagem dos heredocs ocultos",
+        "em": "2026-12-12"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 9ª rodada, cabeça do gh sem regex quadrático (achado de custo da revisão 8)",
+        "em": "2026-12-12"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 10ª rodada, staging linear e quarta leitura do gh (achados da revisão 9)",
+        "em": "2026-12-12"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 11ª rodada, parenteseDeProsa numa passada (achado de custo da revisão 10)",
+        "em": "2026-12-12"
+      }
+    ],
+    "base": "659401b0",
+    "head": "1cb0bb1d",
+    "destinos": [
+      {
+        "pendente": "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
+        "destino": "resolvida",
+        "evidencia": "classesDoComando calcula por ponto fixo uma vez por comando (hooks/lib/heredoc.cjs); testa-heredoc-custo.cjs 250 ok, revisao 11 VEREDITO: ok"
+      },
+      {
+        "pendente": "[baixa] >&10 e >&$fd fora da regex do descritor (D5)",
+        "destino": "resolvida",
+        "evidencia": "hooks/lib/heredoc.cjs:916 cobre (?:[3-9]|\\d{2,}|\\$) depois de >&"
+      },
+      {
+        "pendente": "[baixa] docstring de mascararCorposDeHeredoc descrevia as quatro condicoes antigas",
+        "destino": "resolvida",
+        "evidencia": "grep 'quatro condi' em hooks/lib/heredoc.cjs sem resultado; docstring descreve as tres classes"
+      },
+      {
+        "pendente": "[baixa] interpretadorNaoShellDoHeredoc sem chamador",
+        "destino": "resolvida",
+        "evidencia": "grep interpretadorNaoShellDoHeredoc em hooks/ sem resultado: a funcao saiu"
+      },
+      {
+        "pendente": "[baixa] palavra case em prosa desligava a D7 no staging",
+        "destino": "resolvida",
+        "evidencia": "temCaseComEsac exige case, in e esac em ordem (hooks/gate-staging-total.cjs); testa-gate-staging-total.sh 469 ok"
+      },
+      {
+        "pendente": "[baixa] familia #801: substituicao entre aspas, PS4, GIT_EDITOR, hook e config gravados por heredoc",
+        "destino": "plantada",
+        "ref": "#801"
+      },
+      {
+        "pendente": "[baixa] caso 789 print(its) do subagente-sem-gh nao discrimina na base",
+        "destino": "descartada",
+        "motivo": "a discriminacao do #789 fica com o caso '789 corpo # don't antes de bash run.sh em outra pasta barra', fixture da tarefa 4, vermelho na catraca; print(it's) e cobertura adicional"
+      },
+      {
+        "pendente": "[media] custo por tamanho: 16 heredocs de 4 KB levavam 40 s no gate-fechar-issue; o teto contava so heredocs e os gates refazem o ponto fixo a cada heredoc",
+        "destino": "resolvida",
+        "evidencia": "teto D14 de 32 KB / 1.000 linhas / 16 heredocs; testa-heredoc-custo.cjs '16 heredocs repartindo o teto' abaixo de 5 s nos sete gates, 250 ok"
+      },
+      {
+        "pendente": "[baixa] case seguido de in em prosa ainda desligava a D7",
+        "destino": "resolvida",
+        "evidencia": "temCaseComEsac exige esac depois do in (tarefa 18); testa-gate-staging-total.sh 469 ok"
+      },
+      {
+        "pendente": "[baixa] familia #801: 1>&3 com descritor depois de stdout explicito",
+        "destino": "plantada",
+        "ref": "#801"
+      },
+      {
+        "pendente": "[media] fora do orcamento todo corpo e analisado e segmentado linha a linha; cwdDoSegmento varre o mapa (e a reserva crua) por segmento: 16 x 60 KB leva +7,7 s no gate-subagente-sem-gh e +4,0 s no gate-fechar-issue, e 1 MB fura 1,5 s em 5 de 11 repeticoes",
+        "destino": "resolvida",
+        "evidencia": "indice por texto (rodada 4) e teto D14: '16 x 60 KB analisados' e '1 MB analisado' saem 2 em ate 5 s nos sete gates (testa-heredoc-custo.cjs, 250 ok)"
+      },
+      {
+        "pendente": "[baixa] familia #801: comentario no fim de linha (echo a # its) antes do sh t.sh",
+        "destino": "plantada",
+        "ref": "#801"
+      },
+      {
+        "pendente": "[media] heredoc unico analisado de 200-390 KB: +2,3 s a +13 s no gate-publicacao-destino e OOM acima; cwdsDoSegmentoGh filtra o mapa por segmento e acumula cwds repetidos",
+        "destino": "resolvida",
+        "evidencia": "teto D14 barra acima de 32 KB; testa-gate-publicacao-destino.sh 384 ok com o caso de 13.000 linhas esperando exit 2"
+      },
+      {
+        "pendente": "[baixa] sem caso de bateria para hs.length <= 1 nem para o indice de cwd",
+        "destino": "descartada",
+        "motivo": "o ramo hs.length <= 1 nao existe mais no fonte (grep sem resultado); o indice por texto e medido pelos casos de tempo 'cd distintos com o mesmo gh' e '16 heredocs de uma linha publicando' de testa-heredoc-custo.cjs"
+      },
+      {
+        "pendente": "[media] publicacao-destino: heredoc unico analisado com o mesmo gh em cwds distintos e quadratico (N^2 textosDoSegmentoGh/corposEmbutidos); 7 KB +4,2 s, 248 KB exit 134 (falta de heap, o comando passa)",
+        "destino": "resolvida",
+        "evidencia": "tarefa 10 (cache de corposEmbutidos, locaisPorTexto, jaConferidos); caso 'mesmo gh publicando em cwds distintos' abaixo de 5 s, catraca vermelha"
+      },
+      {
+        "pendente": "[media] regressao de deteccao no subagente-sem-gh desde a rodada 3: ${G} issue close 7 num corpo executado barrava na base e passa no HEAD",
+        "destino": "resolvida",
+        "evidencia": "tarefas 11, 14 e 16; revisao 11: formas-novas, formas-reg, formas-nome e f-nest3 com 0 pares base 2 / HEAD 0"
+      },
+      {
+        "pendente": "[media] creep: hooks/gate-publicacao-destino.cjs sem tarefa no plano",
+        "destino": "resolvida",
+        "evidencia": "tarefa 10 do plano (D18) cobre hooks/gate-publicacao-destino.cjs"
+      },
+      {
+        "pendente": "[baixa] tres indices por texto parecidos nos tres gates (MEDIUM, observacao)",
+        "destino": "descartada",
+        "motivo": "cada gate mantem a propria segmentacao por precedente documentado (docblock de segmentosParaGate); extrair para a lib e refatoracao fora do escopo da #737"
+      },
+      {
+        "pendente": "[baixa] [preexistente] O que testar da tarefa 10 no plano cita o caso pelo nome antigo e nao menciona o de 64 KB",
+        "destino": "resolvida",
+        "evidencia": "docs/rainforest/planos/2026-12-10-heredoc-inverter.md, O que testar da tarefa 10, corrigido no commit que grava este estado: cita mesmo gh publicando em cwds distintos e o caso no topo, 64 KB"
+      },
+      {
+        "pendente": "[baixa] tarefas 10 e 12 usam a mesma bateria de custo e nao tem timeout na mutacao",
+        "destino": "descartada",
+        "motivo": "medido: a bateria mutada da tarefa 10 levou 75,6 s e 89,2 s (rodada 12 e revisao 12), longe dos 300 s; a tarefa 12 ficou vermelha nas duas passadas do verificar. Timeout so onde a mutacao encarece a bateria inteira (9, 17, 18, 19)"
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "criterio": "catraca de mutacoes da tarefa 19",
+    "comando": "node hooks/testa-heredoc-custo.cjs",
+    "saida": "classes 96 ok; custo 250 ok; subagente 202 ok; bateria-sem-timeout 66 ok; mensagem-commit 97 ok; staging 469 ok; publicacao 384 ok; fechar-issue 692 ok; worktree 939 ok; testa-versao 5 ok; testa-conferir-versao 39 ok; conferir-versao exit 0 (2.30.0); D15: pior delta head-base 1280 ms, pior head 2169 ms, exits fora de 0/2: 0, nenhum acima de 1,5 s sobre a base ou de 5 s; tarefa 7: versao 2.30.0 nos dois plugin.json e no selo, CHANGELOG 2.30.0, Issue #801 aberta",
+    "faltou": "a tarefa 19 ficou vermelha na rodada anterior e agora passou dos 300 s: o tempo da bateria mutada varia com a carga. As tarefas 17, 18 e 19 sao mutacoes de custo sobre testa-heredoc-custo.cjs e ganham timeout de 1200000 no plano, como a 9.",
+    "em": "2026-12-12",
+    "sensor_externo": "node hooks/testa-heredoc-custo.cjs",
+    "head": "7b74b521b4a0e7e02bc988ed76b55c425313e643"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-12"
+  },
+  "decididos": [
+    {
+      "pergunta": "Tarefa 7 (versão, README, CHANGELOG): despachar ao executor, como o plano dizia?",
+      "escolha": "Feita na janela principal",
+      "porque": "O texto do README descreve as três classes com nuance, são quatro edições pequenas abaixo do limiar de despacho da regra 10, e a Issue da D12 exige gh, que o subagente não pode rodar.",
+      "estagio": "executar",
+      "em": "2026-12-10T19:28:38.584Z"
+    },
+    {
+      "pergunta": "Achados das quatro rodadas de revisão de segurança automática na lib: consertar ou registrar como resíduo?",
+      "escolha": "Consertados na rodada, falhando fechado",
+      "porque": "Cada um era contorno concreto com conserto barato (cópia para caminho, pipe para consumidor desconhecido, flags do git, grupo multilinha, substituição avaliada); forma nova depois desta rodada vira resíduo pela regra de parada.",
+      "estagio": "executar",
+      "em": "2026-12-10T19:28:38.810Z"
+    },
+    {
+      "pergunta": "cat dentro de $(...) (git commit -m \"$(cat <<'EOF'...)\"): analisado, como o protótipo, ou dado?",
+      "escolha": "Dado quando o dono da substituição não avalia (git commit/tag/notes, gh, echo, printf); analisado nos outros",
+      "porque": "Analisar o corpo da forma canônica de commit quebrava duas fixtures do gate-worktree (#552) e lia mensagem de commit como shell; eval e bash -c seguem analisados.",
+      "estagio": "executar",
+      "em": "2026-12-10T19:28:39.140Z"
+    },
+    {
+      "pergunta": "A guarda da D7 no staging (crase ou $( em qualquer lugar do texto) anulava o pulo da prosa: 84 bloqueios novos na medição final. Estreitar?",
+      "escolha": "Guarda local ao parêntese: o ( que casa com o ) não é $(, <(, >( nem extglob, e o miolo não tem aspa, crase, contrabarra nem quebra; prosa com crase dentro do parêntese segue barrando",
+      "porque": "Fecha a D7 sem afrouxar a segurança ($(true). t.sh e $(echo \"(\" ). t.sh barram) e derruba os bloqueios novos para 65, 0,75% do corpus, abaixo do teto de 2% do plano",
+      "estagio": "executar",
+      "em": "2026-12-10T19:56:04.284Z"
+    },
+    {
+      "pergunta": "Revisão 1 [alta]: a classificação recursiva crescia exponencialmente no número de heredocs e, no teto de profundidade, deixava de mascarar. Como consertar?",
+      "escolha": "Ponto fixo uma vez por comando: parte de todo corpo visível e mascara só o que nada executa com os outros já decididos, até nenhuma classe mudar; sem convergir em N+2 rodadas, tudo analisado",
+      "porque": "É monotônico e conservador (corpo só vira dado se nada o executa com todos os analisados à vista), custa polinomial, e as duas passadas do staging passam a ver as mesmas classes",
+      "estagio": "executar",
+      "em": "2026-12-10T23:46:47.440Z"
+    },
+    {
+      "pergunta": "Revisão 2 [media]: o custo também cresce com o tamanho, e o gate-fechar-issue e o gate-subagente-sem-gh refazem o ponto fixo a cada heredoc. Qual limite?",
+      "escolha": "Orçamento de até 16 heredocs e 400.000 em heredocs² × bytes; fora dele todo corpo é analisado (falha fechada)",
+      "porque": "Mantém o gate mais caro perto de 1 s no limite medido; no corpus de 8.641 comandos reais só um passa do teto e volta a ser lido como shell, um falso positivo aceito em troca de não haver comando que estoure o tempo do hook",
+      "estagio": "executar",
+      "em": "2026-12-10T23:46:47.558Z"
+    },
+    {
+      "pergunta": "Formas novas de contorno achadas pelos revisores (substituição entre aspas, PS4, GIT_EDITOR, hook e config do git, 1>&3): consertar nesta rodada?",
+      "escolha": "Resíduo na Issue #801, com o comando de cada uma em comentário",
+      "porque": "Regra de parada do plano: são da família que a lista não fecha, e a base também deixava todas passarem, então não são regressão",
+      "estagio": "executar",
+      "em": "2026-12-10T23:46:47.708Z"
+    },
+    {
+      "pergunta": "Revisão 3: fora do orçamento, com vários heredocs grandes, a falha fechada faz o gate processar os corpos como código (até +5 s num comando de 940 KB). O critério de 1,5 s vale para tudo?",
+      "escolha": "Critério de 1,5 s vale dentro do orçamento e para heredoc único de qualquer tamanho; acima do orçamento o custo cresce com o tamanho e fica documentado com o pior medido (decisão do Luís, 10/12)",
+      "porque": "Dentro do orçamento o maior acréscimo é 1,09 s; acima dele está 1 comando em 8.641 do corpus, e o timeout padrão de hook é 600 s; baratear o caminho acima do orçamento mexeria de novo na lógica de segurança",
+      "estagio": "executar",
+      "em": "2026-12-11T00:58:48.793Z"
+    },
+    {
+      "pergunta": "Cinco reprovações no revisar, cada uma achando o gate seguinte, e a quinta com perda de detecção desde a rodada 3. Como seguir?",
+      "escolha": "Voltar ao design: decisão nova sobre custo e cobertura dos sete gates sobre corpo analisado, roteiro adversário como bateria, ${G} no corpo analisado e tarefa para o gate-publicacao-destino; numa sessão nova, com handover",
+      "porque": "Consertar achado a achado não converge; o custo de cada gate sobre corpo analisado nunca foi desenhado (decisão do Luís, 11/12)",
+      "estagio": "executar",
+      "em": "2026-12-11T14:54:06.343Z"
+    },
+    {
+      "pergunta": "Q1 da revisão 5: como limitar o custo dos sete gates sobre corpo analisado?",
+      "escolha": "A: teto de corpo analisado; acima, os sete gates barram. Teto calibrado por bateria adversária (maior tamanho com todo gate < 1,5 s sobre a base), piso 32 KB e 1.000 linhas",
+      "porque": "Recomendada; o Luís mandou seguir no automático (11/12). No corpus de 9.335 comandos o maior corpo analisado tem 29,8 KB e 840 linhas: o piso não bloqueia nenhum. Lista fechada de 7 gates x 4 formas, em vez de rodada por achado",
+      "estagio": "executar",
+      "em": "2026-12-11T17:33:12.414Z"
+    }
+  ],
+  "reaberturas": [
+    {
+      "em": "2026-12-12",
+      "de": "verificar",
+      "motivo": "CI do PR 803: testa-dependencias-de-bateria acusa python pelo nome nos casos c789 (testa-gate-fechar-issue.sh:5059) e h789 (testa-gate-worktree.sh:628); o nome passa a ser argumento do printf"
+    }
+  ]
+}

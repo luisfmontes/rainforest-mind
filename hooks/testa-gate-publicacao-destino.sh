@@ -1228,6 +1228,29 @@ confere780 "guarda . de variavel com cd no corpo" 2 "$GUARDA780" "$R780" "$(linh
 confere780 "guarda builtin . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; builtin . \"\$f\" && gh pr edit 1 --body-file $RA780/corpo.md")"
 confere780 "guarda if . com cd no corpo" 2 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/t.sh <<'EOF'" "cd $P780" "EOF" "f=$RA780/t.sh; if . \"\$f\"; then gh pr edit 1 --body-file $RA780/corpo.md; fi")"
 confere780 "corpo de dado com cd, sem source, repo privado, passa" 0 "$GUARDA780" "$R780" "$(linhas780 "cat > $RA780/n.md <<'EOF'" "cd $P780" "EOF" "cd $W780 && gh pr edit 1 --body-file $RA780/corpo.md")"
+# #737: script node gravado por heredoc, com gh citado no texto. O corpo e naoshell e
+# vira dado; foi o falso positivo que barrou a sessao que escreveu o plano da #737.
+confere780 "737 gh citado em script node gravado por heredoc passa" 0 "$PRIV780" "$R780" "$(linhas780 "cat > $RA780/e.cjs <<'EOF'" "const t = \"gh issue create --body termo702\"; f(1);" "EOF" "node $RA780/e.cjs")"
+# Revisao 4 do heredoc-inverter: heredoc unico analisado (o arquivo e executado) com
+# 13.000 linhas iguais. Cada linha vira segmento, e o gate somava todas as copias do
+# mesmo cwd: +13 s com 390 KB e falta de memoria acima (exit 134). Tem que decidir, e
+# depressa. Desde a D14 (revisao 5) o corpo passa do teto de corpo analisado (32 KB): o
+# gate barra antes de segmentar, com a mensagem que manda gravar o script com Write.
+# O comando tem 377 KB: vai pelo stdin, montado dentro do node (argumento desse tamanho
+# passa do limite de linha de comando do Windows e o payload chegava vazio ao gate).
+rm -f "$D702/cache-visibilidade-repo.json"
+R737=$(env -u GH_REPO HOME="$H702" RFM_ROOT="$D702" GH_RESPONSES="$PRIV780" GH_RESPONSE='{"isPrivate":false}' RAINFOREST_GH="$GH702" GH_INVOCATIONS_FILE="$GH_INVOCATIONS" node -e '
+const { spawnSync } = require("child_process");
+const [gate, cwd, rasc] = process.argv.slice(1);
+const cmd = "cat > " + rasc + "/t.sh <<'"'"'EOF'"'"'\n" + "echo linha de texto repetida\n".repeat(13000) + "gh issue close 7\nEOF\nbash " + rasc + "/t.sh";
+const p = JSON.stringify({ cwd, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: cmd } });
+const t0 = Date.now();
+const r = spawnSync(process.execPath, [gate], { input: p, encoding: "utf8", windowsHide: true, timeout: 120000, maxBuffer: 1 << 26 });
+console.log((r.status === null ? "sinal" : r.status) + " " + (Date.now() - t0) + " " + p.length);
+' "$GATE" "$R780" "$RASC780")
+set -- $R737
+if [ "$1" = "2" ] && [ "${2:-999999}" -le 20000 ] && [ "${3:-0}" -gt 370000 ]; then ok=$((ok+1)); echo "  ok   780 737 heredoc unico analisado de 13.000 linhas iguais barra no teto (D14): exit $1 em $2 ms (payload $3 B, teto 20 s)"
+else falhou=$((falhou+1)); echo "  FALHA 780 737 heredoc unico analisado de 13.000 linhas iguais: exit ${1:-?} em ${2:-?} ms, payload ${3:-?} B (esperado exit 2 do teto da D14 em ate 20 s, payload acima de 370 KB)"; fi
 echo
 
 echo "== (#780) mensagem diz o que o gate concluiu =="
