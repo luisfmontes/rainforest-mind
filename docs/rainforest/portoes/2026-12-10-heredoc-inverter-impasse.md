@@ -75,3 +75,7 @@ Como a classe se repetiu, o conserto passou a cobri-la inteira, sem tapar a form
 - a contagem usa os heredocs que os gates processam, com a contagem bruta fora dos corpos de dado como piso.
 
 Nenhuma forma do revisor 7 ficou com 2 na base e 0 no HEAD, e as sete baterias de gate fecham com 0 falhas.
+
+## Revisão 8 e rodada 9
+
+A revisão 8 não achou nenhuma regressão de detecção em 2.338 formas, nem falso positivo em comando comum. Ela reprovou só por custo, e o defeito nasceu na própria rodada 8: os regex `[^}]*` da cabeça do `gh` eram quadráticos num token com milhares de `${` sem `}`. O token levava 45 s no topo e chegava a SIGTERM dentro do teto. A rodada 9 trocou esses regex por varredura linear, e o mesmo token agora leva menos de 0,75 s. Os casos de custo entraram na bateria. É conserto mecânico, sem decisão nova, e continua valendo a autorização do Luís.

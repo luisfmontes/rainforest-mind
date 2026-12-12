@@ -172,8 +172,33 @@ function comandoGhEhEscrita(subcomandos, { familiaDesconhecidaEscreve = false } 
 // Vale tambem na posicao de comando depois de wrapper (`env ${x}gh`), onde a W2 nao olha.
 // Revisao 7: qualquer expansao que pode valer vazio sai (`${...}` em qualquer forma, `$NOME`,
 // `$1`, `$@`, `$*`, `$#`, `$?`, `$!`, `$$`, `$-`).
+// Revisao 8: `${...}` sai por varredura linear, nunca por regex `[^}]*`. Num token com milhares de
+// `${` sem `}` o regex varria ate o fim a cada um (quadratico: 45 s com 40 KB). Aqui, sem `}` a
+// frente nao ha mais nada a fechar e a varredura para. Com `comPalavra`, `${NOME:-palavra}` (e
+// `-`, `=`, `+`, `?`) vira a palavra, que e o que o bash usa com a variavel vazia.
+function semChaves(token, comPalavra = false) {
+  let saida = "";
+  let i = 0;
+  while (i < token.length) {
+    const a = token.indexOf("${", i);
+    if (a === -1) { saida += token.slice(i); break; }
+    const f = token.indexOf("}", a + 2);
+    if (f === -1) { saida += token.slice(i); break; }
+    saida += token.slice(i, a);
+    if (comPalavra) {
+      const dentro = token.slice(a + 2, f);
+      const op = /^[A-Za-z_][A-Za-z0-9_]*:?[-=+?]/.exec(dentro);
+      if (op) saida += dentro.slice(op[0].length);
+    }
+    i = f + 1;
+  }
+  return saida;
+}
+
+// A ordem importa: `$NOME` sai antes de `${...}`. Ao contrario, `$x${y}gh` virava `$xgh` e a
+// variavel `xgh` saia inteira.
 function semVariavelColada(token) {
-  return token.includes("$") ? token.replace(/\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "") : token;
+  return token.includes("$") ? semChaves(token.replace(/\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "")) : token;
 }
 
 // Falha fechada (revisao 7): `$'g'h` chega ao token como `$gh`, e `${x}$'g'h` como `${x}$gh`.
@@ -185,8 +210,8 @@ function cabecaViraGh(cabeca) {
   const semDolar = (t) => t.split("$").join("");
   const candidatos = cabeca.includes("$") ? [
     semVariavelColada(cabeca),
-    semDolar(cabeca.replace(/\$\{[^}]*\}/g, "")),
-    semDolar(cabeca.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*:?[-=+?]([^}]*)\}/g, (_, palavra) => palavra).replace(/\$\{[^}]*\}/g, "")),
+    semDolar(semChaves(cabeca)),
+    semDolar(semChaves(cabeca, true)),
   ] : [cabeca];
   for (const c of candidatos) {
     const t = semContrabarra(c).replace(/['"]/g, "").toLowerCase();

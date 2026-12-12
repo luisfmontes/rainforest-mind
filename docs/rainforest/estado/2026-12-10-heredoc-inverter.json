@@ -21,9 +21,9 @@
     "status": "ok",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
-    "saida": "== resultado: 187 ok, 0 falha(s) ==",
-    "tarefas_ok": 16,
-    "tarefas": 16,
+    "saida": "== resultado: 208 ok, 0 falha(s) ==",
+    "tarefas_ok": 17,
+    "tarefas": 17,
     "carimbos": [
       {
         "tarefa": 1,
@@ -390,13 +390,18 @@
         "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 450 combinacoes de grafia x wrapper x contexto barram"
       },
       {
+        "tarefa": 17,
+        "resultado": "vermelho",
+        "fixture": "testa-heredoc-custo.cjs, caso token com 8000 ${x:- sem fechar no topo: gate-subagente-sem-gh"
+      },
+      {
         "tarefa": 14,
         "resultado": "vermelho",
         "fixture": "testa-gate-subagente-sem-gh.cjs, caso revisao 7 classe: 450 combinacoes de grafia x wrapper x contexto barram"
       }
     ],
     "em": "2026-12-12",
-    "reaberturas": 7
+    "reaberturas": 8
   },
   "revisar": {
     "status": "reprovado",
@@ -418,6 +423,13 @@
         "veredito": "reprovado",
         "em": "2026-12-11",
         "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a4301ae046b3be561.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a7f354cf216f544d9",
+        "veredito": "reprovado",
+        "em": "2026-12-12",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a7f354cf216f544d9.jsonl"
       }
     ],
     "em_voo": [
@@ -428,7 +440,7 @@
         "sessao": "a7da4fd3-b105-46ad-bb9c-d5ade2a68b02"
       }
     ],
-    "em": "2026-12-11",
+    "em": "2026-12-12",
     "achados": 4,
     "pendentes": [
       "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
@@ -450,7 +462,7 @@
       "[media] creep: hooks/gate-publicacao-destino.cjs sem tarefa no plano",
       "[baixa] tres indices por texto parecidos nos tres gates (MEDIUM, observacao)"
     ],
-    "tentativas": 7,
+    "tentativas": 8,
     "voltas": [
       {
         "volta": 1,
@@ -528,6 +540,10 @@
       },
       {
         "texto": "Luís: pode fazer enquanto achar que é valido — 8ª rodada, classe da cabeça do gh em falha fechada e contagem dos heredocs ocultos",
+        "em": "2026-12-12"
+      },
+      {
+        "texto": "Luís: pode fazer enquanto achar que é valido — 9ª rodada, cabeça do gh sem regex quadrático (achado de custo da revisão 8)",
         "em": "2026-12-12"
       }
     ],

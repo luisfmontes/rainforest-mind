@@ -94,6 +94,10 @@ const formasNoTeto = [
   ["mesmo gh publicando em cwds distintos", analisado(linhasAte(32000, (i) => "cd d" + i + " && gh issue create --title t --body x\n"))],
   // Revisao 6: no teto de contagem, o pior caso medido e um heredoc por publicacao.
   [TETO_HEREDOCS + " heredocs de uma linha publicando", Array.from({ length: TETO_HEREDOCS }, (_, i) => "bash <<'E'\ncd d" + i + " && gh issue create --title t --body x\nE\n").join("") + "ls"],
+  // Revisao 8: token com milhares de `${` sem `}` (regex `[^}]*` era quadratico na cabeca do gh).
+  ["token com 6200 ${x:- sem fechar em corpo analisado", analisado("\"g" + "${x:-".repeat(6200) + "\" issue close 7")],
+  ["token com 6200 ${x:- sem fechar em cat > t.sh executado", "cat > t.sh <<'EOF'\n\"g" + "${x:-".repeat(6200) + "\" issue close 7\nEOF\nsh t.sh"],
+  ["token com 8000 ${x:- sem fechar no topo", "\"g" + "${x:-".repeat(8000) + "\" issue close 7"],
   [TETO_HEREDOCS + " cat > t.sh publicando e executados", Array.from({ length: TETO_HEREDOCS }, (_, i) => "cat > t" + i + ".sh <<'E'\ncd d" + i + " && gh issue create --title t\nE\nbash t" + i + ".sh\n").join("")],
 ];
 console.log("== D15: no teto, cada gate em ate " + LIMITE_MS + " ms com exit 0 ou 2 ==");
