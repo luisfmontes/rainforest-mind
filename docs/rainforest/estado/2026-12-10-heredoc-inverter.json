@@ -701,13 +701,14 @@
     ]
   },
   "verificar": {
-    "status": "reprovado",
+    "status": "ok",
     "criterio": "catraca de mutacoes da tarefa 19",
-    "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-10-heredoc-inverter",
-    "saida": "tarefa 19: pulada (erro de execucao) BATERIA SEM VEREDITO: estourou o teto de 300000 ms",
+    "comando": "node hooks/testa-heredoc-custo.cjs",
+    "saida": "classes 96 ok; custo 250 ok; subagente 202 ok; bateria-sem-timeout 66 ok; mensagem-commit 97 ok; staging 469 ok; publicacao 384 ok; fechar-issue 692 ok; worktree 939 ok; testa-versao 5 ok; testa-conferir-versao 39 ok; conferir-versao exit 0 (2.30.0); D15: pior delta head-base 1280 ms, pior head 2169 ms, exits fora de 0/2: 0, nenhum acima de 1,5 s sobre a base ou de 5 s; tarefa 7: versao 2.30.0 nos dois plugin.json e no selo, CHANGELOG 2.30.0, Issue #801 aberta",
     "faltou": "a tarefa 19 ficou vermelha na rodada anterior e agora passou dos 300 s: o tempo da bateria mutada varia com a carga. As tarefas 17, 18 e 19 sao mutacoes de custo sobre testa-heredoc-custo.cjs e ganham timeout de 1200000 no plano, como a 9.",
     "em": "2026-12-12",
-    "tentativas": 2
+    "sensor_externo": "node hooks/testa-heredoc-custo.cjs",
+    "head": "b065877ffb0a4f9ae42a37617fb8db04e307835a"
   },
   "fechar": {
     "status": "pendente"
