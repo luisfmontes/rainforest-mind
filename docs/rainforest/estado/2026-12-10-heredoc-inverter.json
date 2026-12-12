@@ -18,7 +18,7 @@
     "em": "2026-12-11"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
     "saida": "== resultado: 257 ok, 0 falha(s) ==",
@@ -414,7 +414,7 @@
     "reaberturas": 12
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "aec4038ba497074ff84808ab0056c4b8e2a2f80c",
       "caminhos_sujos": [
@@ -701,7 +701,7 @@
     ]
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "criterio": "catraca de mutacoes da tarefa 19",
     "comando": "node hooks/testa-heredoc-custo.cjs",
     "saida": "classes 96 ok; custo 250 ok; subagente 202 ok; bateria-sem-timeout 66 ok; mensagem-commit 97 ok; staging 469 ok; publicacao 384 ok; fechar-issue 692 ok; worktree 939 ok; testa-versao 5 ok; testa-conferir-versao 39 ok; conferir-versao exit 0 (2.30.0); D15: pior delta head-base 1280 ms, pior head 2169 ms, exits fora de 0/2: 0, nenhum acima de 1,5 s sobre a base ou de 5 s; tarefa 7: versao 2.30.0 nos dois plugin.json e no selo, CHANGELOG 2.30.0, Issue #801 aberta",
@@ -711,7 +711,8 @@
     "head": "b065877ffb0a4f9ae42a37617fb8db04e307835a"
   },
   "fechar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-12"
   },
   "decididos": [
     {
@@ -783,6 +784,13 @@
       "porque": "Recomendada; o Luís mandou seguir no automático (11/12). No corpus de 9.335 comandos o maior corpo analisado tem 29,8 KB e 840 linhas: o piso não bloqueia nenhum. Lista fechada de 7 gates x 4 formas, em vez de rodada por achado",
       "estagio": "executar",
       "em": "2026-12-11T17:33:12.414Z"
+    }
+  ],
+  "reaberturas": [
+    {
+      "em": "2026-12-12",
+      "de": "verificar",
+      "motivo": "CI do PR 803: testa-dependencias-de-bateria acusa python pelo nome nos casos c789 (testa-gate-fechar-issue.sh:5059) e h789 (testa-gate-worktree.sh:628); o nome passa a ser argumento do printf"
     }
   ]
 }

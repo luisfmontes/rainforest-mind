@@ -625,7 +625,8 @@ echo
 echo "== #789: heredoc antes de CLI que escreve =="
 # O mapa de cwd e a busca da CLI leem o mesmo texto, com o corpo de heredoc que e dado
 # mascarado. Com parentese ou aspa no corpo, o `cd` depois do heredoc ficava incerto.
-h789() { printf 'cd %s && python - <<'"'"'PY'"'"'\n%s\nPY\ncd %s && codex exec x' "$1" "$2" "$3"; }
+# O nome do interpretador entra como argumento: so o texto do comando, nunca executado (testa-dependencias-de-bateria).
+h789() { printf 'cd %s && %s - <<'"'"'PY'"'"'\n%s\nPY\ncd %s && codex exec x' "$1" "python" "$2" "$3"; }
 gate "789 corpo print(it's) e CLI no worktree passa" 0 "$(b "$(h789 "$RAIZ" 'print("it'"'"'s ok")' "$WT")" "$R")"
 gate "789 corpo # don't e CLI no worktree passa"     0 "$(b "$(h789 "$RAIZ" "# don't" "$WT")" "$R")"
 gate "789 guarda bash <<'EOF' com CLI no corpo, no principal, barra" 2 "$(b "$(printf 'bash <<'"'"'EOF'"'"'\ncodex exec x\nEOF')" "$R")"
