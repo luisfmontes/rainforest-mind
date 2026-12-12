@@ -18,7 +18,7 @@
     "em": "2026-12-11"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
     "saida": "== resultado: 257 ok, 0 falha(s) ==",
@@ -414,9 +414,9 @@
     "reaberturas": 12
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "aec4038ba497074ff84808ab0056c4b8e2a2f80c",
+      "head": "1cb0bb1dc89caf8985b57e1efc7f57d694674021",
       "caminhos_sujos": [
         "docs/rainforest/estado/2026-12-10-heredoc-inverter.json"
       ]
@@ -424,10 +424,10 @@
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "acee551956ecc0251",
+        "agente_id": "abb004d0f1b320535",
         "veredito": "ok",
         "em": "2026-12-12",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-acee551956ecc0251.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-abb004d0f1b320535.jsonl"
       }
     ],
     "em": "2026-12-12",
@@ -563,6 +563,18 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-ae5e46ed0fb791e19.jsonl"
           }
         ]
+      },
+      {
+        "volta": 9,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acee551956ecc0251",
+            "veredito": "ok",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-acee551956ecc0251.jsonl"
+          }
+        ]
       }
     ],
     "rodadas_extra": [
@@ -596,7 +608,7 @@
       }
     ],
     "base": "659401b0",
-    "head": "aec4038b",
+    "head": "1cb0bb1d",
     "destinos": [
       {
         "pendente": "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
