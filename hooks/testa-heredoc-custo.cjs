@@ -92,6 +92,10 @@ const formasNoTeto = [
   ["heredoc unico gravado e executado", "cat > t.sh <<'EOF'\n" + corpoEcho(31900) + "\ngh issue close 7\nEOF\nbash t.sh"],
   // D18: o N^2 da revisao 5 no gate-publicacao-destino (o mesmo gh em cwds distintos).
   ["mesmo gh publicando em cwds distintos", analisado(linhasAte(32000, (i) => "cd d" + i + " && gh issue create --title t --body x\n"))],
+  // Verificar (12/12): no teto, as rodadas 8 a 10 baratearam cada segmento e o N^2 cabia nos 5 s
+  // (3,7 s); no topo, sem teto de corpo, 64 KB separam: 0,7 s com a repeticao reconhecida, 13,6 s sem
+  // (98 KB davam 30 s, mas 3,3 s no gate-worktree, perto demais dos 5 s para um runner lento).
+  ["mesmo gh publicando em cwds distintos no topo, 64 KB", linhasAte(64000, (i) => "cd d" + i + " && gh issue create --title t --body x\n")],
   // Revisao 6: no teto de contagem, o pior caso medido e um heredoc por publicacao.
   [TETO_HEREDOCS + " heredocs de uma linha publicando", Array.from({ length: TETO_HEREDOCS }, (_, i) => "bash <<'E'\ncd d" + i + " && gh issue create --title t --body x\nE\n").join("") + "ls"],
   // Revisao 8: token com milhares de `${` sem `}` (regex `[^}]*` era quadratico na cabeca do gh).

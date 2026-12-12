@@ -88,6 +88,10 @@ A revisão 10 não achou perda de detecção nem falso positivo novo. Ela reprov
 - `semChavesAteParar` parava em 16 passadas sem falhar fechado, e agora falha fechado;
 - a bateria não exercitava o aninhamento entre aspas, e agora ganha `"${a:-${b:-g}}h"` e o aninhamento com 2, 15, 17 e 40 níveis.
 
+## Emenda depois do verificar (12/12)
+
+A catraca do `verificar` recusou duas tarefas. **Tarefa 10:** com a mutação, o caso de 32 KB levou 3,7 s, abaixo dos 5 s, porque as rodadas 8 a 10 baratearam cada segmento. O N² continua lá, mas cabia no limite. Medido no topo, onde não há teto de corpo, com `cd d<i> && gh issue create`: em 98 KB, 734 ms sem a mutação e 29.672 ms com ela, mas o `gate-worktree` levou 3,3 s nessa forma, perto demais dos 5 s para um runner lento. Em 64 KB, 686 ms sem a mutação e 13.627 ms com ela. A fixture passa a ser o caso de 64 KB. **Tarefa 9:** com 250 casos e o teto desligado no `gate-subagente-sem-gh`, a bateria mutada passa dos 300 s do padrão. A mutação ganha `timeout: 1200000`.
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
@@ -358,6 +362,7 @@ mutacao:
   de: const tetoHeredoc = tetoDoAnalisado(comando);
   para: const tetoHeredoc = { excede: false };
   bateria: `node hooks/testa-heredoc-custo.cjs`
+  timeout: `1200000`
   fixture: testa-heredoc-custo.cjs, caso "acima do teto barra nos sete (gate-subagente-sem-gh)"
 
 **O que codar:** em cada um dos sete gates, logo depois de ler o payload `Bash` e o comando, antes de qualquer segmentação ou classificação: `const tetoHeredoc = tetoDoAnalisado(comando);` e `if (tetoHeredoc.excede)` barra com exit 2 e `mensagemDoTeto(tetoHeredoc)` no stderr, no formato de bloqueio do gate. O evento `PowerShell` não passa por isso. A checagem entra depois dos filtros de escopo que cada gate já tem (o `agent_id` do `gate-bateria-sem-timeout`, do `gate-subagente-sem-gh` e do `gate-worktree`, e o toggle de config de cada um), porque fora do escopo o gate sai antes de segmentar. Na janela principal barram os outros quatro.
@@ -379,13 +384,13 @@ mutacao:
   de: if (porTexto.has(segmento)) {
   para: if (false) {
   bateria: `node hooks/testa-heredoc-custo.cjs`
-  fixture: testa-heredoc-custo.cjs, caso "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s"
+  fixture: testa-heredoc-custo.cjs, caso "mesmo gh publicando em cwds distintos no topo, 64 KB: gate-publicacao-destino" (em até 5 s)
 
 **O que codar:** `corposEmbutidos(cmd)` (`hooks/gate-publicacao-destino.cjs:1126`) guarda o último par `{ cmd, saida }` em `cacheCorposEmbutidos` e devolve a cópia guardada para o mesmo `cmd`, com a linha literal do alvo de mutação. Medido em 11/12 depois disso: 7,0 s. O perfil mostrou 488 mil tokenizações em `textosDoSegmentoGh`, porque os 700 segmentos `gh` de mesmo texto recebem do índice por texto os mesmos 700 cwds (700 × 700). O conserto que fecha: `conferirGhLeitura` calcula os cwds uma vez por texto (`locaisPorTexto`), e a conferência reconhece a repetição de mesmo texto com o mesmo array de cwds (`jaConferidos`), que só soma na contagem da rede. A linha literal do alvo de mutação é o teste dessa repetição. Com isso, 0,88 s.
 
 **O que testar:** em `hooks/testa-heredoc-custo.cjs`, "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s". É um `bash <<'EOF'` com linhas `cd d<i> && gh issue create --title t --body x` até perto de 32 KB, com exit 0 ou 2 e tempo de parede ≤ 5 s.
 
-pronto quando: `node hooks/testa-heredoc-custo.cjs` imprime `ok` para o caso novo e para os 14 da tarefa 9. `bash hooks/testa-gate-publicacao-destino.sh` segue com 0 falhas. Com a mutação, o caso da fixture falha por tempo.
+pronto quando: `node hooks/testa-heredoc-custo.cjs` imprime `ok` para o caso novo, para o de 64 KB no topo (emenda do verificar) e para os 14 da tarefa 9. `bash hooks/testa-gate-publicacao-destino.sh` segue com 0 falhas. Com a mutação, o caso da fixture falha por tempo.
 
 ### 11. `${G}` no topo e corpo analisado igual ao topo [tipo: implementar]
 atende: D17

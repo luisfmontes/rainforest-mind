@@ -18,7 +18,7 @@
     "em": "2026-12-11"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
     "saida": "== resultado: 250 ok, 0 falha(s) ==",
@@ -411,10 +411,14 @@
       }
     ],
     "em": "2026-12-12",
-    "reaberturas": 10
+    "reaberturas": 11,
+    "reaberto_por": {
+      "estagio": "verificar",
+      "data": "2026-12-12"
+    }
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "0095ee9820bc1e95266303928f5723cda701639e",
       "caminhos_sujos": [
@@ -667,7 +671,13 @@
     ]
   },
   "verificar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "criterio": "catraca de mutacoes das tarefas 9 e 10",
+    "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-10-heredoc-inverter",
+    "saida": "tarefa 9: pulada (erro de execucao) BATERIA SEM VEREDITO: estourou o teto de 300000 ms; tarefa 10: mutante sobreviveu",
+    "faltou": "tarefa 10: com a mutacao o caso D18 de 32 KB leva 3,7 s (abaixo do limite de 5 s), as otimizacoes das rodadas 8 a 10 baratearam cada segmento; medido no topo com 98 KB: 734 ms sem mutacao, 29672 ms com. Tarefa 9: a bateria cresceu para 250 casos e, com o teto desligado no gate-subagente-sem-gh, passa dos 300 s; falta timeout na mutacao do plano.",
+    "em": "2026-12-12",
+    "tentativas": 1
   },
   "fechar": {
     "status": "pendente"
