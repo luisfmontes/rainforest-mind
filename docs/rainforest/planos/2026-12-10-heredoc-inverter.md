@@ -388,7 +388,7 @@ mutacao:
 
 **O que codar:** `corposEmbutidos(cmd)` (`hooks/gate-publicacao-destino.cjs:1126`) guarda o último par `{ cmd, saida }` em `cacheCorposEmbutidos` e devolve a cópia guardada para o mesmo `cmd`, com a linha literal do alvo de mutação. Medido em 11/12 depois disso: 7,0 s. O perfil mostrou 488 mil tokenizações em `textosDoSegmentoGh`, porque os 700 segmentos `gh` de mesmo texto recebem do índice por texto os mesmos 700 cwds (700 × 700). O conserto que fecha: `conferirGhLeitura` calcula os cwds uma vez por texto (`locaisPorTexto`), e a conferência reconhece a repetição de mesmo texto com o mesmo array de cwds (`jaConferidos`), que só soma na contagem da rede. A linha literal do alvo de mutação é o teste dessa repetição. Com isso, 0,88 s.
 
-**O que testar:** em `hooks/testa-heredoc-custo.cjs`, "mesmo gh em cwds distintos no teto: gate-publicacao-destino em até 5 s". É um `bash <<'EOF'` com linhas `cd d<i> && gh issue create --title t --body x` até perto de 32 KB, com exit 0 ou 2 e tempo de parede ≤ 5 s.
+**O que testar:** em `hooks/testa-heredoc-custo.cjs`, "mesmo gh publicando em cwds distintos" é um `bash <<'EOF'` com linhas `cd d<i> && gh issue create --title t --body x` até perto de 32 KB, com exit 0 ou 2 e tempo de parede ≤ 5 s. Desde a emenda do verificar, "mesmo gh publicando em cwds distintos no topo, 64 KB" traz as mesmas linhas no topo, sem heredoc. É ele que pega a mutação.
 
 pronto quando: `node hooks/testa-heredoc-custo.cjs` imprime `ok` para o caso novo, para o de 64 KB no topo (emenda do verificar) e para os 14 da tarefa 9. `bash hooks/testa-gate-publicacao-destino.sh` segue com 0 falhas. Com a mutação, o caso da fixture falha por tempo.
 

@@ -91,3 +91,7 @@ A revisão de segurança automática achou também as chaves aninhadas. A rodada
 ## Revisão 10 e rodada 11
 
 A revisão 10 não achou perda de detecção nem falso positivo novo. Ela reprovou por um laço quadrático no `parenteseDeProsa` do `gate-staging-total`, com parênteses de prosa aninhados: 47 s em 98 KB no topo. A rodada 11 casa os parênteses numa passada só, e a equivalência com a versão antiga foi conferida em 47.243 casos aleatórios, sem nenhuma diferença. Também faz a varredura de chaves falhar fechada depois de 16 passadas. A convergência segue a mesma tendência: o achado veio de um ponto que nenhuma revisão anterior tinha atacado, e a classe já consertada não voltou.
+
+## Revisão 11 e verificar
+
+A revisão 11 aprovou. O `verificar` recusou na catraca de mutações duas tarefas, e o defeito era do teste, não do gate. Na tarefa 10, o caso de 32 KB não separava mais o gate com o atalho do gate sem ele: o mutado levava 3,7 s, abaixo dos 5 s. Na tarefa 9, a bateria mutada passava dos 300 s. A rodada 12 troca a fixture da tarefa 10 por um caso de 64 KB no topo, que leva 0,7 s sem a mutação e 12,9 s com ela, e dá `timeout` de 20 min à mutação da tarefa 9. O código dos gates não muda.

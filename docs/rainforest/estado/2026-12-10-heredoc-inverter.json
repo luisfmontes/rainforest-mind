@@ -18,10 +18,10 @@
     "em": "2026-12-11"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
-    "saida": "== resultado: 250 ok, 0 falha(s) ==",
+    "saida": "== resultado: 257 ok, 0 falha(s) ==",
     "tarefas_ok": 19,
     "tarefas": 19,
     "carimbos": [
@@ -362,7 +362,7 @@
       {
         "tarefa": 10,
         "resultado": "vermelho",
-        "fixture": "testa-heredoc-custo.cjs, caso mesmo gh publicando em cwds distintos: gate-publicacao-destino"
+        "fixture": "testa-heredoc-custo.cjs, caso mesmo gh publicando em cwds distintos no topo, 64 KB: gate-publicacao-destino"
       },
       {
         "tarefa": 11,
@@ -411,16 +411,12 @@
       }
     ],
     "em": "2026-12-12",
-    "reaberturas": 11,
-    "reaberto_por": {
-      "estagio": "verificar",
-      "data": "2026-12-12"
-    }
+    "reaberturas": 11
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "0095ee9820bc1e95266303928f5723cda701639e",
+      "head": "4fb9cdb4500d63a6ec54d41b1b9ca5556b4042f3",
       "caminhos_sujos": [
         "docs/rainforest/estado/2026-12-10-heredoc-inverter.json"
       ]
@@ -428,10 +424,10 @@
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a414e7f6499f2c343",
+        "agente_id": "ae5e46ed0fb791e19",
         "veredito": "ok",
         "em": "2026-12-12",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a414e7f6499f2c343.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-ae5e46ed0fb791e19.jsonl"
       }
     ],
     "em": "2026-12-12",
@@ -543,6 +539,18 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a414e7f6499f2c343.jsonl"
           }
         ]
+      },
+      {
+        "volta": 7,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a414e7f6499f2c343",
+            "veredito": "ok",
+            "em": "2026-12-12",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a414e7f6499f2c343.jsonl"
+          }
+        ]
       }
     ],
     "rodadas_extra": [
@@ -576,7 +584,7 @@
       }
     ],
     "base": "659401b0",
-    "head": "0095ee98",
+    "head": "4fb9cdb4",
     "destinos": [
       {
         "pendente": "[alta] custo exponencial da classificacao recursiva no numero de heredocs (semCorposDados), e a mascara deixava de valer no teto de profundidade",
@@ -667,6 +675,11 @@
         "pendente": "[baixa] tres indices por texto parecidos nos tres gates (MEDIUM, observacao)",
         "destino": "descartada",
         "motivo": "cada gate mantem a propria segmentacao por precedente documentado (docblock de segmentosParaGate); extrair para a lib e refatoracao fora do escopo da #737"
+      },
+      {
+        "pendente": "[baixa] [preexistente] O que testar da tarefa 10 no plano cita o caso pelo nome antigo e nao menciona o de 64 KB",
+        "destino": "resolvida",
+        "evidencia": "docs/rainforest/planos/2026-12-10-heredoc-inverter.md, O que testar da tarefa 10, corrigido no commit que grava este estado: cita mesmo gh publicando em cwds distintos e o caso no topo, 64 KB"
       }
     ]
   },
