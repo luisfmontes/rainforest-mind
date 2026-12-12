@@ -1237,15 +1237,14 @@ function tetoDoAnalisado(cmd) {
     // Heredocs de verdade, pulando o corpo de cada um (`<<` de C++ num corpo nao conta).
     // `heredocsDoTexto` para em 200: acima do teto do mesmo jeito.
     heredocs = heredocsDoTexto(cmd).length;
-    if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
     // Revisao 7: `posicoesDeOperadorHeredoc` pula `${...}` e aspas duplas, mas o laco de heredoc
     // dos gates nao pula (`x=${y:-$(cat <<'E' ...)}` repetido 20.000 vezes estourava o hook).
     // A contagem bruta de `<<` (sem `<<<`), fora dos corpos que sao dado, so conta a mais:
     // falha fechada. Corpo inerte com `<<` (C++, texto sobre heredoc) sai pela mascara.
-    if (contaOperadoresBrutos(cmd) > TETO_HEREDOCS) {
+    if (heredocs <= TETO_HEREDOCS && contaOperadoresBrutos(cmd) > TETO_HEREDOCS) {
       heredocs = Math.max(heredocs, contaOperadoresBrutos(mascararCorposDeHeredoc(cmd)));
-      if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
     }
+    if (heredocs > TETO_HEREDOCS) return { excede: true, bytes, linhas, heredocs };
     const r = classesDoComando(cmd);
     for (const x of r.hs) {
       const c = r.classes.get(x.k);

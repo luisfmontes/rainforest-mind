@@ -442,10 +442,10 @@ desfecho: estender
 prova: `node hooks/testa-gate-subagente-sem-gh.cjs`
 mutacao:
   arquivo: `hooks/gate-subagente-sem-gh.cjs`
-  de: return token.includes("$") ? token.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*/g, "") : token;
+  de: return token.includes("$") ? token.replace(/\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "") : token;
   para: return token;
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
-  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 6: ${x}gh issue close 7 barra"
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 450 combinacoes de grafia x wrapper x contexto barram" (emenda da rodada 8: com as três leituras da tarefa 16, `${x}gh` barra mesmo sem esta função; o que depende só dela é `$x${y}gh`, `$1gh` e `$@gh`, que caem na mutação)
 
 **O que codar:** a causa: na base, o segmentador partia o comando nas chaves e `${x}gh` virava `gh`. Depois da tarefa 11, a cabeça do comando é `${x}gh`, que nem a W2 nem a posição de comando leem como `gh`. O conserto: `semVariavelColada(token)` tira `${NOME}` e `$NOME`, e `cabecaViraGh` compara o resultado sem contrabarra, sem aspas e em minúsculas com `gh` ou `gh.exe`. As duas funções valem na W2 (`indiceSequenciaGh`) e na posição de comando depois de wrapper (`processarSegmento`, onde `env ${x}gh` não chegava à W2).
 
@@ -463,7 +463,7 @@ desfecho: estender
 prova: `node hooks/testa-heredoc-classes.cjs`
 mutacao:
   arquivo: `hooks/lib/heredoc.cjs`
-  de: if (contaOperadoresBrutos(cmd) > TETO_HEREDOCS) {
+  de: if (heredocs <= TETO_HEREDOCS && contaOperadoresBrutos(cmd) > TETO_HEREDOCS) {
   para: if (false) {
   bateria: `node hooks/testa-heredoc-classes.cjs`
   fixture: testa-heredoc-classes.cjs, caso "teto: 17 heredocs dentro de ${...} excedem"
