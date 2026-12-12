@@ -79,3 +79,11 @@ Nenhuma forma do revisor 7 ficou com 2 na base e 0 no HEAD, e as sete baterias d
 ## Revisão 8 e rodada 9
 
 A revisão 8 não achou nenhuma regressão de detecção em 2.338 formas, nem falso positivo em comando comum. Ela reprovou só por custo, e o defeito nasceu na própria rodada 8: os regex `[^}]*` da cabeça do `gh` eram quadráticos num token com milhares de `${` sem `}`. O token levava 45 s no topo e chegava a SIGTERM dentro do teto. A rodada 9 trocou esses regex por varredura linear, e o mesmo token agora leva menos de 0,75 s. Os casos de custo entraram na bateria. É conserto mecânico, sem decisão nova, e continua valendo a autorização do Luís.
+
+## Revisão 9 e rodada 10
+
+A revisão 9 confirmou o conserto da rodada 9 e não achou regressão nas 1.114 formas da classe já conhecida. Os achados novos foram defeitos que já estavam no fluxo e que nenhuma revisão anterior tinha medido:
+- o regex cúbico do `case ... esac` e o laço quadrático do `gate-staging-total`;
+- `${x}$y'gh'`, que perdia a fronteira da aspa no tokenizador.
+
+A revisão de segurança automática achou também as chaves aninhadas. A rodada 10 conserta os quatro e mantém a mesma classe de bateria. Sinal de convergência a acompanhar: desde a revisão 8, os achados vêm de partes do código que as revisões anteriores não atacavam, e não da classe consertada na rodada anterior.

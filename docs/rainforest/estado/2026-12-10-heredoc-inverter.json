@@ -18,7 +18,7 @@
     "em": "2026-12-11"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-12",
     "comando": "node hooks/testa-heredoc-custo.cjs",
     "saida": "== resultado: 208 ok, 0 falha(s) ==",
@@ -401,7 +401,11 @@
       }
     ],
     "em": "2026-12-12",
-    "reaberturas": 8
+    "reaberturas": 9,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-12"
+    }
   },
   "revisar": {
     "status": "reprovado",
@@ -430,6 +434,13 @@
         "veredito": "reprovado",
         "em": "2026-12-12",
         "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a7f354cf216f544d9.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a713d7eb5f1d67350",
+        "veredito": "reprovado",
+        "em": "2026-12-12",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/b4647302-1dce-4e3c-8efd-dbd307f0549a/subagents/agent-a713d7eb5f1d67350.jsonl"
       }
     ],
     "em_voo": [
@@ -462,7 +473,7 @@
       "[media] creep: hooks/gate-publicacao-destino.cjs sem tarefa no plano",
       "[baixa] tres indices por texto parecidos nos tres gates (MEDIUM, observacao)"
     ],
-    "tentativas": 8,
+    "tentativas": 9,
     "voltas": [
       {
         "volta": 1,
@@ -546,8 +557,7 @@
         "texto": "Luís: pode fazer enquanto achar que é valido — 9ª rodada, cabeça do gh sem regex quadrático (achado de custo da revisão 8)",
         "em": "2026-12-12"
       }
-    ],
-    "liberado_em": "2026-12-12"
+    ]
   },
   "verificar": {
     "status": "pendente"

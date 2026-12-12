@@ -180,22 +180,48 @@ function analisaGit(toksComAspas) {
  * inversao da mascara eram essas duas formas. O `source` nao ganha a excecao.
  * Segmento que nao se acha no texto conta como posicao de comando (falha fechada).
  */
+// Revisao 9: o inicio de cada segmento no texto era recalculado do zero a cada segmento
+// (quadratico: 4.500 linhas `(x). a` levavam 4,3 s; 14.000, 43 s). Fica guardado por `segs`.
+const inicioDosSegmentos = new WeakMap();
+function inicioDoSegmento(texto, segs, idx) {
+  let c = inicioDosSegmentos.get(segs);
+  if (!c || c.texto !== texto) { c = { texto, de: [0] }; inicioDosSegmentos.set(segs, c); }
+  while (c.de.length <= idx) {
+    const k = c.de.length - 1;
+    const t = String(segs[k]).trim();
+    const p = texto.indexOf(t, c.de[k]);
+    c.de.push(p !== -1 ? p + t.length : c.de[k]);
+  }
+  return c.de[idx];
+}
+
+// Revisao 9: o regex `/\bcase\b[\s\S]*\bin\b[\s\S]*\besac\b/` era cubico num texto com `case in`
+// repetido e sem `esac` (57 s com 24 KB). Mesma pergunta, em tres buscas lineares: o primeiro
+// `case`, o primeiro `in` depois dele e algum `esac` depois desse.
+function temCaseComEsac(texto) {
+  const c = /\bcase\b/.exec(texto);
+  if (!c) return false;
+  const reIn = /\bin\b/g;
+  reIn.lastIndex = c.index + 4;
+  const i = reIn.exec(texto);
+  if (!i) return false;
+  const reEsac = /\besac\b/g;
+  reEsac.lastIndex = i.index + 2;
+  return reEsac.test(texto);
+}
+
 function ehPontoForaDePosicaoDeComando(texto, segs, idx) {
   const seg = String(segs[idx]);
   const corpo = seg.trim();
   if (corpo !== "." && !/^\.\s/.test(corpo)) return false;
   if (corpo === ".") return true;
-  let de = 0;
-  for (let k = 0; k < idx; k += 1) {
-    const p = texto.indexOf(String(segs[k]).trim(), de);
-    if (p !== -1) de = p + String(segs[k]).trim().length;
-  }
+  const de = inicioDoSegmento(texto, segs, idx);
   const pos = texto.indexOf(corpo, de);
   if (pos === -1) return false;
   // So o `)` colado ao `.` (`(x). A`), e nunca com `case ... in ... esac` no texto:
   // `a). t.sh` depois de um padrao de `case` e posicao de comando. A palavra `case` em
   // prosa (`In this case the value in`) nao basta: sem `esac` o bash nao executa o `case`.
-  if (/\bcase\b[\s\S]*\bin\b[\s\S]*\besac\b/.test(texto)) return false;
+  if (temCaseComEsac(texto)) return false;
   if (!(pos > 0 && texto[pos - 1] === ")")) return false;
   return parenteseDeProsa(texto, pos - 1);
 }

@@ -197,8 +197,20 @@ function semChaves(token, comPalavra = false) {
 
 // A ordem importa: `$NOME` sai antes de `${...}`. Ao contrario, `$x${y}gh` virava `$xgh` e a
 // variavel `xgh` saia inteira.
+// Revisao 9: `${x:-${y}}gh` (chaves aninhadas) para no `}` de dentro e deixa `${y}gh`. A
+// varredura se repete ate o texto parar de mudar (cada passada e linear; no maximo 16).
+function semChavesAteParar(token, comPalavra) {
+  let t = token;
+  for (let k = 0; k < 16; k += 1) {
+    const n = semChaves(t, comPalavra);
+    if (n === t) return n;
+    t = n;
+  }
+  return t;
+}
+
 function semVariavelColada(token) {
-  return token.includes("$") ? semChaves(token.replace(/\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "")) : token;
+  return token.includes("$") ? semChavesAteParar(token.replace(/\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "")) : token;
 }
 
 // Falha fechada (revisao 7): `$'g'h` chega ao token como `$gh`, e `${x}$'g'h` como `${x}$gh`.
@@ -211,11 +223,18 @@ function cabecaViraGh(cabeca) {
   const candidatos = cabeca.includes("$") ? [
     semVariavelColada(cabeca),
     semDolar(semChaves(cabeca)),
-    semDolar(semChaves(cabeca, true)),
+    semDolar(semChavesAteParar(cabeca, true)),
   ] : [cabeca];
   for (const c of candidatos) {
     const t = semContrabarra(c).replace(/['"]/g, "").toLowerCase();
     if (/(^|\/)gh(\.exe)?$/.test(t)) return true;
+  }
+  // Revisao 9: o tokenizador tira as aspas, e `${x}$y'gh'` chega como `${x}$ygh`: o nome da
+  // variavel acabava na aspa, mas a fronteira sumiu. Sem as chaves, um token que comeca por `$`
+  // e so tem `$` e letras antes do `gh` final conta como `gh` (falha fechada, como na base).
+  if (cabeca.includes("$")) {
+    const u = semChavesAteParar(cabeca, true).replace(/['"]/g, "");
+    if (u.startsWith("$") && /^[$\w]*gh(\.exe)?$/i.test(u)) return true;
   }
   return false;
 }

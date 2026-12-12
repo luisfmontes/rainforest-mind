@@ -73,6 +73,15 @@ A revisão 7 achou dois furos. Na contagem: `posicoesDeOperadorHeredoc` pula `${
 
 A revisão 8 não achou regressão de detecção em 2.338 formas, nem falso positivo em comando comum. Ela reprovou por custo. Os regex `[^}]*` que a tarefa 16 pôs na cabeça do `gh` são quadráticos num token com milhares de `${` sem `}`: 45 s no topo com 40 KB, e SIGTERM aos 60 s dentro do teto de 32 KB. A tarefa 17 troca esses regex por varredura linear. O que a revisão 8 listou como resíduo (base 0 e HEAD 0, por exemplo `$x$'g'h` e `${x:-'g'}h`) vai para o "deixado" do PR.
 
+## Emenda depois da revisão 9 (12/12, décima rodada)
+
+A revisão 9 confirmou o conserto da rodada 9 e achou três defeitos que já estavam no fluxo e escaparam das revisões anteriores. Nenhum deles é decisão nova:
+- no `gate-staging-total`, o regex do `case ... esac` da D7 era cúbico: 57 s com 24 KB e SIGTERM com 96 KB;
+- no mesmo gate, o início de cada segmento `.` era recalculado do zero: 43 s com 14.000 linhas `(x). a`;
+- no `gate-subagente-sem-gh`, `${x}$y'gh'` chegava ao gate como `${x}$ygh`, porque o tokenizador tira as aspas, e passava. A base barrava.
+
+A revisão de segurança automática achou ainda `${x:-${y}}gh`, com chaves aninhadas. A tarefa 18 cuida do staging. A tarefa 16 ganha a quarta leitura da cabeça do `gh` e a varredura de chaves repetida até parar. A classe da bateria passa a 28 grafias (504 combinações).
+
 ## Medida que fechou a D7 no staging (2026-12-10, nesta sessão)
 
 O medidor é o clone V6 (`montar-clone2.cjs`, `HEREDOC_MODO=V6`) rodando o `gate-staging-total.cjs` real sobre os candidatos do corpus. Roda num repositório temporário que não é worktree. O controle `. x.sh` sai 2. Nos 841 candidatos, 104 comandos passam a barrar e 43 deixam de barrar, os mesmos números do handover. Dos 104, 79 barram num segmento que começa com `.`, e eles têm só duas formas. Nenhuma das duas executa nada no bash:
@@ -446,10 +455,10 @@ desfecho: estender
 prova: `node hooks/testa-gate-subagente-sem-gh.cjs`
 mutacao:
   arquivo: `hooks/gate-subagente-sem-gh.cjs`
-  de: return token.includes("$") ? semChaves(token.replace(/\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "")) : token;
+  de: return token.includes("$") ? semChavesAteParar(token.replace(/\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]/g, "")) : token;
   para: return token;
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
-  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 450 combinacoes de grafia x wrapper x contexto barram" (emenda da rodada 8: com as três leituras da tarefa 16, `${x}gh` barra mesmo sem esta função; o que depende só dela é `$x${y}gh`, `$1gh` e `$@gh`, que caem na mutação)
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 504 combinacoes de grafia x wrapper x contexto barram" (emenda da rodada 8: com as três leituras da tarefa 16, `${x}gh` barra mesmo sem esta função; o que depende só dela é `$x${y}gh`, `$1gh` e `$@gh`, que caem na mutação)
 
 **O que codar:** a causa: na base, o segmentador partia o comando nas chaves e `${x}gh` virava `gh`. Depois da tarefa 11, a cabeça do comando é `${x}gh`, que nem a W2 nem a posição de comando leem como `gh`. O conserto: `semVariavelColada(token)` tira `${NOME}` e `$NOME`, e `cabecaViraGh` compara o resultado sem contrabarra, sem aspas e em minúsculas com `gh` ou `gh.exe`. As duas funções valem na W2 (`indiceSequenciaGh`) e na posição de comando depois de wrapper (`processarSegmento`, onde `env ${x}gh` não chegava à W2).
 
@@ -491,7 +500,7 @@ mutacao:
   de: if (/(^|\/)gh(\.exe)?$/.test(t)) return true;
   para: if (false) return true;
   bateria: `node hooks/testa-gate-subagente-sem-gh.cjs`
-  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 450 combinacoes de grafia x wrapper x contexto barram"
+  fixture: testa-gate-subagente-sem-gh.cjs, caso "revisao 7 classe: 504 combinacoes de grafia x wrapper x contexto barram"
 
 **O que codar:** no `gate-subagente-sem-gh`, `semVariavelColada` tira toda expansão que pode valer vazio (`${...}`, `$NOME` e os parâmetros especiais). `cabecaViraGh` testa três candidatos, e basta um virar `gh` (ou terminar em `/gh`): sem as expansões; sem os `${...}` e depois sem os `$`, porque `$'g'h` chega como `$gh`; e com `${NOME:-palavra}` trocado pela palavra. Na posição de comando, `cabecaViraGh` vale junto com `normalizarExecutavel`. Quando o token da posição de comando tem `$`, a W2 olha dali em diante, mesmo depois de wrapper conhecido. O segmentador junta `${NOME:-palavra}` cuja palavra seja só letras, dígitos e `_./-`. Nos dois gates, o corpo analisado também vai para `TEXTOS_DE_HEREDOC`, como todo corpo ia na base.
 
@@ -520,10 +529,31 @@ mutacao:
 
 pronto quando: `node hooks/testa-heredoc-custo.cjs` e `node hooks/testa-gate-subagente-sem-gh.cjs` saem com 0 falhas. Com a mutação, o caso da fixture passa de 5 s.
 
+### 18. `gate-staging-total`: `case ... esac` e início de segmento em tempo linear [tipo: implementar]
+atende: D7, D15
+arquivos: `hooks/gate-staging-total.cjs`, `hooks/testa-heredoc-custo.cjs`
+depende de: 17
+busca:
+- catalogo | listar --raiz hooks | estendo ehPontoForaDePosicaoDeComando de hooks/gate-staging-total.cjs:213
+desfecho: estender
+prova: `node hooks/testa-heredoc-custo.cjs`
+mutacao:
+  arquivo: `hooks/gate-staging-total.cjs`
+  de: if (temCaseComEsac(texto)) return false;
+  para: if (/\bcase\b[\s\S]*\bin\b[\s\S]*\besac\b/.test(texto)) return false;
+  bateria: `node hooks/testa-heredoc-custo.cjs`
+  fixture: testa-heredoc-custo.cjs, caso "case in repetido sem esac no topo, 96 KB: gate-staging-total"
+
+**O que codar:** `temCaseComEsac(texto)` responde a mesma pergunta do regex antigo com três buscas lineares: o primeiro `case`, o primeiro `in` depois dele e algum `esac` depois desse. `inicioDoSegmento(texto, segs, idx)` guarda num `WeakMap`, por `segs`, o início de cada segmento já achado, e o laço `for k < idx` sai.
+
+**O que testar:** em `hooks/testa-heredoc-custo.cjs`, nos sete gates, com no máximo 5 s e exit 0 ou 2: "case in repetido sem esac, 24 KB", "case in repetido sem esac no topo, 96 KB", "4500 linhas (x). a" e "14000 linhas (x). a no topo, 98 KB".
+
+pronto quando: `node hooks/testa-heredoc-custo.cjs` e `bash hooks/testa-gate-staging-total.sh` saem com 0 falhas. Com a mutação, o caso da fixture passa de 5 s.
+
 ### 7. Versão 2.30.0, README, CHANGELOG e a Issue da D12 [tipo: configurar]
 atende: D12, D13
 arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `CHANGELOG.md`, `README.md`
-depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
+depende de: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
 O bump vai num commit próprio, com o título `Versao 2.30.0: máscara de heredoc invertida (#737, #789, #790)` (`CONTRIBUTING.md:311`). A data do CHANGELOG é a do dia do commit, no formato das entradas vizinhas.
 mutacao: n/a

@@ -98,6 +98,12 @@ const formasNoTeto = [
   ["token com 6200 ${x:- sem fechar em corpo analisado", analisado("\"g" + "${x:-".repeat(6200) + "\" issue close 7")],
   ["token com 6200 ${x:- sem fechar em cat > t.sh executado", "cat > t.sh <<'EOF'\n\"g" + "${x:-".repeat(6200) + "\" issue close 7\nEOF\nsh t.sh"],
   ["token com 8000 ${x:- sem fechar no topo", "\"g" + "${x:-".repeat(8000) + "\" issue close 7"],
+  // Revisao 9: o regex do `case ... esac` no staging era cubico, e o inicio de cada segmento `.`
+  // era recalculado do zero (quadratico). Dentro do teto e no topo, ate 100 KB.
+  ["case in repetido sem esac, 24 KB", ". a; " + "case in ".repeat(3000)],
+  ["case in repetido sem esac no topo, 96 KB", ". a; " + "case in ".repeat(12000)],
+  ["4500 linhas (x). a", "(x). a\n".repeat(4500)],
+  ["14000 linhas (x). a no topo, 98 KB", "(x). a\n".repeat(14000)],
   [TETO_HEREDOCS + " cat > t.sh publicando e executados", Array.from({ length: TETO_HEREDOCS }, (_, i) => "cat > t" + i + ".sh <<'E'\ncd d" + i + " && gh issue create --title t\nE\nbash t" + i + ".sh\n").join("")],
 ];
 console.log("== D15: no teto, cada gate em ate " + LIMITE_MS + " ms com exit 0 ou 2 ==");
