@@ -20,14 +20,55 @@
     "em": "2026-12-14"
   },
   "executar": {
-    "status": "pendente",
-    "catraca_mutacao": "2026-12-14"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-14",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-gate-teto-despachos.cjs; conferir-mutacao tarefa 1 (isencao desligada e casamento alargado)",
+    "saida": "ok: 103 falhou: 0; mutacao 1 vermelha (6 casos), mutacao 2 vermelha (2 casos), confirmadas em duas rodadas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-teto-despachos.cjs secao 14"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-14"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "ok",
+    "snapshot": {
+      "head": "6a5993712542ccb2dd3e87c1644a17a017029fab",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-14-teto-respondedor.json"
+      ]
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a1dfd4c2825a0191c",
+        "veredito": "ok",
+        "em": "2026-12-14",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/7398e261-7788-480f-9d08-fb8f49a8b430/subagents/agent-a1dfd4c2825a0191c.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "1990219f",
+    "head": "6a599371",
+    "em": "2026-12-14"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-gate-teto-despachos.cjs; node scripts/conferir-versao.cjs; grep -n version .claude-plugin/plugin.json .codex-plugin/plugin.json; grep -c whatsapp-respondedor README.md",
+    "saida": "bateria exit 0, ok: 103 falhou: 0 (secao 14: respondedor no teto sai 0 e contador segue 40, executor sai 2); conferir-versao exit 0 versao 2.31.0; 2.31.0 nos dois plugin.json; README 1 linha",
+    "sensor_externo": "node hooks/testa-gate-teto-despachos.cjs",
+    "em": "2026-12-14",
+    "head": "6a5993712542ccb2dd3e87c1644a17a017029fab"
   },
   "fechar": {
     "status": "pendente"
