@@ -2,7 +2,8 @@
 // @categoria: guia
 "use strict";
 /* Teto de despachos por fluxo (Tarefa 2 do plano flaky-teto, D5, D9-D12, D15-D17).
- * Protege contra: fluxo gastar despacho de agente sem fim (conta todo despacho do fluxo ativo)
+ * Protege contra: fluxo gastar despacho de agente sem fim (conta todo despacho do fluxo ativo,
+ *   menos o do respondedor da vigia do WhatsApp, que não trabalha no plano: #805)
  * Não protege contra: agente despachado fora de fluxo (fora de fluxo passa sem contar; é da portaria)
  *
  * PreToolUse de `Task|Agent`, separado da portaria: a portaria só registra desde a #264
@@ -129,6 +130,15 @@ function tetoDoFluxo(raiz, slug) {
   return { teto, declarado, liberacoes: liberacoes.length, tarefas };
 }
 
+// Agentes que não trabalham no plano e por isso não consomem o teto do fluxo (#805,
+// emenda da D10 do flaky-teto). Casamento EXATO do nome bruto, sem normalizar prefixo:
+// `outro:whatsapp-respondedor` conta (D1). Lista fixa no código, sem chave nem variável (D15).
+const AGENTES_FORA_DO_TETO = new Set(["whatsapp-respondedor", "whatsapp:whatsapp-respondedor"]);
+function foraDoTeto(payload) {
+  const nome = payload.tool_input && payload.tool_input.subagent_type;
+  return typeof nome === "string" && AGENTES_FORA_DO_TETO.has(nome);
+}
+
 function lerPayload() {
   let bruto;
   try {
@@ -148,6 +158,8 @@ function main() {
   const payload = lerPayload();
   if (!payload || typeof payload !== "object") process.exit(0);
   if (payload.tool_name !== "Agent" && payload.tool_name !== "Task") process.exit(0);
+  // Respondedor da vigia: fora da conta, antes de ler fluxo, teto ou contador (#805, D2).
+  if (foraDoTeto(payload)) process.exit(0);
 
   const raiz = raizDoProjeto(payload);
 
