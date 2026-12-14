@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.31.0 — 2026-12-14
+
+O teto de despachos deixa de contar o respondedor da vigia do WhatsApp (#805).
+
+- **Respondedor fora da conta.** O `gate-teto-despachos` contava todo despacho do fluxo ativo, inclusive o `whatsapp-respondedor` que a vigia `--auto` dispara a cada rajada do contato. Numa sessão aberta no worktree de um fluxo longo, o teto acabava negando o respondedor, e a mensagem ficava sem resposta até um `liberar-teto` à mão. Agora os dois nomes exatos, `whatsapp-respondedor` e `whatsapp:whatsapp-respondedor`, saem antes de qualquer leitura de fluxo, teto ou contador: não contam, não são negados e passam mesmo com o contador ilegível. Nome parecido (`outro:whatsapp-respondedor`, `whatsapp-respondedor-x`) continua contando. A lista é fixa no código, sem chave nem variável de escape.
+
 ## 2.30.0 — 2026-12-11
 
 A máscara de heredoc inverteu o padrão: o corpo é dado só quando vai para um destino conhecido (#737, #789, #790).

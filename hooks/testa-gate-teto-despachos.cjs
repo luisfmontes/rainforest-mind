@@ -441,6 +441,51 @@ async function main() {
     caso("git check-ignore -q do contador sai 0", ign.status === 0, `exit=${ign.status}`);
   }
 
+  // == 14. respondedor da vigia do WhatsApp fica fora do teto (#805, D1-D5 do teto-respondedor) ==
+  // O payload troca `tool_input` inteiro: o Object.assign de `payload()` e raso e apagaria os
+  // outros campos do fixture. So os dois nomes exatos ficam fora; prefixo alheio e sufixo contam.
+  console.log("== 14. respondedor da vigia nao conta nem e negado; nomes parecidos contam ==");
+  {
+    const comAgente = (fixture, repo, nome) => {
+      const p = payload(fixture, repo);
+      p.tool_input = { ...p.tool_input, subagent_type: nome };
+      return p;
+    };
+    const lerBruto = (repo) => fs.readFileSync(arquivoContador(repo), "utf8");
+
+    const repo = caixa();
+    semarContador(repo, '{"total":40}\n');
+    for (const nome of ["whatsapp-respondedor", "whatsapp:whatsapp-respondedor"]) {
+      const r = rodar(repo, comAgente(FIXTURE_JANELA, repo, nome));
+      caso(`no teto, ${nome} da janela sai 0`, r.status === 0, `exit=${r.status} ${r.stderr}`);
+      caso(`no teto, ${nome} nao mexe no contador (segue 40)`, contador(repo) === 40, `total=${contador(repo)}`);
+    }
+    const rs = rodar(repo, comAgente(FIXTURE_SUBAGENTE, repo, "whatsapp-respondedor"));
+    caso("no teto, whatsapp-respondedor despachado por subagente sai 0", rs.status === 0, `exit=${rs.status} ${rs.stderr}`);
+    caso("no teto, o despacho por subagente nao mexe no contador", contador(repo) === 40, `total=${contador(repo)}`);
+
+    for (const nome of ["outro:whatsapp-respondedor", "whatsapp-respondedor-x", "rainforest-mind:executor"]) {
+      const r = rodar(repo, comAgente(FIXTURE_JANELA, repo, nome));
+      caso(`no teto, ${nome} continua negado com exit 2`, r.status === 2, `exit=${r.status} ${r.stderr}`);
+    }
+    caso("depois dos negados o total continua 40", contador(repo) === 40, `total=${contador(repo)}`);
+
+    const abaixo = caixa();
+    const ra = rodar(abaixo, comAgente(FIXTURE_JANELA, abaixo, "whatsapp-respondedor"));
+    caso("abaixo do teto o respondedor sai 0", ra.status === 0, `exit=${ra.status} ${ra.stderr}`);
+    caso("abaixo do teto o respondedor nao cria o contador", contador(abaixo) === null, `total=${contador(abaixo)}`);
+    const rc = rodar(abaixo, comAgente(FIXTURE_JANELA, abaixo, "outro:whatsapp-respondedor"));
+    caso("abaixo do teto, outro:whatsapp-respondedor conta (total 1)", rc.status === 0 && contador(abaixo) === 1, `exit=${rc.status} total=${contador(abaixo)}`);
+
+    const ruim = caixa();
+    semarContador(ruim, "nao e json");
+    const rr = rodar(ruim, comAgente(FIXTURE_JANELA, ruim, "whatsapp-respondedor"));
+    caso("com contador ilegivel o respondedor sai 0", rr.status === 0, `exit=${rr.status} ${rr.stderr}`);
+    caso("com contador ilegivel o arquivo fica intacto", lerBruto(ruim) === "nao e json", JSON.stringify(lerBruto(ruim)));
+    const rx = rodar(ruim, comAgente(FIXTURE_JANELA, ruim, "rainforest-mind:executor"));
+    caso("com contador ilegivel outro agente continua negado (D12)", rx.status === 2, `exit=${rx.status} ${rx.stderr}`);
+  }
+
   for (const repo of caixas) fs.rmSync(repo, { recursive: true, force: true });
   console.log(`\nok: ${ok}   falhou: ${falhou}`);
   process.exit(falhou === 0 ? 0 : 1);
