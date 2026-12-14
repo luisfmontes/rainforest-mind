@@ -1,0 +1,34 @@
+{
+  "slug": "2026-12-14-teto-respondedor",
+  "titulo": "Teto de despachos não conta o respondedor da vigia do WhatsApp (#805)",
+  "criado_em": "2026-12-14",
+  "arqueologia": {
+    "status": "dispensada",
+    "motivo": "fatia de um hook so, ja lida inteira",
+    "em": "2026-12-14"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-14-teto-respondedor.md",
+    "em": "2026-12-14"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-14-teto-respondedor.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-14"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
