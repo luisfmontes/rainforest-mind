@@ -17,10 +17,10 @@
     "em": "2026-12-15"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-15",
-    "comando": "node hooks/testa-forma-gates.cjs; node scripts/testa-medir-recusas.cjs; node scripts/conferir-mutacao.cjs (tarefas 1 e 2)",
-    "saida": "43 ok, 0 falha(s); 11 ok, 0 falha(s); bateria VERMELHA com o comportamento invertido, exit 0 nas duas",
+    "comando": "node hooks/testa-forma-gates.cjs; node scripts/testa-medir-recusas.cjs; node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-15-forma-aceita",
+    "saida": "47 ok, 0 falha(s); 12 ok, 0 falha(s); tarefa 1: vermelho, tarefa 2: vermelho, tarefa 3: pulada (n/a)",
     "tarefas_ok": 3,
     "tarefas": 3,
     "carimbos": [
@@ -44,6 +44,27 @@
         "iteracao": 1,
         "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
         "ts": "2026-12-15T06:36:27.950Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+        "iteracao": 2,
+        "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
+        "ts": "2026-12-15T06:52:48.976Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+        "iteracao": 2,
+        "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
+        "ts": "2026-12-15T06:52:48.976Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+        "iteracao": 2,
+        "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
+        "ts": "2026-12-15T06:52:48.976Z"
       }
     ],
     "mutacao": [
