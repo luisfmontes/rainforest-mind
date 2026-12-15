@@ -129,8 +129,10 @@
     "head": "f6b8191df3da8338c00be8a714ae303bb59181cd"
   },
   "fechar": {
-    "status": "pendente",
-    "em": "2026-12-15"
+    "status": "ok",
+    "em": "2026-12-15",
+    "acao": "merge",
+    "pr": 808
   },
   "decididos": [
     {
