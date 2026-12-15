@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.31.0-1e5c3f?style=flat-square" alt="versão 2.31.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.32.0-1e5c3f?style=flat-square" alt="versão 2.32.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -214,7 +214,10 @@ de ADVPL/TLPP, sem caixa) e, quando o mesmo nome já está definido em outro arq
 `--`) depois de casar como identificador; orçamento de 3 s e falha aberta. Em Protheus, `User Function`
 repetida colide no RPO. A chave `aviso-duplicata` desliga.
 
-Dois hooks avisam sem barrar (exit 0 com `additionalContext`). O `idioma-session-start.cjs`
+Três hooks avisam sem barrar (exit 0 com `additionalContext`). O `forma-gates.cjs` (`SessionStart` e
+`SubagentStart`) diz de antemão a forma que os gates aceitam: a do commit, a do merge e a do corpo de PR na
+abertura (até 600 B), e só a do commit no subagente (até 350 B). `node scripts/medir-recusas.cjs` mede, nos
+transcritos, quantas vezes cada uma ainda é recusada. O `idioma-session-start.cjs`
 (`SessionStart` na compactação) reinjeta o idioma da chave `idioma` do config
 (padrão `português do Brasil`; `null` desliga), que escorregava depois de compactar. O `conta-aviso-sessao.cjs` (`SessionStart` e
 `UserPromptSubmit`) lê só o `<dados>/contas/eventos.jsonl`, sem rede, e injeta os problemas

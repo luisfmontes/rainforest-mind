@@ -1,0 +1,47 @@
+{
+  "slug": "2026-12-15-forma-aceita",
+  "titulo": "Forma aceita pelos gates chega antes da recusa",
+  "criado_em": "2026-12-15",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-15-forma-aceita.md",
+    "em": "2026-12-15"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-15-forma-aceita.md",
+    "tarefas": 3,
+    "em": "2026-12-15"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  },
+  "decididos": [
+    {
+      "pergunta": "Despachar executor e leitor cego do plano?",
+      "escolha": "não: a sessão escreveu o código e não houve leitor cego",
+      "porque": "o código é curto (abaixo do limiar da regra 10) e quem implementou é quem escreveu o plano, então não há executor cego para confundir; a revisão independente segue obrigatória",
+      "estagio": "executar",
+      "em": "2026-12-15T06:24:29.649Z"
+    },
+    {
+      "pergunta": "Onde o aviso mora?",
+      "escolha": "hook próprio na abertura e no início de todo subagente, no lugar de editar executor.md, executar e fechar",
+      "porque": "os três arquivos do pedido alcançam 66 das 402 recusas de commit e nenhuma das de gh",
+      "estagio": "executar",
+      "em": "2026-12-15T06:24:29.728Z"
+    }
+  ]
+}

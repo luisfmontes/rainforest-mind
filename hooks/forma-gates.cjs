@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// @categoria: guia
+/**
+ * Hook de SessionStart e SubagentStart: diz a forma que os gates aceitam, antes
+ * da primeira recusa.
+ *
+ * Origem (2026-12-15, docs/rainforest/design/2026-12-15-forma-aceita.md): em 30
+ * dias, quatro formas somaram 527 recusas, e a sessão só aprendia a forma certa
+ * levando a recusa. O `gh pr merge` era barrado em 46,5% das tentativas antes de
+ * a sessão ver a forma, e em 7,1% depois.
+ *
+ * Hook próprio, e não uma linha no núcleo: o payload do foco-session-start.cjs
+ * tem teto congelado e sobram 25 B no pior caso. O limite de entrega do harness
+ * vale por hook.
+ *
+ * O subagente recebe só a forma do commit: ele não usa `gh`.
+ *
+ * Cada comando prescrito fica inteiro entre crases, com `<...>` nos marcadores:
+ * testa-forma-gates.cjs extrai daqui e roda cada um nos gates de verdade.
+ *
+ * Falha aberta: payload ilegível ou evento desconhecido sai 0 sem imprimir.
+ */
+
+const fs = require('fs');
+
+// Mira 60 e não 72: metade dos assuntos recusados passava do limite por até 4 colunas.
+const COMMIT =
+  "- Commit: `git commit -m '<assunto>' -m '<corpo>'` ou `git commit -F <arquivo>`, " +
+  'nunca stdin nem heredoc. Mire 60 caracteres no assunto (acima de 72 é recusado), sem ponto final.';
+const MERGE = '- Merge: `gh pr merge <n> --squash` sozinho no comando, sem variável nem outro comando antes.';
+const CORPO = "- PR: `gh pr create --title '<título>' --body-file <caminho>`, com caminho absoluto literal, sem `$`.";
+
+const LINHAS = {
+  SessionStart: [COMMIT, MERGE, CORPO],
+  SubagentStart: [COMMIT],
+};
+
+function main() {
+  let evento;
+  try {
+    evento = JSON.parse(fs.readFileSync(0, 'utf8')).hook_event_name;
+  } catch {
+    return;
+  }
+  if (typeof evento !== 'string' || !Object.hasOwn(LINHAS, evento)) return;
+  console.log(JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: evento,
+      additionalContext: ['Forma que os gates do rainforest-mind aceitam de primeira:', ...LINHAS[evento]].join('\n'),
+    },
+  }));
+}
+
+main();

@@ -89,7 +89,9 @@ echo "contagem: $RES3"
 # Em 2026-12-04 (gates-comportamento, S6 e S8): PreToolUse 18 -> 19 com
 # hooks/gate-issue-no-pr.cjs (matcher Bash, no fim do grupo) e Stop 6 -> 7 com
 # hooks/aviso-termo-recusado.cjs (grupo novo ao fim do evento).
-if [ "$RES3" = '{"SessionStart":8,"PreToolUse":19,"Stop":7,"UserPromptSubmit":3}' ]; then
+# Em 2026-12-15 (forma-aceita): SessionStart 8 -> 9 com hooks/forma-gates.cjs (grupo
+# novo ao fim do evento; ele tambem entra em SubagentStart, que esta bateria nao conta).
+if [ "$RES3" = '{"SessionStart":9,"PreToolUse":19,"Stop":7,"UserPromptSubmit":3}' ]; then
   ok=$((ok+1)); echo "  ok    JSON valido e contagem de SessionStart/PreToolUse/Stop/UserPromptSubmit preservada"
 else
   falhou=$((falhou+1)); echo "  FALHA contagem mudou (ou JSON invalido): $RES3"
