@@ -66,10 +66,13 @@ QTD="$(node -e '
 # sai mudo mesmo com a chave `idioma` ligada — provado logo abaixo.
 # 8 desde 2026-11-12: entrou hooks/conta-aviso-sessao.cjs (conta-reserva-avisa). Sem
 # eventos.jsonl ele sai mudo na abertura, provado logo abaixo.
-if [ "$QTD" = "8" ]; then
-  ok=$((ok+1)); echo "  ok   SessionStart continua com 8 hooks"
+# 9 desde 2026-12-15: entrou hooks/forma-gates.cjs (forma-aceita). E a primeira
+# excecao a regra de cima: ele fala na abertura de proposito, com teto proprio de
+# 600 B conferido em hooks/testa-forma-gates.cjs. O payload do foco nao muda.
+if [ "$QTD" = "9" ]; then
+  ok=$((ok+1)); echo "  ok   SessionStart continua com 9 hooks"
 else
-  falhou=$((falhou+1)); echo "  FALHA SessionStart tem $QTD hooks, esperava 8"
+  falhou=$((falhou+1)); echo "  FALHA SessionStart tem $QTD hooks, esperava 9"
 fi
 PROJ="$DADOS/projeto-idioma"; mkdir -p "$PROJ/.rainforest"
 echo '{"idioma":"ingles"}' > "$PROJ/.rainforest/config.json"

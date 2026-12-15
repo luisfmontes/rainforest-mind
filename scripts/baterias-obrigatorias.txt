@@ -24,6 +24,7 @@ hooks/testa-gate-worktree.sh
 # Avisos (exit 0 com additionalContext)
 hooks/testa-aviso-fluxo.cjs
 hooks/testa-idioma-session-start.cjs
+hooks/testa-forma-gates.cjs
 
 # Conferencias
 scripts/testa-estado.sh
@@ -32,6 +33,7 @@ scripts/testa-conferir-fluxo.sh
 scripts/testa-conferir-mutacao.sh
 scripts/testa-conferir-entrega.sh
 scripts/testa-pastas-docs.sh
+scripts/testa-medir-recusas.cjs
 
 # Flaky e teto de despachos (fluxo 2026-10-10-flaky-teto)
 hooks/testa-gate-teto-despachos.cjs

@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.32.0 — 2026-12-15
+
+A forma que os gates aceitam chega antes da primeira recusa.
+
+- **Aviso na abertura e no subagente.** O hook novo `forma-gates.cjs` diz como escrever o commit, o merge e o corpo de PR que os gates aceitam. Em 30 dias, quatro formas somaram 527 recusas, e a sessão só aprendia a certa depois de errar: o `gh pr merge` era recusado em 46,5% das tentativas antes de a sessão ver a forma e em 7,1% depois; o assunto acima de 72 colunas, em 8,7% e 3,2%. O subagente recebe só a forma do commit. Nenhum gate mudou de comportamento.
+- **`node scripts/medir-recusas.cjs`.** Conta essas recusas nos transcritos, com `--dias`, `--raiz` e `--json`, para comparar antes e depois desta versão.
+
 ## 2.31.0 — 2026-12-14
 
 O teto de despachos deixa de contar o respondedor da vigia do WhatsApp (#805).

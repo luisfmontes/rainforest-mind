@@ -1,8 +1,8 @@
 # Pontes: Codex e Gemini CLI
 
 
-O plugin é do Claude Code — os **10 hooks** (quatro deles as travas
-`PreToolUse`), os **11 slash commands**, as **16 skills** e os **9 subagentes**
+O plugin é do Claude Code — os **hooks** (entre eles as travas
+`PreToolUse`), os **slash commands**, as **skills** e os **subagentes**
 são API dele e não têm equivalente nos outros hosts. Mas o **método**
 não precisa ficar preso a um agente, e a pasta de dados não sabe quem a escreveu.
 

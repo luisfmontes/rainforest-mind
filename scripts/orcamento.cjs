@@ -20,9 +20,9 @@
  * Exit: 0 dentro dos tetos, 1 quando estoura qualquer um.
  *
  * Modo --agregado: mede o teto AGREGADO real do SessionStart inteiro — os
- * oito comandos declarados em hooks/hooks.json (foco, memória, marca de
+ * nove comandos declarados em hooks/hooks.json (foco, memória, marca de
  * memória, transferência do Codex, observador, manutenção da memória, idioma,
- * aviso de conta), executados de fato via
+ * aviso de conta, forma aceita pelos gates), executados de fato via
  * scripts/exporta-hooks-sessao-start.cjs (reaproveitado, nunca duplicado).
  * Soma os bytes de additionalContext de cada um (hook que não emite
  * additionalContext contribui 0, isso é esperado) e compara com a soma dos
