@@ -63,7 +63,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forma-gates.cjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forma-gates.cjs\" SessionStart",
             "timeout": 5
           }
         ]
@@ -323,7 +323,7 @@
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forma-gates.cjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forma-gates.cjs\" SubagentStart",
             "timeout": 5
           }
         ]

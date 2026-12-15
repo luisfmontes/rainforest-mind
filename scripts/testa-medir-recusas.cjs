@@ -43,12 +43,14 @@ const C = {
   titulo: `git commit -m '${'a'.repeat(73)}'`,
   stdin: 'git commit -F -',
   merge: 'echo x; gh pr merge 7 --squash',
+  mergeComVariavel: 'GH_REPO=o/r gh pr merge 7 --squash',
   corpo: "gh pr create --title 't' --body-file $TMP/c.md",
 };
 const R = {
   titulo: recusaReal('gate-mensagem-commit.cjs', C.titulo),
   stdin: recusaReal('gate-mensagem-commit.cjs', C.stdin),
   merge: recusaReal('gate-fechar-issue.cjs', C.merge),
+  mergeComVariavel: recusaReal('gate-fechar-issue.cjs', C.mergeComVariavel),
   corpo: recusaReal('gate-fechar-issue.cjs', C.corpo),
 };
 
@@ -82,6 +84,9 @@ confere('recusa de stdin conta como stdin', m.stdin, par(1, 1, 0, 0));
 m = mede({ 'p/s1.jsonl': [chamada(C.merge, R.merge), chamada(C.corpo, R.corpo)] });
 confere('merge recusado', m.merge, par(1, 1, 0, 0));
 confere('corpo com variavel recusado', m['corpo-variavel'], par(1, 1, 0, 0));
+
+confere('merge com variavel antes conta como merge',
+  mede({ 'p/s1.jsonl': [chamada(C.mergeComVariavel, R.mergeComVariavel)] }).merge, par(1, 1, 0, 0));
 
 console.log('== antes e depois ==');
 m = mede({

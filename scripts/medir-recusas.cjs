@@ -25,7 +25,7 @@ const COMMIT = /\bgit\b[^|;&\n]*\bcommit\b/;
 const FORMAS = {
   titulo: { tentativa: COMMIT, recusa: /^Motivo: assunto com \d+ colunas/m },
   stdin: { tentativa: COMMIT, recusa: /^Motivo: mensagem via `-F -`/m },
-  merge: { tentativa: /\bgh pr merge\b/, recusa: /^Razão: o 'gh pr merge' não está sozinho/m },
+  merge: { tentativa: /\bgh pr merge\b/, recusa: /^Razão: (o 'gh pr merge' não está sozinho|há algo antes de 'gh pr merge')/m },
   'corpo-variavel': { tentativa: /\bgh (pr|issue) (create|edit|comment)\b/, recusa: /^Razão: --body-file contém uma variável/m },
 };
 

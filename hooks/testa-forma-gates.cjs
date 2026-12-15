@@ -61,8 +61,8 @@ const VALORES = {
 const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH, RFM_ROOT: caixa };
 delete env.RAINFOREST_GATE_OFF;
 
-function emite(entrada) {
-  const r = spawnSync('node', [HOOK], { input: entrada, encoding: 'utf8', windowsHide: true });
+function emite(args, entrada = '{}') {
+  const r = spawnSync('node', [HOOK, ...args], { input: entrada, encoding: 'utf8', windowsHide: true });
   return { exit: r.status, saida: r.stdout };
 }
 
@@ -77,7 +77,7 @@ function gate(nome, comando) {
 const contexto = {};
 console.log('== saída por evento ==');
 for (const evento of Object.keys(TETO)) {
-  const { exit, saida } = emite(JSON.stringify({ hook_event_name: evento, source: 'startup' }));
+  const { exit, saida } = emite([evento]);
   const h = saida ? JSON.parse(saida).hookSpecificOutput : {};
   contexto[evento] = h.additionalContext || '';
   const bytes = Buffer.byteLength(contexto[evento], 'utf8');
@@ -85,20 +85,18 @@ for (const evento of Object.keys(TETO)) {
   confere(`${evento} tem texto e cabe em ${TETO[evento]} B (${bytes} B)`, bytes > 0 && bytes <= TETO[evento]);
 }
 confere('subagente não recebe forma de gh', !/\bgh\b/.test(contexto.SubagentStart));
-for (const source of ['resume', 'clear', 'compact']) {
-  const { saida } = emite(JSON.stringify({ hook_event_name: 'SessionStart', source }));
-  confere(`SessionStart com source ${source} também emite`, saida.includes('gh pr merge'));
-}
 
 console.log('== falha aberta ==');
-for (const [nome, entrada] of [
-  ['payload ilegível', 'nao e json'],
-  ['payload vazio', ''],
-  ['payload null', 'null'],
-  ['evento desconhecido', '{"hook_event_name":"Stop"}'],
-  ['nome herdado de Object', '{"hook_event_name":"toString"}'],
+for (const entrada of ['nao e json', '', 'null']) {
+  const { exit, saida } = emite(['SubagentStart'], entrada);
+  confere(`payload '${entrada}' não cala o aviso`, exit === 0 && saida.includes('git commit'));
+}
+for (const [nome, args] of [
+  ['sem argumento', []],
+  ['evento desconhecido', ['Stop']],
+  ['nome herdado de Object', ['toString']],
 ]) {
-  const { exit, saida } = emite(entrada);
+  const { exit, saida } = emite(args);
   confere(`${nome}: exit 0 e mudo`, exit === 0 && saida === '', `exit ${exit}, saída '${saida}'`);
 }
 
@@ -115,12 +113,24 @@ for (const forma of formas) {
   }
 }
 
+// Diff grande: acima de 3 arquivos em stage o gate exige corpo.
+for (let i = 0; i < 5; i++) fs.writeFileSync(path.join(repo, `f${i}.txt`), 'x\n');
+spawnSync('git', ['-C', repo, 'add', '--', 'f0.txt', 'f1.txt', 'f2.txt', 'f3.txt', 'f4.txt'], { windowsHide: true });
+for (const forma of formas.filter((f) => f.startsWith('git commit'))) {
+  const comando = forma.replace(/<[^>]+>/g, (m) => VALORES[m] ?? m);
+  confere(`com 5 arquivos em stage, aceita: ${forma}`, gate('gate-mensagem-commit', comando).exit === 0);
+}
+confere('o texto diz que o arquivo do -F leva corpo', contexto.SubagentStart.includes('-F <arquivo>` (assunto, linha em branco e corpo)'));
+
 console.log('== o gate barra o que o texto manda evitar (controle) ==');
 const assunto = (n) => 'a'.repeat(n);
-confere('assunto de 72 colunas passa', gate('gate-mensagem-commit', `git commit -m '${assunto(72)}'`).exit === 0);
+confere('assunto de 72 colunas passa', gate('gate-mensagem-commit', `git commit -m '${assunto(72)}' -m 'Corpo.'`).exit === 0);
 for (const [nome, qual, comando] of [
-  ['assunto de 73 colunas', 'gate-mensagem-commit', `git commit -m '${assunto(73)}'`],
-  ['assunto com ponto final', 'gate-mensagem-commit', "git commit -m 'Assunto com ponto.'"],
+  ['assunto de 73 colunas', 'gate-mensagem-commit', `git commit -m '${assunto(73)}' -m 'Corpo.'`],
+  ['-F só com assunto em diff grande', 'gate-mensagem-commit', `git commit -F ${literal('curta.txt', 'Assunto sem corpo\n')}`],
+  ['staging total', 'gate-staging-total', "git commit -a -m 'x'"],
+  ['verificação pulada', 'gate-git-verificacao', "git commit --no-verify -m 'x'"],
+  ['assunto com ponto final', 'gate-mensagem-commit', "git commit -m 'Assunto com ponto.' -m 'Corpo'"],
   ['mensagem por stdin', 'gate-mensagem-commit', 'git commit -F -'],
   ['merge com variável antes', 'gate-fechar-issue', 'GH_REPO=o/r gh pr merge 7 --squash'],
   ['corpo de PR com variável', 'gate-fechar-issue', "gh pr create --title 't' --body-file $TMP/corpo.md"],
@@ -132,8 +142,8 @@ for (const [nome, qual, comando] of [
 console.log('== registro no hooks.json ==');
 const { hooks } = JSON.parse(fs.readFileSync(path.join(__dirname, 'hooks.json'), 'utf8'));
 for (const evento of Object.keys(TETO)) {
-  const grupos = hooks[evento].filter((g) => g.hooks.some((h) => h.command.includes('/hooks/forma-gates.cjs')));
-  confere(`${evento} registra o hook uma vez, sem matcher`, grupos.length === 1 && grupos[0].matcher === undefined);
+  const grupos = hooks[evento].filter((g) => g.hooks.some((h) => h.command.endsWith(`/hooks/forma-gates.cjs" ${evento}`)));
+  confere(`${evento} registra o hook uma vez, com o próprio evento e sem matcher`, grupos.length === 1 && grupos[0].matcher === undefined);
 }
 
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);

@@ -17,7 +17,7 @@
     "em": "2026-12-15"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-15",
     "comando": "node hooks/testa-forma-gates.cjs; node scripts/testa-medir-recusas.cjs; node scripts/conferir-mutacao.cjs (tarefas 1 e 2)",
     "saida": "43 ok, 0 falha(s); 11 ok, 0 falha(s); bateria VERMELHA com o comportamento invertido, exit 0 nas duas",
@@ -66,13 +66,32 @@
     "em": "2026-12-15"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "bc2e107e6f7f8d8c9c84769c125ccf8e7970476f",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a708621f96e2df5f3",
+        "veredito": "ok",
+        "em": "2026-12-15",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/abb3c286-8494-4c80-825b-9f0956e44dc2/subagents/agent-a708621f96e2df5f3.jsonl"
+      }
+    ],
+    "achados": 6,
+    "base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+    "head": "bc2e107e6f7f8d8c9c84769c125ccf8e7970476f",
+    "em": "2026-12-15"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-15"
   },
   "fechar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-15"
   },
   "decididos": [
     {
@@ -88,6 +107,13 @@
       "porque": "os três arquivos do pedido alcançam 66 das 402 recusas de commit e nenhuma das de gh",
       "estagio": "executar",
       "em": "2026-12-15T06:24:29.728Z"
+    }
+  ],
+  "reaberturas": [
+    {
+      "em": "2026-12-15",
+      "de": "revisar",
+      "motivo": "revisor aprovou com 6 achados baixos que cabem no PR: controle para todo gate da bateria, corpo no -F, evento por argumento, contagem no orcamento.cjs, segunda recusa de merge no medidor, README e pontes.md"
     }
   ]
 }

@@ -216,7 +216,7 @@ repetida colide no RPO. A chave `aviso-duplicata` desliga.
 
 Três hooks avisam sem barrar (exit 0 com `additionalContext`). O `forma-gates.cjs` (`SessionStart` e
 `SubagentStart`) diz de antemão a forma que os gates aceitam: a do commit, a do merge e a do corpo de PR na
-abertura (até 600 B), e só a do commit no subagente (até 350 B). `node scripts/medir-recusas.cjs` mede, nos
+abertura (até 600 B), e só a do commit no subagente (até 350 B); não tem chave para desligar. `node scripts/medir-recusas.cjs` mede, nos
 transcritos, quantas vezes cada uma ainda é recusada. O `idioma-session-start.cjs`
 (`SessionStart` na compactação) reinjeta o idioma da chave `idioma` do config
 (padrão `português do Brasil`; `null` desliga), que escorregava depois de compactar. O `conta-aviso-sessao.cjs` (`SessionStart` e

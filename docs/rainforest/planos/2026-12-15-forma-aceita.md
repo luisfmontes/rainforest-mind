@@ -12,14 +12,14 @@ Design: docs/rainforest/design/2026-12-15-forma-aceita.md
 ### 1. Hook `forma-gates.cjs` nos dois eventos, com bateria que passa as formas pelos gates [tipo: implementar]
 atende: D1, D2, D3, D4, D5, D6
 prova: `node hooks/testa-forma-gates.cjs`
-arquivos: `hooks/forma-gates.cjs`, `hooks/testa-forma-gates.cjs`, `hooks/hooks.json`, `hooks/testa-ferramentas-nao-toca-abertura.sh`, `hooks/testa-titulo-sessao-registro.sh`, `scripts/testa-conferir-categoria.sh`, `scripts/baterias-obrigatorias.txt`
+arquivos: `hooks/forma-gates.cjs`, `hooks/testa-forma-gates.cjs`, `hooks/hooks.json`, `hooks/testa-ferramentas-nao-toca-abertura.sh`, `hooks/testa-titulo-sessao-registro.sh`, `scripts/testa-conferir-categoria.sh`, `scripts/baterias-obrigatorias.txt`, `scripts/orcamento.cjs`
 depende de: nenhuma
 busca:
 - repo | grep -n "hookEventName" hooks/idioma-session-start.cjs hooks/escada-subagente.cjs | moldes de SessionStart e SubagentStart com additionalContext
 - repo | grep -n "SessionStart continua com" hooks/testa-ferramentas-nao-toca-abertura.sh | contagem de hooks da abertura, que sobe de 8 para 9
 - catalogo | pulado: o hook só monta texto fixo, sem função a reusar
 desfecho: construir
-- `hooks/forma-gates.cjs` lê o payload do stdin. Com `hook_event_name` igual a `SubagentStart`, emite só a forma do commit. Com `SessionStart`, em qualquer `source`, emite commit, merge e corpo de PR. Outro evento ou payload ilegível: sai 0 sem imprimir.
+- `hooks/forma-gates.cjs` recebe o evento por argumento, escrito no `hooks.json`, e não lê o stdin. Com `SubagentStart`, emite só a forma do commit. Com `SessionStart`, emite commit, merge e corpo de PR. Argumento ausente ou desconhecido: sai 0 sem imprimir. (Emenda da revisão: ninguém no repo tinha visto um payload real de `SubagentStart`, e campo ausente calaria o aviso sem denúncia.)
 - Cada comando prescrito aparece inteiro entre crases no texto, com `<...>` nos marcadores.
 - Registro em `hooks/hooks.json`: grupo novo ao fim de `SessionStart`, sem matcher, e no grupo existente de `SubagentStart`, depois do `escada-subagente.cjs`.
 - A bateria extrai os comandos entre crases da saída real do hook, troca os marcadores por valores de teste e roda cada um nos gates `gate-mensagem-commit`, `gate-staging-total`, `gate-git-verificacao` e `gate-fechar-issue`, com `gh` de mentira no PATH. Todos saem 0. Controles que saem 2: assunto de 73 colunas, `git commit -F -` sem heredoc, merge com `GH_REPO=` na frente e `--body-file` com variável.
@@ -31,7 +31,7 @@ mutacao:
   para: `git commit -F -`
   bateria: `node hooks/testa-forma-gates.cjs`
   fixture: `testa-forma-gates.cjs, seção "formas prescritas passam nos gates"`
-pronto quando: com o payload `{"hook_event_name":"SessionStart","source":"startup"}` no stdin de `node hooks/forma-gates.cjs`, o `additionalContext` traz as três formas em até 600 B, e com `SubagentStart` traz só a do commit em até 350 B — provado por `node hooks/testa-forma-gates.cjs` devolvendo `0 falha(s)`. Parada: a bateria cobre as formas prescritas, não todas as que os gates aceitam.
+pronto quando: com `node hooks/forma-gates.cjs SessionStart`, o comando que o `hooks.json` roda, o `additionalContext` traz as três formas em até 600 B, e com `SubagentStart` traz só a do commit em até 350 B — provado por `node hooks/testa-forma-gates.cjs` devolvendo `0 falha(s)`. Parada: a bateria cobre as formas prescritas, não todas as que os gates aceitam.
 
 ### 2. Medidor de recusas `scripts/medir-recusas.cjs` [tipo: implementar]
 atende: D7
@@ -56,7 +56,7 @@ pronto quando: com os transcritos reais de `~/.claude/projects`, `node scripts/m
 
 ### 3. Versão 2.32.0, README e CHANGELOG [tipo: docs]
 atende: D1, D7
-arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `CHANGELOG.md`
+arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `CHANGELOG.md`, `docs/pontes.md`
 depende de: 1, 2
 - Versão 2.32.0 (MINOR: hook e comando novos).
 - README: parágrafo dos hooks que avisam sem barrar ganha o `forma-gates.cjs`, com os dois eventos e os dois tetos. O `medir-recusas.cjs` entra com uma linha de uso.
