@@ -17,7 +17,53 @@
     "em": "2026-12-15"
   },
   "executar": {
-    "status": "pendente"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-15",
+    "comando": "node hooks/testa-forma-gates.cjs; node scripts/testa-medir-recusas.cjs; node scripts/conferir-mutacao.cjs (tarefas 1 e 2)",
+    "saida": "43 ok, 0 falha(s); 11 ok, 0 falha(s); bateria VERMELHA com o comportamento invertido, exit 0 nas duas",
+    "tarefas_ok": 3,
+    "tarefas": 3,
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+        "iteracao": 1,
+        "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
+        "ts": "2026-12-15T06:36:27.950Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+        "iteracao": 1,
+        "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
+        "ts": "2026-12-15T06:36:27.950Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "92b9d869f48f37437d98696b127b8f9071d9e496",
+        "iteracao": 1,
+        "sessao": "abb3c286-8494-4c80-825b-9f0956e44dc2",
+        "ts": "2026-12-15T06:36:27.950Z"
+      }
+    ],
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "gate-mensagem-commit aceita: git commit -F -"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "recusa de stdin cita 72 colunas e nao conta como titulo"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "só texto e versão"
+      }
+    ],
+    "em": "2026-12-15"
   },
   "revisar": {
     "status": "pendente"
