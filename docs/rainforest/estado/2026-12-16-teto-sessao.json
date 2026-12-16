@@ -18,7 +18,25 @@
     "em": "2026-12-16"
   },
   "executar": {
-    "status": "pendente"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-16",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-gate-teto-despachos.cjs; node hooks/testa-gate-teto-declarado.cjs; conferir-mutacao tarefa 1 (teto pelo total e sem session_id)",
+    "saida": "ok: 139 falhou: 0; ok: 84 falhou: 0; as duas mutacoes vermelhas em duas rodadas; replay da sequencia real: 9 negacoes na 2.32.0 e 0 aqui",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-teto-despachos.cjs secao 15"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-16"
   },
   "revisar": {
     "status": "pendente"
