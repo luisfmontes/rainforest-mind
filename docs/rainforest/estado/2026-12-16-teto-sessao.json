@@ -1,0 +1,72 @@
+{
+  "slug": "2026-12-16-teto-sessao",
+  "titulo": "Teto de despachos conta por sessão dentro do fluxo (#812)",
+  "criado_em": "2026-12-16",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-16-teto-sessao.md",
+    "em": "2026-12-16"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-16-teto-sessao.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-16"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-16",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-gate-teto-despachos.cjs; node hooks/testa-gate-teto-declarado.cjs; conferir-mutacao tarefa 1 (teto pelo total e sem session_id)",
+    "saida": "ok: 139 falhou: 0; ok: 84 falhou: 0; as duas mutacoes vermelhas em duas rodadas; replay da sequencia real: 9 negacoes na 2.32.0 e 0 aqui",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-teto-despachos.cjs secao 15"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "so texto e versao"
+      }
+    ],
+    "em": "2026-12-16"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "b48e35c8907b5448aab225bc7eafdb684f604662",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a81a1fa33b29550ab",
+        "veredito": "ok",
+        "em": "2026-12-16",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a81a1fa33b29550ab.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "9a3fc692",
+    "head": "b48e35c8",
+    "em": "2026-12-16"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-gate-teto-despachos.cjs; node hooks/testa-gate-teto-declarado.cjs; node scripts/conferir-versao.cjs; replay da sequencia real",
+    "saida": "ok: 139 falhou: 0; ok: 84 falhou: 0; versao 2.33.0 exit 0; replay com 81 despachos e 0 negados (9 na 2.32.0)",
+    "sensor_externo": "node hooks/testa-gate-teto-despachos.cjs",
+    "em": "2026-12-16",
+    "head": "b48e35c8907b5448aab225bc7eafdb684f604662"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

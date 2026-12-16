@@ -1,11 +1,13 @@
 # Cabeçalho `teto-despachos:`
 
 O hook `hooks/gate-teto-despachos.cjs` conta os despachos de agente de cada
-fluxo e nega o que passa do teto. O plano declara o teto do próprio fluxo
+sessão dentro do fluxo e nega o que passa do teto. O plano declara o teto do próprio fluxo
 numa linha do cabeçalho; sem a linha, vale o teto padrão: `max(40, 1,5 × tarefas do
 plano)`, arredondado para cima, e 65 num plano de 43 tarefas (D9 do design
 `docs/rainforest/design/2026-10-10-flaky-teto.md`; proporcional desde a 2.0.6, #612).
-A conta é cumulativa por fluxo, não de agentes simultâneos.
+A conta é cumulativa na sessão, não de agentes simultâneos. Sessão nova no mesmo
+fluxo começa do zero (#812): o teto freia laço dentro de uma sessão, não a idade
+do fluxo. O total do fluxo continua gravado e aparece na negação, só para informar.
 
 ## Onde fica
 
@@ -45,6 +47,6 @@ Plano ainda inexistente (fluxo em `design`) vale o piso de 40.
 
 ## Teto efetivo
 
-Teto efetivo é o declarado (ou o padrão, `max(40, 1,5 × tarefas)`) mais 10 por liberação gravada no estado
+Teto efetivo, por sessão, é o declarado (ou o padrão, `max(40, 1,5 × tarefas)`) mais 10 por liberação gravada no estado
 do fluxo: `node scripts/estado.cjs liberar-teto --slug <slug> --motivo "..."`,
 com a palavra do usuário. Veja `skills/revisar/references/laco.md`.
