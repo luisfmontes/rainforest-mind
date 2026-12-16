@@ -2,8 +2,8 @@
 "use strict";
 /* Bateria do teto de despachos (Tarefa 2 do plano flaky-teto, D5, D9-D12, D15-D17).
  *
- * O que ela protege: o hook conta todo despacho do fluxo ativo, nega a partir do
- * 41o com exit 2, e NUNCA le contador ruim como zero (o defeito do `ceiling-check.sh`
+ * O que ela protege: o hook conta todo despacho da sessao no fluxo ativo, nega a partir
+ * do 41o dela com exit 2, e NUNCA le contador ruim como zero (o defeito do `ceiling-check.sh`
  * do plugin de origem, que zerava o teto em silencio).
  *
  * Entrada: os payloads REAIS capturados ao vivo (`hooks/fixtures/portaria-folha/`),
@@ -28,6 +28,9 @@ const ESTADO = path.join(__dirname, "..", "scripts", "estado.cjs");
 const FIXTURE_JANELA = path.join(__dirname, "fixtures", "portaria-folha", "payload-da-janela.json");
 const FIXTURE_SUBAGENTE = path.join(__dirname, "fixtures", "portaria-folha", "payload-de-subagente.json");
 const SLUG = "2026-10-10-x";
+
+// As duas fixtures sao da mesma sessao: o subagente traz o session_id da janela que o despachou.
+const SESSAO = JSON.parse(fs.readFileSync(FIXTURE_JANELA, "utf8")).session_id;
 
 let ok = 0;
 let falhou = 0;
@@ -123,6 +126,11 @@ function semarContador(repo, conteudo, slug = SLUG) {
   const p = arquivoContador(repo, slug);
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, conteudo, "utf8");
+}
+
+// Contador em que os `n` despachos do fluxo sao todos da sessao das fixtures.
+function cheio(n) {
+  return `${JSON.stringify({ total: n, sessoes: { [SESSAO]: n } })}\n`;
 }
 
 function naoCriouPasta(repo) {
@@ -263,7 +271,7 @@ async function main() {
     const repo = caixa();
     const r = rodar(repo, payload(FIXTURE_SUBAGENTE, repo));
     caso("payload de subagente (agent_id) sai 0 e conta", r.status === 0 && contador(repo) === 1, `exit=${r.status} total=${contador(repo)} ${r.stderr}`);
-    semarContador(repo, '{"total":40}\n');
+    semarContador(repo, cheio(40));
     const rs = rodar(repo, payload(FIXTURE_SUBAGENTE, repo));
     caso("subagente no teto sai 2", rs.status === 2, `exit=${rs.status} ${rs.stderr}`);
     caso("a negacao dada ao subagente nao cita liberar-teto", !rs.stderr.includes("liberar-teto"), rs.stderr);
@@ -274,7 +282,9 @@ async function main() {
 
   // == 6. contador ilegivel nega, sem reescrever ==
   console.log("== 6. contador com total invalido nega com exit 2 e nao reescreve ==");
-  const ruins = ["", "{", "[]", "null", "{}", '{"total":"7"}', '{"total":-1}', '{"total":1.5}', '{"total":1e400}'];
+  const ruins = ["", "{", "[]", "null", "{}", '{"total":"7"}', '{"total":-1}', '{"total":1.5}', '{"total":1e400}',
+    '{"total":5,"sessoes":null}', '{"total":5,"sessoes":[]}', '{"total":5,"sessoes":"x"}',
+    `{"total":5,"sessoes":{"${SESSAO}":"5"}}`, `{"total":5,"sessoes":{"${SESSAO}":-1}}`, `{"total":5,"sessoes":{"${SESSAO}":1.5}}`];
   for (const conteudo of ruins) {
     const repo = caixa();
     semarContador(repo, conteudo);
@@ -301,7 +311,7 @@ async function main() {
   }
   {
     const repo = caixa();
-    semarContador(repo, '{"total":36}\n');
+    semarContador(repo, cheio(36));
     const rs = await Promise.all(Array.from({ length: 12 }, () => rodarAssincrono(repo, janela(repo))));
     const zero = rs.filter((r) => r.status === 0).length;
     const dois = rs.filter((r) => r.status === 2).length;
@@ -314,7 +324,7 @@ async function main() {
   console.log("== 8. sem escape: RAINFOREST_GATE_OFF e a chave teto-despachos desligada nao abrem a 41a ==");
   {
     const repo = caixa();
-    semarContador(repo, '{"total":40}\n');
+    semarContador(repo, cheio(40));
     fs.mkdirSync(path.join(repo, ".rainforest"), { recursive: true });
     fs.writeFileSync(path.join(repo, ".rainforest", "config.json"), '{"teto-despachos": false}\n', "utf8");
     fs.writeFileSync(path.join(dadosDe(repo), "config.json"), '{"teto-despachos": false}\n', "utf8");
@@ -376,7 +386,7 @@ async function main() {
       ["# Plano sintetico", "", "## Tarefas", "", ...tarefas].join("\n"),
       "utf8"
     );
-    semarContador(repo, '{"total":65}\n');
+    semarContador(repo, cheio(65));
     const r66 = rodar(repo, janela(repo));
     caso("plano de 43 tarefas: a 66a nega com exit 2", r66.status === 2, `exit=${r66.status} ${r66.stderr}`);
     caso("negacao diz conta cumulativa", r66.stderr.includes("conta cumulativa"), r66.stderr);
@@ -454,7 +464,7 @@ async function main() {
     const lerBruto = (repo) => fs.readFileSync(arquivoContador(repo), "utf8");
 
     const repo = caixa();
-    semarContador(repo, '{"total":40}\n');
+    semarContador(repo, cheio(40));
     for (const nome of ["whatsapp-respondedor", "whatsapp:whatsapp-respondedor"]) {
       const r = rodar(repo, comAgente(FIXTURE_JANELA, repo, nome));
       caso(`no teto, ${nome} da janela sai 0`, r.status === 0, `exit=${r.status} ${r.stderr}`);
@@ -484,6 +494,56 @@ async function main() {
     caso("com contador ilegivel o arquivo fica intacto", lerBruto(ruim) === "nao e json", JSON.stringify(lerBruto(ruim)));
     const rx = rodar(ruim, comAgente(FIXTURE_JANELA, ruim, "rainforest-mind:executor"));
     caso("com contador ilegivel outro agente continua negado (D12)", rx.status === 2, `exit=${rx.status} ${rx.stderr}`);
+  }
+
+  // == 15. o teto e por sessao dentro do fluxo (#812, D1-D6 do teto-sessao) ==
+  console.log("== 15. sessao nova passa com o total do fluxo acima do teto; sessao cheia segue negada ==");
+  {
+    const lido = (repo) => JSON.parse(fs.readFileSync(arquivoContador(repo), "utf8"));
+    const OUTRA = "outra-sessao-do-mesmo-fluxo";
+
+    const nova = caixa();
+    semarContador(nova, `{"total":60,"sessoes":{"${OUTRA}":60}}\n`);
+    const rn = rodar(nova, janela(nova));
+    caso("sessao nova com o total do fluxo em 60 sai 0", rn.status === 0, `exit=${rn.status} ${rn.stderr}`);
+    caso("grava total 61, 1 na sessao nova e mantem a outra em 60",
+      lido(nova).total === 61 && lido(nova).sessoes[SESSAO] === 1 && lido(nova).sessoes[OUTRA] === 60, JSON.stringify(lido(nova)));
+    const ro = rodar(nova, janela(nova, { session_id: OUTRA }));
+    caso("no mesmo fluxo, a sessao que ja tem 60 sai 2", ro.status === 2, `exit=${ro.status} ${ro.stderr}`);
+    caso("a negacao diz nesta sessao, o numero da sessao e o total do fluxo",
+      /admitiu 60 despachos nesta sessao/.test(ro.stderr) && /61 no fluxo inteiro/.test(ro.stderr), ro.stderr);
+    caso("a sessao negada nao muda o contador", lido(nova).total === 61 && lido(nova).sessoes[OUTRA] === 60, JSON.stringify(lido(nova)));
+
+    const antigo = caixa();
+    semarContador(antigo, '{"total":60}\n');
+    const ra = rodar(antigo, janela(antigo));
+    caso("arquivo antigo, sem sessoes, com total 60 sai 0", ra.status === 0, `exit=${ra.status} ${ra.stderr}`);
+    caso("arquivo antigo passa a ter a sessao com 1 e total 61",
+      lido(antigo).total === 61 && (lido(antigo).sessoes || {})[SESSAO] === 1, JSON.stringify(lido(antigo)));
+
+    const cheia = caixa();
+    semarContador(cheia, `{"total":90,"sessoes":{"${OUTRA}":50,"${SESSAO}":40}}\n`);
+    const rs = rodar(cheia, payload(FIXTURE_SUBAGENTE, cheia));
+    caso("subagente da sessao cheia sai 2: conta na sessao da janela", rs.status === 2, `exit=${rs.status} ${rs.stderr}`);
+
+    // Sem session_id utilizavel vale o total do fluxo. `__proto__` e tipo errado contam como ausente.
+    for (const id of [undefined, "", 7, "__proto__", "x".repeat(129)]) {
+      const rotulo = id === undefined ? "ausente" : JSON.stringify(id).slice(0, 20);
+      const repo = caixa();
+      const semId = () => {
+        const p = janela(repo);
+        if (id === undefined) delete p.session_id;
+        else p.session_id = id;
+        return p;
+      };
+      semarContador(repo, `{"total":40,"sessoes":{"${OUTRA}":40}}\n`);
+      const r = rodar(repo, semId());
+      caso(`session_id ${rotulo} com total 40 sai 2`, r.status === 2 && /session_id/.test(r.stderr), `exit=${r.status} ${r.stderr}`);
+      semarContador(repo, `{"total":39,"sessoes":{"${OUTRA}":39}}\n`);
+      const r39 = rodar(repo, semId());
+      caso(`session_id ${rotulo} com total 39 sai 0 e soma so no total`,
+        r39.status === 0 && lido(repo).total === 40 && Object.keys(lido(repo).sessoes).length === 1, `exit=${r39.status} ${JSON.stringify(lido(repo))}`);
+    }
   }
 
   for (const repo of caixas) fs.rmSync(repo, { recursive: true, force: true });

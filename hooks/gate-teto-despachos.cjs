@@ -2,9 +2,10 @@
 // @categoria: guia
 "use strict";
 /* Teto de despachos por fluxo (Tarefa 2 do plano flaky-teto, D5, D9-D12, D15-D17).
- * Protege contra: fluxo gastar despacho de agente sem fim (conta todo despacho do fluxo ativo,
- *   menos o do respondedor da vigia do WhatsApp, que não trabalha no plano: #805)
+ * Protege contra: laço de despacho dentro de uma sessão (conta todo despacho da sessão no fluxo
+ *   ativo, menos o do respondedor da vigia do WhatsApp, que não trabalha no plano: #805)
  * Não protege contra: agente despachado fora de fluxo (fora de fluxo passa sem contar; é da portaria)
+ *   nem gasto espalhado por várias sessões, que cada uma é aberta por alguém olhando (#812)
  *
  * PreToolUse de `Task|Agent`, separado da portaria: a portaria só registra desde a #264
  * e não volta a barrar. Este hook decide só sobre contagem; não lê o prompt do despacho.
@@ -12,9 +13,10 @@
  * Exit 0: admitido (e contado) ou fora de fluxo.
  * Exit 2: negado, motivo no stderr. Nunca exit 1: exit 1 num PreToolUse não barra.
  *
- * O contador mora fora do repo, em `<dados>/fluxos/<slug>/despachos.json` (D11),
- * lido e gravado dentro de `comTrava`. Contador ilegível NEGA (D12): ilegível lido
- * como zero zeraria o teto em silêncio. Despacho que a portaria nega também conta (D17).
+ * O contador mora fora do repo, em `<dados>/fluxos/<slug>/despachos.json` (D11), como
+ * `{"total": N, "sessoes": {"<session_id>": n}}`: o teto compara com a sessão, e o total do
+ * fluxo só informa (#812). Lido e gravado dentro de `comTrava`. Contador ilegível NEGA (D12):
+ * ilegível lido como zero zeraria o teto em silêncio. Despacho que a portaria nega também conta (D17).
  *
  * Sem toggle e sem variável de escape (D15): a única porta acima do teto é o
  * `liberar-teto` (tarefa 4). Teto efetivo (tarefa 7): o declarado no cabeçalho do plano
@@ -139,6 +141,22 @@ function foraDoTeto(payload) {
   return typeof nome === "string" && AGENTES_FORA_DO_TETO.has(nome);
 }
 
+// `session_id` do payload, ou null. O formato fechado barra chave como `__proto__` (#812, D3).
+function sessaoDe(payload) {
+  const id = payload.session_id;
+  return typeof id === "string" && /^[A-Za-z0-9-]{1,128}$/.test(id) ? id : null;
+}
+
+// Despachos da sessão no contador: inteiro, ou null quando ilegível. Arquivo antigo, sem
+// `sessoes`, vale zero: ele não diz de quem foi cada despacho (#812, D2).
+function contagemDaSessao(sessoes, sessao) {
+  if (sessoes === undefined) return 0;
+  if (sessoes === null || typeof sessoes !== "object" || Array.isArray(sessoes)) return null;
+  if (sessao === null || !Object.prototype.hasOwnProperty.call(sessoes, sessao)) return 0;
+  const n = sessoes[sessao];
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
 function lerPayload() {
   let bruto;
   try {
@@ -175,6 +193,7 @@ function main() {
   if (!fluxo || !fluxo.slug) process.exit(0);
 
   const slug = fluxo.slug;
+  const sessao = sessaoDe(payload);
   const daJanela = !Object.prototype.hasOwnProperty.call(payload, "agent_id");
   const decidido = tetoDoFluxo(raiz, slug);
   if (decidido.erro) {
@@ -198,25 +217,31 @@ function main() {
       if (obj === null || typeof obj !== "object" || Array.isArray(obj)) obj = {};
     }
     const total = Number.isSafeInteger(obj.total) && obj.total >= 0 ? obj.total : null;
+    const daSessao = contagemDaSessao(obj.sessoes, sessao);
 
-    if (total === null) {
+    if (total === null || daSessao === null) {
       return (
         `o contador de despachos do fluxo ${slug} esta ilegivel (${arquivo}) e o despacho foi NEGADO. ` +
           `Contador ilegivel nao e lido como zero: isso zeraria o teto em silencio. Nada foi reescrito.`
       );
     }
-    if (total >= teto) {
+    // Sem session_id utilizável, o total do fluxo é o limite mais restritivo (#812, D3).
+    const usados = sessao === null ? total : daSessao;
+    if (usados >= teto) {
       const saida = daJanela
         ? ` Para destravar, com a palavra do usuario: declarar \`teto-despachos: N\` no cabecalho do plano, ou node scripts/estado.cjs liberar-teto --slug ${slug} --motivo "<motivo>" (+${DESPACHOS_POR_LIBERACAO}).`
         : " A decisao de liberar mais despachos e do usuario, na janela principal; pare e reporte.";
+      const onde = sessao === null ? "no fluxo inteiro, porque o payload veio sem session_id" : "nesta sessao";
       return (
-        `o fluxo ${slug} ja admitiu ${total} despachos (conta cumulativa do fluxo inteiro, nao agentes simultaneos), ` +
-          `o teto e ${teto} (tarefas do plano: ${decidido.tarefas}), e este despacho foi NEGADO.${saida}`
+        `o fluxo ${slug} ja admitiu ${usados} despachos ${onde} (conta cumulativa, nao agentes simultaneos; ` +
+          `${total} no fluxo inteiro), o teto e ${teto} por sessao (tarefas do plano: ${decidido.tarefas}), e este despacho foi NEGADO.${saida}`
       );
     }
 
     const tmp = `${arquivo}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, `${JSON.stringify({ total: total + 1 })}\n`, "utf8");
+    const sessoes = { ...obj.sessoes };
+    if (sessao !== null) sessoes[sessao] = daSessao + 1;
+    fs.writeFileSync(tmp, `${JSON.stringify({ total: total + 1, sessoes })}\n`, "utf8");
     fs.renameSync(tmp, arquivo);
     return null;
   }, ESPERA_TRAVA_SEG);

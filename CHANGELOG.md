@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.33.0 — 2026-12-16
+
+O teto de despachos passa a contar por sessão, e fluxo longo deixa de ser negado pela idade (#812).
+
+- **Conta por sessão dentro do fluxo.** O `gate-teto-despachos` comparava o teto com a soma da vida inteira do fluxo. Um fluxo aberto em outubro teve uma revisão de código negada em 16/12, no 8º despacho de trabalho da sessão. Agora cada sessão começa do zero, e o teto continua segurando o laço dentro dela. A sequência real desse fluxo, com 81 despachos, dava 9 negações na 2.32.0 e dá nenhuma nesta versão.
+- **O que não mudou.** O valor do teto, o `teto-despachos: N` do plano e o +10 do `liberar-teto` seguem iguais, agora por sessão. Contador ilegível continua negando, e payload sem `session_id` compara com o total do fluxo.
+- **Nada a migrar.** O contador antigo, sem sessões, vale como sessão em zero: fluxo que estava travado destrava sozinho. O total do fluxo continua gravado e aparece na mensagem de negação.
+
 ## 2.32.0 — 2026-12-15
 
 A forma que os gates aceitam chega antes da primeira recusa.

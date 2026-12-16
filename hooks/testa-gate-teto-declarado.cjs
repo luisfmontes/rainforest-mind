@@ -26,6 +26,7 @@ const ESTADO = path.join(__dirname, "..", "scripts", "estado.cjs");
 const LEITOR = path.join(__dirname, "lib", "teto-despachos.cjs");
 const FIXTURE_JANELA = path.join(__dirname, "fixtures", "portaria-folha", "payload-da-janela.json");
 const PLANO_REAL = path.join(__dirname, "..", "docs", "rainforest", "planos", "2026-10-10-flaky-teto.md");
+const SESSAO = JSON.parse(fs.readFileSync(FIXTURE_JANELA, "utf8")).session_id;
 const SLUG = "2026-10-10-x";
 const OUTRO_SLUG = "2026-10-10-outro";
 
@@ -147,7 +148,7 @@ function contador(repo) {
 function semarContador(repo, total) {
   const p = arquivoContador(repo);
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, `${JSON.stringify({ total })}\n`, "utf8");
+  fs.writeFileSync(p, `${JSON.stringify({ total, sessoes: { [SESSAO]: total } })}\n`, "utf8");
 }
 
 function liberarTeto(repo, slug, motivo) {
