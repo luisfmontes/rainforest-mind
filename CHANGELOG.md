@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.33.1 — 2026-12-17
+
+As baterias do CI passam a rodar em quatro grupos equilibrados, e não em três.
+
+- **Pesos remedidos.** Os tempos de `scripts/tempos-baterias.json` eram de outubro e não tinham 59 das 327 baterias. O terceiro grupo levava cerca de 30 minutos, com limite de 35, e já foi cancelado por isso uma vez. Com a média de dois runs verdes de 16/12, a suíte soma 4.632 s: em três grupos seriam cerca de 1.544 s cada, acima dos 1.410 s que a própria bateria do CI admite (10 minutos de folga no limite). Passaram a ser quatro grupos, com cerca de 1.158 s cada. Nada muda para quem usa o plugin.
+
 ## 2.33.0 — 2026-12-16
 
 O teto de despachos passa a contar por sessão, e fluxo longo deixa de ser negado pela idade (#812).
