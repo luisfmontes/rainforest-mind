@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-17-semear-subprojetos",
+  "titulo": "fluxo/semear-subprojetos",
+  "criado_em": "2026-12-17",
+  "leve": {
+    "motivo": "issue 797: semear inclui slugs aninhados no caminho do repo e avisa slugs sem caminho",
+    "data": "2026-12-17"
+  }
+}
