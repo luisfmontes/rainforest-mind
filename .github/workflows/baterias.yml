@@ -36,7 +36,12 @@
 #   PR #577), e com 2 shards equilibrados cada um ficava a 3-7 min do teto: o
 #   shard 2 levou 32m13s. Rebalancear so passava a lentidao de um para o outro,
 #   entao virou TRES shards (~1177 s de bateria cada, ~21 min com o overhead).
-#   O `/3` do nome e do passo tem de casar com a matriz:
+#   Remedido em 2026-12-17: 327 baterias, 4632 s em serie (media dos runs
+#   verdes 49927964103 e 49933728269); 59 estavam sem peso e o shard 3 chegava
+#   a 30 min (1772 s de bateria contra 1395 do shard 1). Reequilibrado, cada
+#   um dos tres ficaria com ~1544 s, acima dos 1410 s que o
+#   `testa-ci-shards.sh` admite (10 min de folga no teto). Virou QUATRO
+#   shards, ~1158 s cada. O `/4` do nome e do passo tem de casar com a matriz:
 #   `scripts/testa-ci-shards.sh` confere isso e a carga estimada do shard mais
 #   pesado contra o teto.
 #
@@ -111,8 +116,8 @@ jobs:
       fail-fast: false
       matrix:
         node: ['24']
-        shard: [1, 2, 3]
-    name: baterias (node ${{ matrix.node }}, shard ${{ matrix.shard }}/3)
+        shard: [1, 2, 3, 4]
+    name: baterias (node ${{ matrix.node }}, shard ${{ matrix.shard }}/4)
 
     defaults:
       run:
@@ -195,8 +200,8 @@ jobs:
         if: matrix.shard == 1
         run: node scripts/conferir-glossario.cjs --exigir --caminhos
 
-      - name: Rodar as baterias (shard ${{ matrix.shard }}/3)
-        run: bash scripts/varrer-baterias.sh --shard ${{ matrix.shard }}/3
+      - name: Rodar as baterias (shard ${{ matrix.shard }}/4)
+        run: bash scripts/varrer-baterias.sh --shard ${{ matrix.shard }}/4
 
       # Passo separado, de proposito (D5): o gemeo em Python de conferir-entrega.cjs
       # so aparece quando alguem digita o CONFERIR override na mao — por isso
