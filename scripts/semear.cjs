@@ -140,7 +140,7 @@ function slugDoAlvo(alvo, vocab, dir) {
   for (const [slug, v] of Object.entries(vocab)) {
     const apelidos = Array.isArray(v && v.apelidos) ? v.apelidos : [];
     if ([slug, ...apelidos].some((t) => norm(t) === alvoNorm)) return slug;
-    if (dirNorm && v && v.caminho && caminhoCanonico(v.caminho) === dirNorm) return slug;
+    if (dirNorm && v && typeof v.caminho === 'string' && v.caminho && caminhoCanonico(v.caminho) === dirNorm) return slug;
   }
   return null;
 }
@@ -214,28 +214,33 @@ function sessoesRecentes(dirProjeto, n) {
  * observacao de cada um grava o slug dele, nao o do repo: o filtro por igualdade
  * deixava metade do historico de fora, sem aviso. Pasta igual nao entra (e o
  * proprio alvo), e o prefixo exige separador, para `repo-x` nao engolir
- * `repo-xyz`.
+ * `repo-xyz`. Pasta com `.git` proprio e outro repositorio, nao plugin deste:
+ * sem isso, uma pasta guarda-chuva juntaria todos os repos de dentro.
  */
 function slugsAninhados(vocab, slug, dirRaiz) {
   if (!vocab || !dirRaiz) return [];
-  const raiz = caminhoCanonico(dirRaiz).replace(/[\\/]+$/, '');
+  const raiz = caminhoCanonico(dirRaiz);
   const out = [];
   for (const [s, v] of Object.entries(vocab)) {
-    if (s === slug || !v || !v.caminho) continue;
+    if (s === slug || !v || typeof v.caminho !== 'string' || !v.caminho) continue;
     const c = caminhoCanonico(v.caminho);
-    if (c.startsWith(raiz + '\\') || c.startsWith(raiz + '/')) out.push(s);
+    if (!(c.startsWith(raiz + '\\') || c.startsWith(raiz + '/'))) continue;
+    if (fs.existsSync(path.join(v.caminho, '.git'))) continue;
+    out.push(s);
   }
   return out.sort();
 }
 
 /**
- * Slugs sem `caminho` no projetos.json que tem observacao (Issue #797, P2). O
- * semear nao tem como saber onde eles moram, e por isso nao os conta. O aviso
- * diz quais sao, para quem sabe registrar a pasta. Os cinco com mais observacoes.
- * `solta` fica fora: e o slug da observacao que nao pertence a projeto nenhum.
+ * Slugs sem `caminho` no projetos.json, com observacao, que tem pasta de mesmo
+ * nome na raiz do alvo ou um nivel abaixo (Issue #797, P2). Era o caso real: o
+ * plugin `apontamento-horas` mora em `<repo>/apontamento-horas` e o slug dele
+ * esta sem caminho, entao as 15 observacoes nao entravam. Slug sem caminho e sem
+ * pasta aqui nao gera aviso: e de outro lugar, e avisar em todo repo seria ruido.
+ * Devolve [slug, quantas observacoes, pasta achada], do mais citado ao menos.
  */
-function slugsSemCaminhoComObservacao(vocab, linhas, excluir) {
-  if (!vocab) return [];
+function slugsSemCaminhoComPastaAqui(vocab, linhas, dirAlvo, excluir) {
+  if (!vocab || !dirAlvo) return [];
   const contagem = new Map();
   for (const o of linhas) {
     if (o.tipo !== 'observacao' || excluir.has(o.projeto)) continue;
@@ -243,7 +248,23 @@ function slugsSemCaminhoComObservacao(vocab, linhas, excluir) {
     if (!v || v.caminho) continue;
     contagem.set(o.projeto, (contagem.get(o.projeto) || 0) + 1);
   }
-  return [...contagem.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
+  if (!contagem.size) return [];
+  let subpastas = [];
+  try {
+    subpastas = fs.readdirSync(dirAlvo, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules')
+      .map((d) => path.join(dirAlvo, d.name));
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const [s, n] of contagem) {
+    const achada = [dirAlvo, ...subpastas].map((d) => path.join(d, s)).find((p) => {
+      try { return fs.statSync(p).isDirectory(); } catch { return false; }
+    });
+    if (achada) out.push([s, n, achada.replace(/\\/g, '/')]);
+  }
+  return out.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 function combina(valorDoRegistro, alvo) {
@@ -307,18 +328,17 @@ function main() {
     if (slug && slug !== alvo) saida.projeto = `${slug} (pedido como '${alvo}')`;
     // Pasta do alvo: a registrada, quando o slug tem uma; senao a raiz do repo
     // do cwd, so no pedido implicito (no explicito o cwd e de outro projeto).
-    const dirAlvo = (slug && vocab[slug] && vocab[slug].caminho) || (slugExplicito ? null : projetoRaiz);
+    const caminhoDoSlug = slug && vocab[slug] && typeof vocab[slug].caminho === 'string' ? vocab[slug].caminho : null;
+    const dirAlvo = caminhoDoSlug || (slugExplicito ? null : projetoRaiz);
     const aninhados = new Set(slugsAninhados(vocab, slug, dirAlvo));
     const doProjeto = slug
       ? linhas.filter((o) => o.projeto === slug || combina(o.projeto, slug) || aninhados.has(o.projeto))
       : linhas.filter((o) => combina(o.projeto, alvo) || aninhados.has(o.projeto));
     if (aninhados.size) saida.subprojetos = [...aninhados];
-    const semCaminho = slugsSemCaminhoComObservacao(vocab, linhas, new Set([slug, 'solta', ...aninhados]));
-    if (semCaminho.length) {
+    for (const [s, n, pasta] of slugsSemCaminhoComPastaAqui(vocab, linhas, dirAlvo, new Set([slug, 'solta', ...aninhados]))) {
       saida.avisos.push(
-        `observacoes de projeto sem caminho no projetos.json, que nao entram aqui: ` +
-          semCaminho.map(([s, n]) => `${s} (${n})`).join(', ') +
-          `. Se algum mora neste repo, registre: node scripts/ideias.cjs projetos --registrar <slug> --caminho "<pasta>"`
+        `${s} tem ${n} observacao(oes) e esta sem caminho no projetos.json, e a pasta ${pasta} existe aqui: ` +
+          `se ela e dele, registre para as observacoes entrarem: node scripts/ideias.cjs projetos --registrar ${s} --caminho "${pasta}"`
       );
     }
     if (vocab && !slug) {
