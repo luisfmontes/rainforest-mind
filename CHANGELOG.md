@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.33.2 — 2026-12-17
+
+O `/semear` deixa de esconder as observações dos plugins que moram dentro do repositório (#797).
+
+- **Sub-projetos entram.** Slug do `projetos.json` com pasta dentro da pasta do projeto entra na lista, marcado com `(sub-projeto: <slug>)`. Pasta com `.git` próprio é outro repositório e fica fora.
+- **Aviso com o registro pronto.** Slug sem `caminho` que tem observação e pasta de mesmo nome no repositório gera um aviso com o comando de registro. No caso da Issue, o `apontamento-horas` tinha 15 observações fora da conta do `claude-plugins`.
+- `caminho` que não é texto no `projetos.json` não derruba mais o script.
+
 ## 2.33.1 — 2026-12-17
 
 As baterias do CI passam a rodar em quatro grupos equilibrados, e não em três.
