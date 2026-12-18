@@ -111,6 +111,15 @@ function gravarNaFila(sessao, promptId, tipo, bloco) {
   const tmp = path.join(dir, `.${nome}.tmp`);
   fs.writeFileSync(tmp, JSON.stringify({ prompt_id: promptId || null, tipo, bloco }), { mode: 0o600 });
   fs.renameSync(tmp, path.join(dir, `${nome}.json`));
+  // D5 tambem aqui: entrada de despacho recusado nao espera um SubagentStart que talvez nunca venha.
+  const agora = Date.now();
+  for (const n of fs.readdirSync(dir)) {
+    if (!n.endsWith('.json')) continue;
+    try {
+      const arq = path.join(dir, n);
+      if (agora - fs.statSync(arq).mtimeMs > VALIDADE_FILA_MS) fs.rmSync(arq, { force: true });
+    } catch (e) { /* outro processo levou */ }
+  }
 }
 
 // Tira da fila a entrada mais antiga da chave (D4) e devolve o bloco, ou '' sem entrada. Descarta a
@@ -125,8 +134,8 @@ function tirarDaFila(sessao, promptId, tipo) {
     try {
       if (agora - fs.statSync(arq).mtimeMs > VALIDADE_FILA_MS) { fs.rmSync(arq, { force: true }); continue; }
       entrada = JSON.parse(fs.readFileSync(arq, 'utf8'));
+      if (!casaChave(entrada, promptId, tipo)) continue; // dentro do try: entrada null nao derruba a busca
     } catch (e) { continue; }
-    if (!casaChave(entrada, promptId, tipo)) continue;
     const reivindicada = `${arq}.${process.pid}.reivindicada`;
     try { fs.renameSync(arq, reivindicada); } catch (e) { continue; } // outro processo levou
     try { return typeof entrada.bloco === 'string' ? entrada.bloco : ''; } finally { fs.rmSync(reivindicada, { force: true }); }

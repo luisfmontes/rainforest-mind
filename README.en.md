@@ -494,8 +494,9 @@ Memory arrives by three paths, each with its own event:
 With no candidate above the threshold, nothing is injected. Each block has at most
 **1,500 bytes**. The current project only breaks ties between candidates of equal
 relevance. The hooks only read the database: what they write is the list of ids already
-served in the session, without text, and, in auto mode, the subagent queue in `os.tmpdir()`,
-which is deleted on delivery. Who writes that list is the opening (the ids of the
+served in the session, without text. In auto mode they also write the subagent queue in
+`os.tmpdir()`: a delivered entry is deleted on delivery, and one no subagent took is deleted when
+another dispatch of the same session goes through it after 10 minutes. Who writes the list of ids is the opening (the ids of the
 memories that actually entered the block, added to those that were already there in the resumed
 session) and the request channel (only what entered the block, not the candidates that the
 1,500-byte ceiling cut). If the opening's write fails, the opening goes out

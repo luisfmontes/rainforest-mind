@@ -122,6 +122,38 @@ caso('sem prompt_id nos dois lados: casa so pelo tipo (D4)', () => {
   const r = rodar(start({ session_id: 's-sem-pid', prompt_id: undefined }));
   return temBloco(contexto(r) && contexto(r).additionalContext);
 });
+caso('prompt_id de um lado so: casa pelo tipo, nos dois sentidos (D4)', () => {
+  rodar(pre({ session_id: 's-pid-pre' }));
+  const r1 = rodar(start({ session_id: 's-pid-pre', prompt_id: undefined }));
+  rodar(pre({ session_id: 's-pid-start', prompt_id: undefined }));
+  const r2 = rodar(start({ session_id: 's-pid-start' }));
+  return temBloco(contexto(r1) && contexto(r1).additionalContext) && temBloco(contexto(r2) && contexto(r2).additionalContext);
+});
+caso('SubagentStart com session_id que sobe de pasta nao le a entrada de la (D7)', () => {
+  const fora = path.join(tmpHook, 'fora-da-fila');
+  fs.mkdirSync(fora, { recursive: true });
+  const nome = '1'.padStart(15, '0') + '-1-fora.json';
+  fs.writeFileSync(path.join(fora, nome), JSON.stringify({ prompt_id: 'pedido-1', tipo: 'general-purpose', bloco: 'VAZOU' }));
+  const r = rodar(start({ session_id: '../fora-da-fila' }));
+  return vazioSaiu0(r) && fs.existsSync(path.join(fora, nome));
+});
+caso('entrada null ou sem objeto antes de uma boa: pula e entrega a boa', () => {
+  rodar(pre({ session_id: 's-null' }));
+  const dir = dirFila('s-null');
+  fs.writeFileSync(path.join(dir, '1'.padStart(15, '0') + '-1-null.json'), 'null');
+  fs.writeFileSync(path.join(dir, '2'.padStart(15, '0') + '-1-num.json'), '7');
+  const r = rodar(start({ session_id: 's-null' }));
+  return temBloco(contexto(r) && contexto(r).additionalContext);
+});
+caso('PreToolUse descarta entrada vencida da sessao ao gravar a nova (D5)', () => {
+  rodar(pre({ session_id: 's-poda' }, { subagent_type: 'rainforest-mind:revisor' }));
+  const [velha] = entradas('s-poda');
+  const t = new Date(Date.now() - 11 * 60 * 1000);
+  fs.utimesSync(path.join(dirFila('s-poda'), velha), t, t);
+  rodar(pre({ session_id: 's-poda' }));
+  const restam = entradas('s-poda');
+  return restam.length === 1 && restam[0] !== velha;
+});
 caso('duas entradas da mesma chave: o primeiro SubagentStart leva a mais antiga (D4, D6)', () => {
   rodar(pre({ session_id: 's-ordem' }, { prompt: 'primeiro despacho: reconciliacao zarquon flibbertigibbet quasar' }));
   rodar(pre({ session_id: 's-ordem' }, { prompt: 'segundo despacho: qual a previsao do tempo amanha cedo' }));

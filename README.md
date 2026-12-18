@@ -521,8 +521,10 @@ A memória chega por três caminhos, cada um com o seu evento:
 Sem candidata acima do limiar, nada é injetado. Cada bloco tem no máximo
 **1.500 bytes**. O projeto atual só desempata entre candidatas de mesma
 relevância. Os hooks só leem o banco: o que gravam é a lista de ids já
-servidos da sessão, sem texto, e, no modo automático, a fila do subagente
-em `os.tmpdir()`, que se apaga na entrega. Quem grava essa lista é a abertura (os ids das
+servidos da sessão, sem texto. No modo automático gravam também a fila do
+subagente em `os.tmpdir()`: a entrada entregue some na entrega, e a que nenhum
+subagente pegou some quando outro despacho da mesma sessão passa por ela depois
+de 10 minutos. Quem grava a lista de ids é a abertura (os ids das
 memórias que de fato entraram no bloco, somados aos que já estavam lá na sessão
 retomada) e o canal do pedido (só o que entrou no bloco, não as candidatas que o
 teto de 1.500 bytes cortou). Se a gravação da abertura falhar, a abertura sai
