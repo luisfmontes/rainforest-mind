@@ -17,7 +17,7 @@
     "em": "2026-12-17"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-18",
     "tarefas_ok": 2,
     "tarefas": 2,
@@ -36,20 +36,32 @@
       }
     ],
     "em": "2026-12-18",
-    "reaberturas": 1
+    "reaberturas": 2,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-18"
+    }
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "9c30ac8a784e69dd5fcc2e51e475036e434c7432",
+      "head": "5be15dce762f27c94746d5065c6ccd1f39f4b88a",
       "caminhos_sujos": []
     },
-    "vereditos": [],
-    "achados": 3,
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2773c64be18edb64",
+        "veredito": "reprovado",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a2773c64be18edb64.jsonl"
+      }
+    ],
+    "achados": 6,
     "base": "8b0f58f278186074048d86160fcfb507bc4a374e",
-    "head": "16f1dc8ce398f3179fcdf6dac53ac336ab5e61cc",
+    "head": "5be15dce762f27c94746d5065c6ccd1f39f4b88a",
     "em": "2026-12-18",
-    "tentativas": 1,
+    "tentativas": 2,
     "voltas": [
       {
         "volta": 1,

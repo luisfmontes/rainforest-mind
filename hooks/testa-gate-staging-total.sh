@@ -941,7 +941,7 @@ gate "746-st17: do principal no PowerShell, (cd <worktree>) & git add -A barra (
 gate "746-st18: do worktree, cd <principal>\\ ; git add -A barra (barra dupla: o bash vai para <principal>\\, 4a volta)" 2 "$(bml "cd $R\\\\ ; git add -A" "$WT")"
 
 echo
-echo "== #737: as 53 formas barram e os controles passam =="
+echo "== #737: as 55 formas barram e os controles passam =="
 # Textos da cobertura do levantamento de 2026-12-10 (design 2026-12-10-heredoc-inverter).
 # Cada linha do comando vai num argumento de hd, entre aspas simples, sem contrabarra
 # interpretada pelo bash.
@@ -999,6 +999,9 @@ gate "737-ctl4 comentário com aspas depois da lista passa (#801)" 0 "$(b "$(hd 
 gate "737-d8 %w citado numa string barra, falha fechado (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'puts "use %w[git add -A] para stagear"' 'RB')")"
 gate "737-d9 %w em interpolacao barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'puts "#{system(*%w[git add -A])}"' 'RB')")"
 gate "737-d10 %w depois de literal de caractere barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'c = ?'"'"'; exec(*%w[git add -A])' 'RB')")"
+gate "737-d11 argv[0] com caminho e .EXE barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execv('"'"'C:/x/Git.EXE'"'"',['"'"'C:/x/Git.EXE'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "737-d12 %w<> do Ruby barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w<git add -A>)' 'RB')")"
+gate "737-ctl6 comentário // com aspas depois da lista passa (#801)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"',['"'"'add'"'"','"'"'f.txt'"'"']) // don'"'"'t -A it'"'"'s ok' 'EOF' 'node t.cjs')")"
 gate "737-ctl1 lista com status passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execvp('"'"'git'"'"',['"'"'git'"'"','"'"'status'"'"'])' 'PY')")"
 gate "737-ctl2 %w[gitlab add -A] passa (#801)" 0 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w[gitlab add -A])' 'RB')")"
 gate "737-ctl3 prosa que cita git passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'print('"'"'use git para versionar'"'"', ['"'"'a'"'"','"'"'b'"'"'])' 'PY')")"

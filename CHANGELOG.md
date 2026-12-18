@@ -18,7 +18,8 @@ A trava de `git add -A` passa a ler quatro formas de script de outra linguagem q
 - **Caminho com espaço.** `subprocess.run(['C:/Program Files/Git/cmd/git.exe', 'add', '-A'])` era lido com o comando partido no espaço.
 - **Comentário entre os itens.** Um `# comentário` (ou `//`) no meio da lista cortava o `add -A`.
 - **Lista de palavras do Ruby.** `exec(*%w[git add -A])` deixava o `]` colado no `-A`.
-- **Sem barrar o que passava.** Comentário com aspas depois da lista continua passando. `%w[git add -A]` citado numa string passa a barrar: a trava falha fechada, porque isentar string era contornável por interpolação.
+- **Comentário com aspas continua passando.** `# don't -A` ou `// don't -A` depois da lista não vira item dela.
+- **Falso positivo aceito.** `%w[git add -A]` citado em string ou comentário, e um literal de prosa que termina em `/git` seguido de `'add', '-A'`, passam a barrar: a trava falha fechada, porque isentar string era contornável por interpolação.
 
 ## 2.34.0 — 2026-12-17
 

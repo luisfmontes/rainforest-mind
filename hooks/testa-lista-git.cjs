@@ -57,6 +57,9 @@ try {
   caso("737-d8 %w citado numa string barra (falha fechado)", 2, rb("puts \"use %w[git add -A] para stagear\""), repo, dados);
   caso("737-d9 %w em interpolacao barra", 2, rb("puts \"#{system(*%w[git add -A])}\""), repo, dados);
   caso("737-d10 %w depois de literal de caractere ?' barra", 2, rb("c = ?'; exec(*%w[git add -A])"), repo, dados);
+  caso("737-d11 argv[0] com caminho e .EXE barra", 2, py("import os", "os.execv('C:/x/Git.EXE',['C:/x/Git.EXE','add','-A'])"), repo, dados);
+  caso("737-d12 %w<> do Ruby barra", 2, rb("exec(*%w<git add -A>)"), repo, dados);
+  caso("737-ctl6 comentário // com aspas depois da lista passa", 0, js("require('child_process').spawnSync('git',['add','f.txt']) // don't -A it's ok"), repo, dados);
   caso('737-ctl1 lista com status passa', 0, py('import os', "os.execvp('git',['git','status'])"), repo, dados);
   caso('737-ctl2 %w[gitlab add -A] passa', 0, rb('exec(*%w[gitlab add -A])'), repo, dados);
   caso('737-ctl3 prosa que cita git passa', 0, py("print('use git para versionar', ['a','b'])"), repo, dados);
