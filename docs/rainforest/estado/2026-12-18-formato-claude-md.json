@@ -23,7 +23,7 @@
     "tarefas_ok": 2,
     "tarefas": 2,
     "comando": "node hooks/testa-abertura-fora-git.cjs; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash hooks/testa-contexto-sessao.sh; node scripts/conferir-versao.cjs",
-    "saida": "14 ok, 0 falha(s); teto-skills 21 OK, 0 FALHA; abertura-mod-config bateria passou; plugin-codex exit 0; contexto-sessao ok: 307 falhou: 0; versao 2.36.1 ok. Mutacao vence->segue o desta e o da 16 vermelha em duas rodadas",
+    "saida": "14 ok, 0 falha(s); teto-skills 21 OK, 0 FALHA; abertura-mod-config ok 20 falhou 0; plugin-codex exit 0; contexto-sessao ok: 307 falhou: 0 (rodada de novo apos a correcao do comentario); versao 2.36.1 ok. Mutacao vence->segue o desta e o da 16 vermelha em duas rodadas",
     "mutacao": [
       {
         "tarefa": 1,
