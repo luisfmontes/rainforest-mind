@@ -23,7 +23,7 @@
     "tarefas_ok": 3,
     "tarefas": 3,
     "comando": "node scripts/testa-colheita-destino.cjs; bash scripts/testa-ideias.sh; bash scripts/testa-semear.sh; bash scripts/testa-teto-skills.sh; bash scripts/testa-conferir-glossario.sh; node scripts/conferir-versao.cjs",
-    "saida": "11 ok, 0 falha(s); testa-ideias 155 ok; testa-semear 59 ok; teto-skills 21 OK; conferir-glossario 0 falha(s); versao 2.37.0 ok (origin/main 2.36.1). Rodado apos o rebase sobre fd6b75a9. Mutacoes D1, D6 e D7 vermelhas em duas rodadas (antes do rebase; ideias.cjs e semear.cjs nao mudaram no rebase)",
+    "saida": "11 ok, 0 falha(s); testa-ideias 155 ok; testa-semear 59 ok; teto-skills 21 OK; conferir-glossario 0 falha(s); versao 2.37.0 ok. Rodada 2: README.md:460 passou a citar destino (achado do revisar) e comentario do limite do endsWith em ideias.cjs; mutacao D6 refeita vermelha depois do comentario",
     "mutacao": [
       {
         "tarefa": 1,
@@ -41,10 +41,27 @@
         "motivo": "texto, versao e registro no ideias.jsonl"
       }
     ],
-    "em": "2026-12-18"
+    "em": "2026-12-18",
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "fef44c5484b4e42ce5b247a5f99033c06d32967d",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a9280a94d9592205c",
+        "veredito": "reprovado",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a9280a94d9592205c.jsonl"
+      }
+    ],
+    "achados": 1,
+    "em": "2026-12-18",
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"
