@@ -59,6 +59,8 @@ consequências disso, as duas de 2026-08-12:
   três níveis em PowerShell — segunda cópia da regra é cópia que diverge calada.
 
 
+**Processos por chamada de ferramenta.** Cada hook é um `node` próprio, e subir um `node` vazio já custa cerca de 135 ms. Desde a #811, todo gate do `PreToolUse` tem o `matcher` das ferramentas que examina. Uma chamada de `Read`, `Grep`, `Glob` ou de ferramenta de MCP não sobe nenhum processo do plugin; antes subia oito. O `hooks/testa-gates-matcher.cjs` fixa o teto por ferramenta (`Bash` 14, `PowerShell` 8, `Write` e `Edit` 4), e um gate novo que passe dele reprova a bateria. Juntar os gates num processo só, a P1 da #811, continua em aberto.
+
 ## Ajuste fino
 
 - O **núcleo** das regras vive em [`skills/rainforest-mind/SKILL.md`](../skills/rainforest-mind/SKILL.md) — edite e a mudança vale na próxima sessão. A **elaboração** de cada regra vive em [`skills/rainforest-mind/references/regra-<n>.md`](../skills/rainforest-mind/references) — edite lá quando precisar de critério fino, comando exato ou incidente datado.
