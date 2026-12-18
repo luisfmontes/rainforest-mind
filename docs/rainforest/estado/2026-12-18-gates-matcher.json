@@ -1,0 +1,67 @@
+{
+  "slug": "2026-12-18-gates-matcher",
+  "titulo": "2026-12-18-gates-matcher",
+  "criado_em": "2026-12-18",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "em": "2026-12-18"
+  },
+  "plano": {
+    "status": "ok",
+    "em": "2026-12-18"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-18",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-gates-matcher.cjs; bash hooks/testa-config.sh; node hooks/testa-portaria-portoes.cjs; node hooks/testa-forma-gates.cjs; bash scripts/testa-conferir-categoria.sh; node scripts/conferir-versao.cjs",
+    "saida": "72 ok, 0 falha(s) (com controle positivo gate-worktree exit 2); testa-config 78 ok, 0 falha(s); portaria P1..P6 OK; forma-gates 47 ok; conferir-categoria 14 ok; versao 2.36.0 ok. Mutacoes: gate-worktree sem NotebookEdit, gate-repo-alheio sem NotebookEdit e matcher .* vermelhas no caso nomeado, duas rodadas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "gate-worktree casa NotebookEdit"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "versao e texto"
+      }
+    ],
+    "em": "2026-12-18"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "d0471d05a24f79774916a0d5a229b5b82b30bdc0",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a48c7f97e8c554480",
+        "veredito": "ok",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a48c7f97e8c554480.jsonl"
+      }
+    ],
+    "base": "361f78d080d33630f9b85a100f8f4ba024c2a536",
+    "head": "d0471d05a24f79774916a0d5a229b5b82b30bdc0",
+    "em": "2026-12-18"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-gates-matcher.cjs; node scripts/conferir-versao.cjs",
+    "saida": "72 ok, 0 falha(s); versao 2.36.0 ok",
+    "sensor_externo": "contagem do revisor sobre hooks.json base x head: Read 8->0, Bash 15->14, PowerShell 10->8, Write 9->4, Task 11->3; 4 mutacoes vermelhas e 8 baterias vizinhas verdes",
+    "em": "2026-12-18",
+    "head": "d0471d05a24f79774916a0d5a229b5b82b30bdc0"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
