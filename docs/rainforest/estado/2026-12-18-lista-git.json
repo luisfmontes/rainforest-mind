@@ -85,7 +85,12 @@
     ]
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-lista-git.cjs; bash hooks/testa-gate-staging-total.sh; conferir-mutacao D1; grep da versao",
+    "saida": "17 ok, 0 falha(s); gate 486 ok, 0 falha(s) com os 17 casos da #801 em ok; mutacao D1 VERMELHA em 737-d1, duas rodadas; 2.34.1 nos dois plugin.json e no badge, CHANGELOG abre com ## 2.34.1 — 2026-12-18, conferir-versao ok sobre origin/main 2.34.0",
+    "sensor_externo": "node hooks/testa-lista-git.cjs",
+    "em": "2026-12-18",
+    "head": "ef3b5db66fcfafebb278c2dabd568d6b7a238559"
   },
   "fechar": {
     "status": "pendente"
