@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.34.0 — 2026-12-17
+
+No modo automático, o despacho de subagente volta a rodar e a memória do assunto continua chegando a ele (#810).
+
+- **Briefing intocado no modo automático.** O modo recusava o despacho cujo briefing o hook tinha alterado (`auto_mode_unchecked`). Agora, com `permission_mode` igual a `auto`, o `PreToolUse` não mexe no briefing e grava o bloco (glossário, memória e linha de busca) numa fila em `os.tmpdir()`.
+- **Entrega no nascimento do subagente.** O mesmo hook, registrado também no `SubagentStart`, entrega o bloco do despacho por `additionalContext`, casando pelo `prompt_id` e pelo tipo de agente.
+- **Limites.** Entrada que nenhum subagente pegou em 10 minutos é descartada. Dois despachos paralelos do mesmo tipo no mesmo pedido podem receber o bloco um do outro. Fora do modo automático nada muda.
+
 ## 2.33.2 — 2026-12-17
 
 O `/semear` deixa de esconder as observações dos plugins que moram dentro do repositório (#797).

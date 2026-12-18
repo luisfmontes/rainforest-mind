@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.33.2-1e5c3f?style=flat-square" alt="versão 2.33.2">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.34.0-1e5c3f?style=flat-square" alt="versão 2.34.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -516,12 +516,15 @@ A memória chega por três caminhos, cada um com o seu evento:
 |---|---|---|
 | **Abertura** | `SessionStart` (ou o mod) | O bloco `## Memória (corpus residentes)`, só do projeto atual. Com o foco desligado (o padrão), entram as 14 de maior pontuação entre as 20 observações mais recentes, até 20 que já foram úteis e os resumos recentes: a recência somada à nota média de utilidade. Com o foco ligado, entram as 9 mais recentes e até 5 que casam com o título do foco. A vaga que sobra fica vazia. |
 | **Pedido** | `UserPromptSubmit` | Até **2 memórias** de qualquer projeto que tratam do assunto do pedido, sob o cabeçalho `## Memória do assunto`. Não repete o que a sessão já recebeu (nem o que a abertura serviu) e só entra o que passa do limiar de relevância (bm25 ≤ -10, buscando pelos 30 termos mais raros do pedido e descartando palavras presentes em mais de 2% das memórias). Pedido que começa por `/` ou com menos de 3 palavras úteis é ignorado. |
-| **Subagente** | `PreToolUse` da ferramenta `Agent` | O bloco do assunto, acrescentado ao **fim do briefing** do subagente, pelo `updatedInput`, com a consulta limpa do briefing (sem números puros, sem hashes, sem tokens de 1 caractere e sem as palavras de instrução como `rode`, `cole` e `severidade`) e até 2 memórias. O hook só reescreve o texto do briefing; não decide permissão. Cada subagente começa do zero, então recebe a memória do assunto mesmo que a sessão já a tenha recebido. Briefing com a linha `Contexto: cego` sozinha (o leitor cego do `plano` e o diagnóstico cego do `depurar`) não ganha nenhum dos blocos, nem memória, nem glossário, nem a linha de busca. Com o banco de memória presente, todo outro briefing ganha também a linha `Memória de outro assunto: node "<plugin>/scripts/memoria.cjs" buscar --texto "<termos>"`, mesmo quando não há memória a injetar; sem banco ela não sai, porque o comando falharia. É o comando para o subagente buscar por conta própria. O que o harness entrega a todo subagente (CLAUDE.md, índice de memória, escada do `SubagentStart`) continua chegando. |
+| **Subagente** | `PreToolUse` da ferramenta `Agent` | O bloco do assunto, acrescentado ao **fim do briefing** do subagente, pelo `updatedInput`, com a consulta limpa do briefing (sem números puros, sem hashes, sem tokens de 1 caractere e sem as palavras de instrução como `rode`, `cole` e `severidade`) e até 2 memórias. O hook só reescreve o texto do briefing; não decide permissão. Cada subagente começa do zero, então recebe a memória do assunto mesmo que a sessão já a tenha recebido. Briefing com a linha `Contexto: cego` sozinha (o leitor cego do `plano` e o diagnóstico cego do `depurar`) não ganha nenhum dos blocos, nem memória, nem glossário, nem a linha de busca. Com o banco de memória presente, todo outro briefing ganha também a linha `Memória de outro assunto: node "<plugin>/scripts/memoria.cjs" buscar --texto "<termos>"`, mesmo quando não há memória a injetar; sem banco ela não sai, porque o comando falharia. É o comando para o subagente buscar por conta própria. O que o harness entrega a todo subagente (CLAUDE.md, índice de memória, escada do `SubagentStart`) continua chegando. **No modo automático** o briefing não muda, porque o modo recusa o despacho com input alterado: o `PreToolUse` grava os mesmos blocos numa fila em `os.tmpdir()` e o `SubagentStart` do mesmo despacho (mesmo `prompt_id` e tipo de agente) os entrega por `additionalContext`. Entrada que nenhum subagente pegou em 10 minutos é descartada, e dois despachos paralelos do mesmo tipo no mesmo pedido podem receber o bloco um do outro. |
 
 Sem candidata acima do limiar, nada é injetado. Cada bloco tem no máximo
 **1.500 bytes**. O projeto atual só desempata entre candidatas de mesma
 relevância. Os hooks só leem o banco: o que gravam é a lista de ids já
-servidos da sessão, sem texto. Quem grava essa lista é a abertura (os ids das
+servidos da sessão, sem texto. No modo automático gravam também a fila do
+subagente em `os.tmpdir()`: a entrada entregue some na entrega, e a que nenhum
+subagente pegou some quando outro despacho da mesma sessão passa por ela depois
+de 10 minutos. Quem grava a lista de ids é a abertura (os ids das
 memórias que de fato entraram no bloco, somados aos que já estavam lá na sessão
 retomada) e o canal do pedido (só o que entrou no bloco, não as candidatas que o
 teto de 1.500 bytes cortou). Se a gravação da abertura falhar, a abertura sai

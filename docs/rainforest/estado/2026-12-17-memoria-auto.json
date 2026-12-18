@@ -1,0 +1,102 @@
+{
+  "slug": "2026-12-17-memoria-auto",
+  "titulo": "2026-12-17-memoria-auto",
+  "criado_em": "2026-12-17",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "em": "2026-12-17"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-17-memoria-auto.md",
+    "tarefas": 3,
+    "paralelas": [],
+    "em": "2026-12-17"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-17",
+    "tarefas_ok": 3,
+    "tarefas": 3,
+    "comando": "node hooks/testa-memoria-assunto-auto.cjs",
+    "saida": "14 ok, 0 falha(s) no Windows; 16 ok, 0 falha(s) no Linux (node:22-slim, uid 1000); sonda claude -p --permission-mode auto: exit 0 e o subagente devolveu a linha Memoria de outro assunto com o caminho do plugin da branch",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "auto: PreToolUse sai sem updatedInput e grava uma entrada na fila"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "texto e versao, sem comportamento"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "sonda do harness real, sem codigo da branch"
+      }
+    ],
+    "em": "2026-12-17"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "92400e887446e12304255a3e2fe0f027252bf405",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a295bc6eec01eb389",
+        "veredito": "ok",
+        "em": "2026-12-17",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a295bc6eec01eb389.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a67d1c8d072124fa2",
+            "veredito": "ok",
+            "em": "2026-12-17",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a67d1c8d072124fa2.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa2f1975f9925c873",
+            "veredito": "ok",
+            "em": "2026-12-17",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-aa2f1975f9925c873.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 1,
+    "base": "cea1205cb123dfa32a81667fb0c0653677116ede",
+    "head": "92400e887446e12304255a3e2fe0f027252bf405",
+    "em": "2026-12-17"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-memoria-assunto-auto.cjs; node hooks/testa-memoria-assunto-agente.cjs; conferir-mutacao modoAuto=false; grep da versao; claude -p --permission-mode auto --plugin-dir <worktree>",
+    "saida": "T1: 18 ok, 0 falha(s) (Windows) e 20 ok no Linux node:22-slim; irma 18 ok, 0 falha(s); mutacao modoAuto=false VERMELHA no caso auto: PreToolUse sai sem updatedInput, duas rodadas; escada falhou: 0, forma-gates 47 ok, titulo exit 0. T2: 2.34.0 nos dois plugin.json e no badge, 2.33.2 zero, CHANGELOG abre com ## 2.34.0 — 2026-12-17, cabecalho sem a frase antiga; README.md SubagentStart linhas 3->3 (o texto novo entrou na linha da tabela que ja citava o evento), ocorrencias 3->4; README.en.md 1->2. T3: sonda em 92400e88 exit 0, sem auto_mode_unchecked, subagente devolveu Memoria de outro assunto: node .../worktrees/memoria-auto/scripts/memoria.cjs buscar",
+    "sensor_externo": "node hooks/testa-memoria-assunto-auto.cjs",
+    "em": "2026-12-17",
+    "head": "92400e887446e12304255a3e2fe0f027252bf405"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

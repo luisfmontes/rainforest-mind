@@ -1,0 +1,59 @@
+Data: 2026-12-17
+Termos: updatedInput, memoria-assunto-agente, SubagentStart
+
+$ gh issue list --state all --search "updatedInput" --limit 200 --json number,title,state
+[{"number":810,"state":"OPEN","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"}]
+
+
+$ gh issue list --state all --search "memoria-assunto-agente" --limit 200 --json number,title,state
+[{"number":810,"state":"OPEN","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"}]
+
+
+$ gh issue list --state all --search "SubagentStart" --limit 200 --json number,title,state
+[{"number":810,"state":"OPEN","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"}]
+
+
+$ gh pr list --state all --search "updatedInput" --limit 200 --json number,title,state
+[{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"}]
+
+
+$ gh pr list --state all --search "memoria-assunto-agente" --limit 200 --json number,title,state
+[{"number":778,"state":"MERGED","title":"Memória por assunto: busca limpa no subagente, teto de 2 e busca ativa (2.24.0)"},{"number":655,"state":"MERGED","title":"Leitor cego no plano e diagnóstico cego no depurar (2.6.0)"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":451,"state":"MERGED","title":"Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"}]
+
+
+$ gh pr list --state all --search "SubagentStart" --limit 200 --json number,title,state
+[{"number":808,"state":"MERGED","title":"Forma aceita pelos gates chega antes da recusa (2.32.0)"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"},{"number":224,"state":"MERGED","title":"Enxerta os sete mecanismos do ponytail, e fecha a fronteira que o gate de código de modelo não tinha"}]
+
+
+$ git ls-remote --heads origin | grep -F "updatedInput"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "memoria-assunto-agente"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "SubagentStart"
+(vazio)
+
+$ git log --all --grep="updatedInput" --oneline
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+
+$ git log --all --grep="memoria-assunto-agente" --oneline
+1d5782b9 Leitor cego no plano e diagnóstico cego no depurar (2.6.0) (#655)
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+
+$ git log --all --grep="SubagentStart" --oneline
+19f03851 contrato de veredito: registra SubagentStop e toggle contrato-veredito (tarefa 9)
+27fcb1fa Tarefa 6: Dial de intensidade para a escada YAGNI
+140323d8 Tarefa 1: Implementar injeção de escada YAGNI em SubagentStart
+a317711f Plano: 7 tarefas para os 7 itens do acoplamento do ponytail
+6aa48ecc Agente executor (haiku + metodo no system prompt) substitui hook SubagentStart, que nao injeta contexto + v0.13.0
+c06ad792 Agente executor (haiku + metodo no system prompt) substitui hook SubagentStart, que nao injeta contexto + v0.13.0
+a04a57cd Hook SubagentStart injeta metodo em todo agente + guarda-corpo contextual (delegar jogando nao e jornada) + descanso vs expediente + v0.11.0
+9c938139 Hook SubagentStart injeta metodo em todo agente + guarda-corpo contextual (delegar jogando nao e jornada) + descanso vs expediente + v0.11.0
+
+$ cat <dados>/ideias.jsonl
+{"id":"portaria-injeta-bloco-de-ponte-por-updatedinput","titulo":"Portaria injeta o bloco de ponte no prompt quando runtime=codex (updatedInput)"}
+
+
