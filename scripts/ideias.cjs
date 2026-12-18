@@ -407,7 +407,9 @@ function conferirDestino(entrada, obj) {
   }
   if (destino !== "memoria") return;
   // Memoria de outro projeto so carrega quando o cwd e aquele projeto (#796, item 2):
-  // o projeto sai do caminho, nao de um nome declarado.
+  // o projeto sai do caminho, nao de um nome declarado. Limite conhecido: a pasta do
+  // Claude Code troca \ e - pelo mesmo -, entao um projeto cujo nome so termina igual
+  // (nao-meu-projeto) passa por meu-projeto. Pelo nome da pasta nao da para separar.
   const c = onde.replace(/\\/g, "/").toLowerCase();
   const doUsuario = path.join(os.homedir(), ".claude", "CLAUDE.md").replace(/\\/g, "/").toLowerCase();
   if (c === "~/.claude/claude.md" || c === doUsuario) return;

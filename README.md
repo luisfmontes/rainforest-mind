@@ -457,7 +457,7 @@ decidir **o que recebe luz agora**, e proteger essa decisão do resto.
 |---|---|
 | **foco** | a clareira onde você trabalha hoje — é contra ele, e só contra ele, que o desvio é medido |
 | **plantar** | o que não pode crescer agora vai pro chão **com contexto**, vivo, em vez de morrer num "algum dia" |
-| **colher** | volta quando chega a hora, e vira trabalho de verdade; observação (`"tipo": "observacao"`) só é colhida com `cue`, `evidencia` e `confianca`, para a lição dizer em que se apoia |
+| **colher** | volta quando chega a hora, e vira trabalho de verdade; observação (`"tipo": "observacao"`) só é colhida com `cue`, `evidencia` e `confianca`, para a lição dizer em que se apoia, e com `destino` (`mecanismo`, `texto`, `memoria`, `avulsa` ou `pendente`), para dizer onde o conserto foi parar; "já coberta" não é destino |
 | **descartar** | sai da lista **com motivo** — a linha fica, porque ideia que sai sem rastro volta idêntica em três semanas |
 | **estação** | tempo certo é restrição real, não desculpa de quem procrastina |
 
