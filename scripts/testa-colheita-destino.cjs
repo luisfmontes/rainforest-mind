@@ -28,9 +28,11 @@ try {
   const proj = path.join(tmp, 'meu-projeto');
   fs.mkdirSync(dados);
   fs.mkdirSync(proj);
-  fs.writeFileSync(path.join(dados, 'ideias.jsonl'), '');
   const env = { ...process.env, RFM_ROOT: dados, CLAUDE_PROJECT_DIR: proj };
   const jsonl = path.join(dados, 'ideias.jsonl');
+  // Fixture da caixa de areia: o plantar exige o arquivo existindo. O acervo real so e
+  // escrito pelo ideias.cjs (testa-indice-derivado, secao 7).
+  fs.writeFileSync(jsonl, '');
   const hash = () => crypto.createHash('sha256').update(fs.readFileSync(jsonl)).digest('hex');
   const linha = (id) => JSON.parse(fs.readFileSync(jsonl, 'utf8').split('\n').find((l) => l.includes(`"id":"${id}"`)) || '{}');
 
