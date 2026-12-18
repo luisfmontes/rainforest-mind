@@ -311,5 +311,117 @@ else
   fi
 fi
 
+echo
+echo "== 15. repo com varios plugins: slug aninhado na pasta do repo entra (Issue #797) =="
+# Um repositorio que hospeda varios plugins tem um slug por plugin. A observacao
+# de cada plugin grava o slug dele, e o filtro por igualdade a deixava de fora em
+# silencio (14 de 29 no caso real). O vizinho com nome de prefixo igual
+# (repo15-x) nao pode entrar, e o slug sem caminho vira aviso, nao contagem.
+mkdir -p "$SBP/d15" "$SBP/repo15/plugins/filho" "$SBP/repo15-x" "$SBP/repo15/plugins/sem-pasta-15" "$SBP/repo15/interno/.git"
+( cd "$SBP/repo15" && git init -q && git config user.email t@t \
+  && git config user.name t && git commit -q --allow-empty -m init )
+R15="$(cygpath -m "$SBP/repo15" 2>/dev/null || printf '%s' "$SBP/repo15")"
+cat > "$SBP/d15/ideias.jsonl" <<'EOF'
+{"id":"obs-pai","titulo":"OBS-PAI-15","tipo":"observacao","status":"plantada","projeto":"repo15","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"obs-filho","titulo":"OBS-FILHO-15","tipo":"observacao","status":"plantada","projeto":"plugin-filho","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"ideia-filho","titulo":"IDEIA-FILHO-15","status":"plantada","projeto":"plugin-filho","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"obs-vizinho","titulo":"OBS-VIZINHO-15","tipo":"observacao","status":"plantada","projeto":"vizinho-15","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"obs-solta-15","titulo":"OBS-SOLTA-15","tipo":"observacao","status":"plantada","projeto":"solta","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"obs-fora-15","titulo":"OBS-FORA-15","tipo":"observacao","status":"plantada","projeto":"fora-15","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"obs-interno-15","titulo":"OBS-INTERNO-15","tipo":"observacao","status":"plantada","projeto":"repo-interno-15","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+{"id":"obs-sem-pasta","titulo":"OBS-SEM-PASTA-15","tipo":"observacao","status":"plantada","projeto":"sem-pasta-15","descricao":"d","contexto":"c","ao_colher":"a","gancho":"g","plantada_em":"2026-12-01"}
+EOF
+cat > "$SBP/d15/projetos.json" <<EOF
+{
+  "repo15": { "caminho": "$R15", "apelidos": [] },
+  "plugin-filho": { "caminho": "$R15/plugins/filho", "apelidos": [] },
+  "vizinho-15": { "caminho": "$(cygpath -m "$SBP/repo15-x" 2>/dev/null || printf '%s' "$SBP/repo15-x")", "apelidos": [] },
+  "sem-pasta-15": { "caminho": null, "apelidos": [] },
+  "fora-15": { "caminho": null, "apelidos": [] },
+  "repo-interno-15": { "caminho": "$R15/interno", "apelidos": [] },
+  "quebrado-15": { "caminho": 123, "apelidos": [] },
+  "solta": { "caminho": null, "apelidos": [] }
+}
+EOF
+roda15() { ( cd "$SBP/repo15" && RFM_ROOT="$SB/d15" CLAUDE_PROJECT_DIR="$R15" node "$1" 2>&1 ); }
+S15="$(roda15 "$SRC/scripts/semear.cjs")"
+tem     "a observacao do repo entra"                 "$S15" "OBS-PAI-15"
+tem     "a observacao do plugin aninhado entra"      "$S15" "OBS-FILHO-15"
+tem     "com o rotulo do sub-projeto"                "$S15" "obs-filho  (sub-projeto: plugin-filho)"
+tem     "a ideia aberta do plugin aninhado entra"    "$S15" "IDEIA-FILHO-15"
+tem     "conta as duas, do total de 7"               "$S15" "OBSERVACOES (2 de 7)"
+tem     "o cabecalho nomeia o sub-projeto"           "$S15" "inclui os sub-projetos com pasta dentro deste: plugin-filho"
+nao_tem "o vizinho de prefixo igual fica fora"       "$S15" "OBS-VIZINHO-15"
+nao_tem "o slug sem caminho nao entra na lista"      "$S15" "OBS-SEM-PASTA-15"
+tem     "slug sem caminho com pasta aqui vira aviso" "$S15" "sem-pasta-15 tem 1 observacao(oes)"
+tem     "o aviso traz o registro pronto"             "$S15" "projetos --registrar sem-pasta-15 --caminho \"$R15/plugins/sem-pasta-15\""
+nao_tem "slug sem caminho e sem pasta aqui nao avisa" "$S15" "fora-15"
+nao_tem "pasta com .git proprio e outro repo"        "$S15" "OBS-INTERNO-15"
+nao_tem "caminho que nao e texto nao derruba"        "$S15" "TypeError"
+nao_tem "o vizinho com caminho nao vira aviso"       "$S15" "vizinho-15 tem"
+nao_tem "solta nao vira aviso (nao mora em repo)"    "$S15" "solta (1)"
+EXP15="$( cd "$SBP/proj" && RFM_ROOT="$SB/d15" CLAUDE_PROJECT_DIR="$SB/proj" node "$SRC/scripts/semear.cjs" --projeto repo15 2>&1 )"
+tem     "pedido explicito de outro cwd tambem inclui o aninhado" "$EXP15" "OBS-FILHO-15"
+NUL15="$( cd "$SBP/repo15" && RFM_ROOT="$SB/d15" CLAUDE_PROJECT_DIR="$R15" node "$SRC/scripts/semear.cjs" --projeto fora-15 2>&1 )"
+tem     "explicito de slug sem caminho acha o dele"          "$NUL15" "OBS-FORA-15"
+nao_tem "e nao puxa os aninhados do cwd"                     "$NUL15" "OBS-FILHO-15"
+mkdir -p "$SBP/d15b"
+cp "$SBP/d15/ideias.jsonl" "$SBP/d15b/"
+node -e 'const fs=require("fs");const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));m.repo15.caminho+="/";fs.writeFileSync(process.argv[2],JSON.stringify(m))' "$SBP/d15/projetos.json" "$SBP/d15b/projetos.json"
+BAR15="$( cd "$SBP/repo15" && RFM_ROOT="$SB/d15b" CLAUDE_PROJECT_DIR="$R15" node "$SRC/scripts/semear.cjs" 2>&1 )"
+tem     "repo registrado com barra no fim acha o aninhado"   "$BAR15" "OBS-FILHO-15"
+mkdir -p "$SBP/d15c"
+cp "$SBP/d15/ideias.jsonl" "$SBP/d15c/"
+node -e 'const fs=require("fs");const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));delete m.repo15;fs.writeFileSync(process.argv[2],JSON.stringify(m))' "$SBP/d15/projetos.json" "$SBP/d15c/projetos.json"
+NREG15="$( cd "$SBP/repo15" && RFM_ROOT="$SB/d15c" CLAUDE_PROJECT_DIR="$R15" node "$SRC/scripts/semear.cjs" 2>&1 )"
+tem     "repo nao registrado ainda acha o aninhado"          "$NREG15" "OBS-FILHO-15"
+
+echo
+echo "== 15b. MUTACAO — sem o aninhado no filtro, o plugin some =="
+mkdir -p "$SBP/mut15/scripts"
+cp "$SRC/scripts/"*.cjs "$SBP/mut15/scripts/" 2>/dev/null
+cp -r "$SRC/scripts/lib" "$SBP/mut15/scripts/" 2>/dev/null
+mkdir -p "$SBP/mut15/hooks" && cp -r "$SRC/hooks/lib" "$SBP/mut15/hooks/"
+node - "$SBP/mut15/scripts/semear.cjs" <<'JS'
+const fs = require("fs");
+const alvo = process.argv[2];
+const antes = fs.readFileSync(alvo, "utf8");
+const de = "o.projeto === slug || combina(o.projeto, slug) || aninhados.has(o.projeto)";
+if (!antes.includes(de)) throw new Error("ancora do filtro sumiu");
+fs.writeFileSync(alvo, antes.split(de).join("o.projeto === slug || combina(o.projeto, slug) /* MUTADO */"), "utf8");
+JS
+if cmp -s "$SRC/scripts/semear.cjs" "$SBP/mut15/scripts/semear.cjs"; then
+  falhou=$((falhou+1)); echo "  FALHA mutacao NAO aplicada"
+else
+  M15="$(roda15 "$SBP/mut15/scripts/semear.cjs")"
+  if echo "$M15" | grep -qF "OBS-PAI-15" && ! echo "$M15" | grep -qF "OBS-FILHO-15"; then
+    ok=$((ok+1)); echo "  ok   sem o aninhado o plugin SOME e o repo continua (o filtro novo e load-bearing)"
+  else
+    falhou=$((falhou+1)); echo "  FALHA mutacao sem o efeito esperado"
+  fi
+fi
+
+echo
+echo "== 15c. MUTACAO — prefixo sem separador deixa o vizinho entrar =="
+cp "$SRC/scripts/semear.cjs" "$SBP/mut15/scripts/semear.cjs"
+node - "$SBP/mut15/scripts/semear.cjs" <<'JS'
+const fs = require("fs");
+const alvo = process.argv[2];
+const antes = fs.readFileSync(alvo, "utf8");
+const de = "if (!(c.startsWith(raiz + '\\\\') || c.startsWith(raiz + '/'))) continue;";
+if (!antes.includes(de)) throw new Error("ancora do prefixo sumiu");
+fs.writeFileSync(alvo, antes.split(de).join("if (!c.startsWith(raiz)) continue; // MUTADO"), "utf8");
+JS
+if cmp -s "$SRC/scripts/semear.cjs" "$SBP/mut15/scripts/semear.cjs"; then
+  falhou=$((falhou+1)); echo "  FALHA mutacao NAO aplicada"
+else
+  M15C="$(roda15 "$SBP/mut15/scripts/semear.cjs")"
+  if echo "$M15C" | grep -qF "OBS-VIZINHO-15"; then
+    ok=$((ok+1)); echo "  ok   sem o separador o vizinho ENTRA (o separador e load-bearing)"
+  else
+    falhou=$((falhou+1)); echo "  FALHA mutacao sem efeito — o vizinho continua fora"
+  fi
+fi
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

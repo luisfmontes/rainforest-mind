@@ -1,0 +1,20 @@
+{
+  "slug": "2026-12-17-semear-subprojetos",
+  "titulo": "fluxo/semear-subprojetos",
+  "criado_em": "2026-12-17",
+  "leve": {
+    "motivo": "issue 797: semear inclui slugs aninhados no caminho do repo e avisa slugs sem caminho",
+    "data": "2026-12-17"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aefda9b7eda2adfb9",
+        "veredito": "ok",
+        "em": "2026-12-17",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-aefda9b7eda2adfb9.jsonl"
+      }
+    ]
+  }
+}

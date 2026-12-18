@@ -140,7 +140,7 @@ function slugDoAlvo(alvo, vocab, dir) {
   for (const [slug, v] of Object.entries(vocab)) {
     const apelidos = Array.isArray(v && v.apelidos) ? v.apelidos : [];
     if ([slug, ...apelidos].some((t) => norm(t) === alvoNorm)) return slug;
-    if (dirNorm && v && v.caminho && caminhoCanonico(v.caminho) === dirNorm) return slug;
+    if (dirNorm && v && typeof v.caminho === 'string' && v.caminho && caminhoCanonico(v.caminho) === dirNorm) return slug;
   }
   return null;
 }
@@ -208,6 +208,65 @@ function sessoesRecentes(dirProjeto, n) {
   return { total: arquivos.length, lista };
 }
 
+/**
+ * Slugs registrados cuja pasta mora DENTRO da pasta do projeto alvo (Issue #797).
+ * Um repositorio que hospeda varios plugins tem um slug por plugin, e a
+ * observacao de cada um grava o slug dele, nao o do repo: o filtro por igualdade
+ * deixava metade do historico de fora, sem aviso. Pasta igual nao entra (e o
+ * proprio alvo), e o prefixo exige separador, para `repo-x` nao engolir
+ * `repo-xyz`. Pasta com `.git` proprio e outro repositorio, nao plugin deste:
+ * sem isso, uma pasta guarda-chuva juntaria todos os repos de dentro.
+ */
+function slugsAninhados(vocab, slug, dirRaiz) {
+  if (!vocab || !dirRaiz) return [];
+  const raiz = caminhoCanonico(dirRaiz);
+  const out = [];
+  for (const [s, v] of Object.entries(vocab)) {
+    if (s === slug || !v || typeof v.caminho !== 'string' || !v.caminho) continue;
+    const c = caminhoCanonico(v.caminho);
+    if (!(c.startsWith(raiz + '\\') || c.startsWith(raiz + '/'))) continue;
+    if (fs.existsSync(path.join(v.caminho, '.git'))) continue;
+    out.push(s);
+  }
+  return out.sort();
+}
+
+/**
+ * Slugs sem `caminho` no projetos.json, com observacao, que tem pasta de mesmo
+ * nome na raiz do alvo ou um nivel abaixo (Issue #797, P2). Era o caso real: o
+ * plugin `apontamento-horas` mora em `<repo>/apontamento-horas` e o slug dele
+ * esta sem caminho, entao as 15 observacoes nao entravam. Slug sem caminho e sem
+ * pasta aqui nao gera aviso: e de outro lugar, e avisar em todo repo seria ruido.
+ * Devolve [slug, quantas observacoes, pasta achada], do mais citado ao menos.
+ */
+function slugsSemCaminhoComPastaAqui(vocab, linhas, dirAlvo, excluir) {
+  if (!vocab || !dirAlvo) return [];
+  const contagem = new Map();
+  for (const o of linhas) {
+    if (o.tipo !== 'observacao' || excluir.has(o.projeto)) continue;
+    const v = vocab[o.projeto];
+    if (!v || v.caminho) continue;
+    contagem.set(o.projeto, (contagem.get(o.projeto) || 0) + 1);
+  }
+  if (!contagem.size) return [];
+  let subpastas = [];
+  try {
+    subpastas = fs.readdirSync(dirAlvo, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules')
+      .map((d) => path.join(dirAlvo, d.name));
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const [s, n] of contagem) {
+    const achada = [dirAlvo, ...subpastas].map((d) => path.join(d, s)).find((p) => {
+      try { return fs.statSync(p).isDirectory(); } catch { return false; }
+    });
+    if (achada) out.push([s, n, achada.replace(/\\/g, '/')]);
+  }
+  return out.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 function combina(valorDoRegistro, alvo) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const a = norm(valorDoRegistro);
@@ -267,9 +326,21 @@ function main() {
 
     if (slugExplicito && slug && vocab[slug] && vocab[slug].caminho) dirSessoes = vocab[slug].caminho;
     if (slug && slug !== alvo) saida.projeto = `${slug} (pedido como '${alvo}')`;
+    // Pasta do alvo: a registrada, quando o slug tem uma; senao a raiz do repo
+    // do cwd, so no pedido implicito (no explicito o cwd e de outro projeto).
+    const caminhoDoSlug = slug && vocab[slug] && typeof vocab[slug].caminho === 'string' ? vocab[slug].caminho : null;
+    const dirAlvo = caminhoDoSlug || (slugExplicito ? null : projetoRaiz);
+    const aninhados = new Set(slugsAninhados(vocab, slug, dirAlvo));
     const doProjeto = slug
-      ? linhas.filter((o) => o.projeto === slug || combina(o.projeto, slug))
-      : linhas.filter((o) => combina(o.projeto, alvo));
+      ? linhas.filter((o) => o.projeto === slug || combina(o.projeto, slug) || aninhados.has(o.projeto))
+      : linhas.filter((o) => combina(o.projeto, alvo) || aninhados.has(o.projeto));
+    if (aninhados.size) saida.subprojetos = [...aninhados];
+    for (const [s, n, pasta] of slugsSemCaminhoComPastaAqui(vocab, linhas, dirAlvo, new Set([slug, 'solta', ...aninhados]))) {
+      saida.avisos.push(
+        `${s} tem ${n} observacao(oes) e esta sem caminho no projetos.json, e a pasta ${pasta} existe aqui: ` +
+          `se ela e dele, registre para as observacoes entrarem: node scripts/ideias.cjs projetos --registrar ${s} --caminho "${pasta}"`
+      );
+    }
     if (vocab && !slug) {
       saida.avisos.push(
         `'${alvo}' nao esta no projetos.json — comparacao difusa, pode trazer de outro projeto. ` +
@@ -285,7 +356,7 @@ function main() {
     saida.totalObservacoes = linhas.filter((o) => o.tipo === 'observacao').length;
     saida.observacoes = doProjeto
       .filter((o) => o.tipo === 'observacao')
-      .map((o) => ({ id: o.id, titulo: o.titulo, status: o.status, ao_colher: o.ao_colher || '' }));
+      .map((o) => ({ id: o.id, titulo: o.titulo, status: o.status, ao_colher: o.ao_colher || '', ...(aninhados.has(o.projeto) ? { subprojeto: o.projeto } : {}) }));
 
     // Ideia ABERTA já é uma proposta que alguém fez e ninguém executou. Propor de
     // novo o que já está plantado é ruído, e o pior tipo: parece trabalho novo.
@@ -295,7 +366,7 @@ function main() {
     saida.abertas = doProjeto
       .filter((o) => o.status === 'plantada' || o.status === 'em-colheita')
       .filter((o) => o.tipo !== 'observacao')
-      .map((o) => ({ id: o.id, titulo: o.titulo, gancho: o.gancho || null }));
+      .map((o) => ({ id: o.id, titulo: o.titulo, gancho: o.gancho || null, ...(aninhados.has(o.projeto) ? { subprojeto: o.projeto } : {}) }));
   }
 
   // Relatório é incidente com método e números. O TÍTULO já carrega a lição — foi
@@ -349,20 +420,21 @@ function main() {
   }
 
   console.log(`MATERIAL PARA SEMEAR — projeto: ${saida.projeto}`);
+  if (saida.subprojetos) console.log(`  inclui os sub-projetos com pasta dentro deste: ${saida.subprojetos.join(', ')}`);
   for (const a of saida.avisos) console.log(`  aviso: ${a}`);
 
   console.log('');
   console.log(`OBSERVACOES (${saida.observacoes.length} de ${saida.totalObservacoes}) — o que ja deu errado aqui`);
   if (!saida.observacoes.length) console.log('  (nenhuma)');
   for (const o of saida.observacoes) {
-    console.log(`  [${o.status}] ${o.id}`);
+    console.log(`  [${o.status}] ${o.id}${o.subprojeto ? `  (sub-projeto: ${o.subprojeto})` : ''}`);
     console.log(`     ${o.titulo}`);
   }
 
   console.log('');
   console.log(`IDEIAS ABERTAS (${saida.abertas.length} de ${saida.totalAbertas}) — ja propostas, nao repropor`);
   if (!saida.abertas.length) console.log('  (nenhuma)');
-  for (const o of saida.abertas) console.log(`  ${o.id} — ${o.titulo}`);
+  for (const o of saida.abertas) console.log(`  ${o.id} — ${o.titulo}${o.subprojeto ? `  (sub-projeto: ${o.subprojeto})` : ''}`);
 
   console.log('');
   console.log(`RELATORIOS (${saida.relatorios.length}) — incidentes com metodo e numeros`);
