@@ -22,8 +22,8 @@
     "catraca_mutacao": "2026-12-18",
     "tarefas_ok": 3,
     "tarefas": 3,
-    "comando": "node scripts/testa-colheita-destino.cjs; bash scripts/testa-ideias.sh; bash scripts/testa-semear.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash hooks/testa-contexto-sessao.sh; node scripts/conferir-versao.cjs",
-    "saida": "11 ok, 0 falha(s); testa-ideias 155 ok, 0 falha(s); testa-semear 59 ok, 0 falha(s); teto-skills 21 OK; abertura-mod-config passou; plugin-codex exit 0; contexto-sessao 307 ok; versao 2.37.0 ok. Mutacoes: D1 (if (!DESTINOS_OBSERVACAO.includes(destino)) -> if (false)), D6 (endsWith -> true) e D7 (destino no semear -> vazio) vermelhas em duas rodadas",
+    "comando": "node scripts/testa-colheita-destino.cjs; bash scripts/testa-ideias.sh; bash scripts/testa-semear.sh; bash scripts/testa-teto-skills.sh; bash scripts/testa-conferir-glossario.sh; node scripts/conferir-versao.cjs",
+    "saida": "11 ok, 0 falha(s); testa-ideias 155 ok; testa-semear 59 ok; teto-skills 21 OK; conferir-glossario 0 falha(s); versao 2.37.0 ok (origin/main 2.36.1). Rodado apos o rebase sobre fd6b75a9. Mutacoes D1, D6 e D7 vermelhas em duas rodadas (antes do rebase; ideias.cjs e semear.cjs nao mudaram no rebase)",
     "mutacao": [
       {
         "tarefa": 1,
