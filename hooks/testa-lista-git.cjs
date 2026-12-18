@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
-// Bateria curta das quatro formas da #801 (design 2026-12-18-lista-git): script de outra linguagem
-// que chama `git add -A` por lista, lido pelo gate-staging-total num repo com arquivo sujo. A bateria
-// longa do gate (testa-gate-staging-total.sh) tem os mesmos sete casos; esta existe para a mutacao
-// rodar em segundos.
+// Bateria curta das formas da #801 (design 2026-12-18-lista-git): script de outra linguagem que chama
+// `git add -A` por lista, lido pelo gate-staging-total num repo com arquivo sujo, e os controles que
+// tem de continuar passando. A secao #737 da bateria longa do gate repete os mesmos casos; esta existe
+// para a mutacao rodar em segundos.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
