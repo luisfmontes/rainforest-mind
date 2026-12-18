@@ -1,0 +1,86 @@
+{
+  "slug": "2026-12-18-formato-claude-md",
+  "titulo": "Formato do CLAUDE.md do projeto vence o das regras 1 e 16 (#793 item 2)",
+  "criado_em": "2026-12-18",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-18-formato-claude-md.md",
+    "em": "2026-12-18"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-18-formato-claude-md.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-18"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-18",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-abertura-fora-git.cjs; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash hooks/testa-contexto-sessao.sh; node scripts/conferir-versao.cjs",
+    "saida": "14 ok, 0 falha(s); teto-skills 21 OK, 0 FALHA; abertura-mod-config ok 20 falhou 0; plugin-codex exit 0; contexto-sessao ok: 307 falhou: 0 (rodada de novo apos a correcao do comentario); versao 2.36.1 ok. Mutacao vence->segue o desta e o da 16 vermelha em duas rodadas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-abertura-fora-git.cjs, caso hook traz a precedência do CLAUDE.md no núcleo da regra 1"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "versao e texto"
+      }
+    ],
+    "em": "2026-12-18"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "59e75a4dea6e5041cb1d3104a81630f317aa6819",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a024c25cb36eda262",
+        "veredito": "ok",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a024c25cb36eda262.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ac666e3a2db4fee7e",
+            "veredito": "ok",
+            "em": "2026-12-18",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-ac666e3a2db4fee7e.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 0,
+    "base": "3c48befba1335e7813d5d08cda136cd044d9ee3e",
+    "head": "59e75a4dea6e5041cb1d3104a81630f317aa6819",
+    "em": "2026-12-18"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-abertura-fora-git.cjs; node scripts/conferir-versao.cjs",
+    "saida": "14 ok, 0 falha(s); ok versao 2.36.1 (origin/main: 2.36.0)",
+    "sensor_externo": "hook real foco-session-start.cjs no worktree: trecho da regra 1 traz Formato do CLAUDE.md vence o desta e o da 16 (medido pelo revisor, rodada 1); contexto-sessao D7 5921 B e 22.1 sobra 701 B (revisor, rodada 2)",
+    "em": "2026-12-18",
+    "head": "59e75a4dea6e5041cb1d3104a81630f317aa6819"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
