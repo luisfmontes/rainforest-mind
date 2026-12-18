@@ -39,7 +39,20 @@
     "em": "2026-12-18"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "9ee6e63f7c9624021b9a379bc1813e4d58fe6d1d",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ac666e3a2db4fee7e",
+        "veredito": "ok",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-ac666e3a2db4fee7e.jsonl"
+      }
+    ]
   },
   "verificar": {
     "status": "pendente"
