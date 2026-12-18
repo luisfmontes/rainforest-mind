@@ -715,24 +715,27 @@ function ehRedirecionamentoDeEntrada(t) {
   return /^\d*<$/.test(t);
 }
 
+// #801 (D1 do design 2026-12-18-lista-git): literal que e nome de git, com caminho ou sem.
+const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
+
 /**
  * D5 (zerar-issues-17): `spawnSync('git',['add','-A'])`, `subprocess.run(["git",
  * "add", "-A"])` e `new Deno.Command('git', {args: ['add', '-A']})` -- o comando em
  * lista de strings. Acha cada literal `git` entre aspas (com caminho e `.exe`:
  * `'/usr/bin/git'`, `'git.exe'`) e o estende enquanto vier, depois de espacos,
  * quebras de linha, virgulas, colchetes, chaves, parenteses, comentario de bloco e
- * chave de objeto (`args:`), outro literal completo de mesma aspa na abertura e no
- * fechamento. Devolve `{ ini, fim, conteudos }`: o intervalo inteiro e o miolo de
- * cada literal.
+ * chave de objeto (`args:`), comentario de linha inteiro (`#`, `//`), outro literal
+ * completo de mesma aspa na abertura e no fechamento. Devolve `{ ini, fim, conteudos }`:
+ * o intervalo inteiro e o miolo de cada literal. Do programa so as tres letras `git`
+ * ficam visiveis, o `argv[0]` repetido (`execvp('git', ['git', ...])`) sai, e a lista
+ * de palavras do Ruby (`%w[git add -A]`) fora de string tambem conta (#801).
  */
-// #801 (D1 do design 2026-12-18-lista-git): literal que e nome de git, com caminho ou sem.
-const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
-
 function trechosDeListaGit(texto) {
   const achados = [];
   const re = /(['"`])((?:[^'"`\n]*[\\/])?git(?:\.exe)?)\1/gi;
-  // #801 D3: comentario de linha (# do Python e do Ruby, // do JS) entre os literais e separador.
-  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*|\/\/[^\n]*|\w+\s*:)*(['"`])([^'"`\n]*)\1/;
+  // #801 D3: comentario de linha (# do Python e do Ruby, // do JS) entre os literais e separador. O
+  // lookahead obriga a consumir a linha inteira: sem ele o `#[^\n]*` recuava e casava aspas do comentario.
+  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:)*(['"`])([^'"`\n]*)\1/;
   let m;
   while ((m = re.exec(texto)) !== null) {
     // #801 D2: do programa so o nome git fica visivel; o espaco de 'C:/Program Files/...' partia o comando.
@@ -756,7 +759,10 @@ function trechosDeListaGit(texto) {
   while ((m = rw.exec(texto)) !== null) {
     const miolo = m[1] ?? m[2] ?? m[3] ?? m[4];
     const inicioDoMiolo = m.index + 3;
-    if (/^\s*git(?:\s|$)/.test(miolo)) {
+    // Dentro de string (`puts "use %w[git add -A]"`) e prosa: aspa sem par antes dele na linha.
+    const antes = texto.slice(texto.lastIndexOf("\n", m.index - 1) + 1, m.index);
+    const dentroDeString = /^(?:[^'"]|'[^']*'|"[^"]*")*['"]/.test(antes);
+    if (!dentroDeString && /^\s*git(?:\s|$)/.test(miolo)) {
       achados.push({ ini: m.index, fim: m.index + m[0].length, conteudos: [[inicioDoMiolo, inicioDoMiolo + miolo.length]] });
     }
   }

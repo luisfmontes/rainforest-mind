@@ -941,7 +941,7 @@ gate "746-st17: do principal no PowerShell, (cd <worktree>) & git add -A barra (
 gate "746-st18: do worktree, cd <principal>\\ ; git add -A barra (barra dupla: o bash vai para <principal>\\, 4a volta)" 2 "$(bml "cd $R\\\\ ; git add -A" "$WT")"
 
 echo
-echo "== #737: as 47 formas barram e os controles passam =="
+echo "== #737: as 50 formas barram e os controles passam =="
 # Textos da cobertura do levantamento de 2026-12-10 (design 2026-12-10-heredoc-inverter).
 # Cada linha do comando vai num argumento de hd, entre aspas simples, sem contrabarra
 # interpretada pelo bash.
@@ -992,6 +992,11 @@ gate "737-d1 os.execvp('git',['git','add','-A']) barra (#801)" 2 "$(b "$(hd 'pyt
 gate "737-d2 caminho com espaço até git.exe barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'C:/Program Files/Git/cmd/git.exe'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
 gate "737-d3 comentário # entre os literais barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execvp('"'"'git'"'"', [' '  '"'"'git'"'"', # c' '  '"'"'add'"'"', '"'"'-A'"'"'])' 'PY')")"
 gate "737-d4 %w[git add -A] do Ruby barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w[git add -A])' 'RB')")"
+gate "737-d5 comentário // entre os literais barra (#801)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', [' '  '"'"'add'"'"', // todos' '  '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
+gate "737-d6 barra invertida e GIT.EXE barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'C:\\Program Files\\Git\\cmd\\GIT.EXE'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "737-d7 %W[] do Ruby barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%W[git add -A])' 'RB')")"
+gate "737-ctl4 comentário com aspas depois da lista passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'add'"'"','"'"'f.txt'"'"'])  # don'"'"'t -A it'"'"'s ok' 'PY')")"
+gate "737-ctl5 %w dentro de string passa (#801)" 0 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'puts "use %w[git add -A] para stagear"' 'RB')")"
 gate "737-ctl1 lista com status passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execvp('"'"'git'"'"',['"'"'git'"'"','"'"'status'"'"'])' 'PY')")"
 gate "737-ctl2 %w[gitlab add -A] passa (#801)" 0 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w[gitlab add -A])' 'RB')")"
 gate "737-ctl3 prosa que cita git passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'print('"'"'use git para versionar'"'"', ['"'"'a'"'"','"'"'b'"'"'])' 'PY')")"

@@ -18,6 +18,7 @@ A trava de `git add -A` passa a ler quatro formas de script de outra linguagem q
 - **Caminho com espaço.** `subprocess.run(['C:/Program Files/Git/cmd/git.exe', 'add', '-A'])` era lido com o comando partido no espaço.
 - **Comentário entre os itens.** Um `# comentário` (ou `//`) no meio da lista cortava o `add -A`.
 - **Lista de palavras do Ruby.** `exec(*%w[git add -A])` deixava o `]` colado no `-A`.
+- **Sem barrar o que passava.** Comentário com aspas depois da lista e `%w[...]` citado dentro de uma string continuam passando.
 
 ## 2.34.0 — 2026-12-17
 
