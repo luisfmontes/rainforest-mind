@@ -54,7 +54,9 @@ try {
   caso("737-d6 barra invertida e GIT.EXE barra", 2, py("import subprocess", "subprocess.run(['C:\\\\Program Files\\\\Git\\\\cmd\\\\GIT.EXE','add','-A'])"), repo, dados);
   caso("737-d7 %W[] do Ruby barra", 2, rb("exec(*%W[git add -A])"), repo, dados);
   caso("737-ctl4 comentário com aspas depois da lista passa", 0, py("import subprocess", "subprocess.run(['git','add','f.txt'])  # don't -A it's ok"), repo, dados);
-  caso("737-ctl5 %w dentro de string passa", 0, rb("puts \"use %w[git add -A] para stagear\""), repo, dados);
+  caso("737-d8 %w citado numa string barra (falha fechado)", 2, rb("puts \"use %w[git add -A] para stagear\""), repo, dados);
+  caso("737-d9 %w em interpolacao barra", 2, rb("puts \"#{system(*%w[git add -A])}\""), repo, dados);
+  caso("737-d10 %w depois de literal de caractere ?' barra", 2, rb("c = ?'; exec(*%w[git add -A])"), repo, dados);
   caso('737-ctl1 lista com status passa', 0, py('import os', "os.execvp('git',['git','status'])"), repo, dados);
   caso('737-ctl2 %w[gitlab add -A] passa', 0, rb('exec(*%w[gitlab add -A])'), repo, dados);
   caso('737-ctl3 prosa que cita git passa', 0, py("print('use git para versionar', ['a','b'])"), repo, dados);

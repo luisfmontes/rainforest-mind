@@ -728,7 +728,7 @@ const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
  * completo de mesma aspa na abertura e no fechamento. Devolve `{ ini, fim, conteudos }`:
  * o intervalo inteiro e o miolo de cada literal. Do programa so as tres letras `git`
  * ficam visiveis, o `argv[0]` repetido (`execvp('git', ['git', ...])`) sai, e a lista
- * de palavras do Ruby (`%w[git add -A]`) fora de string tambem conta (#801).
+ * de palavras do Ruby (`%w[git add -A]`) tambem conta, em qualquer posicao (#801).
  */
 function trechosDeListaGit(texto) {
   const achados = [];
@@ -759,10 +759,9 @@ function trechosDeListaGit(texto) {
   while ((m = rw.exec(texto)) !== null) {
     const miolo = m[1] ?? m[2] ?? m[3] ?? m[4];
     const inicioDoMiolo = m.index + 3;
-    // Dentro de string (`puts "use %w[git add -A]"`) e prosa: aspa sem par antes dele na linha.
-    const antes = texto.slice(texto.lastIndexOf("\n", m.index - 1) + 1, m.index);
-    const dentroDeString = /^(?:[^'"]|'[^']*'|"[^"]*")*['"]/.test(antes);
-    if (!dentroDeString && /^\s*git(?:\s|$)/.test(miolo)) {
+    // Em qualquer posicao, inclusive citado numa string: a trava falha fechada. Isentar "dentro de
+    // string" era contornavel por `?'`, regex com aspa e interpolacao `"#{system(*%w[git add -A])}"`.
+    if (/^\s*git(?:\s|$)/.test(miolo)) {
       achados.push({ ini: m.index, fim: m.index + m[0].length, conteudos: [[inicioDoMiolo, inicioDoMiolo + miolo.length]] });
     }
   }
