@@ -39,23 +39,46 @@
     "em": "2026-12-18"
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "9ee6e63f7c9624021b9a379bc1813e4d58fe6d1d",
+      "head": "59e75a4dea6e5041cb1d3104a81630f317aa6819",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ac666e3a2db4fee7e",
+        "agente_id": "a024c25cb36eda262",
         "veredito": "ok",
         "em": "2026-12-18",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-ac666e3a2db4fee7e.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a024c25cb36eda262.jsonl"
       }
-    ]
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ac666e3a2db4fee7e",
+            "veredito": "ok",
+            "em": "2026-12-18",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-ac666e3a2db4fee7e.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 0,
+    "base": "3c48befba1335e7813d5d08cda136cd044d9ee3e",
+    "head": "59e75a4dea6e5041cb1d3104a81630f317aa6819",
+    "em": "2026-12-18"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-abertura-fora-git.cjs; node scripts/conferir-versao.cjs",
+    "saida": "14 ok, 0 falha(s); ok versao 2.36.1 (origin/main: 2.36.0)",
+    "sensor_externo": "hook real foco-session-start.cjs no worktree: trecho da regra 1 traz Formato do CLAUDE.md vence o desta e o da 16 (medido pelo revisor, rodada 1); contexto-sessao D7 5921 B e 22.1 sobra 701 B (revisor, rodada 2)",
+    "em": "2026-12-18",
+    "head": "59e75a4dea6e5041cb1d3104a81630f317aa6819"
   },
   "fechar": {
     "status": "pendente"
