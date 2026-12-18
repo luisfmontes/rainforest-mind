@@ -1,0 +1,87 @@
+Data: 2026-12-18
+Termos: auditor-de-ui, usabilidade, Flutter, 825, interface
+
+$ gh issue list --state all --search "auditor-de-ui" --limit 200 --json number,title,state
+[{"number":825,"state":"OPEN","title":"Agente auditor-de-ui: usabilidade de app sem Playwright"}]
+
+
+$ gh issue list --state all --search "usabilidade" --limit 200 --json number,title,state
+[{"number":825,"state":"OPEN","title":"Agente auditor-de-ui: usabilidade de app sem Playwright"}]
+
+
+$ gh issue list --state all --search "Flutter" --limit 200 --json number,title,state
+[{"number":825,"state":"OPEN","title":"Agente auditor-de-ui: usabilidade de app sem Playwright"}]
+
+
+$ gh issue list --state all --search "825" --limit 200 --json number,title,state
+[{"number":825,"state":"OPEN","title":"Agente auditor-de-ui: usabilidade de app sem Playwright"},{"number":794,"state":"CLOSED","title":"Fluxo ficou ~2,5x mais caro na semana de 01-08/12: entender a causa"},{"number":496,"state":"CLOSED","title":"gate-fechar-issue descarta o --repo de gh pr merge e lê a descrição do PR no repo da sessão"}]
+
+
+$ gh issue list --state all --search "interface" --limit 200 --json number,title,state
+[{"number":825,"state":"OPEN","title":"Agente auditor-de-ui: usabilidade de app sem Playwright"},{"number":269,"state":"CLOSED","title":"gate-fechar-issue dita '--saida <saida-ou-arquivo>', e --saida cola o caminho como se fosse a saida"},{"number":268,"state":"CLOSED","title":"Mensagem do gate de publicacao nao oferece o toggle do setup, so as saidas de emergencia"},{"number":83,"state":"CLOSED","title":"Critério de plano só mede o que a máquina lê — passou verde com feature inutilizável e com dado pessoal em repo público"},{"number":14,"state":"CLOSED","title":"limpar-branches.cjs da branch de PR mergeado por squash: classificada 'viva', nunca limpa"}]
+
+
+$ gh pr list --state all --search "auditor-de-ui" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "usabilidade" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "Flutter" --limit 200 --json number,title,state
+[{"number":646,"state":"MERGED","title":"Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0)"}]
+
+
+$ gh pr list --state all --search "825" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "interface" --limit 200 --json number,title,state
+[{"number":751,"state":"MERGED","title":"Barra do mod: trabalhando com subagente ou tarefa em fundo (2.18.1)"},{"number":168,"state":"MERGED","title":"1.0.0 — o repositorio vai a publico e o contrato passa a valer"},{"number":171,"state":"MERGED","title":"A suite media a maquina do dono: 11 Issues da familia, catraca de dependencias, CI em Node 22 e 24"},{"number":78,"state":"MERGED","title":"design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao"}]
+
+
+$ git ls-remote --heads origin | grep -F "auditor-de-ui"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "usabilidade"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "Flutter"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "825"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "interface"
+(vazio)
+
+$ git log --all --grep="auditor-de-ui" --oneline
+(vazio)
+
+$ git log --all --grep="usabilidade" --oneline
+(vazio)
+
+$ git log --all --grep="Flutter" --oneline
+(vazio)
+
+$ git log --all --grep="825" --oneline
+(vazio)
+
+$ git log --all --grep="interface" --oneline
+a73487ea Release do GitHub sai sozinha a cada versão nova (2.3.0) (#637)
+c208a280 1.4.0: MINOR, porque entrou comportamento novo e um hook novo
+cd536206 1.0.0 — o repositorio vai a publico e o contrato passa a valer
+24f02adc 1.0.0 — o repositorio vai a publico e o contrato passa a valer
+0945d68c Corrige interface do rodapé: buscar --texto em vez de argumento posicional
+14f544e0 Corrige interface do rodapé: buscar --texto em vez de argumento posicional
+4fd6d9e0 design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
+29b44c0a design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+
+$ cat <dados>/ideias.jsonl
+{"id":"criar-repositorio-flutter-do-app-qbens","titulo":"Criar o repositório Flutter do App QBens/AgroWallet"}
+{"id":"obs-stack-sem-consultar-preferencia-flutter","titulo":"Recomendei stack sem consultar preferencia ja conhecida (Flutter)"}
+
+
