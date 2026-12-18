@@ -1,0 +1,32 @@
+{
+  "slug": "2026-12-18-formato-claude-md",
+  "titulo": "Formato do CLAUDE.md do projeto vence o das regras 1 e 16 (#793 item 2)",
+  "criado_em": "2026-12-18",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-18-formato-claude-md.md",
+    "em": "2026-12-18"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-18-formato-claude-md.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-18"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
