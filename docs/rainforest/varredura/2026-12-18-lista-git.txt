@@ -1,0 +1,48 @@
+Data: 2026-12-17
+Termos: trechosDeListaGit, execvp, mascaraSoGit
+
+$ gh issue list --state all --search "trechosDeListaGit" --limit 200 --json number,title,state
+[{"number":801,"state":"OPEN","title":"trechosDeListaGit não lê quatro formas de git em lista de outra linguagem (D12 da #737)"}]
+
+
+$ gh issue list --state all --search "execvp" --limit 200 --json number,title,state
+[{"number":801,"state":"OPEN","title":"trechosDeListaGit não lê quatro formas de git em lista de outra linguagem (D12 da #737)"},{"number":737,"state":"CLOSED","title":"Máscara de heredoc: inverter o padrão para lista de consumidores inertes"}]
+
+
+$ gh issue list --state all --search "mascaraSoGit" --limit 200 --json number,title,state
+[{"number":801,"state":"OPEN","title":"trechosDeListaGit não lê quatro formas de git em lista de outra linguagem (D12 da #737)"}]
+
+
+$ gh pr list --state all --search "trechosDeListaGit" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "execvp" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "mascaraSoGit" --limit 200 --json number,title,state
+[]
+
+
+$ git ls-remote --heads origin | grep -F "trechosDeListaGit"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "execvp"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "mascaraSoGit"
+(vazio)
+
+$ git log --all --grep="trechosDeListaGit" --oneline
+(vazio)
+
+$ git log --all --grep="execvp" --oneline
+(vazio)
+
+$ git log --all --grep="mascaraSoGit" --oneline
+(vazio)
+
+$ cat <dados>/ideias.jsonl
+(vazio)
+
