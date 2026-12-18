@@ -45,18 +45,18 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "06cc7fbcd23aff7c647ad7ad5aa48135c1650786",
+      "head": "17bef310d86c39b0cd6f4d11c6d3912feba15a67",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "af5cfd1a92d2aa37b",
+        "agente_id": "a4e8ac1e415e00313",
         "veredito": "ok",
         "em": "2026-12-18",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-af5cfd1a92d2aa37b.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a4e8ac1e415e00313.jsonl"
       }
     ],
     "achados": 0,
@@ -73,18 +73,30 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a9280a94d9592205c.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af5cfd1a92d2aa37b",
+            "veredito": "ok",
+            "em": "2026-12-18",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-af5cfd1a92d2aa37b.jsonl"
+          }
+        ]
       }
     ],
     "base": "fd6b75a91f068fc2820fc74aa70e6411887eac5a",
-    "head": "06cc7fbcd23aff7c647ad7ad5aa48135c1650786"
+    "head": "17bef310d86c39b0cd6f4d11c6d3912feba15a67"
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "comando": "node scripts/testa-colheita-destino.cjs; node scripts/conferir-versao.cjs",
     "saida": "11 ok, 0 falha(s); ok versao 2.37.0 (origin/main: 2.36.1)",
-    "sensor_externo": "semear.cjs real contra o acervo do usuario (--projeto rainforest-mind): exit 0, 271 observacoes legadas saem [colhida] sem destino (D8); revisor rodada 1 tentou fechar observacao com destino ausente, coberta, Mecanismo, null e onde em branco numa caixa de areia: todas exit 1",
+    "sensor_externo": "semear.cjs real contra o acervo do usuario (--projeto rainforest-mind): exit 0, 271 observacoes legadas saem [colhida] sem destino (D8); revisor rodada 1 tentou fechar observacao com destino ausente, coberta, Mecanismo, null e onde em branco em caixa de areia: todas exit 1; testa-indice-derivado 12 ok apos o conserto do CI",
     "em": "2026-12-18",
-    "head": "06cc7fbcd23aff7c647ad7ad5aa48135c1650786"
+    "head": "17bef310d86c39b0cd6f4d11c6d3912feba15a67"
   },
   "fechar": {
     "status": "pendente",
