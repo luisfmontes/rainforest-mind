@@ -40,26 +40,46 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
-      "head": "1a4e0ca6f41ebea8b1cb988e2dc642cf260b4cb6",
+      "head": "fa6972bdf676550b28317360638052b4f715808c",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a116546086a8bc301",
-        "veredito": "reprovado",
+        "agente_id": "a8639ec1c2b201ae9",
+        "veredito": "ok",
         "em": "2026-12-18",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a116546086a8bc301.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a8639ec1c2b201ae9.jsonl"
       }
     ],
-    "achados": 3,
+    "achados": 0,
     "em": "2026-12-18",
-    "tentativas": 1
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a116546086a8bc301",
+            "veredito": "reprovado",
+            "em": "2026-12-18",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a116546086a8bc301.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "bfa51d0a4ba869f6901871db3db77590d1e1baf1",
+    "head": "fa6972bdf676550b28317360638052b4f715808c"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "bash scripts/testa-auditor-de-ui.sh; node scripts/conferir-versao.cjs",
+    "saida": "ok: 39 falhou: 0; ok versao 2.38.0 (origin/main: 2.37.0)",
+    "sensor_externo": "revisor rodada 1 abriu as 34 regras e as 6 citacoes M3 na fonte baixada nos commits ece4ceac e 14385f2b (so U3.5 errada, corrigida para FL:14 e reconferida na rodada 2); rodada 2 confirmou no flutter/flutter o caminho bin/cache/artifacts/material_fonts da MaterialIcons; portaria manifesto/nucleo/lint OK com o agente no manifesto",
+    "em": "2026-12-18",
+    "head": "fa6972bdf676550b28317360638052b4f715808c"
   },
   "fechar": {
     "status": "pendente"
