@@ -35,10 +35,31 @@
     "em": "2026-12-18"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "ok",
+    "snapshot": {
+      "head": "79ee12297f2fa196176e3ba2ab3b9840af7f4e22",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "acfb517a308252091",
+        "veredito": "ok",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-acfb517a308252091.jsonl"
+      }
+    ],
+    "base": "4402b3994aacc5fc8db5385aa405a17d3f59e2db",
+    "head": "79ee12297f2fa196176e3ba2ab3b9840af7f4e22",
+    "em": "2026-12-18"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-abertura-fora-git.cjs; node scripts/conferir-versao.cjs",
+    "saida": "13 ok, 0 falha(s); ok versao 2.35.0 (origin/main: 2.34.1)",
+    "sensor_externo": "hook real foco-session-start.cjs --destino mod: fora de git 25037 B com Elaboração inteira das regras 16, 12 e a linha da D1; dentro de git 35884 B com 16, 12, 11 (medido na janela principal e pelo revisor contra a base 36049 B)",
+    "em": "2026-12-18",
+    "head": "79ee12297f2fa196176e3ba2ab3b9840af7f4e22"
   },
   "fechar": {
     "status": "pendente"
