@@ -17,7 +17,30 @@
     "em": "2026-12-17"
   },
   "executar": {
-    "status": "pendente"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-17",
+    "tarefas_ok": 3,
+    "tarefas": 3,
+    "comando": "node hooks/testa-memoria-assunto-auto.cjs",
+    "saida": "14 ok, 0 falha(s) no Windows; 16 ok, 0 falha(s) no Linux (node:22-slim, uid 1000); sonda claude -p --permission-mode auto: exit 0 e o subagente devolveu a linha Memoria de outro assunto com o caminho do plugin da branch",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "auto: PreToolUse sai sem updatedInput e grava uma entrada na fila"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "texto e versao, sem comportamento"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "sonda do harness real, sem codigo da branch"
+      }
+    ],
+    "em": "2026-12-17"
   },
   "revisar": {
     "status": "pendente"
