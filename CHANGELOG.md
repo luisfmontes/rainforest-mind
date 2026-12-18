@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.38.0 — 2026-12-18
+
+Agente novo para auditar a usabilidade de app (#825).
+
+- **`auditor-de-ui`** (sonnet) lê os prints das telas e o código da interface de um app, Flutter primeiro, e aponta o que deixa o uso desconfortável. Ele nunca conserta. A régua é curta e vem embutida no agente, com cinco categorias: acessibilidade, toque, layout no celular, formulários e retorno, e navegação. Cada regra cita a linha da fonte. Cada achado sai com a tela, o `arquivo:linha` e a severidade, e no fim vem uma nota de 0 a 10 por categoria.
+- **Sem navegador.** Os prints vêm de um teste do Flutter, em 390x844 e com as fontes carregadas. Sem prints, o agente audita só pelo código e devolve a receita do teste.
+- A régua reescreve, com crédito, duas skills MIT: `ui-ux-pro-max` (guanyang/open-agent-hub) e `material-3` (hamen/material-3-skill).
+
 ## 2.37.0 — 2026-12-18
 
 Colher uma observação passa a exigir o destino do conserto (#796).
