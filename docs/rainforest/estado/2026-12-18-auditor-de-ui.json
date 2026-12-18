@@ -82,6 +82,9 @@
     "head": "fa6972bdf676550b28317360638052b4f715808c"
   },
   "fechar": {
-    "status": "pendente"
+    "status": "ok",
+    "pr": "https://github.com/luisfmontes/rainforest-mind/pull/830",
+    "merge": "cbb1fe3e",
+    "em": "2026-12-18"
   }
 }
