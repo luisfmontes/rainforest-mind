@@ -174,6 +174,32 @@ caso('pasta da fila impossivel de criar: PreToolUse sai 0 calado (D7)', () => {
   const r2 = rodar(start({ session_id: 's-ruim' }), tmpRuim);
   return vazioSaiu0(r1) && vazioSaiu0(r2);
 });
+// No POSIX o tmp pode ser compartilhado: fila em pasta aberta a outros nao grava nem entrega. No Windows o
+// tmp e por usuario e o processo nao tem getuid, entao o caso nao se aplica e e pulado, sem contar como ok.
+if (typeof process.getuid === 'function') {
+  caso('POSIX: pasta da fila aberta a grupo e outros nao grava nem entrega entrada plantada', () => {
+    const tmpAberto = path.join(tmp, 'tmp-aberto');
+    const base = path.join(tmpAberto, 'rainforest-fila-subagente');
+    const sess = path.join(base, 's-aberta');
+    fs.mkdirSync(sess, { recursive: true });
+    fs.chmodSync(base, 0o777);
+    fs.chmodSync(sess, 0o777);
+    const plantada = '1'.padStart(15, '0') + '-1-plant.json';
+    fs.writeFileSync(path.join(sess, plantada), JSON.stringify({ prompt_id: 'pedido-1', tipo: 'general-purpose', bloco: 'PLANTADO' }));
+    const r1 = rodar(pre({ session_id: 's-aberta' }), tmpAberto);
+    const r2 = rodar(start({ session_id: 's-aberta' }), tmpAberto);
+    return vazioSaiu0(r1) && vazioSaiu0(r2) && fs.readdirSync(sess).length === 1;
+  });
+  caso('POSIX: pasta e entrada da fila nascem so para o dono (0700 e 0600)', () => {
+    rodar(pre({ session_id: 's-modo' }));
+    const [nome] = entradas('s-modo');
+    const modo = (p) => fs.statSync(p).mode & 0o777;
+    return modo(path.dirname(dirFila('s-modo'))) === 0o700 && modo(dirFila('s-modo')) === 0o700 &&
+      modo(path.join(dirFila('s-modo'), nome)) === 0o600;
+  });
+} else {
+  console.log('pulado POSIX: pasta da fila aberta a outros (Windows nao tem getuid; tmp por usuario)');
+}
 caso('hooks.json: SubagentStart registra o hook uma vez, sem matcher e com timeout; escada e forma-gates seguem (D3)', () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(__dirname, 'hooks.json'), 'utf8'));
   const cmds = hooks.SubagentStart.flatMap((g) => g.hooks.map((h) => ({ g, h })));

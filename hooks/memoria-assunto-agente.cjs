@@ -74,6 +74,29 @@ function dirFila(sessao) {
   return path.join(os.tmpdir(), 'rainforest-fila-subagente', sessao);
 }
 
+// No POSIX o tmp pode ser compartilhado entre usuarios: a fila so vale em pasta do proprio uid, que nao e
+// link e nao da acesso a grupo nem a outros. Senao lanca, e o hook sai calado (D7): outro usuario nao planta
+// entrada no contexto do subagente nem le o bloco. No Windows o tmp ja e por usuario (sem getuid).
+function conferirPastaPropria(dir) {
+  if (typeof process.getuid !== 'function') return;
+  const st = fs.lstatSync(dir);
+  if (!st.isDirectory() || st.uid !== process.getuid() || (st.mode & 0o077) !== 0) throw new Error('fila insegura: ' + dir);
+}
+
+function prepararFila(sessao, criar) {
+  const dir = dirFila(sessao);
+  const base = path.dirname(dir);
+  if (criar) {
+    fs.mkdirSync(base, { recursive: true, mode: 0o700 });
+    conferirPastaPropria(base);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  } else {
+    conferirPastaPropria(base);
+  }
+  conferirPastaPropria(dir);
+  return dir;
+}
+
 // D4: casa pelo tipo; prompt_id so conta quando os dois lados o tem.
 function casaChave(entrada, promptId, tipo) {
   if (entrada.tipo !== tipo) return false;
@@ -83,20 +106,18 @@ function casaChave(entrada, promptId, tipo) {
 
 // Grava por temporario fora do padrao *.json e rename: o consumidor nunca le entrada parcial.
 function gravarNaFila(sessao, promptId, tipo, bloco) {
-  const dir = dirFila(sessao);
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = prepararFila(sessao, true);
   const nome = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
   const tmp = path.join(dir, `.${nome}.tmp`);
-  fs.writeFileSync(tmp, JSON.stringify({ prompt_id: promptId || null, tipo, bloco }));
+  fs.writeFileSync(tmp, JSON.stringify({ prompt_id: promptId || null, tipo, bloco }), { mode: 0o600 });
   fs.renameSync(tmp, path.join(dir, `${nome}.json`));
 }
 
 // Tira da fila a entrada mais antiga da chave (D4) e devolve o bloco, ou '' sem entrada. Descarta a
 // vencida (D5). A reivindicacao e o rename: dois SubagentStart juntos nunca levam a mesma entrada.
 function tirarDaFila(sessao, promptId, tipo) {
-  const dir = dirFila(sessao);
-  let nomes;
-  try { nomes = fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort(); } catch (e) { return ''; }
+  let dir, nomes;
+  try { dir = prepararFila(sessao, false); nomes = fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort(); } catch (e) { return ''; }
   const agora = Date.now();
   for (const nome of nomes) {
     const arq = path.join(dir, nome);
