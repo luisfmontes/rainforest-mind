@@ -14,8 +14,25 @@
     "em": "2026-12-18"
   },
   "executar": {
-    "status": "pendente",
-    "catraca_mutacao": "2026-12-18"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-18",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-gates-matcher.cjs; bash hooks/testa-config.sh; node hooks/testa-portaria-portoes.cjs; node hooks/testa-forma-gates.cjs; bash scripts/testa-conferir-categoria.sh; node scripts/conferir-versao.cjs",
+    "saida": "72 ok, 0 falha(s) (com controle positivo gate-worktree exit 2); testa-config 78 ok, 0 falha(s); portaria P1..P6 OK; forma-gates 47 ok; conferir-categoria 14 ok; versao 2.36.0 ok. Mutacoes: gate-worktree sem NotebookEdit, gate-repo-alheio sem NotebookEdit e matcher .* vermelhas no caso nomeado, duas rodadas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "gate-worktree casa NotebookEdit"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "versao e texto"
+      }
+    ],
+    "em": "2026-12-18"
   },
   "revisar": {
     "status": "pendente"
