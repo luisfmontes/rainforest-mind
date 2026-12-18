@@ -23,6 +23,13 @@ Brainstorm conduzido em modo autônomo: o Luís pediu "pega mais issues para res
 - **Ler o briefing do transcrito no `SubagentStart`:** descartado. Depende de o harness já ter gravado a chamada no transcrito quando o subagente nasce, e com dois despachos pendentes do mesmo tipo a ambiguidade é a mesma de D6.
 - **Desligar a memória do subagente no modo automático:** descartado. Resolve a recusa e perde a função.
 
+## Varredura
+
+`docs/rainforest/varredura/2026-12-17-memoria-auto.txt` — termos `updatedInput`, `memoria-assunto-agente`, `SubagentStart`. Nenhuma Issue ou PR aberto além da própria #810. Dois achados:
+
+- O commit `6aa48ecc` (v0.13.0) trocou um hook `SubagentStart` por agente próprio dizendo que ele "nao injeta contexto". Depois disso a escada YAGNI (`140323d8`, `hooks/escada-subagente.cjs`) passou a injetar por `additionalContext` no mesmo evento. É por isso que o critério de pronto exige a sonda real com o subagente repetindo a linha, e não só a bateria.
+- A ideia plantada `portaria-injeta-bloco-de-ponte-por-updatedinput` propõe alterar o input do `Agent` pelo mesmo caminho e esbarraria na mesma recusa do modo automático. Fica fora de escopo; a fila desta mudança é o caminho que ela pode reusar.
+
 ## Fora de escopo
 
 - O `updatedInput` fora do modo automático (D1).
