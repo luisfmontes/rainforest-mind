@@ -43,7 +43,36 @@
     "em": "2026-12-17"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "af76f96beaea1f31354174d489ba142ea81e7db8",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-17-memoria-auto.json"
+      ]
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aa2f1975f9925c873",
+        "veredito": "ok",
+        "em": "2026-12-17",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-aa2f1975f9925c873.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a67d1c8d072124fa2",
+            "veredito": "ok",
+            "em": "2026-12-17",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a67d1c8d072124fa2.jsonl"
+          }
+        ]
+      }
+    ]
   },
   "verificar": {
     "status": "pendente"

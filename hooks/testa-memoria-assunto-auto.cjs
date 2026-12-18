@@ -24,7 +24,7 @@ const tmpHook = path.join(tmp, 'tmp-do-hook');
 const PROJ_ATUAL = slugDoCaminho(cwdSessao);
 fs.mkdirSync(raiz);
 fs.mkdirSync(cwdSessao);
-fs.mkdirSync(tmpHook);
+fs.mkdirSync(tmpHook, { mode: 0o700 }); // como o tmp de um usuario: o caso do session_id com ../ mede a validacao, nao o modo
 
 // ---- corpus (mesmo desenho da bateria irma: 400 de enchimento, alvos acima do limiar) ----
 const db = new DatabaseSync(path.join(raiz, 'rainforest.db'));
@@ -131,7 +131,7 @@ caso('prompt_id de um lado so: casa pelo tipo, nos dois sentidos (D4)', () => {
 });
 caso('SubagentStart com session_id que sobe de pasta nao le a entrada de la (D7)', () => {
   const fora = path.join(tmpHook, 'fora-da-fila');
-  fs.mkdirSync(fora, { recursive: true });
+  fs.mkdirSync(fora, { recursive: true, mode: 0o700 }); // 0700: no POSIX a pasta propria passa e quem barra e a validacao do session_id
   const nome = '1'.padStart(15, '0') + '-1-fora.json';
   fs.writeFileSync(path.join(fora, nome), JSON.stringify({ prompt_id: 'pedido-1', tipo: 'general-purpose', bloco: 'VAZOU' }));
   const r = rodar(start({ session_id: '../fora-da-fila' }));

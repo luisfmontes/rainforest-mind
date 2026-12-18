@@ -61,7 +61,7 @@ Contornos que a bateria fecha: consumo duplo (caso de consumo único), entrada p
 
 ### 2. Versão 2.34.0 e documentação [tipo: docs]
 atende: D8
-arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `README.en.md`, `CHANGELOG.md`, `hooks/memoria-assunto-agente.cjs`
+arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `README.en.md`, `CHANGELOG.md`, `hooks/memoria-assunto-agente.cjs`, `docs/runtime-e-orcamento.md`
 depende de: 1
 mutacao: n/a
   motivo: texto e número de versão, sem comportamento a inverter; a coerência se mede por grep e pela leitura contra o design.
