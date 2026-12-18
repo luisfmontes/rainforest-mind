@@ -17,12 +17,12 @@
     "em": "2026-12-17"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-18",
     "tarefas_ok": 2,
     "tarefas": 2,
     "comando": "node hooks/testa-lista-git.cjs; bash hooks/testa-gate-staging-total.sh",
-    "saida": "14 ok, 0 falha(s); bateria do gate 483 ok, 0 falha(s) com os 14 casos da #801 em ok; mutacoes D1, lookahead, //, contrabarra, %W e excecao de string vermelhas no caso nomeado",
+    "saida": "17 ok, 0 falha(s); bateria do gate 486 ok, 0 falha(s) com os 17 casos da #801 em ok; mutacoes D1, lookahead do # e do //, contrabarra, %W, %w<>, NOME_GIT e excecao de string vermelhas no caso nomeado",
     "mutacao": [
       {
         "tarefa": 1,
@@ -36,11 +36,7 @@
       }
     ],
     "em": "2026-12-18",
-    "reaberturas": 2,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-18"
-    }
+    "reaberturas": 2
   },
   "revisar": {
     "status": "reprovado",
