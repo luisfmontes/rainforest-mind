@@ -59,18 +59,25 @@ ferramenta de leitura de imagem e anote o tamanho em pixels e o
 `devicePixelRatio` usado na captura (sem ele, px não vira dp).
 
 **Você não gera os prints.** Gerar PNG é escrever arquivo, e você não escreve.
+Não rode `flutter test --update-goldens`, nem outro comando que grave no
+repositório auditado: ele cria ou sobrescreve os goldens.
 Sem prints, audite só pelo código, marque como `LACUNA` todo achado que depende
 de ver a tela, e devolva no relatório esta receita, para a janela principal criar
 o teste de captura pelo fluxo:
 
 - Um teste do Flutter (`test/captura_telas_test.dart`) que, para cada tela,
-  ajusta a superfície para **390x844** lógicos com `devicePixelRatio` fixo
-  (`tester.view.physicalSize` e `tester.view.devicePixelRatio`), faz o
-  `pumpWidget` da tela com o tema do app e compara com `matchesGoldenFile`.
-  Gerar é `flutter test --update-goldens test/captura_telas_test.dart`.
+  ajusta a tela para **390x844** lógicos: `tester.view.devicePixelRatio = dpr`
+  e `tester.view.physicalSize = Size(390 * dpr, 844 * dpr)`, porque
+  `physicalSize` é em pixels físicos (com `Size(390, 844)` e dpr 3, a tela
+  sai com 130x281 lógicos). Desfaz no fim com `addTearDown(tester.view.reset)`.
+  Depois faz o `pumpWidget` da tela com o tema do app e compara com
+  `matchesGoldenFile`. Quem gera os PNGs é a janela principal, com
+  `--update-goldens`.
 - **Carregue as fontes antes do primeiro `pump`**, as do app e as de ícone
-  (`MaterialIcons`), por `FontLoader` lendo os arquivos declarados no
-  `pubspec.yaml`. Sem isso o Flutter de teste desenha todo texto com a fonte
+  (`MaterialIcons`), por `FontLoader`. As do app são os arquivos declarados no
+  `pubspec.yaml`. A `MaterialIcons` não está no `pubspec`: ela vem do SDK do
+  Flutter (`bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf`);
+  confira o caminho no SDK instalado antes de usar. Sem isso o Flutter de teste desenha todo texto com a fonte
   **Ahem**, e o print sai com quadradinhos no lugar das letras: a auditoria de
   texto vira chute.
 - Tela com dado de rede ou banco entra com dado falso fixo, para o print sair
@@ -156,9 +163,9 @@ No fim do relatório, no método da seção "MD3 Compliance Audit" (`M3:564`):
 
 - **U3.1 Sem rolagem horizontal.** O conteúdo cabe na largura da tela (390 lógicos na captura). — fonte: `S1:149`
 - **U3.2 Grade de espaçamento.** Espaços em múltiplos de 4 ou 8dp (16, 24, 32, 48 nas camadas verticais). — fonte: `S1:150`, `S1:613`
-- **U3.3 Texto de corpo.** Corpo com 16 ou mais no celular; abaixo de 12 é ilegível e é `alta`. — fonte: `S1:147`, `S1:59`
+- **U3.3 Texto de corpo.** Corpo com 16 ou mais no celular; entre 12 e 16 é `baixa` (o `bodyMedium` padrão do Flutter tem 14sp); abaixo de 12 é ilegível e é `alta`. — fonte: `S1:147`, `S1:59`
 - **U3.4 Nada debaixo de barra fixa.** Conteúdo rolável não fica escondido por cabeçalho ou rodapé fixos, nem debaixo da barra de status. — fonte: `S1:608`, `S1:615`
-- **U3.5 Tamanho fixo.** Largura fixa (`Container(width: 375)`) no lugar de `LayoutBuilder` ou restrição relativa. — fonte: `FL:13`
+- **U3.5 Tamanho fixo.** Largura fixa (`Container(width: 375)`) no lugar de `LayoutBuilder` ou restrição relativa. — fonte: `FL:14`
 - **U3.6 Espaço reservado para conteúdo assíncrono.** O layout não pula quando o dado chega. — fonte: `S1:115`
 
 ### U4 — Formulários e retorno
