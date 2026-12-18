@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.36.0 — 2026-12-18
+
+Uma leitura de arquivo deixa de subir processo do plugin (#811).
+
+- **Cada gate do `PreToolUse` dispara só nas ferramentas que examina.** Antes, os oito gates sem `matcher` subiam um `node` cada em toda chamada, inclusive `Read`, `Grep` e ferramenta de MCP. Agora `Read` não sobe nenhum, e `Bash` sobe 14 em vez de 15. Nenhuma trava afrouxa: cada gate já saía 0 nas ferramentas que ficaram de fora.
+- **Bateria nova com teto de processos por ferramenta** (`hooks/testa-gates-matcher.cjs`). Ela reprova um gate novo sem `matcher` e um `matcher` estreito demais, que deixaria de fora uma ferramenta examinada.
+
 ## 2.35.0 — 2026-12-18
 
 A abertura deixa de trazer, fora de repo git, a regra que só vale dentro de um, e o aviso de revisão da skill passa a sair só para quem mantém o plugin (#793).
