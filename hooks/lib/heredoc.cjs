@@ -725,22 +725,40 @@ function ehRedirecionamentoDeEntrada(t) {
  * fechamento. Devolve `{ ini, fim, conteudos }`: o intervalo inteiro e o miolo de
  * cada literal.
  */
+// #801 (D1 do design 2026-12-18-lista-git): literal que e nome de git, com caminho ou sem.
+const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
+
 function trechosDeListaGit(texto) {
   const achados = [];
   const re = /(['"`])((?:[^'"`\n]*[\\/])?git(?:\.exe)?)\1/gi;
-  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|\w+\s*:)*(['"`])([^'"`\n]*)\1/;
+  // #801 D3: comentario de linha (# do Python e do Ruby, // do JS) entre os literais e separador.
+  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*|\/\/[^\n]*|\w+\s*:)*(['"`])([^'"`\n]*)\1/;
   let m;
   while ((m = re.exec(texto)) !== null) {
-    const conteudos = [[m.index + 1, m.index + 1 + m[2].length]];
+    // #801 D2: do programa so o nome git fica visivel; o espaco de 'C:/Program Files/...' partia o comando.
+    const inicioNome = m.index + 1 + m[2].length - m[2].replace(/^[\s\S]*[\\/]/, "").length;
+    const conteudos = [[inicioNome, inicioNome + 3]];
     let fim = m.index + m[0].length;
     let s;
+    let primeiro = true;
     while ((s = seguinte.exec(texto.slice(fim))) !== null) {
       const fimLiteral = fim + s[0].length;
-      conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1]);
+      // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
+      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1]);
+      primeiro = false;
       fim = fimLiteral;
     }
     achados.push({ ini: m.index, fim, conteudos });
     re.lastIndex = fim;
+  }
+  // #801 D4: lista de palavras do Ruby (%w[git add -A]); fica visivel o miolo, sem o delimitador de fechamento.
+  const rw = /%[wW](?:\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}|<([^>]*)>)/g;
+  while ((m = rw.exec(texto)) !== null) {
+    const miolo = m[1] ?? m[2] ?? m[3] ?? m[4];
+    const inicioDoMiolo = m.index + 3;
+    if (/^\s*git(?:\s|$)/.test(miolo)) {
+      achados.push({ ini: m.index, fim: m.index + m[0].length, conteudos: [[inicioDoMiolo, inicioDoMiolo + miolo.length]] });
+    }
   }
   return achados;
 }
