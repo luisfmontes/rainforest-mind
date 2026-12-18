@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.36.1 — 2026-12-18
+
+A regra 1 passa a dizer que o formato do CLAUDE.md vence (#793, item 2).
+
+- **Quando o CLAUDE.md do projeto (ou o seu) pede outro formato de resposta, ele vence o das regras 1 e 16.** Isso vale, por exemplo, para "no máximo 10 linhas no celular". O que cede é a forma: numeração, tamanho e o rótulo `Q`. Continua valendo responder todo pedido e subir cada decisão com a opção recomendada.
+- O núcleo injetado não cresceu. A frase foi paga encurtando o próprio texto da regra 1.
+
 ## 2.36.0 — 2026-12-18
 
 Uma leitura de arquivo deixa de subir processo do plugin (#811).

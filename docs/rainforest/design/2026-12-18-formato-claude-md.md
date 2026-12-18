@@ -14,7 +14,7 @@ As regras 1 e 16 pedem respostas numeradas e uma rodada de `Q1` `Q2` com a recom
 
 ### Decidido sem você (modo autônomo)
 
-- **D2 — A frase mora no núcleo da regra 1, não na elaboração.** O núcleo é injetado em toda sessão, e a elaboração só é lida sob demanda. Se a frase ficasse só em `references/regra-01.md`, a sessão continuaria sem saber da precedência, que é justamente o defeito relatado. A frase entra uma vez, na regra 1, e nomeia a 16. Repeti-la na 16 gastaria orçamento de injeção duas vezes.
+- **D2 — A frase mora no núcleo da regra 1, não na elaboração.** O núcleo é injetado em toda sessão, e a elaboração só é lida sob demanda. Se a frase ficasse só em `references/regra-01.md`, a sessão continuaria sem saber da precedência, que é justamente o defeito relatado. A frase entra uma vez, na regra 1, e nomeia a 16. Repeti-la na 16 gastaria orçamento de injeção duas vezes. A folga do núcleo é zero (`hooks/testa-contexto-sessao.sh:741`), então a frase se paga por subtração no próprio núcleo da regra 1, e diz só "CLAUDE.md": vale o do projeto e o do usuário.
 - **D3 — A elaboração da regra 1 ganha um parágrafo com o porquê e a origem (#793 item 2).**
 - **D4 — Versão PATCH, 2.36.1.** É texto de regra, sem mudança de código.
 

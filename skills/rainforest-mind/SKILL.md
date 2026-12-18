@@ -55,10 +55,10 @@ seção "Afirmação medida" para forma completa e porquê.
 ## As regras
 
 **1. Responder tudo, na ordem — e no FIM do turno.** N pedidos → N respostas
-numeradas a partir do 1, na ordem, e no **fim** do turno (antes das ferramentas, no
-máximo uma linha de intenção). Pergunta é pergunta: entrega a avaliação e para.
-Item ou `Q` resolvido sai e os demais renumeram do 1; **`Q` aberta se reescreve
-inteira todo turno**.
+numeradas; antes das ferramentas, só uma linha de intenção. Pergunta é pergunta:
+avalia e para. Formato do CLAUDE.md vence o desta e o da 16; o conteúdo não
+cede. Item ou `Q` resolvido sai e os demais renumeram do 1; **`Q` aberta se
+reescreve inteira todo turno**.
 <!-- detalhe -->
 Elaboração: references/regra-01.md
 

@@ -12,7 +12,7 @@ Design: `docs/rainforest/design/2026-12-18-formato-claude-md.md`
 
 ### 1. Frase de precedência no núcleo da regra 1, porquê na elaboração e caso na bateria [tipo: implementar]
 atende: D1, D2, D3
-arquivos: `skills/rainforest-mind/SKILL.md`, `skills/rainforest-mind/references/regra-01.md`, `hooks/testa-abertura-fora-git.cjs`
+arquivos: `skills/rainforest-mind/SKILL.md`, `skills/rainforest-mind/references/regra-01.md`, `hooks/testa-abertura-fora-git.cjs`, `hooks/testa-contexto-sessao.sh`, `hooks/testa-abertura-mod-config.sh`
 depende de: nenhuma
 busca:
 - repo | rg "Responder tudo, na ordem|CLAUDE.md do projeto" skills hooks | o núcleo da regra 1 mora em skills/rainforest-mind/SKILL.md:57; hooks/testa-abertura-fora-git.cjs já roda o hook real dentro do repo e é onde o caso novo cabe
@@ -20,17 +20,17 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `skills/rainforest-mind/SKILL.md`
-  de: `vence o desta regra e o da 16`
-  para: `segue o desta regra e o da 16`
+  de: `vence o desta e o da 16`
+  para: `segue o desta e o da 16`
   bateria: `node hooks/testa-abertura-fora-git.cjs`
   fixture: `testa-abertura-fora-git.cjs, caso "hook traz a precedência do CLAUDE.md no núcleo da regra 1"`
-prova: `grep -c "vence o desta regra e o da 16" skills/rainforest-mind/SKILL.md`
-pronto quando: `node hooks/testa-abertura-fora-git.cjs` imprime `0 falha(s)` e sai 0. O caso novo exige que o `additionalContext` do hook real, rodado no toplevel do worktree, traga `vence o desta regra e o da 16` entre `**1. Responder tudo` e `**2.`. Na base, a frase não existe: o `grep -c` da prova sai 1, e a bateria passa sem o caso novo.
+prova: `grep -c "vence o desta e o da 16" skills/rainforest-mind/SKILL.md`
+pronto quando: `node hooks/testa-abertura-fora-git.cjs` imprime `0 falha(s)` e sai 0. O caso novo exige que o `additionalContext` do hook real, rodado no toplevel do worktree, traga `vence o desta e o da 16` entre `**1. Responder tudo` e `**2.`. Na base, a frase não existe: o `grep -c` da prova sai 1, e a bateria passa sem o caso novo.
 
 Forma:
-- **Núcleo da regra 1**, logo depois de `inteira todo turno**.`: `Formato pedido no CLAUDE.md do projeto (tamanho, numeração, rótulo \`Q\`) vence o desta regra e o da 16; o conteúdo segue: todo pedido respondido, toda decisão com a recomendada.`
+- **Núcleo da regra 1**, reescrito sem crescer (a folga da 22.1 de `hooks/testa-contexto-sessao.sh` é zero): `N pedidos → N respostas numeradas; antes das ferramentas, só uma linha de intenção. Pergunta é pergunta: avalia e para. Formato do CLAUDE.md vence o desta e o da 16; o conteúdo não cede. Item ou \`Q\` resolvido sai e os demais renumeram do 1; **\`Q\` aberta se reescreve inteira todo turno**.` Os contratos `NUCLEO_ESPERADO` (`hooks/testa-contexto-sessao.sh`) e `nucleoBytes`/`regrasBytes` (`hooks/testa-abertura-mod-config.sh`) seguem o número novo.
 - **`references/regra-01.md`** ganha, no fim, um parágrafo com o porquê: o núcleo é o que chega à sessão; um CLAUDE.md que pedia no máximo 10 linhas no celular venceu sem o plugin dizer; o que cede é a forma, e o conteúdo das duas regras continua. Origem: #793 item 2.
-- **`hooks/testa-abertura-fora-git.cjs`** ganha o caso `hook traz a precedência do CLAUDE.md no núcleo da regra 1`, sobre a variável `dentro`. O trecho entre `**1. Responder tudo` e `**2.` contém `vence o desta regra e o da 16`. O comentário do topo cita a #793 item 2.
+- **`hooks/testa-abertura-fora-git.cjs`** ganha o caso `hook traz a precedência do CLAUDE.md no núcleo da regra 1`, sobre a variável `dentro`. O trecho entre `**1. Responder tudo` e `**2.` contém `vence o desta e o da 16`. O comentário do topo cita a #793 item 2.
 
 ### 2. Versão e CHANGELOG [tipo: docs]
 atende: D4

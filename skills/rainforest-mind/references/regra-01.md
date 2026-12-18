@@ -75,3 +75,11 @@ mesma mensagem, nenhum agente que edita é despachado até ele responder à `Q`.
 > acrescentou requisito que reabria uma decisão do design. A resposta
 > reconheceu a dúvida por escrito e ainda assim despachou um agente que editou
 > e commitou 9 fontes no mesmo turno.
+
+**O formato do CLAUDE.md (o do projeto ou o do usuário) vence o desta regra e o da 16; o conteúdo
+não cede.** Um CLAUDE.md que pedia resposta de no máximo 10 linhas no celular
+venceu na prática a numeração e a rodada de `Q`, sem que o plugin dissesse
+isso. Por isso a precedência mora no núcleo, que é o que chega à sessão. O que
+cede é a forma: numeração, tamanho e o rótulo `Q`. Continua valendo responder
+todo pedido e subir cada decisão com a recomendada (#793, item 2, decidido em
+2026-12-18).
