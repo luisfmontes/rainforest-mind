@@ -18,8 +18,30 @@
     "em": "2026-12-18"
   },
   "executar": {
-    "status": "pendente",
-    "catraca_mutacao": "2026-12-18"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-18",
+    "tarefas_ok": 3,
+    "tarefas": 3,
+    "comando": "node scripts/testa-colheita-destino.cjs; bash scripts/testa-ideias.sh; bash scripts/testa-semear.sh; bash scripts/testa-teto-skills.sh; bash hooks/testa-abertura-mod-config.sh; bash scripts/testa-plugin-codex.sh; bash hooks/testa-contexto-sessao.sh; node scripts/conferir-versao.cjs",
+    "saida": "11 ok, 0 falha(s); testa-ideias 155 ok, 0 falha(s); testa-semear 59 ok, 0 falha(s); teto-skills 21 OK; abertura-mod-config passou; plugin-codex exit 0; contexto-sessao 307 ok; versao 2.37.0 ok. Mutacoes: D1 (if (!DESTINOS_OBSERVACAO.includes(destino)) -> if (false)), D6 (endsWith -> true) e D7 (destino no semear -> vazio) vermelhas em duas rodadas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-colheita-destino.cjs, caso observacao sem destino recusa"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-colheita-destino.cjs, caso semear mostra o destino pendente"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "texto, versao e registro no ideias.jsonl"
+      }
+    ],
+    "em": "2026-12-18"
   },
   "revisar": {
     "status": "pendente"
