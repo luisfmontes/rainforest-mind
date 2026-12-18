@@ -86,6 +86,16 @@ try {
   plantar('ideia-comum');
   r = ideias(['colher', '--id', 'ideia-comum'], { resultado: 'r' });
   checa('ideia comum sem destino colhe', r.status === 0, `exit ${r.status}: ${saida(r).slice(0, 200)}`);
+
+  // D7: o semear mostra o destino. A observacao colhida antes da regra (sem destino) sai como antes.
+  plantar('obs-pendente', 'observacao');
+  r = colher('obs-pendente', { destino: 'pendente' });
+  if (r.status !== 0) throw new Error(`colher obs-pendente saiu ${r.status}: ${saida(r)}`);
+  fs.appendFileSync(jsonl, JSON.stringify({ id: 'obs-legado', titulo: 't', descricao: 'd', contexto: 'c', projeto: 'meu-projeto', gancho: 'g', tipo: 'observacao', status: 'colhida', plantada_em: '2026-10-01', colhida_em: '2026-10-05', resultado: 'r' }) + '\n');
+  const s = spawnSync(process.execPath, [SEMEAR, '--projeto', 'meu-projeto'], { env, cwd: proj, encoding: 'utf8', windowsHide: true, timeout: 60000 });
+  const texto = `${s.stdout}${s.stderr}`;
+  checa('semear mostra o destino pendente', s.status === 0 && texto.includes('[colhida → pendente] obs-pendente'), `exit ${s.status}: ${texto.slice(0, 300)}`);
+  checa('semear sem destino sai como antes', texto.includes('[colhida] obs-legado'), texto.slice(0, 300));
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
