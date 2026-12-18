@@ -35,6 +35,12 @@ com `ao_colher` dizendo o que fazer), **ideias abertas** (já propostas, não
 reproponha), **relatórios** (incidentes com método e números; o título carrega a
 lição) e **mapas de legado**, se a `arqueologia` já tiver levantado alguma fatia.
 
+Cada observação sai com o status e, desde a #796, com o destino da colheita.
+`[colhida → pendente]` é família **aberta**: a colheita registrou que ainda não
+há conserto. `[colhida → texto]` que volta a acontecer depois da data da
+colheita mostra que o texto não bastou, e a próxima proposta para essa família é
+mecanismo.
+
 ### E a arqueologia?
 
 São fontes **complementares**, não encadeadas. `semear` lê o **histórico** — o que
@@ -108,6 +114,11 @@ O detalhe (faixas, o agente sem memória e o que fica fora da lente) está em
    verificável: nessa ordem. Texto por último, e assumido como o mais fraco.
 5. **Diga como se saberia que funcionou**, de forma falsificável: qual comando,
    qual saída. Proposta sem isso vira debate de opinião na hora de avaliar.
+6. **"Falta o mecanismo X" leva a busca que provou a ausência**, com o comando
+   e a saída colados, no código **e** nos documentos do repo (`DESIGN.md`,
+   `docs/`, README). Lugar vazio não prova ausência: o mecanismo pode existir
+   com outro nome. Na #796, um `grep` pelos nomes das pastas voltou vazio, e o
+   mecanismo existia no `DESIGN.md` como `Get-PastaSemHoras`.
 
 ## A regra que sustenta a skill
 

@@ -282,7 +282,7 @@ esperado "colher ideia comum sem cue passa" 0 bash -c '$IDEIAS colher --id ideia
 
 echo "{\"id\":\"obs-com-cue\",$base,\"tipo\":\"observacao\",\"gancho\":\"g\"}" > f.json
 $IDEIAS plantar < f.json >/dev/null 2>&1
-echo '{"resultado":"x","cue":"c","evidencia":"2026-11-01, 2026-11-20","confianca":"media"}' > rc.json
+echo '{"resultado":"x","cue":"c","evidencia":"2026-11-01, 2026-11-20","confianca":"media","destino":"avulsa"}' > rc.json
 $IDEIAS colher --id obs-com-cue < rc.json >/dev/null 2>&1
 prova "colher observacao completa grava os tres campos" '
 const o=acha(O("ideias.jsonl"),"obs-com-cue");

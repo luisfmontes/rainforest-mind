@@ -19,7 +19,7 @@ Onde mora: `scripts/ideias.cjs`, que grava em ideias.jsonl dentro da pasta de da
 Cenário: plantar sem dizer quando voltar é recusado: `echo '{"id":"teste","titulo":"t"}' | node scripts/ideias.cjs plantar` sai 1 com `erro: campo(s) obrigatorio(s) faltando ou vazio(s): descricao, contexto, projeto, gancho`, porque o `gancho` é o que traz a ideia de volta.
 
 ## colher
-Definição: dar uma ideia plantada como entregue, com o resultado do que de fato foi feito. Uma ideia colhida sai da lista das plantadas.
+Definição: dar uma ideia plantada como entregue, com o resultado do que de fato foi feito. Uma ideia colhida sai da lista das plantadas. Observação colhida diz também o `destino` do conserto: `mecanismo`, `texto`, `memoria`, `avulsa` ou `pendente`; "já coberta" não é destino (#796).
 Onde mora: `scripts/ideias.cjs`, subcomando `colher --id <id>`, com `{"resultado": "..."}` pela entrada padrão; grava no mesmo ideias.jsonl.
 Cenário: `echo '{}' | node scripts/ideias.cjs colher --id x` sai 1 com `erro: colher exige {"resultado": "..."} na entrada — o que de fato foi entregue`, antes de tocar o arquivo: não se colhe sem dizer o que foi entregue.
 

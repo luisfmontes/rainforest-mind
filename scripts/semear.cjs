@@ -356,7 +356,7 @@ function main() {
     saida.totalObservacoes = linhas.filter((o) => o.tipo === 'observacao').length;
     saida.observacoes = doProjeto
       .filter((o) => o.tipo === 'observacao')
-      .map((o) => ({ id: o.id, titulo: o.titulo, status: o.status, ao_colher: o.ao_colher || '', ...(aninhados.has(o.projeto) ? { subprojeto: o.projeto } : {}) }));
+      .map((o) => ({ id: o.id, titulo: o.titulo, status: o.status, destino: o.destino || null, ao_colher: o.ao_colher || '', ...(aninhados.has(o.projeto) ? { subprojeto: o.projeto } : {}) }));
 
     // Ideia ABERTA já é uma proposta que alguém fez e ninguém executou. Propor de
     // novo o que já está plantado é ruído, e o pior tipo: parece trabalho novo.
@@ -427,7 +427,7 @@ function main() {
   console.log(`OBSERVACOES (${saida.observacoes.length} de ${saida.totalObservacoes}) — o que ja deu errado aqui`);
   if (!saida.observacoes.length) console.log('  (nenhuma)');
   for (const o of saida.observacoes) {
-    console.log(`  [${o.status}] ${o.id}${o.subprojeto ? `  (sub-projeto: ${o.subprojeto})` : ''}`);
+    console.log(`  [${o.status}${o.destino ? ' → ' + o.destino : ''}] ${o.id}${o.subprojeto ? `  (sub-projeto: ${o.subprojeto})` : ''}`);
     console.log(`     ${o.titulo}`);
   }
 

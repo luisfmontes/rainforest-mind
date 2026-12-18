@@ -19,6 +19,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 const { spawnSync } = require("child_process");
 const { caminhoExecutavel } = require(path.join(__dirname, "..", "hooks", "lib", "resolver-executavel.cjs"));
 const { gravarBackup } = require("./lib/backup-rotativo.cjs");
@@ -384,6 +385,41 @@ function cmdPlantar(_args) {
   });
 }
 
+// #796: observacao colhida diz para onde o conserto foi. "Ja coberta pelo texto" nao
+// e destino: se o texto ja existia quando o erro aconteceu, ele nao bastou. A familia
+// "fato que o ambiente responde" foi colhida assim e voltou 9 vezes em 8 semanas.
+const DESTINOS_OBSERVACAO = ["mecanismo", "texto", "memoria", "avulsa", "pendente"];
+const DESTINOS_COM_ONDE = ["mecanismo", "texto", "memoria"];
+
+// O campo projeto as vezes vem como "nome (caminho)".
+function nomeDoProjeto(projeto) {
+  return String(projeto || "").split(" (")[0].trim().toLowerCase();
+}
+
+function conferirDestino(entrada, obj) {
+  const destino = entrada.destino;
+  if (!DESTINOS_OBSERVACAO.includes(destino)) {
+    throw new Erro(`observacao colhida exige destino: ${DESTINOS_OBSERVACAO.join(", ")} (veio '${destino === undefined ? "" : destino}') — "ja coberta" nao e destino: se o texto ja existia quando o erro aconteceu, ele nao bastou (#796)`);
+  }
+  const onde = typeof entrada.onde === "string" ? entrada.onde.trim() : "";
+  if (DESTINOS_COM_ONDE.includes(destino) && !onde) {
+    throw new Erro(`destino '${destino}' exige onde: o arquivo, o PR ou o caminho da memoria em que o conserto mora`);
+  }
+  if (destino !== "memoria") return;
+  // Memoria de outro projeto so carrega quando o cwd e aquele projeto (#796, item 2):
+  // o projeto sai do caminho, nao de um nome declarado. Limite conhecido: a pasta do
+  // Claude Code troca \ e - pelo mesmo -, entao um projeto cujo nome so termina igual
+  // (nao-meu-projeto) passa por meu-projeto. Pelo nome da pasta nao da para separar.
+  const c = onde.replace(/\\/g, "/").toLowerCase();
+  const doUsuario = path.join(os.homedir(), ".claude", "CLAUDE.md").replace(/\\/g, "/").toLowerCase();
+  if (c === "~/.claude/claude.md" || c === doUsuario) return;
+  const m = c.match(/\/\.claude\/projects\/([^/]+)\/memory\//);
+  const esperado = nomeDoProjeto(obj.projeto);
+  if (!m || !esperado || !m[1].toLowerCase().endsWith("-" + esperado)) {
+    throw new Erro(`destino 'memoria' exige a memoria do projeto da observacao ('${esperado}') ou o CLAUDE.md de usuario; veio '${m ? m[1] : onde}' — memoria de outro projeto so carrega la (#796)`);
+  }
+}
+
 function cmdColher(args) {
   const entrada = lerStdin();
   validarEntrada(entrada, false);
@@ -407,6 +443,7 @@ function cmdColher(args) {
     if (obj.tipo === "observacao" && !["alta", "media", "baixa"].includes(entrada.confianca || obj.confianca)) {
       throw new Erro(`confianca invalida: '${entrada.confianca || obj.confianca}' — use alta, media ou baixa`);
     }
+    if (obj.tipo === "observacao") conferirDestino(entrada, obj);
     for (const [k, v] of Object.entries(entrada)) {
       if (k !== "resultado") obj[k] = v;
     }
