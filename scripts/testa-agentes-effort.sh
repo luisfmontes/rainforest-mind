@@ -16,7 +16,7 @@ falhou=0
 
 esperado_de() {
   case "$1" in
-    revisor|tester|depurador|auditor-de-seguranca|planejador|arqueologo) echo high ;;
+    revisor|tester|depurador|auditor-de-seguranca|auditor-de-ui|planejador|arqueologo) echo high ;;
     executor|documentador|resolvedor-de-build) echo medium ;;
     *) echo "" ;;
   esac

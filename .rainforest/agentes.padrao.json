@@ -10,6 +10,10 @@
       "estagios": ["revisar"],
       "escreve": false
     },
+    "auditor-de-ui": {
+      "estagios": ["design", "revisar"],
+      "escreve": false
+    },
     "planejador": {
       "estagios": ["design", "plano"],
       "escreve": false
