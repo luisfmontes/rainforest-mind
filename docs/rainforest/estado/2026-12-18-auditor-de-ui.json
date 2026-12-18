@@ -22,8 +22,8 @@
     "catraca_mutacao": "2026-12-18",
     "tarefas_ok": 2,
     "tarefas": 2,
-    "comando": "bash scripts/testa-auditor-de-ui.sh; bash scripts/testa-agentes-effort.sh; bash scripts/testa-agentes-folha.sh; node scripts/perfil.cjs --conferir; node hooks/testa-portaria-manifesto.cjs; node hooks/testa-portaria-nucleo.cjs; node hooks/testa-portaria-lint.cjs; node scripts/conferir-versao.cjs",
-    "saida": "auditor-de-ui ok: 39 falhou: 0; agentes-effort ok 13; agentes-folha ok 14; perfil os 10 agentes carregam o bloco; portaria manifesto/nucleo/lint/tools-bloco todos OK; fluxo-pulado 125 ok; despachar-codex 21 ok; varrer-baterias passou; teto-skills 21 OK; versao 2.38.0 ok. Mutacao disallowedTools -> so Agent vermelha em duas rodadas",
+    "comando": "bash scripts/testa-auditor-de-ui.sh; node scripts/perfil.cjs --conferir",
+    "saida": "ok: 39 falhou: 0; os 10 agentes carregam o bloco. Rodada 2: U3.5 cita FL:14 (conferido: linha 14 do flutter.csv traz LayoutBuilder e Container(width: 375)), receita com physicalSize = Size(390*dpr, 844*dpr) e reset, MaterialIcons vem do SDK, proibido rodar --update-goldens, U3.3 com faixa 12-16 baixa. Mutacao disallowedTools vermelha em duas rodadas",
     "mutacao": [
       {
         "tarefa": 1,
@@ -36,10 +36,27 @@
         "motivo": "texto, versao e registro no livro"
       }
     ],
-    "em": "2026-12-18"
+    "em": "2026-12-18",
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "1a4e0ca6f41ebea8b1cb988e2dc642cf260b4cb6",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a116546086a8bc301",
+        "veredito": "reprovado",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a116546086a8bc301.jsonl"
+      }
+    ],
+    "achados": 3,
+    "em": "2026-12-18",
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"
