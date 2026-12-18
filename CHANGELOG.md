@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.37.0 — 2026-12-18
+
+Colher uma observação passa a exigir o destino do conserto (#796).
+
+- **`ideias.cjs colher` de observação exige `destino`:** `mecanismo`, `texto`, `memoria`, `avulsa` ou `pendente`. Os três primeiros exigem também `onde`, o arquivo, PR ou memória em que o conserto mora. "Já coberta pelo texto" deixou de ser saída: se o texto já existia quando o erro aconteceu, ele não bastou. A família "fato que o ambiente responde" foi colhida assim e voltou 9 vezes em 8 semanas. Ideia comum não muda, e as observações já colhidas continuam válidas.
+- **`destino: memoria` só aceita a memória do projeto da observação,** lida do caminho em `onde`, ou o seu CLAUDE.md de usuário. Memória de outro projeto só carrega quando você abre aquele projeto.
+- **O `semear` mostra o destino de cada observação.** `[colhida → pendente]` é família aberta.
+- **Proposta de "falta o mecanismo X" no `semear` leva a busca que provou a ausência,** no código e nos documentos do repo.
+
 ## 2.36.1 — 2026-12-18
 
 A regra 1 passa a dizer que o formato do CLAUDE.md vence (#793, item 2).

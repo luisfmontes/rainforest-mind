@@ -84,11 +84,11 @@ Forma:
 
 ### 3. Documentação, P4 plantada, versão e CHANGELOG [tipo: docs]
 atende: D4, D9, D10
-arquivos: `commands/ideia.md`, `GLOSSARIO.md`, `skills/rainforest-mind/references/regra-13.md`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `CHANGELOG.md`
+arquivos: `commands/ideia.md`, `skills/rainforest-mind/references/regra-13.md`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `CHANGELOG.md`
 depende de: 1, 2
 mutacao: n/a
   motivo: texto, número de versão e um registro no ideias.jsonl, sem comportamento.
 pronto quando:
-- `commands/ideia.md` (a linha do `colher`), o verbete `colher` do `GLOSSARIO.md` e `references/regra-13.md` (o parágrafo "Colher não prova que a regra ajudou") citam `destino` e os cinco valores.
+- `commands/ideia.md` (a linha do `colher`) e `references/regra-13.md` (o parágrafo "Colher não prova que a regra ajudou") citam `destino` e os cinco valores. O verbete `colher` do `GLOSSARIO.md` não muda aqui, porque a skill `glossario` grava só com a aprovação do Luís. A proposta de texto vai para ele.
 - Os dois `plugin.json` e o badge do README trazem a versão MINOR seguinte à da `main` depois do rebase, e o `CHANGELOG.md` abre com ela. Provado por `node scripts/conferir-versao.cjs` saindo 0, e as baterias de teto (`testa-teto-skills`, `testa-contexto-sessao`, `testa-abertura-mod-config`, `testa-plugin-codex`) saem 0.
 - A P4 está plantada como ideia pelo `node scripts/ideias.cjs plantar`, com o id `gate-stop-afirmacao-sem-comando` e um gancho. Isso se confere com `node scripts/ideias.cjs listar | grep gate-stop-afirmacao-sem-comando`.

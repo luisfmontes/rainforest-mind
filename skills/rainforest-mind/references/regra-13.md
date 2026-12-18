@@ -62,6 +62,8 @@ de ferramenta seguem na memória, fora do glossário (D3, D12).
 
 **Colher não prova que a regra ajudou.** Observação colhida leva três campos, e o `colher` recusa sem eles: `cue` (o formato da situação em que a lição dispara, não o fato do caso), `evidencia` (as ocorrências datadas em que ela se apoia) e `confianca` (`alta`, `media` ou `baixa`). Uma ocorrência só, ou várias regras mudadas juntas sem execução que separe o efeito de cada uma, é `confianca: baixa`. Observação sem lição que transfira para outro caso não vira regra: sai por `ideias.cjs descartar` com `motivo`.
 
+**E diz para onde o conserto foi.** O `colher` de observação exige `destino`: `mecanismo`, `texto` ou `memoria`, os três com `onde` (o arquivo, o PR ou a memória em que o conserto mora); `avulsa`, caso isolado; ou `pendente`, família ainda sem conserto, que o `semear` mostra como aberta. "Já coberta pelo texto" não é destino: se o texto existia quando o erro aconteceu, ele não bastou. A família da regra 16 foi colhida assim e voltou 9 vezes em 8 semanas (#796). Em `memoria`, só vale a memória do projeto da observação, lida do caminho, ou o CLAUDE.md de usuário: memória de outro projeto só carrega lá.
+
 **Observação prescrita três vezes sem `colhida_em` é sinal de trava ausente,
 não de disciplina fraca.** Registrar de novo o mesmo `ao_colher` não fecha o
 laço: se uma checagem barata já foi prescrita em duas observações anteriores e
