@@ -4,8 +4,12 @@
 // design 2026-10-08-glossario-compartilhado) e as memorias de QUALQUER projeto que tratam do assunto dele
 // (design 2026-10-08-memoria-por-assunto, D5/D6). Ramo updatedInput: o harness aceita updatedInput sem
 // permissionDecision (tarefa 1), entao este hook nao decide permissao — a portaria segue sendo a unica que
-// decide. Somente leitura no banco; nao escreve arquivo nenhum (o arquivo da sessao e so do hook do prompt:
-// cada subagente e contexto novo).
+// decide. Somente leitura no banco; o arquivo da sessao e so do hook do prompt (cada subagente e contexto novo).
+// Modo automatico (design 2026-12-17-memoria-auto, #810): ele recusa o despacho cujo input foi alterado, entao
+// com permission_mode "auto" o PreToolUse nao devolve updatedInput. Grava o bloco numa fila em
+// os.tmpdir()/rainforest-fila-subagente/<session_id>/, e o mesmo script, registrado no SubagentStart, tira a
+// entrada do despacho (chave prompt_id + tipo do agente) e a entrega por additionalContext. Entrada com mais
+// de 10 minutos e descartada; dois despachos paralelos do mesmo tipo no mesmo pedido podem trocar os blocos.
 // O glossario sai antes e isolado: nao depende do banco nem da raiz de dados. Sem banco, o verbete entra.
 // D6: qualquer falha -> stdout vazio e exit 0. O despacho do agente nunca espera nem quebra por isto.
 const fs = require('fs');
