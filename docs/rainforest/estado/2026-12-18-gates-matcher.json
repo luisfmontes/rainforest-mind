@@ -35,10 +35,31 @@
     "em": "2026-12-18"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "ok",
+    "snapshot": {
+      "head": "d0471d05a24f79774916a0d5a229b5b82b30bdc0",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a48c7f97e8c554480",
+        "veredito": "ok",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a48c7f97e8c554480.jsonl"
+      }
+    ],
+    "base": "361f78d080d33630f9b85a100f8f4ba024c2a536",
+    "head": "d0471d05a24f79774916a0d5a229b5b82b30bdc0",
+    "em": "2026-12-18"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-gates-matcher.cjs; node scripts/conferir-versao.cjs",
+    "saida": "72 ok, 0 falha(s); versao 2.36.0 ok",
+    "sensor_externo": "contagem do revisor sobre hooks.json base x head: Read 8->0, Bash 15->14, PowerShell 10->8, Write 9->4, Task 11->3; 4 mutacoes vermelhas e 8 baterias vizinhas verdes",
+    "em": "2026-12-18",
+    "head": "d0471d05a24f79774916a0d5a229b5b82b30bdc0"
   },
   "fechar": {
     "status": "pendente"
