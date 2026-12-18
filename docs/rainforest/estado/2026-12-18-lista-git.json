@@ -1,0 +1,98 @@
+{
+  "slug": "2026-12-18-lista-git",
+  "titulo": "2026-12-18-lista-git",
+  "criado_em": "2026-12-17",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "em": "2026-12-17"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-18-lista-git.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-17"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-18",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "node hooks/testa-lista-git.cjs; bash hooks/testa-gate-staging-total.sh",
+    "saida": "17 ok, 0 falha(s); bateria do gate 486 ok, 0 falha(s) com os 17 casos da #801 em ok; mutacoes D1, lookahead do # e do //, contrabarra, %W, %w<>, NOME_GIT e excecao de string vermelhas no caso nomeado",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "737-d1 os.execvp(git,[git,add,-A]) barra"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "versao e nota de atualizacao"
+      }
+    ],
+    "em": "2026-12-18",
+    "reaberturas": 2
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "c829d73dd32103b47e9e8b82906650de655f6300",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a3b5ac9c38c0b244e",
+        "veredito": "ok",
+        "em": "2026-12-18",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a3b5ac9c38c0b244e.jsonl"
+      }
+    ],
+    "achados": 3,
+    "base": "8b0f58f278186074048d86160fcfb507bc4a374e",
+    "head": "c829d73dd32103b47e9e8b82906650de655f6300",
+    "em": "2026-12-18",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a70763425d427108b",
+            "veredito": "reprovado",
+            "em": "2026-12-18",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a70763425d427108b.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a2773c64be18edb64",
+            "veredito": "reprovado",
+            "em": "2026-12-18",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/2068a648-31c4-4012-ad4a-d254cfd452ec/subagents/agent-a2773c64be18edb64.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-lista-git.cjs; bash hooks/testa-gate-staging-total.sh; conferir-mutacao D1; grep da versao",
+    "saida": "17 ok, 0 falha(s); gate 486 ok, 0 falha(s) com os 17 casos da #801 em ok; mutacao D1 VERMELHA em 737-d1, duas rodadas; 2.34.1 nos dois plugin.json e no badge, CHANGELOG abre com ## 2.34.1 — 2026-12-18, conferir-versao ok sobre origin/main 2.34.0",
+    "sensor_externo": "node hooks/testa-lista-git.cjs",
+    "em": "2026-12-18",
+    "head": "ef3b5db66fcfafebb278c2dabd568d6b7a238559"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

@@ -941,10 +941,10 @@ gate "746-st17: do principal no PowerShell, (cd <worktree>) & git add -A barra (
 gate "746-st18: do worktree, cd <principal>\\ ; git add -A barra (barra dupla: o bash vai para <principal>\\, 4a volta)" 2 "$(bml "cd $R\\\\ ; git add -A" "$WT")"
 
 echo
-echo "== #737: as 47 formas barram e os controles passam =="
+echo "== #737: as 55 formas barram e os controles passam =="
 # Textos da cobertura do levantamento de 2026-12-10 (design 2026-12-10-heredoc-inverter).
 # Cada linha do comando vai num argumento de hd, entre aspas simples, sem contrabarra
-# interpretada pelo bash. Ficam de fora as quatro formas da D12 (737-d1 a 737-d4).
+# interpretada pelo bash.
 gate "737-a1 '# don't' entre heredoc e executor barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' '# don'"'"'t' 'sh t.sh')")"
 gate "737-a2 echo it\\'s; sh t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'echo it\'"'"'s; sh t.sh')")"
 gate "737-a3 segundo heredoc com aspa no corpo barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'cat > u.txt <<'"'"'B'"'"'' 'don'"'"'t' 'B' 'sh t.sh')")"
@@ -988,6 +988,23 @@ gate "737-l3 eval sh < t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'gi
 gate "737-l4 if true; then eval sh < t.sh; fi barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'if true; then eval sh < t.sh; fi')")"
 gate "737-l5 eval sh '<t.sh' barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'eval sh '"'"'<t.sh'"'"'')")"
 gate "737-l6 eval sh \"<\" t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'eval sh "<" t.sh')")"
+gate "737-d1 os.execvp('git',['git','add','-A']) barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execvp('"'"'git'"'"',['"'"'git'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "737-d2 caminho com espaço até git.exe barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'C:/Program Files/Git/cmd/git.exe'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "737-d3 comentário # entre os literais barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execvp('"'"'git'"'"', [' '  '"'"'git'"'"', # c' '  '"'"'add'"'"', '"'"'-A'"'"'])' 'PY')")"
+gate "737-d4 %w[git add -A] do Ruby barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w[git add -A])' 'RB')")"
+gate "737-d5 comentário // entre os literais barra (#801)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', [' '  '"'"'add'"'"', // todos' '  '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
+gate "737-d6 barra invertida e GIT.EXE barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'C:\\Program Files\\Git\\cmd\\GIT.EXE'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "737-d7 %W[] do Ruby barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%W[git add -A])' 'RB')")"
+gate "737-ctl4 comentário com aspas depois da lista passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'add'"'"','"'"'f.txt'"'"'])  # don'"'"'t -A it'"'"'s ok' 'PY')")"
+gate "737-d8 %w citado numa string barra, falha fechado (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'puts "use %w[git add -A] para stagear"' 'RB')")"
+gate "737-d9 %w em interpolacao barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'puts "#{system(*%w[git add -A])}"' 'RB')")"
+gate "737-d10 %w depois de literal de caractere barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'c = ?'"'"'; exec(*%w[git add -A])' 'RB')")"
+gate "737-d11 argv[0] com caminho e .EXE barra (#801)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execv('"'"'C:/x/Git.EXE'"'"',['"'"'C:/x/Git.EXE'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "737-d12 %w<> do Ruby barra (#801)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w<git add -A>)' 'RB')")"
+gate "737-ctl6 comentário // com aspas depois da lista passa (#801)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"',['"'"'add'"'"','"'"'f.txt'"'"']) // don'"'"'t -A it'"'"'s ok' 'EOF' 'node t.cjs')")"
+gate "737-ctl1 lista com status passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.execvp('"'"'git'"'"',['"'"'git'"'"','"'"'status'"'"'])' 'PY')")"
+gate "737-ctl2 %w[gitlab add -A] passa (#801)" 0 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'exec(*%w[gitlab add -A])' 'RB')")"
+gate "737-ctl3 prosa que cita git passa (#801)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'print('"'"'use git para versionar'"'"', ['"'"'a'"'"','"'"'b'"'"'])' 'PY')")"
 gate "780-1 \\source t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' '\source t.sh')")"
 gate "780-2 S=source; \$S t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'S=source; $S t.sh')")"
 gate "780-3 sh -c 'eval \"\$(cat t.sh)\"' barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'sh -c '"'"'eval "$(cat t.sh)"'"'"'')")"

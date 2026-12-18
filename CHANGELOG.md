@@ -10,6 +10,17 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.34.1 — 2026-12-18
+
+A trava de `git add -A` passa a ler quatro formas de script de outra linguagem que chamam o git por lista (#801).
+
+- **Programa repetido no argv.** `os.execvp('git', ['git', 'add', '-A'])` era lido como `git git`.
+- **Caminho com espaço.** `subprocess.run(['C:/Program Files/Git/cmd/git.exe', 'add', '-A'])` era lido com o comando partido no espaço.
+- **Comentário entre os itens.** Um `# comentário` (ou `//`) no meio da lista cortava o `add -A`.
+- **Lista de palavras do Ruby.** `exec(*%w[git add -A])` deixava o `]` colado no `-A`.
+- **Comentário com aspas continua passando.** `# don't -A` ou `// don't -A` depois da lista não vira item dela.
+- **Falso positivo aceito.** `%w[git add -A]` citado em string ou comentário, e um literal de prosa que termina em `/git` seguido de `'add', '-A'`, passam a barrar: a trava falha fechada, porque isentar string era contornável por interpolação.
+
 ## 2.34.0 — 2026-12-17
 
 No modo automático, o despacho de subagente volta a rodar e a memória do assunto continua chegando a ele (#810).
