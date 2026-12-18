@@ -254,10 +254,12 @@ OUTROS="$(hjson '
 # Sete desde 2026-09-12: o gate-mensagem-commit.cjs (D2 do absorver-plugin-terceiro)
 # entrou no mesmo bloco sem matcher, atras do gate-git-verificacao.cjs. Oito no
 # mesmo dia: o gate-verificador-staged.cjs (D26 do zerar-issues, Issue #235).
-if [ "$OUTROS" = "8" ]; then
-  ok=$((ok+1)); echo "  ok   os oito gates sem matcher estão presentes"
+# Zero desde a #811: cada gate ganhou o matcher das ferramentas que examina, e uma
+# leitura deixou de subir os oito processos (hooks/testa-gates-matcher.cjs fixa o teto).
+if [ "$OUTROS" = "0" ]; then
+  ok=$((ok+1)); echo "  ok   nenhum gate do PreToolUse sem matcher (#811)"
 else
-  falhou=$((falhou+1)); echo "  FALHA gates sem matcher: $OUTROS, esperava 8"
+  falhou=$((falhou+1)); echo "  FALHA gates sem matcher: $OUTROS, esperava 0"
 fi
 
 # `PostToolUse` sobe um processo do SO por evento: 15.331 eventos em oito dias

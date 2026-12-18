@@ -63,7 +63,7 @@ A bateria imprime `<n> ok, <m> falha(s)` e sai 1 se houver falha.
 **`hooks/testa-config.sh`.** O caso "os oito gates sem matcher" passa a esperar `0`. O texto do `ok` vira `nenhum gate do PreToolUse sem matcher (#811)`, e o do `FALHA` vira `gates sem matcher: $OUTROS, esperava 0`. O comentário acima ganha uma linha sobre a #811.
 
 **Mutações adicionais**, rodadas por `node scripts/conferir-mutacao.cjs --arquivo hooks/hooks.json --bateria "node hooks/testa-gates-matcher.cjs"`:
-- `"matcher": "Write|Edit|MultiEdit|NotebookEdit"` → `"matcher": "Write|Edit|MultiEdit"`. Fica vermelho o caso `gate-repo-alheio casa NotebookEdit`.
+- No bloco do `gate-repo-alheio`, `"matcher": "Write|Edit|MultiEdit|NotebookEdit"` → `"matcher": "Write|Edit|MultiEdit"`. Fica vermelho o caso `gate-repo-alheio casa NotebookEdit`. O `--de` leva o trecho até o nome do gate, porque o bloco do `aviso-fluxo` tem o mesmo `matcher`.
 - `"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"` → `"matcher": ".*"`. Fica vermelho o caso `teto Read: 0`.
 
 ### 2. Versão, CHANGELOG e documentação [tipo: docs]
