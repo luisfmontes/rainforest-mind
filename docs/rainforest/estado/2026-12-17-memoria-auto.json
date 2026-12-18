@@ -10,7 +10,11 @@
     "em": "2026-12-17"
   },
   "plano": {
-    "status": "pendente"
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-17-memoria-auto.md",
+    "tarefas": 3,
+    "paralelas": [],
+    "em": "2026-12-17"
   },
   "executar": {
     "status": "pendente"

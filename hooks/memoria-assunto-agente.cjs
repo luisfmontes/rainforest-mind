@@ -9,6 +9,7 @@
 // O glossario sai antes e isolado: nao depende do banco nem da raiz de dados. Sem banco, o verbete entra.
 // D6: qualquer falha -> stdout vazio e exit 0. O despacho do agente nunca espera nem quebra por isto.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { resolverRaiz } = require('./lib/raiz.cjs');
 const { buscarPorAssunto, montarBlocoAssunto, limparBriefing, MAX_ASSUNTO } = require('./lib/memoria-assunto.cjs');
@@ -59,9 +60,69 @@ function linhaBuscaAtiva() {
   return `Memória de outro assunto: node "${caminho}" buscar --texto "<termos>"`;
 }
 
+// ---- Fila do modo automatico (design 2026-12-17-memoria-auto, D2 a D6) ----
+// O modo automatico recusa o despacho cujo input foi alterado (#810). Nele o PreToolUse grava o bloco
+// aqui, e o SubagentStart do mesmo despacho o tira e entrega por additionalContext.
+const VALIDADE_FILA_MS = 10 * 60 * 1000; // D5
+const TIPO_PADRAO = 'general-purpose'; // D4: subagent_type ausente
+
+function dirFila(sessao) {
+  return path.join(os.tmpdir(), 'rainforest-fila-subagente', sessao);
+}
+
+// D4: casa pelo tipo; prompt_id so conta quando os dois lados o tem.
+function casaChave(entrada, promptId, tipo) {
+  if (entrada.tipo !== tipo) return false;
+  if (!entrada.prompt_id || !promptId) return true;
+  return entrada.prompt_id === promptId;
+}
+
+// Grava por temporario fora do padrao *.json e rename: o consumidor nunca le entrada parcial.
+function gravarNaFila(sessao, promptId, tipo, bloco) {
+  const dir = dirFila(sessao);
+  fs.mkdirSync(dir, { recursive: true });
+  const nome = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
+  const tmp = path.join(dir, `.${nome}.tmp`);
+  fs.writeFileSync(tmp, JSON.stringify({ prompt_id: promptId || null, tipo, bloco }));
+  fs.renameSync(tmp, path.join(dir, `${nome}.json`));
+}
+
+// Tira da fila a entrada mais antiga da chave (D4) e devolve o bloco, ou '' sem entrada. Descarta a
+// vencida (D5). A reivindicacao e o rename: dois SubagentStart juntos nunca levam a mesma entrada.
+function tirarDaFila(sessao, promptId, tipo) {
+  const dir = dirFila(sessao);
+  let nomes;
+  try { nomes = fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort(); } catch (e) { return ''; }
+  const agora = Date.now();
+  for (const nome of nomes) {
+    const arq = path.join(dir, nome);
+    let entrada;
+    try {
+      if (agora - fs.statSync(arq).mtimeMs > VALIDADE_FILA_MS) { fs.rmSync(arq, { force: true }); continue; }
+      entrada = JSON.parse(fs.readFileSync(arq, 'utf8'));
+    } catch (e) { continue; }
+    if (!casaChave(entrada, promptId, tipo)) continue;
+    const reivindicada = `${arq}.${process.pid}.reivindicada`;
+    try { fs.renameSync(arq, reivindicada); } catch (e) { continue; } // outro processo levou
+    try { return typeof entrada.bloco === 'string' ? entrada.bloco : ''; } finally { fs.rmSync(reivindicada, { force: true }); }
+  }
+  return '';
+}
+
+// D3: SubagentStart entrega o que o PreToolUse do mesmo despacho deixou na fila.
+function entregarNoSubagentStart(payload) {
+  const sessao = String(payload.session_id || '');
+  if (!/^[A-Za-z0-9_-]+$/.test(sessao)) return '';
+  const tipo = typeof payload.agent_type === 'string' && payload.agent_type ? payload.agent_type : TIPO_PADRAO;
+  const bloco = tirarDaFila(sessao, payload.prompt_id, tipo);
+  if (!bloco) return '';
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: bloco } });
+}
+
 // Devolve o JSON a imprimir, ou '' quando nao ha o que injetar. Lanca so em session_id invalido ou stdin ruim.
 function executar() {
   const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
+  if (payload.hook_event_name === 'SubagentStart') return entregarNoSubagentStart(payload);
   if (payload.tool_name !== 'Agent' && payload.tool_name !== 'Task') return '';
   const original = payload.tool_input;
   if (!original || typeof original !== 'object' || typeof original.prompt !== 'string' || !original.prompt.trim()) return '';
@@ -78,6 +139,14 @@ function executar() {
   // D3: a linha de busca ativa so sai com banco (blocoMemoria !== null).
   const blocos = [blocoGlossario, blocoMemoria, blocoMemoria === null ? '' : linhaBuscaAtiva()].filter(Boolean);
   if (blocos.length === 0) return '';
+
+  // D2: no modo automatico o input fica intocado e o bloco vai para a fila.
+  const modoAuto = payload.permission_mode === 'auto';
+  if (modoAuto) {
+    const tipo = typeof original.subagent_type === 'string' && original.subagent_type ? original.subagent_type : TIPO_PADRAO;
+    gravarNaFila(sessao, payload.prompt_id, tipo, blocos.join('\n\n'));
+    return '';
+  }
 
   const novoPrompt = [original.prompt, ...blocos].join('\n\n');
   const entrada = { ...original, prompt: novoPrompt };
