@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.35.0 — 2026-12-18
+
+A abertura deixa de trazer, fora de repo git, a regra que só vale dentro de um, e o aviso de revisão da skill passa a sair só para quem mantém o plugin (#793).
+
+- **Fora de repo git, a regra 11 vira uma linha.** A linha aponta a elaboração, para quando a tarefa editar um repositório. No destino mod, a elaboração inteira da 11 (cerca de 11 KB) também deixa de entrar. A regra 10 e a linha da #565 nas dependências continuam.
+- **O aviso de 60 dias sem revisão só sai no repositório do plugin**, reconhecido pelo `.claude-plugin/plugin.json` com o nome `rainforest-mind`. Quem só instalou o plugin não tem como revisar a skill, que mora no cache.
+
 ## 2.34.1 — 2026-12-18
 
 A trava de `git add -A` passa a ler quatro formas de script de outra linguagem que chamam o git por lista (#801).

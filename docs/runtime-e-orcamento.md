@@ -75,7 +75,8 @@ consequências disso, as duas de 2026-08-12:
   **~120×** o que traduzir as regras inteiras renderia. (Hoje as `description`
   das skills somam 3.601 B, ~1,2k tokens — a ordem de grandeza da conclusão não
   mudou.)
-- O hook avisa quando a skill passa de **60 dias sem revisão**.
+- O hook avisa quando a skill passa de **60 dias sem revisão**, só quando a sessão está no repositório do próprio plugin (`.claude-plugin/plugin.json` com o nome `rainforest-mind`, #793). Quem só instalou o plugin não tem como revisar a skill.
+- Com o cwd fora de repo git, a regra 11 entra em uma linha, e a elaboração inteira dela sai do destino mod (#793).
 
 ## Memória pelo assunto: o que é injetado e quanto
 

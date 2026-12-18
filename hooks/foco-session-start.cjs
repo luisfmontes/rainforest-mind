@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const net = require('net');
 const os = require('os');
-const { montarContexto, montarLegenda, resumirSessoes, sessoesVivas, computarVeredito, pastasDoFoco } = require('./lib/contexto-sessao.cjs');
+const { montarContexto, montarLegenda, resumirSessoes, sessoesVivas, computarVeredito, pastasDoFoco, avisoDeRevisao, ehRepoDoPlugin } = require('./lib/contexto-sessao.cjs');
 const { resolverRaiz } = require('./lib/raiz.cjs');
 const { linhas: linhasPrincipalAtrasado } = require('./lib/principal-atrasado.cjs');
 
@@ -257,15 +257,9 @@ const skill = readSafe(CAMINHO_SKILL);
 const CAMINHO_ESTRATEGIA = path.join(ROOT, 'ESTRATEGIA.md');
 const temEstrategia = fs.existsSync(CAMINHO_ESTRATEGIA);
 
-// Aviso de revisão bimestral a partir da linha "Última revisão: YYYY-MM-DD"
-let revisao = '';
-const m = skill.match(/Última revisão:\s*(\d{4}-\d{2}-\d{2})/);
-if (m) {
-  const dias = Math.floor((Date.now() - new Date(m[1]).getTime()) / 86400000);
-  if (dias > 60) {
-    revisao = `\n⚠ A skill rainforest-mind não é revisada há ${dias} dias (limite: 60). Avise o usuario que está na hora de revisá-la.`;
-  }
-}
+// Aviso de revisão bimestral a partir da linha "Última revisão: YYYY-MM-DD". #793, D4: só no
+// repositório do próprio plugin; quem só o instalou não tem como revisar a skill.
+const revisao = avisoDeRevisao(skill, Date.now(), ehRepoDoPlugin(process.env.CLAUDE_PROJECT_DIR || process.cwd()));
 
 // Sessões paralelas (heartbeat: prompt_ts = o usuario agiu, stop_ts = Claude
 // terminou o turno e está esperando)
@@ -360,7 +354,9 @@ function doConsoleLog(pluginsStatus, whatsappStatus) {
   if (whatsappStatus) checados.push(textoBridge(whatsappStatus));
   if (pluginsStatus.claudeMem) checados.push(`claude-mem ${pluginsStatus.claudeMem}`);
   // #565, D2: fora de repo git o harness nao cria worktree de agente, e isso bloqueia a regra 10.
-  if (!dentroDeRepoGit(process.env.CLAUDE_PROJECT_DIR || process.cwd())) {
+  // #793, D3: medido uma vez; serve a esta linha e à regra 11 da abertura (D1).
+  const foraDeGit = !dentroDeRepoGit(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  if (foraDeGit) {
     checados.push('cwd fora de repo git: agente com isolation "worktree" não despacha daqui. Abra a sessão na pasta do repo, ou crie o worktree e ponha "Worktree: <caminho absoluto>" no briefing (#565)');
   }
   const dependencias = checados.length
@@ -384,6 +380,7 @@ function doConsoleLog(pluginsStatus, whatsappStatus) {
     sessoes: FOCO_LIGADO ? sessoes : '',
     revisao,
     dependencias,
+    foraDeGit,
     principalAtrasado,
     temEstrategia: FOCO_LIGADO && temEstrategia,
     estrategiaPath: FOCO_LIGADO && temEstrategia ? CAMINHO_ESTRATEGIA : null,
