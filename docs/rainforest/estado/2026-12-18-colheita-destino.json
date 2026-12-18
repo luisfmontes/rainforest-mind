@@ -22,8 +22,8 @@
     "catraca_mutacao": "2026-12-18",
     "tarefas_ok": 3,
     "tarefas": 3,
-    "comando": "node scripts/testa-colheita-destino.cjs; bash scripts/testa-ideias.sh; bash scripts/testa-semear.sh; bash scripts/testa-teto-skills.sh; bash scripts/testa-conferir-glossario.sh; node scripts/conferir-versao.cjs",
-    "saida": "11 ok, 0 falha(s); testa-ideias 155 ok; testa-semear 59 ok; teto-skills 21 OK; conferir-glossario 0 falha(s); versao 2.37.0 ok. Rodada 2: README.md:460 passou a citar destino (achado do revisar) e comentario do limite do endsWith em ideias.cjs; mutacao D6 refeita vermelha depois do comentario",
+    "comando": "node scripts/testa-colheita-destino.cjs; bash scripts/testa-indice-derivado.sh",
+    "saida": "11 ok, 0 falha(s); testa-indice-derivado 12 ok, 0 falha(s). Rodada 3: conserto do CI do PR 828 (secao 7 da testa-indice-derivado reprovava writeFileSync com ideias.jsonl na mesma linha); fixture da caixa criada pela variavel jsonl. Mutacao D1 refeita vermelha em duas rodadas",
     "mutacao": [
       {
         "tarefa": 1,
@@ -45,7 +45,7 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "06cc7fbcd23aff7c647ad7ad5aa48135c1650786",
       "caminhos_sujos": []
@@ -79,7 +79,7 @@
     "head": "06cc7fbcd23aff7c647ad7ad5aa48135c1650786"
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "comando": "node scripts/testa-colheita-destino.cjs; node scripts/conferir-versao.cjs",
     "saida": "11 ok, 0 falha(s); ok versao 2.37.0 (origin/main: 2.36.1)",
     "sensor_externo": "semear.cjs real contra o acervo do usuario (--projeto rainforest-mind): exit 0, 271 observacoes legadas saem [colhida] sem destino (D8); revisor rodada 1 tentou fechar observacao com destino ausente, coberta, Mecanismo, null e onde em branco numa caixa de areia: todas exit 1",
@@ -87,6 +87,14 @@
     "head": "06cc7fbcd23aff7c647ad7ad5aa48135c1650786"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-18"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-18",
+      "de": "verificar",
+      "motivo": "CI do PR 828: testa-indice-derivado reprovou a escrita direta do ideias.jsonl da caixa de areia na bateria nova"
+    }
+  ]
 }
