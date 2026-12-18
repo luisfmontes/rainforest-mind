@@ -238,6 +238,53 @@ function semRegrasDeFoco(regrasTexto) {
 }
 
 /**
+ * #793, D1 (design 2026-12-18-abertura-fora-git): com o cwd fora de repo git, a regra 11 vira
+ * uma linha. Ela isola a edição de um repositório, e ali o cwd não é um; a sessão aberta numa
+ * pasta-mãe ainda pode editar um repo filho, e por isso a regra aponta a elaboração em vez de sumir.
+ */
+const LINHA_REGRA_11_FORA_DE_GIT = '**11. Worktree (cwd fora de repo git).** Vale quando a tarefa editar um repositório: aí, worktree e hash conferido como em references/regra-11.md.';
+
+/** Troca o bloco da regra 11 pela linha de `LINHA_REGRA_11_FORA_DE_GIT`, sem mexer nas outras. */
+function regra11ForaDeGit(regrasTexto) {
+  return String(regrasTexto || '')
+    .split(INICIO_REGRA)
+    .map((b) => (/^\*\*11\./.test(b.trim()) ? LINHA_REGRA_11_FORA_DE_GIT : b))
+    .join('\n');
+}
+
+/**
+ * #793, D4/D5: aviso de revisão vencida (mais de 60 dias desde a linha `Última revisão:` da skill),
+ * só para quem mantém o plugin. Quem só o instalou não tem como revisar a skill: ela mora no cache.
+ */
+function avisoDeRevisao(skillText, agora, mantenedor) {
+  if (!mantenedor) return '';
+  const m = String(skillText || '').match(/Última revisão:\s*(\d{4}-\d{2}-\d{2})/);
+  if (!m) return '';
+  const dias = Math.floor((agora - new Date(m[1]).getTime()) / 86400000);
+  return dias > 60
+    ? `\n⚠ A skill rainforest-mind não é revisada há ${dias} dias (limite: 60). Avise o usuario que está na hora de revisá-la.`
+    : '';
+}
+
+/**
+ * #793, D4: `dir`, ou um ancestral dele, tem `.claude-plugin/plugin.json` com o nome deste plugin.
+ * Um worktree do repo traz o mesmo arquivo e também conta. Erro de leitura ou de parse vale `false`
+ * naquele nível, e a subida continua.
+ */
+function ehRepoDoPlugin(dir) {
+  let atual = path.resolve(String(dir || '.'));
+  for (;;) {
+    try {
+      const manifesto = JSON.parse(fs.readFileSync(path.join(atual, '.claude-plugin', 'plugin.json'), 'utf8'));
+      if (manifesto && manifesto.name === 'rainforest-mind') return true;
+    } catch { /* sem manifesto legível neste nível */ }
+    const pai = path.dirname(atual);
+    if (pai === atual) return false;
+    atual = pai;
+  }
+}
+
+/**
  * Reduz cada regra ao seu NÚCLEO — o texto antes da linha `<!-- detalhe -->`.
  *
  * A elaboração mora em `references/regra-<n>.md` e se lê direto sem carregar a skill. A regra
@@ -1119,6 +1166,8 @@ function travarOrcamento(payload, orcamento = TETOS.ORCAMENTO_BYTES) {
  * @param {string} [o.sessoes]      bloco do radar multi-janela
  * @param {string} [o.revisao]      aviso de revisão vencida
  * @param {string} [o.dependencias] bloco de dependências de ambiente
+ * @param {boolean} [o.foraDeGit] #793, D1: o cwd nao e repo git; a regra 11 vira uma linha e a
+ *   elaboracao inteira dela sai do destino mod. Omitido ou false: nada muda.
  * @param {boolean} [o.temEstrategia] Issue #74: true quando `ESTRATEGIA.md` existe
  *   ao lado do FOCO.md (adaptador verifica — esta função é pura, não lê disco).
  *   Quando true, o bloco de foco ganha uma linha curta e RESIDENTE apontando
@@ -1135,12 +1184,16 @@ function montarContexto(o) {
   // 2.0.0 (D3/D4): sem a chave `foco`, o adaptador passa `foco: false` e a abertura sai
   // sem as regras 3, 8 e 17 e sem nada do FOCO.md. Omitido, a saída é a de antes.
   const semFoco = o.foco === false;
-  const regrasTexto = semFoco ? semRegrasDeFoco(filtrarRegras(o.skillText)) : filtrarRegras(o.skillText);
+  let regrasTexto = semFoco ? semRegrasDeFoco(filtrarRegras(o.skillText)) : filtrarRegras(o.skillText);
+  // #793, D1: fora de repo git, a regra 11 vira uma linha, e a elaboração inteira dela não entra.
+  if (o.foraDeGit) regrasTexto = regra11ForaDeGit(regrasTexto);
   const regras = blocoRegras(extrairNucleo(regrasTexto), o.caminhoSkill || '(caminho não informado)');
   // Elaboracao INTEIRA das regras que o destino pede ([{ n, texto }], na ordem).
   // Entra logo apos o nucleo, verbatim: a regra que vem inteira nao precisa de
   // `Skill` nem de leitura para ser aplicada.
-  const inteiras = o.destino === 'mod' && Array.isArray(o.elaboracoes) ? o.elaboracoes : [];
+  const inteiras = o.destino === 'mod' && Array.isArray(o.elaboracoes)
+    ? o.elaboracoes.filter((e) => !(o.foraDeGit && e.n === 11))
+    : [];
   const blocoInteiras = inteiras.length
     ? `\n\n## Elaboração inteira das regras ${inteiras.map((e) => e.n).join(', ')}\n\n` +
       inteiras.map((e) => tirarIndice(normalizarFimDeLinha(e.texto)).trim()).join('\n\n')
@@ -1722,6 +1775,10 @@ module.exports = {
   montarLegenda,
   filtrarRegras,
   semRegrasDeFoco,
+  LINHA_REGRA_11_FORA_DE_GIT,
+  regra11ForaDeGit,
+  avisoDeRevisao,
+  ehRepoDoPlugin,
   extrairNucleo,
   blocoRegras,
   resumirAvancos,
