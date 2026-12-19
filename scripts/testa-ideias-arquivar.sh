@@ -14,6 +14,7 @@ cp "$SRC/scripts/ideias.cjs" "$SB/scripts/"
 cp "$SRC/scripts/lib/backup-rotativo.cjs" "$SB/scripts/lib/"
 cp "$SRC/hooks/lib/trava-jsonl.cjs" "$SB/hooks/lib/"
 cp "$SRC/hooks/lib/projetos.cjs" "$SB/hooks/lib/"
+cp "$SRC/hooks/lib/raiz.cjs" "$SB/hooks/lib/"
 cp "$SRC/hooks/lib/resolver-executavel.cjs" "$SB/hooks/lib/"
 
 cd "$SB" || exit 1
