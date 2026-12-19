@@ -18,7 +18,22 @@ const dia = (d) => Math.round((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoj
 let linhas;
 try {
   if (!ARQ) throw new Error('raiz de dados nao encontrada');
-  linhas = fs.readFileSync(ARQ, 'utf8').split(/\r?\n/).filter((l) => l.trim()).map(JSON.parse);
+  if (!fs.existsSync(ARQ)) throw new Error('arquivo nao existe');
+  // Vivo + arquivo (ideias-arquivo.jsonl). Só o require cai para o vivo sozinho.
+  let lerComArquivo = null;
+  try {
+    ({ lerComArquivo } = require(path.join(__dirname, '..', 'hooks', 'lib', 'trava-jsonl.cjs')));
+  } catch (e) {
+    lerComArquivo = null;
+  }
+  let brutas;
+  if (lerComArquivo) {
+    const { vivo, arquivo } = lerComArquivo(ARQ);
+    brutas = vivo.concat(arquivo);
+  } else {
+    brutas = fs.readFileSync(ARQ, 'utf8').split(/\r?\n/).filter((l) => l.trim());
+  }
+  linhas = brutas.map(JSON.parse);
 } catch (e) {
   console.log('FALHA AO LER ' + (ARQ || 'ideias.jsonl (raiz nao resolvida)') + ': ' + e.message);
   console.log('Diga na mensagem que a apuracao falhou — nao invente numero.');

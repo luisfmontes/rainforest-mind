@@ -1293,6 +1293,196 @@ function cmdBackup() {
   console.log(`backup: ${caminhoBackup}`);
 }
 
+// Comando: podar — tira do banco vivo o que a reconciliação já substituiu e que
+// nenhum resumo vivo ainda precisa, e guarda cada linha numa cópia com o mesmo
+// esquema (<raiz>/rainforest-arquivo.db). Design 2026-12-19-arquivar-e-podar, D6–D10.
+// Sai do vivo: observação substituída sem resumo vivo no grupo, resumo invalidado,
+// e as linhas de uso_memoria dessas referências. Fica: substituída cujo grupo
+// (projeto, consolidada_em) tem resumo com invalidado_em nulo (D7).
+function filtrosDaPoda() {
+  const SQL_PODAVEIS_OBS = `SELECT o.id FROM observacoes o WHERE o.substituida_por IS NOT NULL AND NOT EXISTS (SELECT 1 FROM resumos r WHERE r.projeto = o.projeto AND r.criada_em = o.consolidada_em AND r.invalidado_em IS NULL)`;
+  const SQL_PODAVEIS_RESUMOS = `SELECT id FROM resumos WHERE invalidado_em IS NOT NULL`;
+  return {
+    observacoes: `id IN (${SQL_PODAVEIS_OBS})`,
+    resumos: `id IN (${SQL_PODAVEIS_RESUMOS})`,
+    uso_memoria: `(origem = 'observacao' AND ref_id IN (${SQL_PODAVEIS_OBS})) OR (origem = 'resumo' AND ref_id IN (${SQL_PODAVEIS_RESUMOS}))`,
+  };
+}
+
+// Cria no arquivo a mesma tabela que existe no vivo (mesmo DDL: PK, UNIQUE, colunas
+// na mesma ordem). Não cria FTS nem gatilho: o arquivo é só depósito.
+function criarTabelaNoArquivo(conexao, nome) {
+  const jaExiste = conexao.prepare(`SELECT name FROM arq.sqlite_master WHERE type = 'table' AND name = ?`).get(nome);
+  if (jaExiste) return;
+  const linha = conexao.prepare(`SELECT sql FROM main.sqlite_master WHERE type = 'table' AND name = ?`).get(nome);
+  if (!linha || !linha.sql) throw new Error(`tabela ${nome} não existe no banco vivo`);
+  const ddl = linha.sql.replace(new RegExp(`^CREATE TABLE\\s+${nome}\\b`), `CREATE TABLE arq.${nome}`);
+  if (ddl === linha.sql) throw new Error(`não achei o CREATE TABLE de ${nome} para copiar`);
+  conexao.exec(ddl);
+}
+
+// Move em duas transações (revisão 1, achado 4): a primeira copia para o arquivo e comita; a segunda confere e apaga do vivo. Antes de apagar, confere com EXCEPT que cada linha movida
+// está no arquivo IGUAL (linha inteira), e depois que o DELETE apagou a mesma
+// quantidade que a contagem prévia. Ordem do DELETE: uso, resumos, observações —
+// o uso ainda enxerga as observações e os resumos ao calcular o filtro.
+function podarNaTransacao(conexao, filtros) {
+  const ordem = ['uso_memoria', 'resumos', 'observacoes'];
+  const reverter = (e) => {
+    try {
+      conexao.exec('ROLLBACK');
+    } catch (eRb) {
+      throw new Error(`${e.message}; o ROLLBACK também falhou: ${eRb.message}`);
+    }
+    return e;
+  };
+
+  // Transação 1: só copia para o arquivo. Se falhar, o vivo não perdeu nada.
+  conexao.exec('BEGIN');
+  try {
+    for (const t of ordem) {
+      conexao.exec(`INSERT OR IGNORE INTO arq.${t} SELECT * FROM main.${t} WHERE ${filtros[t]}`);
+    }
+    conexao.exec('COMMIT');
+  } catch (e) {
+    throw reverter(e);
+  }
+
+  // Transação 2: confere que cada linha está no arquivo igual e apaga do vivo.
+  const antes = {};
+  for (const t of ordem) {
+    antes[t] = conexao.prepare(`SELECT COUNT(*) AS n FROM main.${t} WHERE ${filtros[t]}`).get().n;
+  }
+  conexao.exec('BEGIN');
+  try {
+    for (const t of ordem) {
+      const sobra = conexao.prepare(`SELECT COUNT(*) AS n FROM (SELECT * FROM main.${t} WHERE ${filtros[t]} EXCEPT SELECT * FROM arq.${t})`).get().n;
+      if (sobra !== 0) throw new Error(`${sobra} linha(s) de ${t} não chegaram iguais ao arquivo`);
+    }
+    const movidos = {};
+    for (const t of ordem) {
+      movidos[t] = conexao.prepare(`DELETE FROM main.${t} WHERE ${filtros[t]}`).run().changes;
+      if (movidos[t] !== antes[t]) throw new Error(`${t}: apaguei ${movidos[t]}, contei ${antes[t]}`);
+    }
+    conexao.exec('COMMIT');
+    return movidos;
+  } catch (e) {
+    const causa = reverter(e).message;
+    const erro = new Error('podar: REVERTIDO no vivo; as cópias ficaram no arquivo (repetir é seguro)');
+    erro.fase = 'vivo';
+    erro.causa = causa;
+    throw erro;
+  }
+}
+
+function cmdPodar() {
+  if (process.argv.includes('--help')) {
+    console.log('Uso: node scripts/memoria.cjs podar [--seco]');
+    console.log('Move para <raiz>/rainforest-arquivo.db as observações substituídas sem resumo vivo no grupo,');
+    console.log('os resumos invalidados e as linhas de uso_memoria dessas referências. Faz backup antes e VACUUM depois.');
+    console.log('--seco só imprime as contagens, sem tocar o banco.');
+    console.log('Restaurar uma linha (SQL, sem comando próprio; troque <raiz> e <id>):');
+    console.log(`ATTACH '<raiz>/rainforest-arquivo.db' AS arq;`);
+    console.log('INSERT INTO observacoes SELECT * FROM arq.observacoes WHERE id = <id>;');
+    console.log("UPDATE observacoes SET substituida_por = NULL WHERE id = <id>;  -- sem isso, o próximo podar move a linha de novo");
+    console.log('INSERT INTO resumos SELECT * FROM arq.resumos WHERE id = <id>;');
+    console.log("INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;");
+    console.log("INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'resumo' AND ref_id = <id>;");
+    console.log("-- restaurar é mover de volta: apague do arquivo o que voltou, senão a cópia velha trava o próximo podar");
+    console.log("DELETE FROM arq.observacoes WHERE id = <id>;");
+    console.log("DELETE FROM arq.resumos WHERE id = <id>;");
+    console.log("DELETE FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;");
+    console.log("DELETE FROM arq.uso_memoria WHERE origem = 'resumo' AND ref_id = <id>;");
+    console.log('DETACH arq;');
+    return;
+  }
+
+  const seco = process.argv.includes('--seco');
+  const { raiz, caminhoDb } = resolverCaminhos();
+  const filtros = filtrosDaPoda();
+
+  if (seco) {
+    const conexao = fs.existsSync(caminhoDb) ? abrirBancoSomenteLeitura(caminhoDb) : null;
+    if (!conexao) {
+      console.error(`ERRO: banco indisponível em ${caminhoDb}`);
+      process.exit(1);
+    }
+    for (const t of ['observacoes', 'resumos', 'uso_memoria']) {
+      console.log(`${t}: ${conexao.prepare(`SELECT COUNT(*) AS n FROM main.${t} WHERE ${filtros[t]}`).get().n}`);
+    }
+    conexao.close();
+    return;
+  }
+
+  if (!fs.existsSync(caminhoDb)) {
+    console.error(`ERRO: banco não existe em ${caminhoDb}`);
+    process.exit(1);
+  }
+
+  // Trava da manutenção (D9): o PID gravado no lock do dia tem de estar morto.
+  // Lido com Number(), não com donoPid(): o hook grava o PID puro, sem espaço depois.
+  const { processoVivo } = require('../hooks/lib/trava-jsonl.cjs');
+  const agora = new Date();
+  const dataDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const ontem = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 1);
+  for (const [rotulo, dia] of [['do dia', dataDe(agora)], ['de ontem', dataDe(ontem)]]) {
+    const trava = path.join(raiz, `manutencao-${dia}.lock`);
+    if (!fs.existsSync(trava)) continue;
+    const pid = Number(fs.readFileSync(trava, 'utf8').trim());
+    if (!Number.isInteger(pid) || pid <= 0) {
+      console.error(`podar: trava da manutenção ${rotulo} ilegível em ${trava} — tente depois`);
+      process.exit(1);
+    }
+    if (processoVivo(pid)) {
+      console.error(`podar: manutenção ${rotulo} em curso (PID ${pid}) — tente depois`);
+      process.exit(1);
+    }
+  }
+
+  let backup;
+  try {
+    backup = fazerBackupDoBanco(caminhoDb);
+  } catch (e) {
+    console.error(`ERRO: ${e.message}`);
+    process.exit(1);
+  }
+  console.log(`backup: ${backup}`);
+
+  const caminhoArq = path.join(raiz, 'rainforest-arquivo.db');
+  const bytesAntes = fs.statSync(caminhoDb).size;
+  const conexao = abrirBanco(caminhoDb);
+  // ATTACH fica FORA da transação: o SQLite recusa ATTACH dentro dela.
+  conexao.exec(`ATTACH '${caminhoArq.replace(/'/g, "''")}' AS arq`);
+  let movidos;
+  try {
+    for (const t of ['observacoes', 'resumos', 'uso_memoria']) criarTabelaNoArquivo(conexao, t);
+    movidos = podarNaTransacao(conexao, filtros);
+  } catch (e) {
+    if (e.fase === 'vivo') {
+      console.error(e.message);
+      console.error(`  causa: ${e.causa}`);
+    } else {
+      console.error(`podar: REVERTIDO — ${e.message}`);
+    }
+    conexao.exec('DETACH arq');
+    conexao.close();
+    process.exit(1);
+  }
+  try {
+    conexao.exec('DETACH arq');
+    conexao.exec('VACUUM');
+    conexao.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch (e) {
+    console.error(`podar: dados movidos; VACUUM falhou: ${e.message}`);
+    conexao.close();
+    return;
+  }
+  conexao.close();
+  const bytesDepois = fs.statSync(caminhoDb).size;
+  console.log(`movidas: observacoes ${movidos.observacoes}, resumos ${movidos.resumos}, uso_memoria ${movidos.uso_memoria}`);
+  console.log(`banco: ${bytesAntes} -> ${bytesDepois}`);
+  console.log('podar: ok');
+}
+
 // Função auxiliar: ler FOCO.md e extrair campos estruturados (datas, prazos, pastas).
 // Retorna array de objetos {campo, valor, linha}.
 function lerFoco(caminhoFoco) {
@@ -1345,13 +1535,11 @@ function lerFoco(caminhoFoco) {
 // Função auxiliar: ler ideias.jsonl e extrair metadados das ideias.
 // Retorna array de objetos com campos: id, titulo, projeto, status, tipo, plantada_em, gancho, conteudo.
 function lerIdeias(caminhoIdeias) {
-  if (!fs.existsSync(caminhoIdeias)) {
-    return [];
-  }
-
   try {
-    const conteudo = fs.readFileSync(caminhoIdeias, 'utf8');
-    const linhas = conteudo.split('\n').filter(l => l.trim());
+    // Vivo + arquivo (ideias-arquivo.jsonl). require preguiçoso, dentro da função.
+    const { lerComArquivo } = require('../hooks/lib/trava-jsonl.cjs');
+    const { vivo, arquivo } = lerComArquivo(caminhoIdeias);
+    const linhas = vivo.concat(arquivo).filter(l => l.trim());
     const ideias = [];
 
     for (const linha of linhas) {
@@ -2558,9 +2746,11 @@ async function main() {
       return await cmdManutencao();
     case 'utilidade':
       return cmdUtilidade();
+    case 'podar':
+      return cmdPodar();
     default:
       console.error(`Comando desconhecido: ${cmd}`);
-      console.error('Use: iniciar | esquema | buscar | backup | reindexar | consolidar | reconciliar | manutencao | utilidade');
+      console.error('Use: iniciar | esquema | buscar | backup | reindexar | consolidar | reconciliar | manutencao | utilidade | podar');
       process.exit(1);
   }
 }

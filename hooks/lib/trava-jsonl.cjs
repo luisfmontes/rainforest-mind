@@ -221,6 +221,20 @@ function indicePorId(linhas, alvoId, caminho) {
   throw new Erro(`id '${alvoId}' nao existe no arquivo`);
 }
 
+// Arquivo de linhas finais (colhida, unificada, descartada) ao lado do vivo.
+// Mesmo diretorio, sufixo -arquivo: ideias.jsonl -> ideias-arquivo.jsonl.
+function caminhoDoArquivo(alvo) {
+  return alvo.replace(/\.jsonl$/, "-arquivo.jsonl");
+}
+
+// Vivo e arquivo, lidos agora. Ausencia vale zero linhas nos dois casos.
+function lerComArquivo(alvo) {
+  return {
+    vivo: lerVivo(alvo, { exigeExistir: false }),
+    arquivo: lerVivo(caminhoDoArquivo(alvo), { exigeExistir: false }),
+  };
+}
+
 module.exports = {
   Erro,
   Trava,
@@ -231,4 +245,6 @@ module.exports = {
   sleepSync,
   donoPid,
   processoVivo,
+  caminhoDoArquivo,
+  lerComArquivo,
 };

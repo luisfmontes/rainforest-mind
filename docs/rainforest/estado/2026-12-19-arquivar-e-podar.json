@@ -1,0 +1,160 @@
+{
+  "slug": "2026-12-19-arquivar-e-podar",
+  "titulo": "Arquivo de ideias colhidas e poda da memória substituída",
+  "criado_em": "2026-12-19",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-19-arquivar-e-podar.md",
+    "aprovacao": "Luis 2026-12-19: Q1 A + Q2 A recomendadas, depois vai no automatico; suposicoes marcadas para veto no PR",
+    "em": "2026-12-19"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-19-arquivar-e-podar.md",
+    "tarefas": 4,
+    "paralelas": [
+      1,
+      2
+    ],
+    "leitor_cego": "2 bloqueantes e 7 maiores corrigidos no plano",
+    "em": "2026-12-19"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-19",
+    "em": "2026-12-19",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "tarefas_ok": 5,
+    "tarefas": 5,
+    "comando": "bash scripts/testa-memoria-podar.sh; bash scripts/testa-arquivo-leitores.sh; bash scripts/testa-ideias-arquivar.sh; bash scripts/testa-ponte.sh; bash scripts/testa-setup.sh",
+    "saida": "placar: 33 ok, 0 falha(s) | placar: 14 ok, 0 falha(s) | placar: 16 ok, 0 falha(s) | resultado: 60 ok, 0 falha(s) | resultado: 84 ok, 0 falha(s)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-ideias-arquivar.sh, caso colhida vai para o arquivo"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-memoria-podar.sh, caso substituida presa a resumo vivo fica"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-arquivo-leitores.sh, caso backup leva o ideias-arquivo.jsonl"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto e numero de versao, sem comportamento"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "testa-arquivo-leitores.sh, caso backup leva o rainforest-arquivo.db"
+      }
+    ],
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "b56766c556ba017ad57a5569b3019f082902e5c7",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-19-arquivar-e-podar.json"
+      ]
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "af9e1688664ecb854",
+        "veredito": "ok",
+        "em": "2026-12-19",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-af9e1688664ecb854.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "32c07d12309ffddae8e8931fb548db1bebd2866f",
+    "head": "b56766c556ba017ad57a5569b3019f082902e5c7",
+    "em": "2026-12-19",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad028fa79f4177401",
+            "veredito": "reprovado",
+            "em": "2026-12-19",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-ad028fa79f4177401.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a5bfb9728dc758e11",
+            "veredito": "ok",
+            "em": "2026-12-19",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-a5bfb9728dc758e11.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a636e71538b70c74e",
+            "veredito": "ok",
+            "em": "2026-12-19",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-a636e71538b70c74e.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aee83a009d336d491",
+            "veredito": "ok",
+            "em": "2026-12-19",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-aee83a009d336d491.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-19",
+    "comando": "bash scripts/testa-ideias-arquivar.sh && bash scripts/testa-memoria-podar.sh && bash scripts/testa-arquivo-leitores.sh && bash scripts/testa-versao.sh && node scripts/conferir-versao.cjs",
+    "saida": "placar 16 ok 0 falha; placar 33 ok 0 falha; placar 14 ok 0 falha; testa-versao exit 0; versao 2.39.0 exit 0. Copia real em caixa RFM_ROOT: arquivar vivo 1029->365, arquivo 664, soma 1029, 0 linhas diferentes, status vivo plantada,em-colheita, segundo arquivar nada a mover, editar/plantar id arquivado exit 1; podar --seco 8780/228/4967; podar moveu 8780/228/4967, banco 21688320->16355328 bytes, segunda poda move zero. Caixas: conferir-caixas 0 achado novo; testa-ponte 60, testa-ponte-entrevista 96, testa-ponte-glossario 25, testa-ponte-sem-foco 12, testa-setup 84. Vizinhas: testa-ideias 155, testa-memoria 42, testa-backup-gravar 36, testa-backup-estado 58, testa-varrer 36, testa-sugerir-elaboracoes 12, testa-leitores-canonicos 12, todas 0 falha.",
+    "sensor_externo": "bash scripts/testa-ideias-arquivar.sh",
+    "head": "b56766c556ba017ad57a5569b3019f082902e5c7"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-19"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-19",
+      "de": "revisar",
+      "motivo": "conferir-caixas do verificar: 6 baterias sem trava-jsonl.cjs/raiz.cjs na caixa (commit 5ac46a6)"
+    }
+  ]
+}

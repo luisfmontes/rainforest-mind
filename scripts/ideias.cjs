@@ -107,6 +107,7 @@ const RE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // 2026-08-23). Ver hooks/lib/trava-jsonl.cjs para o porque de cada um.
 const TravaJsonl = require("../hooks/lib/trava-jsonl.cjs");
 const { Erro, comTrava: comTravaComum, lerVivo: lerVivoComum, parseLinhas: parseLinhasComum, indicePorId: indicePorIdComum } = TravaJsonl;
+const { caminhoDoArquivo, lerComArquivo } = TravaJsonl;
 
 // --------------------------------------------------------------------------
 // vocabulario de projeto — slug fechado, caminho FORA do dado
@@ -229,7 +230,18 @@ function parseLinhas(linhas) {
 }
 
 function indicePorId(linhas, alvoId) {
-  return indicePorIdComum(linhas, alvoId, ALVO);
+  try {
+    return indicePorIdComum(linhas, alvoId, ALVO);
+  } catch (e) {
+    if (!(e instanceof Erro) || !e.message.endsWith("nao existe no arquivo")) throw e;
+    // D4: id ausente do vivo — so entao se olha o arquivo, uma vez, e so para recusar.
+    const arquivo = lerVivoComum(caminhoDoArquivo(ALVO), { exigeExistir: false });
+    const arquivado = parseLinhasComum(arquivo, caminhoDoArquivo(ALVO)).some((o) => o && o.id === alvoId);
+    if (arquivado) {
+      throw new Erro(`id '${alvoId}' está no ideias-arquivo.jsonl (status final, arquivado) — não se edita`);
+    }
+    throw e;
+  }
 }
 
 function serializar(obj) {
@@ -373,8 +385,12 @@ function cmdPlantar(_args) {
   validarEntrada(novo);
   comTrava(() => {
     const antes = lerVivo();
+    const arquivo = lerComArquivo(ALVO).arquivo;
     if (parseLinhas(antes).some((o) => o.id === novo.id)) {
       throw new Erro(`ja existe ideia com id '${novo.id}' — escolha outro`);
+    }
+    if (parseLinhas(arquivo).some((o) => o.id === novo.id)) {
+      throw new Erro(`ja existe ideia com id '${novo.id}' no ideias-arquivo.jsonl — escolha outro`);
     }
     novo.status = "plantada";
     novo.plantada_em = hoje();
@@ -797,7 +813,8 @@ function cmdProjetos(args) {
     // um slug em uso deixa o dado orfao sem ninguem notar.
     let emUso = [];
     try {
-      emUso = parseLinhas(lerVivo())
+      const { vivo, arquivo } = lerComArquivo(ALVO);
+      emUso = parseLinhas(vivo.concat(arquivo))
         .filter((o) => o.projeto === args.remover)
         .map((o) => o.id);
     } catch {
@@ -935,12 +952,94 @@ function cmdNormalizarProjetos(args) {
   });
 }
 
+function cmdArquivar(_args) {
+  comTrava(() => {
+    const antes = lerVivo();
+    const arq = caminhoDoArquivo(ALVO);
+    const arquivoAntes = lerComArquivo(ALVO).arquivo;
+    const objs = parseLinhas(antes);
+    // parseLinhas tolera e descarta a ultima linha invalida: sem esta conferencia o
+    // indice de cada linha deslocaria. Recusa antes de gravar qualquer coisa.
+    if (objs.length !== antes.length) {
+      throw new Erro(`ultima linha de ${ALVO_NOME} nao e JSON valido — conserte antes de arquivar`);
+    }
+    // Linha final que já está no arquivo: se igual byte a byte, não anexa de novo mas
+    // sai do vivo; se o mesmo id tiver outro conteúdo, recusa antes de qualquer escrita.
+    const objsArquivo = parseLinhas(arquivoAntes);
+    if (objsArquivo.length !== arquivoAntes.length) {
+      throw new Erro(`ultima linha de ${caminhoDoArquivo(ALVO)} nao e JSON valido — conserte antes de arquivar`);
+    }
+    const noArquivo = new Map(objsArquivo.map((o, i) => [o.id, arquivoAntes[i]]));
+    const movidas = [];
+    const jaArquivadas = [];
+    const abertasLinhas = [];
+    antes.forEach((linha, i) => {
+      if (!FECHADOS.has(objs[i].status)) {
+        abertasLinhas.push(linha);
+        return;
+      }
+      if (noArquivo.has(objs[i].id)) {
+        if (noArquivo.get(objs[i].id) !== linha) {
+          throw new Erro(`id '${objs[i].id}' já está no ideias-arquivo.jsonl com conteúdo diferente — confira à mão`);
+        }
+        jaArquivadas.push(linha);
+      } else {
+        movidas.push(linha);
+      }
+    });
+    if (movidas.length === 0 && jaArquivadas.length === 0) {
+      console.log("arquivar: nada a mover");
+      return;
+    }
+
+    const arquivoExistia = fs.existsSync(arq);
+    const copia = path.join(DIR_BACKUP, `ideias-arquivo-${carimboAgora()}.jsonl`);
+    const novoArquivo = arquivoAntes.concat(movidas);
+    fs.mkdirSync(DIR_BACKUP, { recursive: true });
+    if (arquivoExistia) fs.copyFileSync(arq, copia);
+    const restaurarArquivo = () => {
+      if (arquivoExistia) fs.copyFileSync(copia, arq);
+      else if (fs.existsSync(arq)) fs.unlinkSync(arq);
+    };
+
+    try {
+      const tmp = `${arq}.tmp`;
+      fs.writeFileSync(tmp, novoArquivo.join("\n") + "\n", "utf8");
+      fs.renameSync(tmp, arq);
+
+      // releitura do disco: contagem = antiga + movidas, e cada linha igual, byte a byte
+      const relidas = lerComArquivo(ALVO).arquivo;
+      const problemas = [];
+      if (relidas.length !== novoArquivo.length) {
+        problemas.push(`contagem no disco ${relidas.length} != esperada ${novoArquivo.length}`);
+      }
+      novoArquivo.forEach((linha, i) => {
+        if (relidas[i] !== linha) problemas.push(`linha ${i + 1} do arquivo diferente da esperada`);
+      });
+      if (problemas.length) {
+        throw new Erro(`arquivar REVERTIDO no arquivo — ${problemas.join("; ")}`);
+      }
+
+      console.log(`  movidas: ${movidas.length + jaArquivadas.length}`);
+      console.log(`  vivo: ${antes.length} -> ${abertasLinhas.length}`);
+      console.log(`  arquivo: ${arquivoAntes.length} -> ${novoArquivo.length}`);
+      gravar(antes, abertasLinhas, new Set(antes.map((_, i) => i)), "arquivar");
+    } catch (e) {
+      restaurarArquivo();
+      throw e;
+    }
+  });
+}
+
 function cmdListar(args) {
   const objs = parseLinhas(lerVivo());
   const hjStr = hoje();
   const hjTs = parseISODate(hjStr);
   const alvoStatus = args.status;
-  let itens = objs.filter((o) => alvoStatus === "todos" || o.status === alvoStatus);
+  // Status final pede o arquivo tambem: colhida e unificada moram la depois do arquivar.
+  const incluiArquivo = alvoStatus === "todos" || FECHADOS.has(alvoStatus);
+  const origem = incluiArquivo ? objs.concat(parseLinhas(lerComArquivo(ALVO).arquivo)) : objs;
+  let itens = origem.filter((o) => alvoStatus === "todos" || o.status === alvoStatus);
   if (args.tipo !== "todos") {
     itens = itens.filter((o) => (o.tipo || "ideia") === args.tipo);
   }
@@ -1143,6 +1242,7 @@ const SUBCOMANDOS = {
     fn: cmdDescartar,
   },
   conferir: { options: {}, fn: cmdConferir },
+  arquivar: { options: {}, fn: cmdArquivar },
   projetos: {
     options: {
       registrar: { required: false },

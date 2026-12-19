@@ -1,0 +1,111 @@
+Data: 2026-12-19
+Termos: arquivar, podar, ideias-arquivo, substituida_por, invalidado_em, VACUUM
+
+$ gh issue list --state all --search "arquivar" --limit 200 --json number,title,state
+[{"number":642,"state":"CLOSED","title":"conta.cjs: troca reconciliada após /login de fora deixa estacionado-<pasta>.json órfão e a troca seguinte falha com saida_ocupada"}]
+
+
+$ gh issue list --state all --search "podar" --limit 200 --json number,title,state
+[{"number":200,"state":"CLOSED","title":"A skill limpar remove worktree LIMPO de outra sessao sem perguntar — classifica por sujeira, nunca por dono"}]
+
+
+$ gh issue list --state all --search "ideias-arquivo" --limit 200 --json number,title,state
+[{"number":762,"state":"OPEN","title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"},{"number":796,"state":"CLOSED","title":"Colheita fecha família como 'coberta pelo texto' e ela volta 9 vezes em 8 semanas"},{"number":559,"state":"CLOSED","title":"setup.cjs: config.json nao-objeto passa pelo --aplicar; ensaio cala o criar() no escopo projeto"},{"number":199,"state":"CLOSED","title":".ideias-backups sem rodizio: 430 copias e 232 MB medidos, com o molde do rodizio pronto no foco.cjs"},{"number":419,"state":"CLOSED","title":"gate-publicacao-destino: remoto GitLab sempre sai 'desconhecida' e barra repo privado de trabalho"},{"number":436,"state":"CLOSED","title":"memoria-assunto: medicao da regua D7 com 3 distorcoes antes da colheita"},{"number":340,"state":"CLOSED","title":"veredito grava caminho absoluto do transcrito (pasta pessoal) no estado versionado — repo público"},{"number":196,"state":"CLOSED","title":"conferir-fluxo creep nao isenta relatorios/**, e recusa por arquivo que por construcao nao pode ter tarefa"},{"number":125,"state":"CLOSED","title":"Nenhum dado do rainforest tem copia fora da maquina — e a primeira pergunta e para onde"},{"number":194,"state":"CLOSED","title":"atualizar-cli.sh sem o lock por mkdir que os dois refreshers ja tem — e nenhuma bateria exercita esse lock"},{"number":112,"state":"CLOSED","title":"run-vigia.ps1 grava o ERROS.md em duas raizes diferentes — e com RFM_ROOT definido elas se partem"},{"number":3,"state":"CLOSED","title":"conferir esta vermelho desde 11/08 e nao tem como ficar verde: 35 abertas sem gancho, e o reparar recusa sem texto a mao"},{"number":303,"state":"CLOSED","title":"Gemeo Python de conferir-entrega congelou: 21 falhas na main e o portao do CONTRIBUTING esta vermelho"},{"number":210,"state":"CLOSED","title":"Entrega vazia + --paralelo: o conjunto do agente e vazio, entao a checagem 4 nunca reprova"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"},{"number":75,"state":"CLOSED","title":"Nao existe varredura de contexto apodrecido: a regra 5 depende de eu lembrar, e FOCO.md desatualizado e pior que ausente"},{"number":237,"state":"CLOSED","title":"gate-publicacao-destino le id publico do GitHub como telefone, e a mensagem manda confirmar sem haver como"},{"number":16,"state":"CLOSED","title":"Nenhuma bateria roda sozinha: sem CI, a catraca depende de alguem lembrar (a de nucleos ficou vermelha 3 dias)"},{"number":291,"state":"CLOSED","title":"Regra 6: \"conserta na hora\" nao diz em QUE repo, e eu fui consertar o do vizinho"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":230,"state":"CLOSED","title":"conferir-mutacao.cjs entrega a --bateria ao cmd.exe no Windows: 'rm ...; python ...' apagou o venv e o arquivo de teste, e o baseline saiu VERDE"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"},{"number":83,"state":"CLOSED","title":"Critério de plano só mede o que a máquina lê — passou verde com feature inutilizável e com dado pessoal em repo público"},{"number":76,"state":"CLOSED","title":"A regra 14 descobre ferramenta ausente tropecando: falta um catalogo do que existe na maquina"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":25,"state":"CLOSED","title":"A regra de branch so conhece `main`, e nao tem nocao de dono — commitei em cima de outra sessao"}]
+
+
+$ gh issue list --state all --search "substituida_por" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "invalidado_em" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "VACUUM" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "arquivar" --limit 200 --json number,title,state
+[{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"}]
+
+
+$ gh pr list --state all --search "podar" --limit 200 --json number,title,state
+[{"number":361,"state":"MERGED","title":"Vigias: falha recorrente com impressao digital enxertada do reef"},{"number":8,"state":"MERGED","title":"Regra 17 estava cega por construcao: o pid gravado era uma shell efemera"}]
+
+
+$ gh pr list --state all --search "ideias-arquivo" --limit 200 --json number,title,state
+[{"number":828,"state":"MERGED","title":"Colheita de observação exige destino (2.37.0)"},{"number":782,"state":"MERGED","title":"Livro de repos fora do git, na raiz de dados (2.25.0)"},{"number":646,"state":"MERGED","title":"Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0)"},{"number":676,"state":"MERGED","title":"Exigir avisa quando o contexto da sessão está alto (2.11.0)"},{"number":655,"state":"MERGED","title":"Leitor cego no plano e diagnóstico cego no depurar (2.6.0)"},{"number":432,"state":"MERGED","title":"Versao 1.48.0: enxerto do mattpocock/skills v1.3"},{"number":406,"state":"MERGED","title":"Revisao bimestral 2026-10-05: 214 observacoes triadas, v1.41.0"},{"number":50,"state":"MERGED","title":"Aposenta o gemeo python do ideias"},{"number":190,"state":"MERGED","title":"Inventario do acervo parado: tres mapas, e o manifesto que admite os cinco agentes negados"},{"number":11,"state":"MERGED","title":"Tres ajustes pos-merge: a regra que convidava o erro, a trava de versao, e o teste que herdava dado quebrado"},{"number":19,"state":"MERGED","title":"Bateria que so passa na maquina do dono nao e evidencia: as duas ultimas ficam hermeticas (#16)"},{"number":122,"state":"MERGED","title":"Fecha #118: o backup diario do sentinela nunca fez backup — e empurrava sozinho para um repo publico"},{"number":256,"state":"MERGED","title":"repo: ignora o cache de marketplace e registra o erro do sentinela de 11/09"},{"number":236,"state":"MERGED","title":"Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)"},{"number":59,"state":"MERGED","title":"O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"},{"number":17,"state":"MERGED","title":"Nenhuma bateria roda sozinha: CI que roda as 20 baterias a cada PR (#16)"},{"number":119,"state":"MERGED","title":"Edicoes de regra dos cachos: a regra 12 parte em duas, mais regra 16, regra 3 e o cacho dos pequenos"},{"number":139,"state":"MERGED","title":"Gate de worktree: decidir escrita por token, e isentar o scratchpad da sessao"},{"number":78,"state":"MERGED","title":"design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao"},{"number":123,"state":"MERGED","title":"Fecha #112: o vigias/ERROS.md passa a ter UMA raiz, e ela e o plugin"},{"number":40,"state":"MERGED","title":"A statusline sai de ~/.claude e entra no plugin, e a bateria de saude para de vazar temporario"},{"number":13,"state":"MERGED","title":"Conferencia de entrega e teste de saude sobrevivem a despacho paralelo"},{"number":191,"state":"MERGED","title":"Plano da camada Obsidian: a skill montar-corpus, com dois cortes de escopo"},{"number":60,"state":"MERGED","title":"Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture"},{"number":9,"state":"MERGED","title":"As tres costuras da esteira: decisao, opcao morta e creep deixam de evaporar"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"},{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"},{"number":129,"state":"MERGED","title":"Versao 0.78.0: o release que o repo nao sabia que devia, e 34 correcoes no README"}]
+
+
+$ gh pr list --state all --search "substituida_por" --limit 200 --json number,title,state
+[{"number":305,"state":"MERGED","title":"Memória: reconciliação na escrita e consolidação automática"}]
+
+
+$ gh pr list --state all --search "invalidado_em" --limit 200 --json number,title,state
+[{"number":596,"state":"MERGED","title":"Apoio ao dev, lote 4: busca com trecho, resumo invalidado, posicao servida (1.78.0)"}]
+
+
+$ gh pr list --state all --search "VACUUM" --limit 200 --json number,title,state
+[{"number":359,"state":"MERGED","title":"backup-db-vivo: backup externo com o rainforest.db aberto, 1.30.1"}]
+
+
+$ git ls-remote --heads origin | grep -F "arquivar"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "podar"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "ideias-arquivo"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "substituida_por"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "invalidado_em"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "VACUUM"
+(vazio)
+
+$ git log --all --grep="arquivar" --oneline
+c2fdd79b Conta e vigia: -Teste só leitura, aviso da pasta manual, estado segue o login (1.74.0) (#588)
+014faf21 Arquiva o fluxo 8 (handover e regente)
+13b552c6 Titulo da sessao marca se o fluxo fechou ou onde parou (#274)
+63afa051 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
+1b18a725 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
+f8b43624 Sentinela ganha triagem matinal do inbox Gmail (somente leitura); v0.18.0
+64a92d05 Sentinela ganha triagem matinal do inbox Gmail (somente leitura); v0.18.0
+
+$ git log --all --grep="podar" --oneline
+60628c0fd Regra 17 estava cega por construcao: o pid gravado era uma shell efemera (#8)
+c70f1f998 Regra 17 estava cega por construcao: o pid gravado era uma shell efemera (#8)
+
+$ git log --all --grep="ideias-arquivo" --oneline
+(vazio)
+
+$ git log --all --grep="substituida_por" --oneline
+8b12d51d utilidade: servida substituida pela reconciliacao ainda casa com o id (tarefa 6)
+039e1d04 fluxo memoria-reconciliacao: verificar fecha ok, 9 de 9 criterios
+552b2d01 fluxo memoria-reconciliacao: integra conserto dos 2 achados e reabre executar ok
+3cecf174 fluxo memoria-reconciliacao: guarda de candidata oferecida e de direcao temporal
+95f74499 fluxo memoria-reconciliacao: revisar reprova com 2 achados bloqueantes
+655ea6cd manutencao: garante esquema antes de rodar e nao morre no meio
+20ec41e4 Plano: a manutencao precisa migrar o esquema e registrar falha no log
+4128e622 Plano: a leitura de resumos sai do escopo do filtro da tarefa 3
+1060ed9c memoria: substituida_por IS NULL em todo caminho de leitura
+0ed69b90 memoria: reconciliar relê o estado antes de sondar cada observacao
+413525e1 memoria: reconciliar store/update/merge/skip do acervo pendente
+74e99672 memoria: colunas substituida_por e reconciliada_em em observacoes
+
+$ git log --all --grep="invalidado_em" --oneline
+(vazio)
+
+$ git log --all --grep="VACUUM" --oneline
+e72d4514 backup: gravar zipa copia VACUUM INTO do banco; conferir prova por integrity_check
+8b48c302 saude: pendencia de marca d'agua mais antiga por ordem explicita
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+
+$ cat <dados>/ideias.jsonl
+(vazio)
+

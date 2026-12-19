@@ -10,6 +10,18 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.39.0 — 2026-12-19
+
+Ideia colhida e memória substituída saem do arquivo vivo, sem perda: vão para um arquivo ao lado.
+
+- **`ideias.cjs arquivar`** move para `ideias-arquivo.jsonl`, na mesma pasta de dados, toda ideia com status final: `colhida`, `descartada` ou `unificada`. O `ideias.jsonl` fica só com as abertas (`plantada` e `em-colheita`). Cada linha movida chega ao arquivo igual à original, e se alguma não chegar, o movimento é revertido.
+- **Id arquivado não se replanta nem se edita.** `plantar` recusa um id que está no arquivo. `editar`, `colher`, `descartar`, `unificar` e `reparar` recusam e dizem em qual arquivo a linha está.
+- **Quem lê o histórico lê os dois arquivos:** `listar` com status final ou `todos`, a checagem de id no `plantar`, o `reindexar` (índice de busca das ideias), o `varrer`, o `sugerir-elaboracoes` e a remoção de projeto no `setup`. O `semear` segue lendo só o vivo.
+- **O backup inclui `ideias-arquivo.jsonl`.** Sem isso, o histórico sairia do backup no instante em que fosse arquivado.
+- **`memoria.cjs podar`** move para `rainforest-arquivo.db`, na mesma pasta, as observações substituídas que nenhum resumo vivo do grupo usa, os resumos invalidados e as linhas de `uso_memoria` que apontam para eles. Nada é apagado: a cópia entra no arquivo antes do `DELETE`, e a transação volta atrás se alguma linha não chegar igual.
+- **Backup antes, VACUUM depois.** `--seco` só imprime as contagens. A poda recusa enquanto a manutenção do dia estiver em curso (PID vivo no `manutencao-<data>.lock`). Não roda sozinha: só o comando a chama.
+- **Restaurar é SQL,** descrito na ajuda do comando (`node scripts/memoria.cjs podar --help`): `ATTACH` do arquivo e `INSERT ... SELECT` da linha.
+
 ## 2.38.0 — 2026-12-18
 
 Agente novo para auditar a usabilidade de app (#825).

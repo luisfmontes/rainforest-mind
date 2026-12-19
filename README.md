@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.38.0-1e5c3f?style=flat-square" alt="versão 2.38.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.39.0-1e5c3f?style=flat-square" alt="versão 2.39.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -464,6 +464,8 @@ decidir **o que recebe luz agora**, e proteger essa decisão do resto.
 | **descartar** | sai da lista **com motivo** — a linha fica, porque ideia que sai sem rastro volta idêntica em três semanas |
 | **estação** | tempo certo é restrição real, não desculpa de quem procrastina |
 
+**Arquivar** (`node scripts/ideias.cjs arquivar`) move para `ideias-arquivo.jsonl`, na mesma pasta de dados, as ideias já colhidas, descartadas ou unificadas; o `ideias.jsonl` fica só com as abertas. Cada linha movida chega igual ao arquivo, e um id arquivado não se replanta nem se edita.
+
 O resto do plugin não é botânico e não tenta ser: `/foco`, `depurar` e as travas
 se chamam pelo que fazem.
 
@@ -496,6 +498,7 @@ cima disso sozinhas, sem você chamar nada:
   `invalidado_em` e sai da abertura. Pedaço em que o LLM falha é contado: a
   manutenção grava `consolidar: fim (N pedaço(s) pulado(s))` e termina em
   `completa com falhas`.
+- **Poda** (`node scripts/memoria.cjs podar`) — manual, a manutenção não a chama: move para `rainforest-arquivo.db`, na mesma pasta de dados, as observações substituídas que nenhum resumo vivo do grupo usa, os resumos invalidados e as linhas de `uso_memoria` dessas referências. Faz backup antes e VACUUM depois; `--seco` só conta; recusa enquanto a manutenção do dia estiver em curso. Nada é apagado, e `node scripts/memoria.cjs podar --help` traz a restauração por SQL.
 - **Manutenção diária** (`node scripts/memoria.cjs manutencao`) — dispara uma
   vez por dia no `SessionStart`, em processo destacado (nunca dentro do hook
   de captura, que tem orçamento curto): garante o esquema, reconcilia e
