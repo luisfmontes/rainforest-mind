@@ -438,7 +438,10 @@ function removerProjeto(slug) {
   // pergunta e feita de leve (leitura direta): a trava de verdade vive na lib.
   let emUso = [];
   try {
-    const linhas = fs.readFileSync(path.join(raiz, 'ideias.jsonl'), 'utf8').split('\n').filter((l) => l.trim());
+    // Vivo + arquivo (ideias-arquivo.jsonl): slug em ideia arquivada tambem conta.
+    const { lerComArquivo } = require('../hooks/lib/trava-jsonl.cjs');
+    const { vivo, arquivo } = lerComArquivo(path.join(raiz, 'ideias.jsonl'));
+    const linhas = vivo.concat(arquivo).filter((l) => l.trim());
     emUso = linhas.map((l) => JSON.parse(l)).filter((o) => o.projeto === slug).map((o) => o.id);
   } catch { /* sem jsonl legivel, a lib decide */ }
   try {

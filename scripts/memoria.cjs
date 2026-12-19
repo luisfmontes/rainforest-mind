@@ -1496,13 +1496,11 @@ function lerFoco(caminhoFoco) {
 // Função auxiliar: ler ideias.jsonl e extrair metadados das ideias.
 // Retorna array de objetos com campos: id, titulo, projeto, status, tipo, plantada_em, gancho, conteudo.
 function lerIdeias(caminhoIdeias) {
-  if (!fs.existsSync(caminhoIdeias)) {
-    return [];
-  }
-
   try {
-    const conteudo = fs.readFileSync(caminhoIdeias, 'utf8');
-    const linhas = conteudo.split('\n').filter(l => l.trim());
+    // Vivo + arquivo (ideias-arquivo.jsonl). require preguiçoso, dentro da função.
+    const { lerComArquivo } = require('../hooks/lib/trava-jsonl.cjs');
+    const { vivo, arquivo } = lerComArquivo(caminhoIdeias);
+    const linhas = vivo.concat(arquivo).filter(l => l.trim());
     const ideias = [];
 
     for (const linha of linhas) {

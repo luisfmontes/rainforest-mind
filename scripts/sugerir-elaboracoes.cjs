@@ -47,7 +47,14 @@ function main() {
   const alvo = arg || path.join(raizDeDados(), "ideias.jsonl");
   let cru;
   try {
-    cru = fs.readFileSync(alvo, "utf8");
+    // Vivo + arquivo (ideias-arquivo.jsonl). Ausentes os dois, o readFileSync
+    // abaixo reproduz o erro de leitura de antes.
+    const { lerComArquivo, caminhoDoArquivo } = require("../hooks/lib/trava-jsonl.cjs");
+    if (!fs.existsSync(alvo) && !fs.existsSync(caminhoDoArquivo(alvo))) {
+      fs.readFileSync(alvo, "utf8");
+    }
+    const { vivo, arquivo } = lerComArquivo(alvo);
+    cru = vivo.concat(arquivo).join("\n");
   } catch (e) {
     console.error(`nao consegui ler ${alvo}: ${e.message}`);
     return 1;

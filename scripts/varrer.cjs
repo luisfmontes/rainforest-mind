@@ -214,11 +214,12 @@ for (const termo of termos) {
 const caminhoIdeias = path.join(RAIZ_DADOS, 'ideias.jsonl');
 let saidaIdeias = '(vazio)';
 
-if (fs.existsSync(caminhoIdeias)) {
+{
+  // Vivo + arquivo (ideias-arquivo.jsonl), mesmo quando so o arquivo existe.
   try {
-    const conteudo = fs.readFileSync(caminhoIdeias, 'utf8');
-    const ideias = conteudo
-      .split('\n')
+    const { lerComArquivo } = require('../hooks/lib/trava-jsonl.cjs');
+    const { vivo, arquivo } = lerComArquivo(caminhoIdeias);
+    const ideias = vivo.concat(arquivo)
       .filter(l => l.trim())
       .map(l => {
         try {
