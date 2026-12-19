@@ -204,7 +204,7 @@ pronto quando: com o diff da branch contra `origin/main`:
 
 ### 5. Correções da revisão 1 [tipo: implementar]
 atende: D1, D3, D5, D6, D9, D10
-arquivos: `scripts/ideias.cjs`, `scripts/backup.cjs`, `scripts/memoria.cjs`, `vigias/dados-jardineiro-ideias.js`, `scripts/testa-arquivo-leitores.sh`, `scripts/testa-ideias-arquivar.sh`, `scripts/testa-memoria-podar.sh`
+arquivos: `scripts/ideias.cjs`, `scripts/backup.cjs`, `scripts/memoria.cjs`, `vigias/dados-jardineiro-ideias.js`, `scripts/testa-arquivo-leitores.sh`, `scripts/testa-ideias-arquivar.sh`, `scripts/testa-memoria-podar.sh`, `scripts/testa-ponte.sh`, `scripts/testa-ponte-entrevista.sh`, `scripts/testa-ponte-glossario.sh`, `scripts/testa-ponte-sem-foco.sh`, `scripts/testa-setup.sh` (as cinco últimas só ganham trava-jsonl.cjs na caixa, pedido do conferir-caixas no verificar)
 depende de: 4
 busca:
 - catalogo | pulado: correções dentro de funções que já existem (cmdProjetos, cmdArquivar, cmdPodar, ITENS_BACKUP); nenhuma função nova
