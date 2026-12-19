@@ -23,21 +23,39 @@
     "em": "2026-12-19"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-19",
-    "em_voo": [
-      {
-        "agente": "documentador",
-        "tarefa": "4 README e versao",
-        "desde": "2026-12-19T14:20",
-        "sessao": "84c34dff-2ec9-4ddd-818c-fd86a4784736"
-      }
-    ],
     "em": "2026-12-19",
     "integradas": [
       1,
       2,
       3
+    ],
+    "tarefas_ok": 4,
+    "tarefas": 4,
+    "comando": "bash scripts/testa-ideias-arquivar.sh; bash scripts/testa-memoria-podar.sh; bash scripts/testa-arquivo-leitores.sh",
+    "saida": "== placar: 10 ok, 0 falha(s) == | placar: 22 ok, 0 falha(s) | == placar: 11 ok, 0 falha(s) ==",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-ideias-arquivar.sh, caso colhida vai para o arquivo"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-memoria-podar.sh, caso substituida presa a resumo vivo fica"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-arquivo-leitores.sh, caso backup leva o ideias-arquivo.jsonl"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto e numero de versao, sem comportamento"
+      }
     ]
   },
   "revisar": {
