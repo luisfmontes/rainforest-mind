@@ -12,7 +12,15 @@
     "em": "2026-12-19"
   },
   "plano": {
-    "status": "pendente"
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-19-arquivar-e-podar.md",
+    "tarefas": 4,
+    "paralelas": [
+      1,
+      2
+    ],
+    "leitor_cego": "2 bloqueantes e 7 maiores corrigidos no plano",
+    "em": "2026-12-19"
   },
   "executar": {
     "status": "pendente"
