@@ -1,0 +1,29 @@
+{
+  "slug": "2026-12-19-arquivar-e-podar",
+  "titulo": "Arquivo de ideias colhidas e poda da memória substituída",
+  "criado_em": "2026-12-19",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-19-arquivar-e-podar.md",
+    "aprovacao": "Luis 2026-12-19: Q1 A + Q2 A recomendadas, depois vai no automatico; suposicoes marcadas para veto no PR",
+    "em": "2026-12-19"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
