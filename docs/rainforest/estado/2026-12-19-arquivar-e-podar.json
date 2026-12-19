@@ -27,16 +27,17 @@
     "catraca_mutacao": "2026-12-19",
     "em_voo": [
       {
-        "agente": "executor",
-        "tarefa": "3 leitores do arquivo",
-        "desde": "2026-12-19T13:50",
+        "agente": "documentador",
+        "tarefa": "4 README e versao",
+        "desde": "2026-12-19T14:20",
         "sessao": "84c34dff-2ec9-4ddd-818c-fd86a4784736"
       }
     ],
     "em": "2026-12-19",
     "integradas": [
       1,
-      2
+      2,
+      3
     ]
   },
   "revisar": {
