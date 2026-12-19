@@ -24,7 +24,7 @@ recomendada e está marcada **[suposição — vetar no PR]** onde ele não opin
   - Leem os dois: unicidade de id no `plantar`, `listar` com status final ou `todos`, `memoria.cjs reindexar` (índice de busca das ideias), `varrer.cjs`, `sugerir-elaboracoes.cjs` (conta observações de qualquer status) e `setup.cjs` ao remover projeto (slug em uso).
   - Leem só o vivo: `semear` (filtra `plantada`/`em-colheita`) e as operações que editam por id.
 - **D4 — Operação por id (`editar`, `colher`, `descartar`, `unificar`, `reparar`) cujo id está no arquivo recusa com exit ≠ 0 e diz "está no ideias-arquivo.jsonl"** — porquê: editar o arquivo reabriria uma linha final. A mensagem diz onde a linha está, em vez de "não existe".
-- **D5 — O `backup.cjs` passa a incluir `ideias-arquivo.jsonl` na lista fechada de entrada** — porquê: sem isso, o histórico sai do backup no instante em que é arquivado.
+- **D5 — O `backup.cjs` passa a incluir `ideias-arquivo.jsonl` e `rainforest-arquivo.db` na lista fechada de entrada** — porquê: sem isso, o histórico sai do backup no instante em que é arquivado. O `rainforest-arquivo.db` entrou na revisão 1 (achado 2), pela mesma razão: depois do `podar`, 42% das observações moram só nele. **[decidido sem você — vetar no PR]**
 - **D6 — `memoria.cjs podar` move para `rainforest-arquivo.db`, na mesma raiz, numa transação só e com o mesmo esquema de colunas:**
   - **(a)** as observações substituídas que nenhum resumo vivo usa na conta de invalidação;
   - **(b)** os resumos invalidados;
@@ -51,3 +51,4 @@ recomendada e está marcada **[suposição — vetar no PR]** onde ele não opin
 docs/rainforest/varredura/2026-12-19-arquivar-e-podar.txt — nenhum PR ou issue anterior propôs arquivar ideias ou podar o banco. Achou a linha de commits do `substituida_por` ("memoria: substituida_por IS NULL em todo caminho de leitura", fluxo memoria-reconciliacao), que levou à leitura do design de 2026-09-16: o D3 dele ("nada é apagado") mudou a poda de apagar para mover (D6). Também achou o backup por `VACUUM INTO` (e72d4514), que o D8 reaproveita. A consulta `deriva` em `scripts/ideias.cjs` e `scripts/memoria.cjs` mostrou 24 decisões intactas, nenhuma contrariada por este design.
 
 ## Em aberto
+- **Risco aceito (revisão 1, achado 3):** a medição de utilidade (`scripts/lib/utilidade.cjs`) conta frequência de termo no FTS vivo e o `--repontuar` reconstrói o `uso_memoria` só pelo banco vivo. Depois do `podar`, termos ficam mais raros e uma observação servida e podada some da repontuação. O efeito não foi medido. Fica plantado como `utilidade-le-o-arquivo-do-banco`, porque o `podar` é manual e o `--repontuar` é raro. **[decidido sem você — vetar no PR]**

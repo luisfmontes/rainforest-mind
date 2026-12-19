@@ -21,7 +21,7 @@ arquivos: `scripts/ideias.cjs`, `hooks/lib/trava-jsonl.cjs`, `scripts/testa-idei
 depende de: nenhuma
 busca:
 - repo | rg "arquivo\.jsonl|arquivar" scripts hooks | nada reaproveitável: não há arquivo de ideias finais nem comando de arquivar
-- catalogo | listar --raiz scripts | reaproveito gravar de scripts/ideias.cjs:253 e lerVivo de hooks/lib/trava-jsonl.cjs:175
+- catalogo | listar --raiz scripts | reaproveito gravar de scripts/ideias.cjs:265 e lerVivo de hooks/lib/trava-jsonl.cjs:175
 - ideias | grep arquivar ideias.jsonl | nenhuma ideia plantada sobre arquivar
 desfecho: estender
 mutacao:
@@ -161,7 +161,7 @@ arquivos: `scripts/memoria.cjs`, `scripts/varrer.cjs`, `scripts/sugerir-elaborac
 depende de: 1, 2
 busca:
 - repo | rg "ideias\.jsonl" scripts | os leitores do histórico fora do ideias.cjs são reindexar, varrer, sugerir-elaboracoes, setup remover e backup
-- catalogo | listar --raiz scripts | reaproveito lerIdeias de scripts/memoria.cjs:1347; o leitor novo vem da tarefa 1
+- catalogo | listar --raiz scripts | reaproveito lerIdeias de scripts/memoria.cjs:1498; o leitor novo vem da tarefa 1
 desfecho: estender
 mutacao:
   arquivo: `scripts/backup.cjs`
@@ -201,3 +201,45 @@ pronto quando: com o diff da branch contra `origin/main`:
 - `node scripts/conferir-versao.cjs` sai 0;
 - é um MINOR, porque entram os comandos `arquivar` e `podar` (tabela do `CONTRIBUTING.md`);
 - o README descreve os dois comandos, na seção que já documenta o `ideias.cjs` e o `memoria.cjs`, com as mesmas regras do design: quais status vão para o arquivo (D1), o que o podar move e o que fica (D6, D7), backup e VACUUM (D8), a recusa durante a manutenção (D9) e a restauração por SQL (D10). Nenhum número do README contradiz os números do design.
+
+### 5. Correções da revisão 1 [tipo: implementar]
+atende: D1, D3, D5, D6, D9, D10
+arquivos: `scripts/ideias.cjs`, `scripts/backup.cjs`, `scripts/memoria.cjs`, `vigias/dados-jardineiro-ideias.js`, `scripts/testa-arquivo-leitores.sh`, `scripts/testa-ideias-arquivar.sh`, `scripts/testa-memoria-podar.sh`
+depende de: 4
+busca:
+- catalogo | pulado: correções dentro de funções que já existem (cmdProjetos, cmdArquivar, cmdPodar, ITENS_BACKUP); nenhuma função nova
+desfecho: estender
+mutacao:
+  arquivo: `scripts/backup.cjs`
+  de: `'rainforest-arquivo.db',`
+  para: `'rainforest-arquivo.db.desligado',`
+  bateria: `bash scripts/testa-arquivo-leitores.sh`
+  fixture: `testa-arquivo-leitores.sh, caso "backup leva o rainforest-arquivo.db"`
+prova-na-base: verde — o caso novo nasce nesta tarefa; na base a bateria existe e passa sem ele
+pronto quando: numa caixa `RFM_ROOT`:
+- `node scripts/ideias.cjs projetos --remover <slug>` sai com exit ≠ 0 quando o slug só aparece numa ideia do `ideias-arquivo.jsonl` (achado 1);
+- o zip de `node scripts/backup.cjs` contém `rainforest-arquivo.db` quando ele existe (achado 2, D5);
+- `arquivar` com uma linha final que já está no arquivo, igual byte a byte, tira a linha do vivo sem duplicar no arquivo. Se o mesmo id estiver no arquivo com conteúdo diferente, recusa com exit ≠ 0 sem gravar nada (achado 5);
+- `podar` com `manutencao-<ontem>.lock` contendo o PID de um processo vivo recusa como a de hoje (achado 7);
+- `podar` cria o backup em `.rainforest-backups/` e a bateria afirma isso; trava vazia recusa (achado 8);
+- o `--help` do `podar` traz o SQL de restauração com `AND origem = 'observacao'`/`'resumo'` no `uso_memoria` e o `UPDATE observacoes SET substituida_por = NULL WHERE id = <id>` que impede o próximo `podar` de mover de novo (achado 9).
+
+Provado por `bash scripts/testa-arquivo-leitores.sh`, `bash scripts/testa-ideias-arquivar.sh` e `bash scripts/testa-memoria-podar.sh`, com um caso por item.
+
+O que fazer:
+- **`scripts/ideias.cjs` `cmdProjetos`** (bloco `emUso` perto da linha 814): troque `parseLinhas(lerVivo())` pela junção de vivo e arquivo de `lerComArquivo(ALVO)`.
+- **`scripts/backup.cjs`**: acrescente `'rainforest-arquivo.db',` em `ITENS_BACKUP`, logo depois de `'rainforest.db',`, e o nome no comentário de cabeçalho.
+- **`cmdArquivar`**, antes de anexar: para cada linha final cujo id já está no arquivo, faça assim:
+  - texto igual byte a byte: não anexa, mas a linha sai do vivo;
+  - texto diferente: `throw new Erro(\`id '<id>' já está no ideias-arquivo.jsonl com conteúdo diferente — confira à mão\`)`, antes de qualquer escrita.
+- **`cmdPodar`**, em duas transações e nesta ordem:
+  1. Primeira transação: `BEGIN`, os três `INSERT OR IGNORE` no `arq`, `COMMIT`.
+  2. Segunda transação: `BEGIN`, as conferências (`EXCEPT` e contagem) e os `DELETE` em `main`, `COMMIT`.
+
+  Se a segunda falhar, `ROLLBACK` e a mensagem `podar: REVERTIDO no vivo; as cópias ficaram no arquivo (repetir é seguro)`. `DETACH` e `VACUUM` ficam dentro de `try`; se o `VACUUM` falhar, imprime `podar: dados movidos; VACUUM falhou: <erro>` e sai 0.
+- **Trava (D9)**: olhe também `manutencao-<ontem>.lock`, com a mesma regra de PID.
+- **Ajuda do `podar`**:
+  - as linhas de `uso_memoria` passam a ser `INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;` e o mesmo com `'resumo'`;
+  - acrescente a linha `UPDATE observacoes SET substituida_por = NULL WHERE id = <id>;` com a frase "sem isso, o próximo podar move a linha de novo".
+- **`vigias/dados-jardineiro-ideias.js`**: as linhas lidas passam a ser vivo + arquivo. O `require` preguiçoso de `hooks/lib/trava-jsonl.cjs`, relativo ao script, vem com fallback para só o vivo se o `require` falhar.
+- **Baterias**: um caso por item do "pronto quando", entre eles "backup leva o rainforest-arquivo.db".
