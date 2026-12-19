@@ -18,6 +18,7 @@ const dia = (d) => Math.round((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoj
 let linhas;
 try {
   if (!ARQ) throw new Error('raiz de dados nao encontrada');
+  if (!fs.existsSync(ARQ)) throw new Error('arquivo nao existe');
   // Vivo + arquivo (ideias-arquivo.jsonl). Só o require cai para o vivo sozinho.
   let lerComArquivo = null;
   try {

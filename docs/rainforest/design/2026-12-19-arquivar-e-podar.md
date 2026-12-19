@@ -25,7 +25,7 @@ recomendada e está marcada **[suposição — vetar no PR]** onde ele não opin
   - Leem só o vivo: `semear` (filtra `plantada`/`em-colheita`) e as operações que editam por id.
 - **D4 — Operação por id (`editar`, `colher`, `descartar`, `unificar`, `reparar`) cujo id está no arquivo recusa com exit ≠ 0 e diz "está no ideias-arquivo.jsonl"** — porquê: editar o arquivo reabriria uma linha final. A mensagem diz onde a linha está, em vez de "não existe".
 - **D5 — O `backup.cjs` passa a incluir `ideias-arquivo.jsonl` e `rainforest-arquivo.db` na lista fechada de entrada** — porquê: sem isso, o histórico sai do backup no instante em que é arquivado. O `rainforest-arquivo.db` entrou na revisão 1 (achado 2), pela mesma razão: depois do `podar`, 42% das observações moram só nele. **[decidido sem você — vetar no PR]**
-- **D6 — `memoria.cjs podar` move para `rainforest-arquivo.db`, na mesma raiz, numa transação só e com o mesmo esquema de colunas:**
+- **D6 — `memoria.cjs podar` move para `rainforest-arquivo.db`, na mesma raiz, com o mesmo esquema de colunas, em duas transações (cópia no arquivo e COMMIT; depois conferência e DELETE no vivo — revisão 1, achado 4):**
   - **(a)** as observações substituídas que nenhum resumo vivo usa na conta de invalidação;
   - **(b)** os resumos invalidados;
   - **(c)** as linhas de `uso_memoria` que apontam para o que foi movido.

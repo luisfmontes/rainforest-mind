@@ -158,6 +158,18 @@ esperado "segunda poda sai 0" 0 $MEMORIA podar
 linha "segunda poda move zero" "movidas: observacoes 0, resumos 0, uso_memoria 0" $MEMORIA podar
 
 echo
+echo "== 5. restaurar pelo SQL do --help e podar de novo =="
+# Roda as linhas de restauração do --help para a observação 1 (troca <raiz> e
+# <id>), volta a substituí-la e poda: restaurar é mover de volta, então a poda
+# não pode travar na cópia velha que ficaria no arquivo.
+CAIXA_NODE=$(cygpath -m "$CAIXA" 2>/dev/null || echo "$CAIXA")
+SQL_REST=$($MEMORIA podar --help | sed -n "/^ATTACH/,/^DETACH/p" | grep -v "^--" | grep -v "arq.resumos\|origem = .resumo." | grep -v "^INSERT INTO resumos" | sed "s|<raiz>|$CAIXA_NODE|; s|<id>|1|g")
+DB_ALVO="$DB" SQL_REST="$SQL_REST" node -e "const { DatabaseSync } = require('node:sqlite'); const c = new DatabaseSync(process.env.DB_ALVO); c.exec(process.env.SQL_REST); c.exec('UPDATE observacoes SET substituida_por = 2 WHERE id = 1'); c.close();"
+caso "restaurada voltou ao vivo e saiu do arquivo" "$([ "$(n "$DB" 'SELECT COUNT(*) AS n FROM observacoes WHERE id = 1')" = 1 ] && [ "$(n "$ARQ" 'SELECT COUNT(*) AS n FROM observacoes WHERE id = 1')" = 0 ]; echo $?)"
+esperado "poda depois de restaurar sai 0" 0 $MEMORIA podar
+caso "restaurada re-substituída sai de novo" "$([ "$(n "$DB" 'SELECT COUNT(*) AS n FROM observacoes WHERE id = 1')" = 0 ] && [ "$(n "$ARQ" 'SELECT COUNT(*) AS n FROM observacoes WHERE id = 1')" = 1 ]; echo $?)"
+
+echo
 echo "== extras de saída =="
 esperado "podar --help sai 0" 0 $MEMORIA podar --help
 linha "help traz o ATTACH de restauração" "ATTACH '<raiz>/rainforest-arquivo.db' AS arq;" $MEMORIA podar --help

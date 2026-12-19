@@ -1321,7 +1321,7 @@ function criarTabelaNoArquivo(conexao, nome) {
   conexao.exec(ddl);
 }
 
-// Move numa transação só. Antes de apagar, confere com EXCEPT que cada linha movida
+// Move em duas transações (revisão 1, achado 4): a primeira copia para o arquivo e comita; a segunda confere e apaga do vivo. Antes de apagar, confere com EXCEPT que cada linha movida
 // está no arquivo IGUAL (linha inteira), e depois que o DELETE apagou a mesma
 // quantidade que a contagem prévia. Ordem do DELETE: uso, resumos, observações —
 // o uso ainda enxerga as observações e os resumos ao calcular o filtro.
@@ -1387,6 +1387,11 @@ function cmdPodar() {
     console.log('INSERT INTO resumos SELECT * FROM arq.resumos WHERE id = <id>;');
     console.log("INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;");
     console.log("INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'resumo' AND ref_id = <id>;");
+    console.log("-- restaurar é mover de volta: apague do arquivo o que voltou, senão a cópia velha trava o próximo podar");
+    console.log("DELETE FROM arq.observacoes WHERE id = <id>;");
+    console.log("DELETE FROM arq.resumos WHERE id = <id>;");
+    console.log("DELETE FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;");
+    console.log("DELETE FROM arq.uso_memoria WHERE origem = 'resumo' AND ref_id = <id>;");
     console.log('DETACH arq;');
     return;
   }
