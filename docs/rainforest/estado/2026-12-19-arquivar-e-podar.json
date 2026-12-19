@@ -29,12 +29,14 @@
     "integradas": [
       1,
       2,
-      3
+      3,
+      4,
+      5
     ],
     "tarefas_ok": 5,
     "tarefas": 5,
-    "comando": "bash scripts/testa-memoria-podar.sh; bash scripts/testa-arquivo-leitores.sh; bash scripts/testa-ideias-arquivar.sh",
-    "saida": "placar: 30 ok, 0 falha(s) | == placar: 14 ok, 0 falha(s) == | == placar: 16 ok, 0 falha(s) ==",
+    "comando": "bash scripts/testa-memoria-podar.sh; bash scripts/testa-arquivo-leitores.sh; bash scripts/testa-ideias-arquivar.sh; bash scripts/testa-ponte.sh; bash scripts/testa-setup.sh",
+    "saida": "placar: 33 ok, 0 falha(s) | placar: 14 ok, 0 falha(s) | placar: 16 ok, 0 falha(s) | resultado: 60 ok, 0 falha(s) | resultado: 84 ok, 0 falha(s)",
     "mutacao": [
       {
         "tarefa": 1,
@@ -65,7 +67,7 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "5282f08126fe376d98c0da9edf3990d734394ea2",
       "caminhos_sujos": []
@@ -111,9 +113,18 @@
     ]
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-19"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-19"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-19",
+      "de": "revisar",
+      "motivo": "conferir-caixas do verificar: 6 baterias sem trava-jsonl.cjs/raiz.cjs na caixa (commit 5ac46a6)"
+    }
+  ]
 }
