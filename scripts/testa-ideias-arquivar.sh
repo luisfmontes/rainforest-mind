@@ -94,6 +94,40 @@ esperado "unificada e descartada tambem vao para o arquivo" 0 node checa.cjs arq
 esperado "abertas ficam no vivo" 0 node checa.cjs vivo-tem ideia-aberta-a ideia-andamento-b
 esperado "conta fecha: vivo + arquivo = antes, linhas iguais byte a byte" 0 node checa.cjs conserva original.jsonl
 
+caso() { # nome, comando...: ok se sai 0
+  local nome="$1"; shift
+  if "$@"; then ok=$((ok+1)); echo "  ok   $nome"
+  else falhou=$((falhou+1)); echo "  FALHA $nome"; fi
+}
+
+echo "== 1b. linha final que ja esta no arquivo =="
+# igual byte a byte: nao duplica no arquivo, mas sai do vivo
+em_ideias_igual() { node - <<'JS'
+const fs = require("fs");
+const linha = fs.readFileSync("ideias-arquivo.jsonl", "utf8").split("\n").find((l) => l.includes('"id":"ideia-colhida-c"'));
+fs.appendFileSync("ideias.jsonl", linha + "\n", "utf8");
+JS
+}
+em_ideias_igual
+contem "arquivar com linha final ja arquivada (igual) sai 0 e sai do vivo" "arquivo: 3 -> 3" node scripts/ideias.cjs arquivar
+caso "a linha igual nao foi duplicada no arquivo" test "$(grep -c '"id":"ideia-colhida-c"' ideias-arquivo.jsonl)" = 1
+esperado "a linha igual saiu do vivo" 0 node checa.cjs arquivo-tem ideia-colhida-c
+
+echo "== 1c. linha final com o mesmo id e conteudo diferente recusa sem gravar =="
+cp ideias.jsonl pre-c.jsonl
+cp ideias-arquivo.jsonl pre-c-arq.jsonl
+node - <<'JS'
+const fs = require("fs");
+const base = { descricao: "outro texto", contexto: "c", projeto: "sandbox", gancho: "g", tipo: "ideia" };
+const diferente = { id: "ideia-colhida-c", titulo: "C adulterada", ...base, status: "colhida", plantada_em: "2026-12-03", colhida_em: "2026-12-04", resultado: "outro" };
+fs.appendFileSync("ideias.jsonl", JSON.stringify(diferente) + "\n", "utf8");
+JS
+cp ideias.jsonl pos-c.jsonl
+recusa "arquivar recusa id com conteudo diferente, citando o id" "com conteúdo diferente" node scripts/ideias.cjs arquivar
+caso "a recusa nao gravou o vivo" cmp -s ideias.jsonl pos-c.jsonl
+caso "a recusa nao gravou o arquivo" cmp -s ideias-arquivo.jsonl pre-c-arq.jsonl
+cp pre-c.jsonl ideias.jsonl
+
 echo "== 2. id arquivado nao volta a ser plantado nem editado =="
 cat > novo-c.json <<'JSON'
 {"id":"ideia-colhida-c","titulo":"C de novo","descricao":"d","contexto":"c","projeto":"sandbox","gancho":"g"}

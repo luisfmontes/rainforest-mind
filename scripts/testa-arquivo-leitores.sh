@@ -59,6 +59,14 @@ fs.writeFileSync("ideias-arquivo.jsonl", arq.map((o) => JSON.stringify(o)).join(
 fs.writeFileSync("projetos.json", JSON.stringify({ "p-viva": { caminho: null, apelidos: [] }, "proj-arq": { caminho: null, apelidos: [] } }, null, 2) + "\n", "utf8");
 JS
 
+# banco do arquivo (rainforest-arquivo.db) com uma linha, para o backup levá-lo
+em "$D" node - <<'JS'
+const { DatabaseSync } = require("node:sqlite");
+const c = new DatabaseSync("rainforest-arquivo.db");
+c.exec("CREATE TABLE observacoes (id INTEGER PRIMARY KEY, conteudo TEXT); INSERT INTO observacoes VALUES (1, 'movida para o arquivo');");
+c.close();
+JS
+
 # repositorio git temporario com origin, para o varrer (que consulta git ls-remote)
 git init -q "$REPO" 2>/dev/null
 git init -q --bare "$BARE" 2>/dev/null
@@ -95,6 +103,8 @@ caso "reindexar poe o id arquivado em indice_ideias" test "$(em "$D" node conta-
 echo "== 4. setup --remover-projeto recusa slug so em ideia arquivada =="
 recusa "setup --remover-projeto recusa slug que so aparece no arquivo" "ainda e o projeto de 1 linha" node "$SRC_M/scripts/setup.cjs" --remover-projeto proj-arq
 caso "o projetos.json segue com o slug recusado" grep -qF '"proj-arq"' "$D/projetos.json"
+recusa "projetos --remover recusa slug que so aparece no arquivo" "ainda e o projeto de 1 linha" node "$SRC_M/scripts/ideias.cjs" projetos --remover proj-arq
+caso "projetos --remover nao tirou o slug do projetos.json" grep -qF '"proj-arq"' "$D/projetos.json"
 
 echo "== 5. backup leva o ideias-arquivo.jsonl =="
 caso "backup sai 0 gravando no destino da caixa" node "$SRC_M/scripts/backup.cjs" gravar --origem "$RFM_ROOT" --destino "$(m "$DEST")"
@@ -102,6 +112,7 @@ ZIP="$(ls "$DEST"/rainforest-*.zip 2>/dev/null | head -1)"
 caso "o zip do backup existe" test -n "$ZIP"
 powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$(w "$ZIP")' -DestinationPath '$(w "$OUT")' -Force" >/dev/null 2>&1
 caso "backup leva o ideias-arquivo.jsonl" test -f "$OUT/ideias-arquivo.jsonl"
+caso "backup leva o rainforest-arquivo.db" test -f "$OUT/rainforest-arquivo.db"
 
 echo
 echo "== placar: $ok ok, $falhou falha(s) =="

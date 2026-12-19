@@ -1327,6 +1327,27 @@ function criarTabelaNoArquivo(conexao, nome) {
 // o uso ainda enxerga as observações e os resumos ao calcular o filtro.
 function podarNaTransacao(conexao, filtros) {
   const ordem = ['uso_memoria', 'resumos', 'observacoes'];
+  const reverter = (e) => {
+    try {
+      conexao.exec('ROLLBACK');
+    } catch (eRb) {
+      throw new Error(`${e.message}; o ROLLBACK também falhou: ${eRb.message}`);
+    }
+    return e;
+  };
+
+  // Transação 1: só copia para o arquivo. Se falhar, o vivo não perdeu nada.
+  conexao.exec('BEGIN');
+  try {
+    for (const t of ordem) {
+      conexao.exec(`INSERT OR IGNORE INTO arq.${t} SELECT * FROM main.${t} WHERE ${filtros[t]}`);
+    }
+    conexao.exec('COMMIT');
+  } catch (e) {
+    throw reverter(e);
+  }
+
+  // Transação 2: confere que cada linha está no arquivo igual e apaga do vivo.
   const antes = {};
   for (const t of ordem) {
     antes[t] = conexao.prepare(`SELECT COUNT(*) AS n FROM main.${t} WHERE ${filtros[t]}`).get().n;
@@ -1334,7 +1355,6 @@ function podarNaTransacao(conexao, filtros) {
   conexao.exec('BEGIN');
   try {
     for (const t of ordem) {
-      conexao.exec(`INSERT OR IGNORE INTO arq.${t} SELECT * FROM main.${t} WHERE ${filtros[t]}`);
       const sobra = conexao.prepare(`SELECT COUNT(*) AS n FROM (SELECT * FROM main.${t} WHERE ${filtros[t]} EXCEPT SELECT * FROM arq.${t})`).get().n;
       if (sobra !== 0) throw new Error(`${sobra} linha(s) de ${t} não chegaram iguais ao arquivo`);
     }
@@ -1346,12 +1366,11 @@ function podarNaTransacao(conexao, filtros) {
     conexao.exec('COMMIT');
     return movidos;
   } catch (e) {
-    try {
-      conexao.exec('ROLLBACK');
-    } catch (eRb) {
-      throw new Error(`${e.message}; o ROLLBACK também falhou: ${eRb.message}`);
-    }
-    throw e;
+    const causa = reverter(e).message;
+    const erro = new Error('podar: REVERTIDO no vivo; as cópias ficaram no arquivo (repetir é seguro)');
+    erro.fase = 'vivo';
+    erro.causa = causa;
+    throw erro;
   }
 }
 
@@ -1364,8 +1383,10 @@ function cmdPodar() {
     console.log('Restaurar uma linha (SQL, sem comando próprio; troque <raiz> e <id>):');
     console.log(`ATTACH '<raiz>/rainforest-arquivo.db' AS arq;`);
     console.log('INSERT INTO observacoes SELECT * FROM arq.observacoes WHERE id = <id>;');
+    console.log("UPDATE observacoes SET substituida_por = NULL WHERE id = <id>;  -- sem isso, o próximo podar move a linha de novo");
     console.log('INSERT INTO resumos SELECT * FROM arq.resumos WHERE id = <id>;');
-    console.log('INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE ref_id = <id>;');
+    console.log("INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;");
+    console.log("INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'resumo' AND ref_id = <id>;");
     console.log('DETACH arq;');
     return;
   }
@@ -1396,16 +1417,18 @@ function cmdPodar() {
   // Lido com Number(), não com donoPid(): o hook grava o PID puro, sem espaço depois.
   const { processoVivo } = require('../hooks/lib/trava-jsonl.cjs');
   const agora = new Date();
-  const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
-  const trava = path.join(raiz, `manutencao-${hoje}.lock`);
-  if (fs.existsSync(trava)) {
+  const dataDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const ontem = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 1);
+  for (const [rotulo, dia] of [['do dia', dataDe(agora)], ['de ontem', dataDe(ontem)]]) {
+    const trava = path.join(raiz, `manutencao-${dia}.lock`);
+    if (!fs.existsSync(trava)) continue;
     const pid = Number(fs.readFileSync(trava, 'utf8').trim());
     if (!Number.isInteger(pid) || pid <= 0) {
-      console.error(`podar: trava da manutenção ilegível em ${trava} — tente depois`);
+      console.error(`podar: trava da manutenção ${rotulo} ilegível em ${trava} — tente depois`);
       process.exit(1);
     }
     if (processoVivo(pid)) {
-      console.error(`podar: manutenção do dia em curso (PID ${pid}) — tente depois`);
+      console.error(`podar: manutenção ${rotulo} em curso (PID ${pid}) — tente depois`);
       process.exit(1);
     }
   }
@@ -1429,14 +1452,25 @@ function cmdPodar() {
     for (const t of ['observacoes', 'resumos', 'uso_memoria']) criarTabelaNoArquivo(conexao, t);
     movidos = podarNaTransacao(conexao, filtros);
   } catch (e) {
-    console.error(`podar: REVERTIDO — ${e.message}`);
+    if (e.fase === 'vivo') {
+      console.error(e.message);
+      console.error(`  causa: ${e.causa}`);
+    } else {
+      console.error(`podar: REVERTIDO — ${e.message}`);
+    }
     conexao.exec('DETACH arq');
     conexao.close();
     process.exit(1);
   }
-  conexao.exec('DETACH arq');
-  conexao.exec('VACUUM');
-  conexao.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  try {
+    conexao.exec('DETACH arq');
+    conexao.exec('VACUUM');
+    conexao.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch (e) {
+    console.error(`podar: dados movidos; VACUUM falhou: ${e.message}`);
+    conexao.close();
+    return;
+  }
   conexao.close();
   const bytesDepois = fs.statSync(caminhoDb).size;
   console.log(`movidas: observacoes ${movidos.observacoes}, resumos ${movidos.resumos}, uso_memoria ${movidos.uso_memoria}`);

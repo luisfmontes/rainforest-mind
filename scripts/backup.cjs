@@ -8,7 +8,7 @@
  * - Origem: raiz de dados pela cadeia canônica (RFM_ROOT, .rainforest, ~/.rainforest, plugin)
  * - Lista fechada de entrada (D10): FOCO.md, ESTRATEGIA.md, AVANCOS.md, ideias.jsonl, ideias-arquivo.jsonl, livro-de-repos.jsonl,
  *   divergencias.jsonl, ferramentas.jsonl, projetos.json, config.json, rainforest.db,
- *   referencias/, relatorios/, relatorios-repos/
+ *   rainforest-arquivo.db, referencias/, relatorios/, relatorios-repos/
  * - rainforest.db entra como cópia consistente via VACUUM INTO (permite backup com banco aberto)
  * - Escrita atômica (temp + rename)
  * - Rotação: máximo 30 zips, remove os mais antigos, nunca o recém-gravado
@@ -46,6 +46,7 @@ const ITENS_BACKUP = [
   'projetos.json',
   'config.json',
   'rainforest.db',
+  'rainforest-arquivo.db',
   'referencias',
   'relatorios',
   'relatorios-repos',

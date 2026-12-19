@@ -813,7 +813,8 @@ function cmdProjetos(args) {
     // um slug em uso deixa o dado orfao sem ninguem notar.
     let emUso = [];
     try {
-      emUso = parseLinhas(lerVivo())
+      const { vivo, arquivo } = lerComArquivo(ALVO);
+      emUso = parseLinhas(vivo.concat(arquivo))
         .filter((o) => o.projeto === args.remover)
         .map((o) => o.id);
     } catch {
@@ -962,13 +963,31 @@ function cmdArquivar(_args) {
     if (objs.length !== antes.length) {
       throw new Erro(`ultima linha de ${ALVO_NOME} nao e JSON valido — conserte antes de arquivar`);
     }
+    // Linha final que já está no arquivo: se igual byte a byte, não anexa de novo mas
+    // sai do vivo; se o mesmo id tiver outro conteúdo, recusa antes de qualquer escrita.
+    const objsArquivo = parseLinhas(arquivoAntes);
+    if (objsArquivo.length !== arquivoAntes.length) {
+      throw new Erro(`ultima linha de ${caminhoDoArquivo(ALVO)} nao e JSON valido — conserte antes de arquivar`);
+    }
+    const noArquivo = new Map(objsArquivo.map((o, i) => [o.id, arquivoAntes[i]]));
     const movidas = [];
+    const jaArquivadas = [];
     const abertasLinhas = [];
     antes.forEach((linha, i) => {
-      if (FECHADOS.has(objs[i].status)) movidas.push(linha);
-      else abertasLinhas.push(linha);
+      if (!FECHADOS.has(objs[i].status)) {
+        abertasLinhas.push(linha);
+        return;
+      }
+      if (noArquivo.has(objs[i].id)) {
+        if (noArquivo.get(objs[i].id) !== linha) {
+          throw new Erro(`id '${objs[i].id}' já está no ideias-arquivo.jsonl com conteúdo diferente — confira à mão`);
+        }
+        jaArquivadas.push(linha);
+      } else {
+        movidas.push(linha);
+      }
     });
-    if (movidas.length === 0) {
+    if (movidas.length === 0 && jaArquivadas.length === 0) {
       console.log("arquivar: nada a mover");
       return;
     }
@@ -1001,7 +1020,7 @@ function cmdArquivar(_args) {
         throw new Erro(`arquivar REVERTIDO no arquivo — ${problemas.join("; ")}`);
       }
 
-      console.log(`  movidas: ${movidas.length}`);
+      console.log(`  movidas: ${movidas.length + jaArquivadas.length}`);
       console.log(`  vivo: ${antes.length} -> ${abertasLinhas.length}`);
       console.log(`  arquivo: ${arquivoAntes.length} -> ${novoArquivo.length}`);
       gravar(antes, abertasLinhas, new Set(antes.map((_, i) => i)), "arquivar");

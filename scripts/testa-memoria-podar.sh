@@ -32,6 +32,8 @@ DB="$CAIXA/rainforest.db"
 ARQ="$CAIXA/rainforest-arquivo.db"
 HOJE=$(date +%Y-%m-%d)
 TRAVA="$CAIXA/manutencao-$HOJE.lock"
+ONTEM=$(node -e "const d = new Date(); d.setDate(d.getDate() - 1); console.log(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))")
+TRAVA_ONTEM="$CAIXA/manutencao-$ONTEM.lock"
 
 ok=0; falhou=0
 
@@ -57,7 +59,7 @@ recusa() { # nome, trecho da mensagem, comando...
 linha() { # nome, linha exata, comando...
   local nome="$1" txt="$2"; shift 2
   local saida; saida=$("$@" 2>&1)
-  if printf '%s\n' "$saida" | grep -qx -- "$txt"; then ok=$((ok+1)); echo "  ok   $nome"
+  if printf '%s\n' "$saida" | grep -qxF -- "$txt"; then ok=$((ok+1)); echo "  ok   $nome"
   else falhou=$((falhou+1)); echo "  FALHA $nome: nao achei a linha '$txt'"; echo "$saida" | sed 's/^/         /' | head -8; fi
 }
 
@@ -71,6 +73,10 @@ hash() { # caminho do arquivo -> sha256
 
 escreve_trava() { # conteudo da trava do dia
   node -e "require('fs').writeFileSync(process.argv[1], process.argv[2])" "$TRAVA" "$1"
+}
+
+escreve_trava_ontem() { # conteudo da trava de ontem
+  node -e "require('fs').writeFileSync(process.argv[1], process.argv[2])" "$TRAVA_ONTEM" "$1"
 }
 
 echo "== 0. semear banco de caixa =="
@@ -123,7 +129,16 @@ escreve_trava "abc"
 recusa "trava ilegível recusa" "trava da manuten" $MEMORIA podar
 H4=$(hash "$DB")
 caso "trava ilegível não toca o banco" "$([ "$H1" = "$H4" ]; echo $?)"
+escreve_trava ""
+recusa "trava vazia recusa" "trava da manuten" $MEMORIA podar
+H5=$(hash "$DB")
+caso "trava vazia não toca o banco" "$([ "$H1" = "$H5" ]; echo $?)"
 escreve_trava "999999"
+escreve_trava_ontem "$PID_VIVO"
+recusa "trava de ontem viva recusa" "de ontem" $MEMORIA podar
+H6=$(hash "$DB")
+caso "trava de ontem viva não toca o banco" "$([ "$H1" = "$H6" ]; echo $?)"
+rm -f "$TRAVA_ONTEM"
 esperado "trava morta segue (PID 999999)" 0 $MEMORIA podar
 
 echo
@@ -134,6 +149,7 @@ caso "substituida presa a resumo vivo fica" "$([ "$(n "$DB" 'SELECT COUNT(*) AS 
 caso "resumo invalidado sai" "$([ "$(n "$DB" 'SELECT COUNT(*) AS n FROM resumos WHERE id = 2')" = 0 ] && [ "$(n "$ARQ" 'SELECT COUNT(*) AS n FROM resumos WHERE id = 2')" = 1 ]; echo $?)"
 caso "uso acompanha (vivo 3, arquivo 2)" "$([ "$(n "$DB" 'SELECT COUNT(*) AS n FROM uso_memoria')" = 3 ] && [ "$(n "$ARQ" 'SELECT COUNT(*) AS n FROM uso_memoria')" = 2 ] && [ "$(n "$ARQ" "SELECT COUNT(*) AS n FROM uso_memoria WHERE origem = 'observacao' AND ref_id = 1")" = 1 ]; echo $?)"
 caso "FTS não acha a movida" "$([ "$(n "$DB" "SELECT COUNT(*) AS n FROM observacoes_fts WHERE observacoes_fts MATCH 'zzmovida'")" = 0 ] && [ "$(n "$DB" "SELECT COUNT(*) AS n FROM observacoes_fts WHERE observacoes_fts MATCH 'zzfica'")" = 1 ]; echo $?)"
+caso "podar cria backup em .rainforest-backups/" "$([ -n "$(ls "$CAIXA"/.rainforest-backups/rainforest-*.db 2>/dev/null)" ]; echo $?)"
 caso "integrity ok" "$(node -e "const { DatabaseSync } = require('node:sqlite'); const c = new DatabaseSync(process.argv[1]); const r = c.prepare('PRAGMA integrity_check').get().integrity_check; c.close(); process.exit(r === 'ok' ? 0 : 1);" "$DB"; echo $?)"
 
 echo
@@ -145,6 +161,9 @@ echo
 echo "== extras de saída =="
 esperado "podar --help sai 0" 0 $MEMORIA podar --help
 linha "help traz o ATTACH de restauração" "ATTACH '<raiz>/rainforest-arquivo.db' AS arq;" $MEMORIA podar --help
+linha "help: uso_memoria restaurado por origem observacao" "INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'observacao' AND ref_id = <id>;" $MEMORIA podar --help
+linha "help: uso_memoria restaurado por origem resumo" "INSERT INTO uso_memoria SELECT * FROM arq.uso_memoria WHERE origem = 'resumo' AND ref_id = <id>;" $MEMORIA podar --help
+linha "help: substituida_por volta a NULL" "UPDATE observacoes SET substituida_por = NULL WHERE id = <id>;  -- sem isso, o próximo podar move a linha de novo" $MEMORIA podar --help
 
 echo
 echo "placar: $ok ok, $falhou falha(s)"
