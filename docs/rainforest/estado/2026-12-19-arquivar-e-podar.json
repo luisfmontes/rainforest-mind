@@ -67,23 +67,25 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "5282f08126fe376d98c0da9edf3990d734394ea2",
-      "caminhos_sujos": []
+      "head": "b56766c556ba017ad57a5569b3019f082902e5c7",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-19-arquivar-e-podar.json"
+      ]
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a636e71538b70c74e",
+        "agente_id": "af9e1688664ecb854",
         "veredito": "ok",
         "em": "2026-12-19",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-a636e71538b70c74e.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-af9e1688664ecb854.jsonl"
       }
     ],
     "achados": 0,
     "base": "32c07d12309ffddae8e8931fb548db1bebd2866f",
-    "head": "5282f08126fe376d98c0da9edf3990d734394ea2",
+    "head": "b56766c556ba017ad57a5569b3019f082902e5c7",
     "em": "2026-12-19",
     "voltas": [
       {
@@ -109,12 +111,40 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-a5bfb9728dc758e11.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a636e71538b70c74e",
+            "veredito": "ok",
+            "em": "2026-12-19",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-a636e71538b70c74e.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aee83a009d336d491",
+            "veredito": "ok",
+            "em": "2026-12-19",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/84c34dff-2ec9-4ddd-818c-fd86a4784736/subagents/agent-aee83a009d336d491.jsonl"
+          }
+        ]
       }
     ]
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-19"
+    "status": "ok",
+    "em": "2026-12-19",
+    "comando": "bash scripts/testa-ideias-arquivar.sh && bash scripts/testa-memoria-podar.sh && bash scripts/testa-arquivo-leitores.sh && bash scripts/testa-versao.sh && node scripts/conferir-versao.cjs",
+    "saida": "placar 16 ok 0 falha; placar 33 ok 0 falha; placar 14 ok 0 falha; testa-versao exit 0; versao 2.39.0 exit 0. Copia real em caixa RFM_ROOT: arquivar vivo 1029->365, arquivo 664, soma 1029, 0 linhas diferentes, status vivo plantada,em-colheita, segundo arquivar nada a mover, editar/plantar id arquivado exit 1; podar --seco 8780/228/4967; podar moveu 8780/228/4967, banco 21688320->16355328 bytes, segunda poda move zero. Caixas: conferir-caixas 0 achado novo; testa-ponte 60, testa-ponte-entrevista 96, testa-ponte-glossario 25, testa-ponte-sem-foco 12, testa-setup 84. Vizinhas: testa-ideias 155, testa-memoria 42, testa-backup-gravar 36, testa-backup-estado 58, testa-varrer 36, testa-sugerir-elaboracoes 12, testa-leitores-canonicos 12, todas 0 falha.",
+    "sensor_externo": "bash scripts/testa-ideias-arquivar.sh",
+    "head": "b56766c556ba017ad57a5569b3019f082902e5c7"
   },
   "fechar": {
     "status": "pendente",
