@@ -1,0 +1,18 @@
+[
+  {"arquivo": "hooks/gate-worktree.cjs", "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"},
+  {"arquivo": "hooks/gate-staging-total.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-verificador-staged.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-mensagem-commit.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-fechar-issue.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-git-verificacao.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-publicacao-destino.cjs", "matcher": "Bash|PowerShell|Write|Edit|MultiEdit"},
+  {"arquivo": "hooks/gate-repo-alheio.cjs", "matcher": "Write|Edit|MultiEdit|NotebookEdit"},
+  {"arquivo": "hooks/ferramentas-consulta.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-busca-raiz.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-bateria-sem-timeout.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-subagente-sem-gh.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-issue-no-pr.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-subagente-sem-instalar.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-matar-por-nome.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/aviso-fluxo.cjs", "matcher": "Write|Edit|MultiEdit|NotebookEdit"}
+]
