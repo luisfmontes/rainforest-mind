@@ -10,6 +10,16 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.40.0 — 2026-12-20
+
+Os gates do `PreToolUse` rodam num processo só (#811, P1).
+
+- **`hooks/despachante.cjs`** substitui, no `hooks.json`, as entradas dos 16 gates de shell e de escrita. Ele lê o payload uma vez e roda cada gate num `worker_thread`, todos em paralelo. Uma chamada de `Bash` passou de 14 processos do plugin para 1; `Write` e `Edit` passaram para 1. O bloco `Task|Agent` não mudou.
+- **Nenhum gate mudou.** Cada um continua lendo o próprio stdin e saindo pelo próprio `process.exit`, e continua rodando sozinho como antes. Uma bateria de equivalência compara, caso a caso, a saída do despachante com a de cada gate rodado como processo, byte a byte.
+- **Bloqueio igual ao de antes.** Se algum gate sai 2, a chamada é barrada com as recusas de todos os que barraram. Gate que lança exceção ou estoura o prazo não barra, como o harness faz com hook que falha, e a mensagem diz o nome dele.
+- **Recuo:** `RAINFOREST_DESPACHANTE_OFF=1` faz o despachante rodar cada gate num processo próprio, com a mesma regra de bloqueio.
+- **O que não mudou:** a CPU do node. Cada worker recarrega os módulos do gate, então o custo fica perto de 1,8 s por chamada de `Bash`, como antes. O que caiu foi a criação de processos. Carregar os gates como módulo, para cortar também a CPU, ficou como a ideia `gates-como-modulo-gate-a-gate`.
+
 ## 2.39.0 — 2026-12-19
 
 Ideia colhida e memória substituída saem do arquivo vivo, sem perda: vão para um arquivo ao lado.
