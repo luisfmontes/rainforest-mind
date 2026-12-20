@@ -5,7 +5,7 @@ Design: docs/rainforest/design/2026-12-20-despachante-unico.md
 ## O que não pode quebrar
 - O veredito de cada um dos 16 gates (exit e stderr) é o mesmo rodando como processo e rodando pelo despachante.
 - Nenhum gate dos 16 é editado: `git diff --stat origin/main -- hooks/gate-*.cjs hooks/ferramentas-consulta.cjs hooks/aviso-fluxo.cjs` sai vazio no fim do fluxo.
-- O bloco `Task|Agent` do PreToolUse (`portaria`, `gate-teto-despachos`, `memoria-assunto-agente`) e os outros eventos do `hooks/hooks.json` ficam byte a byte como estão.
+- O bloco `Task|Agent` do PreToolUse (`portaria`, `gate-teto-despachos`, `memoria-assunto-agente`) e os outros eventos do `hooks/hooks.json` ficam como estão.
 - `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch`, `TodoWrite` e `mcp__x__y` continuam subindo 0 processos do plugin.
 - O conjunto de peças do `scripts/conferir-categoria.cjs` e o de sensores do `scripts/estado.cjs` (`pecasSensor`) não perdem nenhum dos 16 gates.
 - `node scripts/conferir-caixas.cjs --base origin/main` sem achado novo.
@@ -16,76 +16,114 @@ O despachante protege contra ele próprio mudar o veredito de algum gate. Fica f
 
 ## Tarefas
 
-### 1. Despachante e tabela dos gates [tipo: implementar]
-atende: D1, D3, D4, D5, D6, D7
-arquivos: `hooks/despachante.cjs`, `hooks/despachante-gates.json`
+### 1. Despachante, tabela dos gates e bateria de equivalência [tipo: implementar]
+atende: D1, D3, D4, D5, D6, D7, D8
+arquivos: `hooks/despachante.cjs`, `hooks/despachante-gates.json`, `hooks/testa-despachante.cjs`
 depende de: nenhuma
 busca:
 - repo | rg -l "worker_threads|despachante" hooks scripts | só scripts/testa-conselho.sh usa worker_threads, e para outra coisa; nada reaproveitável
 - catalogo | listar --raiz hooks | nada equivalente: os gates leem o próprio stdin e saem por process.exit, não há executor de gates
 - ideias | gates-como-modulo-gate-a-gate | é a opção B descartada pela D1, plantada em 2026-12-20
-- doc | https://nodejs.org/api/worker_threads.html | process.exit() no worker encerra só a thread e o código chega no evento exit; opção stderr: true expõe worker.stderr como stream
+- doc | https://nodejs.org/api/worker_threads.html | process.exit() no worker encerra só a thread e o código chega no evento exit; com stderr: true o worker.stderr é um stream legível no pai
 desfecho: construir
 
-Forma do que se escreve:
-- `hooks/despachante-gates.json`: um array, na ordem em que os gates aparecem hoje no `hooks/hooks.json`, de objetos `{"arquivo": "hooks/<nome>.cjs", "matcher": "<matcher de hoje>"}`. São os 16 gates da D2, cada um com o `matcher` exato do bloco em que está hoje: `gate-worktree` `Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit`; `gate-staging-total`, `gate-verificador-staged`, `gate-mensagem-commit`, `gate-fechar-issue` `Bash|PowerShell`; `gate-git-verificacao` `Bash`; `gate-publicacao-destino` `Bash|PowerShell|Write|Edit|MultiEdit`; `gate-repo-alheio` `Write|Edit|MultiEdit|NotebookEdit`; `ferramentas-consulta`, `gate-busca-raiz`, `gate-bateria-sem-timeout`, `gate-subagente-sem-gh`, `gate-issue-no-pr` `Bash`; `gate-subagente-sem-instalar`, `gate-matar-por-nome` `Bash|PowerShell`; `aviso-fluxo` `Write|Edit|MultiEdit|NotebookEdit`.
-- `hooks/despachante.cjs`: linha 2 `// @categoria: guia`. Exporta `rodarGates(entrada, tabela, opcoes)`, que devolve `Promise<{ codigo, stderr }>` (stderr como `Buffer`), e `PRAZO_GATE_MS = 590000`. O bloco CLI fica sob `if (require.main === module)`: lê o stdin inteiro como texto, faz `JSON.parse` só para pegar `tool_name` (payload ilegível: sai 0 sem rodar nada, como os gates fazem hoje), lê a tabela de `path.join(__dirname, 'despachante-gates.json')`, escolhe o modo (`'processo'` se `process.env.RAINFOREST_DESPACHANTE_OFF === '1'`, senão `'worker'`), escreve o `stderr` devolvido em `process.stderr` e sai com o `codigo`.
-- `rodarGates` filtra a tabela por `new RegExp('^(?:' + matcher + ')$').test(tool_name)`, resolve cada `arquivo` contra a raiz do plugin (`path.resolve(__dirname, '..')`) e roda todos os gates filtrados **ao mesmo tempo**. `opcoes`: `{ modo: 'worker'|'processo', prazoMs }`, com `prazoMs` padrão `PRAZO_GATE_MS`.
-  - Modo `worker`: um `new Worker(codigoDeBoot, { eval: true, workerData: { entrada, arquivo }, stderr: true, stdout: true })` por gate. O código de boot troca `fs.readFileSync` para devolver `entrada` quando o alvo é `0` (string se veio encoding, `Buffer` se não), cria um `Module` para o arquivo, põe ele em `Module._cache` e em `process.mainModule`, e chama `m.load(arquivo)`, para que o `require.main === module` do gate valha. O stderr do worker é juntado como `Buffer`. O código do gate é o do evento `exit`; o evento `error` (exceção não tratada) vira código 1 com a mensagem no stderr do gate.
-  - Modo `processo`: `spawn(process.execPath, [arquivo], { windowsHide: true })`, com a `entrada` escrita no stdin e o stderr juntado como `Buffer`.
-  - Prazo: gate que não terminou em `prazoMs` é encerrado (`worker.terminate()` ou `kill()`) e conta como código 1 com stderr `despachante: <nome> estourou o prazo de <n> ms`.
-- Composição (D4, D5), depois que todos terminaram, com `resultados` na ordem da tabela:
+**`hooks/despachante-gates.json`** — um array JSON com **um objeto por linha**, cada um escrito exatamente como `{"arquivo": "hooks/<nome>.cjs", "matcher": "<matcher>"}` (um espaço depois de cada `:` e de cada `,`), na ordem em que os gates aparecem hoje no `hooks/hooks.json`:
+
+```
+[
+  {"arquivo": "hooks/gate-worktree.cjs", "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"},
+  {"arquivo": "hooks/gate-staging-total.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-verificador-staged.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-mensagem-commit.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-fechar-issue.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-git-verificacao.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-publicacao-destino.cjs", "matcher": "Bash|PowerShell|Write|Edit|MultiEdit"},
+  {"arquivo": "hooks/gate-repo-alheio.cjs", "matcher": "Write|Edit|MultiEdit|NotebookEdit"},
+  {"arquivo": "hooks/ferramentas-consulta.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-busca-raiz.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-bateria-sem-timeout.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-subagente-sem-gh.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-issue-no-pr.cjs", "matcher": "Bash"},
+  {"arquivo": "hooks/gate-subagente-sem-instalar.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/gate-matar-por-nome.cjs", "matcher": "Bash|PowerShell"},
+  {"arquivo": "hooks/aviso-fluxo.cjs", "matcher": "Write|Edit|MultiEdit|NotebookEdit"}
+]
+```
+
+**`hooks/despachante.cjs`** — linha 2 `// @categoria: guia`. Exporta `rodarGates(entrada, tabela, opcoes)` e `PRAZO_GATE_MS = 590000`.
+- `entrada` é a **string** do stdin. `rodarGates` faz o `JSON.parse`; se falhar, ou se `tool_name` não for string, devolve `{ codigo: 0, stderr: Buffer.alloc(0) }` sem rodar nada (é o que os gates fazem hoje com payload ilegível).
+- `tabela` é o array do JSON acima; `arquivo` relativo é resolvido contra `path.resolve(__dirname, '..')`, absoluto fica como está (a bateria passa gates de teste por caminho absoluto).
+- `opcoes`: `{ modo: 'worker' | 'processo', prazoMs }`, com padrão `modo: 'worker'` e `prazoMs: PRAZO_GATE_MS`.
+- Filtra a tabela por `new RegExp('^(?:' + matcher + ')$').test(tool_name)` e roda todos os filtrados **ao mesmo tempo** (`Promise.all`), cada um devolvendo `{ nome, codigo, stderr }`, com `nome` = basename sem `.cjs` e `stderr` um `Buffer`.
+- **Modo `worker`**: `new Worker(BOOT, { eval: true, workerData: { entrada, arquivo }, stderr: true, stdout: true })`, com `BOOT` exatamente este código:
+
+  ```js
+  const fs = require('fs');
+  const Module = require('module');
+  const { workerData } = require('worker_threads');
+  const ler = fs.readFileSync;
+  fs.readFileSync = function (alvo, ...resto) {
+    if (alvo === 0) return resto[0] ? workerData.entrada : Buffer.from(workerData.entrada);
+    return ler.call(this, alvo, ...resto);
+  };
+  const escrever = fs.writeSync;
+  fs.writeSync = function (fd, dados, ...resto) {
+    if (fd === 2) { process.stderr.write(dados); return Buffer.byteLength(dados); }
+    return escrever.call(this, fd, dados, ...resto);
+  };
+  Module._load(workerData.arquivo, null, true);
+  ```
+
+  A troca do `fs.writeSync` existe porque `hooks/aviso-fluxo.cjs:129` escreve a recusa com `fs.writeSync(2, ...)`, que no worker iria direto ao fd 2 do processo, fora da captura. O `Module._load(..., true)` faz `require.main === module` valer dentro do gate. O pai junta `worker.stderr` (evento `data`) num array de `Buffer`, descarta `worker.stdout` (`resume()`), e só resolve o gate depois de ter os **dois**: o evento `exit` (o código) e o `end` do `worker.stderr`. O evento `error` (exceção não tratada no gate) acrescenta `String(err && err.stack || err) + '\n'` ao stderr e força código 1. Uma variável `resolvido` garante uma resolução só.
+- **Modo `processo`**: `spawn(process.execPath, [arquivo], { windowsHide: true })`; `filho.stdin.on('error', () => {})` (EPIPE de gate que sai sem ler) e `filho.stdin.end(entrada)`; stderr juntado como `Buffer`; resolve no `close` com o código.
+- **Prazo**: um `setTimeout(prazoMs)` por gate; ao disparar, `worker.terminate()` ou `filho.kill()`, e o gate resolve com código 1 e stderr `despachante: <nome> estourou o prazo de <prazoMs> ms\n`. O timer é limpo quando o gate termina antes.
+- **Composição** (D4, D5), depois do `Promise.all`, com `resultados` na ordem da tabela:
   - `const barraram = resultados.filter((r) => r.codigo === 2);` — exatamente esta linha, ponto único da decisão de bloqueio.
   - `const falharam = resultados.filter((r) => r.codigo !== 0 && r.codigo !== 2);` — exatamente esta linha.
-  - Algum barrou: `codigo` 2, `stderr` = concatenação dos stderr de `barraram`, na ordem da tabela, sem separador além do que cada gate já escreve.
-  - Nenhum barrou e algum falhou: `codigo` 1, `stderr` = stderr de todos os gates na ordem + uma linha `despachante: falhou sem barrar: <nome>[, <nome>]` (nome = basename sem `.cjs`).
-  - Nenhum barrou nem falhou: `codigo` 0, `stderr` = concatenação dos stderr de todos, na ordem.
-- Nenhum caso de teste pode afirmar sobre o texto do fonte do despachante.
+  - `barraram.length > 0`: `codigo` 2, `stderr` = `Buffer.concat` dos stderr de `barraram`.
+  - senão, `falharam.length > 0`: `codigo` 1, `stderr` = `Buffer.concat` dos stderr de todos + `despachante: falhou sem barrar: <nome>[, <nome>]\n`.
+  - senão: `codigo` 0, `stderr` = `Buffer.concat` dos stderr de todos.
+- **CLI**, sob `if (require.main === module)`: lê o stdin com `fs.readFileSync(0, 'utf8')` (erro: string vazia), lê a tabela de `path.join(__dirname, 'despachante-gates.json')`, modo `'processo'` se `process.env.RAINFOREST_DESPACHANTE_OFF === '1'`, senão `'worker'`; escreve o `stderr` com `process.stderr.write` e, no callback dessa escrita, `process.exit(codigo)`.
+
+**`hooks/testa-despachante.cjs`** — não lê o fonte do despachante. Monta tudo em `fs.mkdtempSync(path.join(os.tmpdir(), 'rfm-despachante-'))`, com `RFM_ROOT` dentro dele e `RAINFOREST_GATE_OFF` e `RAINFOREST_DESPACHANTE_OFF` apagados do ambiente base; todo `spawn` com `windowsHide: true`. Seções, com estes títulos de caso (os das mutações são citados abaixo):
+1. **Corpus.** Um array `CASOS` de `{ titulo, payload }`. Para cada um dos 16 gates, ao menos um caso em que o gate, rodado sozinho como processo, sai 2 e ao menos um em que sai 0; para `ferramentas-consulta`, que nunca sai 2, um caso em que sai 0 com stderr não vazio. Os payloads são copiados das baterias de cada gate (`hooks/testa-gate-<nome>.*`, `hooks/testa-ferramentas-consulta.sh`, `hooks/testa-aviso-fluxo.cjs`), montando no temporário o repositório ou worktree que o caso de origem monta; cada caso leva no título o arquivo de origem. Obrigatórios: `equivalencia: pkill node barra pelo gate-matar-por-nome` (Bash, `pkill node`); `equivalencia: git status libera`; `equivalencia: aviso-fluxo barra junto de gate-worktree` (um Write que os dois barram, para provar a ordem e a captura do `fs.writeSync(2)`).
+2. **Referência independente.** Para cada caso, a bateria lê `hooks/despachante-gates.json`, roda **em paralelo** como processo cada gate cujo `matcher` casa o `tool_name` (lido como `^(?:<matcher>)$`), e monta o esperado com a regra da composição acima escrita na própria bateria, sem importar o despachante.
+3. **Comparação.** `node hooks/despachante.cjs` com o payload no stdin, nos dois modos (ambiente base, e ambiente base + `RAINFOREST_DESPACHANTE_OFF=1`), tem de devolver o exit esperado e o stderr esperado byte a byte (`Buffer.compare(...) === 0`). Caso de título `<titulo> [worker]` e `<titulo> [processo]`.
+4. **Cobertura.** Imprime uma linha por gate, `cobertura <nome>: barra=<n> libera=<n>`, contando pelo exit real dos processos da seção 2, e reprova (`cobertura completa`) se algum dos 15 gates que barram ficou com `barra=0` ou se algum dos 16 ficou com `libera=0`.
+5. **Falha e prazo**, chamando `rodarGates` com tabela de gates de teste escritos no temporário (caminho absoluto, `matcher` `Bash`):
+   - `falha: gate que lanca excecao sai 1 com o nome` — um gate com `throw new Error('quebrei')`: código 1, stderr contém `falhou sem barrar: <nome>`.
+   - `prazo: gate preso sai 1 em menos de 10 s` — um gate com `setInterval(() => {}, 1000)`, `prazoMs: 2000`: código 1, stderr contém `estourou o prazo`, e a chamada volta em menos de 10 s.
+   - `falha nao esconde bloqueio` — um gate que sai 2 e um que lança: código 2.
+   - Os três nos dois modos.
+6. `payload ilegivel sai 0` — `não é json` no stdin do CLI sai 0 com stderr vazio.
+
+Placar final `== resultado: <ok> ok, <falhas> falha(s) ==` e `process.exitCode = falhas === 0 ? 0 : 1`. Duração esperada: 1 a 3 min no Windows; rodar com `timeout: 300000`.
 
 mutacao:
   arquivo: `hooks/despachante.cjs`
   de: `const barraram = resultados.filter((r) => r.codigo === 2);`
   para: `const barraram = resultados.filter((r) => r.codigo === 3);`
   bateria: `node hooks/testa-despachante.cjs`
-  fixture: testa-despachante.cjs, caso "equivalencia: pkill node barra pelo gate-matar-por-nome"
+  fixture: testa-despachante.cjs, caso "equivalencia: pkill node barra pelo gate-matar-por-nome [worker]"
 prova: `node hooks/testa-despachante.cjs`
-pronto quando: com o payload que o harness manda num PreToolUse de `Bash` com `pkill node` no stdin de `node hooks/despachante.cjs`, a saída é exit 2 e o stderr contém `BLOQUEADO pelo gate matar-por-nome`; com `git status`, exit 0 — provado por `node -e "process.stdout.write(JSON.stringify({session_id:'s',hook_event_name:'PreToolUse',tool_name:'Bash',cwd:process.cwd(),tool_input:{command:'pkill node'},permission_mode:'default',transcript_path:''}))" | node hooks/despachante.cjs; echo "exit $?"` devolvendo a mensagem do gate e `exit 2`, e o mesmo com `git status` devolvendo `exit 0`. Contornos cobertos pela tarefa 2: gate que barra no worker e o despachante libera; gate que lança exceção; gate preso além do prazo; payload ilegível. Legítimos vizinhos: `git status` libera; `ferramentas-consulta` sai 0 com aviso no stderr e o despachante devolve 0 com o aviso.
+pronto quando: com o payload que o harness manda num PreToolUse de `Bash` com `pkill node` no stdin de `node hooks/despachante.cjs`, a saída é exit 2 com stderr contendo `BLOQUEADO pelo gate matar-por-nome`; com `git status`, exit 0 — provado por `node -e "process.stdout.write(JSON.stringify({session_id:'s',hook_event_name:'PreToolUse',tool_name:'Bash',cwd:process.cwd(),tool_input:{command:'pkill node'},permission_mode:'default',transcript_path:''}))" | node hooks/despachante.cjs; echo "exit $?"` devolvendo a mensagem do gate e `exit 2`, o mesmo com `git status` devolvendo `exit 0`, e por `node hooks/testa-despachante.cjs; echo "exit $?"` devolvendo as 16 linhas `cobertura`, `0 falha(s)` e `exit 0`. Contornos: gate que barra e o despachante libera (seções 1–3), gate que lança (5), gate preso (5), falha escondendo bloqueio (5), payload ilegível (6), recusa escrita por `fs.writeSync(2)` (caso do `aviso-fluxo`). Legítimos vizinhos: `git status` libera; `ferramentas-consulta` sai 0 com aviso e o despachante devolve 0 com o aviso.
 
-### 2. Bateria de equivalência do despachante [tipo: teste]
-atende: D8, D4, D5, D7
-arquivos: `hooks/testa-despachante.cjs`
+### 2. Registro no hooks.json e baterias que leem o registro [tipo: configurar]
+atende: D2, D3, D6, D8
+arquivos: `hooks/hooks.json`, `hooks/testa-gates-matcher.cjs`, `hooks/testa-config.sh`, `hooks/testa-gate-issue-no-pr.cjs`, `hooks/testa-titulo-sessao-registro.sh`
 depende de: 1
-busca:
-- repo | rg -l "spawnSync\(process.execPath" hooks/testa-gate-*.cjs | as baterias .cjs dos gates rodam o gate como processo com payload no stdin; os casos saem delas e das .sh correspondentes
-- catalogo | listar --raiz hooks | reaproveito caminhoExecutavel de hooks/lib/resolver-executavel.cjs para achar git ao montar repositório de teste
-desfecho: compor
-
-O que a bateria faz, sem ler o fonte do despachante:
-1. **Corpus de equivalência.** Para cada um dos 16 gates, ao menos um payload tirado da bateria do próprio gate (`hooks/testa-gate-<nome>.*`, `hooks/testa-ferramentas-consulta.sh`, `hooks/testa-aviso-fluxo.cjs`) em que o gate rodado como processo sai 2, e ao menos um em que sai 0. Exceção: `ferramentas-consulta` nunca sai 2; para ele, um payload em que sai 0 com stderr não vazio. Repositórios e pastas que os casos exigem são montados em `fs.mkdtempSync(path.join(os.tmpdir(), 'rfm-despachante-'))`, com `RFM_ROOT` apontando para dentro do temporário e `RAINFOREST_GATE_OFF` apagado do ambiente.
-2. **Referência independente.** Para cada payload, a bateria roda cada gate cujo `matcher` (lido do `hooks/despachante-gates.json`, como `^(?:<matcher>)$`) casa o `tool_name`, como processo separado, e monta o esperado com a regra do design escrita na própria bateria: algum 2, esperado 2 com os stderr dos que saíram 2 na ordem da tabela; nenhum 2 e algum diferente de 0, esperado 1; senão 0 com todos os stderr na ordem.
-3. **Comparação.** `node hooks/despachante.cjs` com o payload no stdin, nos dois modos (sem a variável e com `RAINFOREST_DESPACHANTE_OFF=1`), tem de devolver o exit esperado e o stderr esperado, byte a byte (`Buffer.compare`), exceto a linha `despachante: falhou sem barrar:` no caso 1.
-4. **Cobertura.** A bateria conta, a partir do exit real dos processos, quais gates tiveram caso que barra e caso que libera, e reprova se algum dos 15 que barram ficou sem caso de exit 2, ou se algum dos 16 ficou sem caso de exit 0.
-5. **Falha e prazo**, chamando `rodarGates` com uma tabela de gates de teste escritos no temporário: um que faz `throw new Error('quebrei')` (resultado: código 1, stderr com `falhou sem barrar: <nome>`); um que fica em `setInterval` (com `prazoMs: 2000`: código 1, stderr com `estourou o prazo`, e a chamada volta em menos de 10 s); um que sai 2 junto de um que lança (código 2: falha não esconde bloqueio).
-6. **Payload ilegível**: `não é json` no stdin do CLI sai 0.
-
-Placar final `== resultado: <ok> ok, <falhas> falha(s) ==` e `process.exitCode = falhas === 0 ? 0 : 1`. Toda execução com `windowsHide: true`.
-
-mutacao:
-  arquivo: `hooks/despachante.cjs`
-  de: `const falharam = resultados.filter((r) => r.codigo !== 0 && r.codigo !== 2);`
-  para: `const falharam = resultados.filter((r) => r.codigo !== 0 && r.codigo !== 2 && r.codigo !== 1);`
-  bateria: `node hooks/testa-despachante.cjs`
-  fixture: testa-despachante.cjs, caso "falha: gate que lanca excecao sai 1 com o nome"
-prova: `node hooks/testa-despachante.cjs`
-pronto quando: com os payloads reais tirados das baterias dos 16 gates, `node hooks/testa-despachante.cjs` imprime a tabela de cobertura com 15 gates com caso de exit 2 e 16 com caso de exit 0, e o placar sem falha — provado por `node hooks/testa-despachante.cjs; echo "exit $?"` devolvendo `0 falha(s)` e `exit 0`, e pela mutação da tarefa 1 (`r.codigo === 3`) aplicada devolvendo `exit 1` com a linha do caso do `pkill node` em FALHA.
-
-### 3. Registro do despachante no hooks.json [tipo: configurar]
-atende: D2, D3, D6
-arquivos: `hooks/hooks.json`
-depende de: 1
-- Tira do `PreToolUse` as entradas dos 16 gates da D2 e os blocos que ficarem vazios.
-- Põe, como primeiro bloco do `PreToolUse`, `{"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/despachante.cjs\"", "timeout": 600}]}`.
-- Os dois blocos `Task|Agent` ficam como estão, na ordem de hoje, e nada fora do `PreToolUse` muda.
+As quatro baterias quebram assim que o `hooks.json` muda, por isso vão na mesma tarefa.
+- `hooks/hooks.json`: tira do `PreToolUse` as entradas dos 16 gates da tabela e os blocos que ficarem vazios. Põe como **primeiro** bloco do `PreToolUse`:
+  `{"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/despachante.cjs\"", "timeout": 600}]}`, formatado no mesmo estilo de indentação do arquivo, com a linha `"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit",` sozinha. Os blocos `Task|Agent` ficam na ordem de hoje; nada fora do `PreToolUse` muda.
+- `hooks/testa-gates-matcher.cjs`:
+  - `TETOS` passa a `Read: 0, Grep: 0, Glob: 0, WebFetch: 0, WebSearch: 0, TodoWrite: 0, mcp__x__y: 0, Bash: 1, PowerShell: 1, Write: 1, Edit: 1, MultiEdit: 1, NotebookEdit: 1, Task: 3, Agent: 3`.
+  - `EXAMINA` ganha os oito gates que faltam, com os conjuntos da tabela da tarefa 1 (`ferramentas-consulta.cjs`, `gate-busca-raiz.cjs`, `gate-bateria-sem-timeout.cjs`, `gate-subagente-sem-gh.cjs`, `gate-issue-no-pr.cjs`: `['Bash']`; `gate-subagente-sem-instalar.cjs`, `gate-matar-por-nome.cjs`: `SHELL`; `aviso-fluxo.cjs`: `ESCRITA`).
+  - A direção passa a exigir, para cada gate e ferramenta de `EXAMINA`, as duas coisas: o gate está em `hooks/despachante-gates.json` com `matcher` que casa a ferramenta, **e** o bloco do `PreToolUse` cujo `command` inclui `despachante.cjs` casa a ferramenta. O nome do caso continua `${gate sem .cjs} casa ${f}`.
+  - A seção "segurança do corte" não muda de código; ela itera `EXAMINA`, então passa a cobrir os oito novos sozinha.
+- `hooks/testa-config.sh`: o caso do `ferramentas-consulta` passa a conferir, lendo `hooks/despachante-gates.json`, que ele tem `matcher` `Bash` (mensagem `ok   ferramentas-consulta esta na tabela do despachante com matcher Bash`); o caso "nenhum gate do PreToolUse sem matcher" fica.
+- `hooks/testa-gate-issue-no-pr.cjs`: o caso R passa a conferir que o gate está em `hooks/despachante-gates.json` com `matcher` `Bash` e que o bloco do despachante no `hooks.json` casa `Bash`.
+- `hooks/testa-titulo-sessao-registro.sh`: a contagem esperada do `PreToolUse` passa a 4 (despachante + 3 do `Task|Agent`), com comentário datado de 2026-12-20 no padrão dos que já estão lá.
+- Nenhuma dessas baterias lê o fonte do despachante.
 
 mutacao:
   arquivo: `hooks/hooks.json`
@@ -93,36 +131,17 @@ mutacao:
   para: `"matcher": "Bash|PowerShell|Write|Edit|MultiEdit",`
   bateria: `node hooks/testa-gates-matcher.cjs`
   fixture: testa-gates-matcher.cjs, direção "gate-worktree casa NotebookEdit"
-pronto quando: com o `hooks/hooks.json` que o harness carrega, o `PreToolUse` de `Bash` sobe um só hook do plugin e o de `Task` sobe os mesmos 3 de hoje — provado por `node -e "const p=require('./hooks/hooks.json').hooks.PreToolUse;for(const f of ['Bash','Write','Task','Read']){const n=p.filter(b=>b.matcher===undefined||new RegExp('^(?:'+b.matcher+')$').test(f)).flatMap(b=>b.hooks).length;console.log(f,n)}"` devolvendo `Bash 1`, `Write 1`, `Task 3`, `Read 0`, e por `git diff origin/main -- hooks/hooks.json` mostrando só linhas do `PreToolUse` fora dos blocos `Task|Agent`.
+pronto quando: com o `hooks/hooks.json` que o harness carrega, o `PreToolUse` de `Bash` sobe um só hook do plugin, o de `Task` os mesmos 3, e os outros eventos e os blocos `Task|Agent` são os de `origin/main` — provado por `node -e "const p=require('./hooks/hooks.json').hooks.PreToolUse;for(const f of ['Bash','Write','Task','Read']){const n=p.filter(b=>b.matcher===undefined||new RegExp('^(?:'+b.matcher+')$').test(f)).flatMap(b=>b.hooks).length;console.log(f,n)}"` devolvendo `Bash 1`, `Write 1`, `Task 3`, `Read 0`; por `node -e "const a=JSON.parse(require('child_process').execFileSync('git',['show','origin/main:hooks/hooks.json'],{encoding:'utf8'})).hooks,b=require('./hooks/hooks.json').hooks;const t=h=>JSON.stringify(h.PreToolUse.filter(x=>x.matcher==='Task|Agent'));const o=h=>JSON.stringify(Object.keys(h).filter(k=>k!=='PreToolUse').map(k=>h[k]));console.log(t(a)===t(b)&&o(a)===o(b)?'iguais':'DIFEREM')"` devolvendo `iguais`; e por `node hooks/testa-gates-matcher.cjs`, `bash hooks/testa-config.sh`, `node hooks/testa-gate-issue-no-pr.cjs` e `bash hooks/testa-titulo-sessao-registro.sh` saindo 0, com `ok   teto Bash: 1` e as 16 direções `casa`.
 
-### 4. Baterias que leem o registro dos gates [tipo: teste]
-atende: D8, D3
-arquivos: `hooks/testa-gates-matcher.cjs`, `hooks/testa-config.sh`, `hooks/testa-gate-issue-no-pr.cjs`, `hooks/testa-titulo-sessao-registro.sh`
-depende de: 1, 3
-- `hooks/testa-gates-matcher.cjs`: os tetos passam a `Bash: 1, PowerShell: 1, Write: 1, Edit: 1, MultiEdit: 1, NotebookEdit: 1, Task: 3, Agent: 3` e os de leitura seguem 0. A direção (`EXAMINA`) passa a exigir, para cada gate e cada ferramenta que ele examina, as duas coisas: o gate está no `hooks/despachante-gates.json` com `matcher` que casa a ferramenta, **e** o bloco do `despachante.cjs` no `hooks.json` casa a ferramenta. `EXAMINA` ganha os outros oito gates com os conjuntos da tabela da tarefa 1. A parte "segurança do corte" fica como está.
-- `hooks/testa-config.sh`: o caso do `ferramentas-consulta` passa a conferir que ele está na tabela com `matcher` `Bash`; o caso "nenhum gate do PreToolUse sem matcher" fica.
-- `hooks/testa-gate-issue-no-pr.cjs`: o caso R passa a conferir que o gate está na tabela com `matcher` `Bash` e que o bloco do despachante casa `Bash`.
-- `hooks/testa-titulo-sessao-registro.sh`: a contagem esperada do `PreToolUse` passa ao número real depois da tarefa 3 (despachante + 3 do `Task|Agent` = 4), com um comentário datado no padrão dos que já estão lá.
-- Nenhuma dessas baterias lê o fonte do despachante.
-
-mutacao:
-  arquivo: `hooks/despachante-gates.json`
-  de: `"arquivo": "hooks/gate-repo-alheio.cjs", "matcher": "Write|Edit|MultiEdit|NotebookEdit"`
-  para: `"arquivo": "hooks/gate-repo-alheio.cjs", "matcher": "Write|Edit|MultiEdit"`
-  bateria: `node hooks/testa-gates-matcher.cjs`
-  fixture: testa-gates-matcher.cjs, direção "gate-repo-alheio casa NotebookEdit"
-prova-na-base: verde — as quatro baterias já existem e passam na base; o que muda é o número e o lugar que elas conferem, que só existem depois das tarefas 1 e 3
-pronto quando: com o `hooks/hooks.json` e o `hooks/despachante-gates.json` reais, as quatro baterias passam e a direção cobre os 16 gates — provado por `node hooks/testa-gates-matcher.cjs; echo "exit $?"` devolvendo `ok   teto Bash: 1` e `exit 0`, `bash hooks/testa-config.sh`, `node hooks/testa-gate-issue-no-pr.cjs` e `bash hooks/testa-titulo-sessao-registro.sh` saindo 0, e pela mutação acima devolvendo `FALHA gate-repo-alheio casa NotebookEdit`.
-
-### 5. Peças e sensores leem a tabela do despachante [tipo: implementar]
+### 3. Peças e sensores leem a tabela do despachante [tipo: implementar]
 atende: D3
 arquivos: `scripts/conferir-categoria.cjs`, `scripts/testa-conferir-categoria.sh`
-depende de: 1, 3
+depende de: 1, 2
 busca:
 - catalogo | listar --raiz scripts | estendo hooksDoManifesto de scripts/conferir-categoria.cjs:81
 desfecho: estender
-- `scripts/conferir-categoria.cjs`: função nova `gatesDoDespachante(raiz)`, que lê `hooks/despachante-gates.json` da raiz (arquivo ausente: devolve `[]`, como uma sandbox sem ele) e devolve os `arquivo` das entradas. Dentro de `hooksDoManifesto`, antes do `return`, exatamente a linha `for (const g of gatesDoDespachante(raiz)) achados.add(g);`. Exportar `gatesDoDespachante` junto das outras. O `pecasSensor` do `scripts/estado.cjs` passa a ver os gates sem mudança nele, porque chama `hooksDoManifesto`.
-- `scripts/testa-conferir-categoria.sh`: `montar_copia` copia também `hooks/despachante-gates.json`; a contagem do caso 1 passa de 71 para o número real depois da mudança (71 + o `despachante.cjs` = 72) e a distribuição para a real (guia 29, sensor 40, dado 3), com comentário datado.
+- `scripts/conferir-categoria.cjs`: função nova `gatesDoDespachante(raiz)`, logo depois de `hooksDoManifesto`, que lê `path.join(raiz, 'hooks', 'despachante-gates.json')` (arquivo ausente ou JSON inválido: devolve `[]`) e devolve os `arquivo` das entradas. Dentro de `hooksDoManifesto`, imediatamente antes do `return`, exatamente a linha `for (const g of gatesDoDespachante(raiz)) achados.add(g);`. Exportar `gatesDoDespachante` no `module.exports` junto das outras. O `pecasSensor` do `scripts/estado.cjs` não muda: ele chama `hooksDoManifesto`.
+- `scripts/testa-conferir-categoria.sh`: `montar_copia` copia também `hooks/despachante-gates.json`; no caso 1, o título (`71 pecas, distribuicao 28/40/3`), a linha `conta as 71 pecas`/`Total de peças varridas: 71` e a distribuição esperada passam a 72 peças e 29/40/3, com comentário datado de 2026-12-20 (entrou `hooks/despachante.cjs`, guia; os 16 gates passam a vir da tabela).
 
 mutacao:
   arquivo: `scripts/conferir-categoria.cjs`
@@ -130,16 +149,16 @@ mutacao:
   para: `void gatesDoDespachante;`
   bateria: `bash scripts/testa-conferir-categoria.sh`
   fixture: testa-conferir-categoria.sh, caso "1. repositorio real na base", linha "conta as 72 pecas"
-prova-na-base: verde — na base o hooks.json ainda registra os 16 gates, então o conjunto de peças já está completo; a perda só existe depois da tarefa 3
-pronto quando: com o repositório real depois da tarefa 3, o conferidor varre 72 peças e `hooks/gate-worktree.cjs` está entre os sensores ou guias que ele lista — provado por `node scripts/conferir-categoria.cjs --json` mostrando `hooks/gate-worktree.cjs` e `hooks/despachante.cjs` no conjunto e `Total` 72, e por `bash scripts/testa-conferir-categoria.sh; echo "exit $?"` devolvendo `exit 0`.
+prova-na-base: verde — na base o hooks.json ainda registra os 16 gates, então o conjunto de peças já está completo; a perda só existe depois da tarefa 2
+pronto quando: com o repositório real depois da tarefa 2, o conferidor varre 72 peças, entre elas `hooks/gate-worktree.cjs` e `hooks/despachante.cjs` — provado por `node scripts/conferir-categoria.cjs` imprimindo `Total de peças varridas: 72` e exit 0, por `node -e "console.log(require('./scripts/conferir-categoria.cjs').hooksDoManifesto('.').filter(p=>/gate-worktree|despachante/.test(p)).join(' '))"` devolvendo `hooks/despachante.cjs hooks/gate-worktree.cjs`, e por `bash scripts/testa-conferir-categoria.sh; echo "exit $?"` devolvendo `exit 0`.
 
-### 6. README, CHANGELOG e versão [tipo: docs]
+### 4. README, CHANGELOG e versão [tipo: docs]
 atende: D9, D7
-arquivos: `README.md`, `README.en.md`, `CHANGELOG.md`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`
-depende de: 1, 2, 3, 4, 5
-- Versão 2.39.0 → 2.40.0 nos dois `plugin.json` e no selo dos dois READMEs.
-- CHANGELOG: entrada 2.40.0 com o número medido (Bash de 14 processos para 1; CPU do node igual, ~1,8 s, e a ideia `gates-como-modulo-gate-a-gate`), a variável `RAINFOREST_DESPACHANTE_OFF=1` e `Refs #811` / fecha a P1.
-- README (pt e en): onde a tabela de gates diz como os gates são registrados, dizer que os 16 gates de shell e escrita rodam pelo `hooks/despachante.cjs`, a lista deles mora em `hooks/despachante-gates.json`, e `RAINFOREST_DESPACHANTE_OFF=1` volta a um processo por gate.
+arquivos: `README.md`, `CHANGELOG.md`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`
+depende de: 1, 2, 3
+- Versão 2.39.0 → 2.40.0 nos dois `plugin.json` e no selo do `README.md` (linha 7). O `README.en.md` é um snapshot congelado em 2.5.2 (aviso na linha 12) e fica fora.
+- `README.md`: um parágrafo imediatamente antes da linha `| Hook (\`PreToolUse\`, exit 2) | Barra |`, dizendo que os 16 gates de shell e escrita da tabela rodam por um processo só, `hooks/despachante.cjs`, um `worker_thread` por gate; que a lista e o `matcher` de cada um moram em `hooks/despachante-gates.json`; que um gate que quebra ou estoura o prazo não barra e é nomeado; e que `RAINFOREST_DESPACHANTE_OFF=1` volta a um processo por gate.
+- `CHANGELOG.md`: entrada 2.40.0 no topo, no formato das anteriores, com o número medido (Bash de 14 processos do plugin para 1; CPU do node igual, ~1,8 s, e a ideia `gates-como-modulo-gate-a-gate`), a variável `RAINFOREST_DESPACHANTE_OFF=1` e `#811` (P1).
 mutacao: n/a
   motivo: texto e número de versão, sem comportamento a inverter; a coerência se confere contra o design e o conferir-versao
-pronto quando: com a árvore final, a versão bate nos quatro lugares e o texto cita os mesmos números do design (14 → 1, CPU igual) e o nome exato da variável da D7 — provado por `node scripts/conferir-versao.cjs; echo "exit $?"` devolvendo `exit 0`, e por `grep -n "RAINFOREST_DESPACHANTE_OFF" README.md README.en.md CHANGELOG.md hooks/despachante.cjs` achando a mesma grafia nos quatro.
+pronto quando: com a árvore final, a versão bate nos três lugares e o texto cita os mesmos números do design (14 → 1, CPU igual) e a grafia exata da variável da D7 — provado por `node scripts/conferir-versao.cjs; echo "exit $?"` devolvendo `exit 0`, e por `grep -c "RAINFOREST_DESPACHANTE_OFF" README.md CHANGELOG.md hooks/despachante.cjs` devolvendo ao menos 1 em cada.
