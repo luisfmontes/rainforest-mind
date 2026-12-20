@@ -91,7 +91,10 @@ echo "contagem: $RES3"
 # hooks/aviso-termo-recusado.cjs (grupo novo ao fim do evento).
 # Em 2026-12-15 (forma-aceita): SessionStart 8 -> 9 com hooks/forma-gates.cjs (grupo
 # novo ao fim do evento; ele tambem entra em SubagentStart, que esta bateria nao conta).
-if [ "$RES3" = '{"SessionStart":9,"PreToolUse":19,"Stop":7,"UserPromptSubmit":3}' ]; then
+# Em 2026-12-20 (#811 P1, despachante-unico): PreToolUse 19 -> 4. Os 16 gates de shell e
+# escrita saíram do hooks.json e rodam dentro de hooks/despachante.cjs, um hook só (matcher
+# Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit); os 3 do Task|Agent ficam como estavam.
+if [ "$RES3" = '{"SessionStart":9,"PreToolUse":4,"Stop":7,"UserPromptSubmit":3}' ]; then
   ok=$((ok+1)); echo "  ok    JSON valido e contagem de SessionStart/PreToolUse/Stop/UserPromptSubmit preservada"
 else
   falhou=$((falhou+1)); echo "  FALHA contagem mudou (ou JSON invalido): $RES3"
