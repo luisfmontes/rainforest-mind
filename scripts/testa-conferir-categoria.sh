@@ -59,6 +59,9 @@
 #      de Stop (avisa termo recusado depois do turno, D3) — sensor.
 #      71 e 28 guia desde 2026-12-15: entrou hooks/forma-gates.cjs, hook de
 #      SessionStart e SubagentStart (diz a forma aceita pelos gates antes do ato) — guia.
+#      72 e 29 guia desde 2026-12-20: entrou hooks/despachante.cjs, hook de PreToolUse que
+#      roda os 16 gates de shell e escrita (antes do ato) — guia; os 16 gates saíram do
+#      hooks.json e passam a vir de hooks/despachante-gates.json, e o total não os perde.
 #   2. peca REAL copiada para arvore temporaria, com a linha de marca apagada,
 #      reprova (exit 1) e NOMEIA o caminho na saida;
 #   3. peca REAL copiada com valor de marca fora do vocabulario (nem guia, nem
@@ -94,23 +97,24 @@ montar_copia() {
   local destino="$1"
   mkdir -p "$destino/hooks" "$destino/scripts" "$destino/vigias"
   cp "$RAIZ/hooks/hooks.json" "$destino/hooks/hooks.json"
+  cp "$RAIZ/hooks/despachante-gates.json" "$destino/hooks/despachante-gates.json"
   cp "$RAIZ"/hooks/*.cjs "$destino/hooks/" 2>/dev/null
   cp "$RAIZ"/scripts/conferir-*.cjs "$destino/scripts/" 2>/dev/null
   cp "$RAIZ/scripts/observar.cjs" "$destino/scripts/observar.cjs"
   cp "$RAIZ"/vigias/*.md "$destino/vigias/" 2>/dev/null
 }
 
-echo "== 1. repositorio real na base — exit 0, 71 pecas, distribuicao 28/40/3 =="
+echo "== 1. repositorio real na base — exit 0, 72 pecas, distribuicao 29/40/3 =="
 S1="$(roda --raiz "$RAIZ")"
 saiu "repositorio real passa (exit 0)" "$(codigo --raiz "$RAIZ")" "0"
-tem  "conta as 71 pecas"               "$S1" "Total de peças varridas: 71"
+tem  "conta as 72 pecas"               "$S1" "Total de peças varridas: 72"
 N_GUIA="$(printf '%s' "$S1" | grep -cF '>  guia')"
 N_SENSOR="$(printf '%s' "$S1" | grep -cF '>  sensor')"
 N_DADO="$(printf '%s' "$S1" | grep -cF '>  dado')"
-if [ "$N_GUIA" = "28" ] && [ "$N_SENSOR" = "40" ] && [ "$N_DADO" = "3" ]; then
-  ok=$((ok+1)); echo "  ok   distribuicao 28 guia / 40 sensor / 3 dado confere"
+if [ "$N_GUIA" = "29" ] && [ "$N_SENSOR" = "40" ] && [ "$N_DADO" = "3" ]; then
+  ok=$((ok+1)); echo "  ok   distribuicao 29 guia / 40 sensor / 3 dado confere"
 else
-  falhou=$((falhou+1)); echo "  FALHA distribuicao: guia=$N_GUIA sensor=$N_SENSOR dado=$N_DADO (esperava 28/40/3)"
+  falhou=$((falhou+1)); echo "  FALHA distribuicao: guia=$N_GUIA sensor=$N_SENSOR dado=$N_DADO (esperava 29/40/3)"
 fi
 
 echo
