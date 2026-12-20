@@ -18,22 +18,8 @@
     "em": "2026-12-20"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-20",
-    "em_voo": [
-      {
-        "agente": "tester",
-        "tarefa": "1: hooks/testa-despachante.cjs",
-        "desde": "2026-12-20",
-        "sessao": "af097d48-e740-42fd-aafa-8d6c98d07537"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "2: hooks.json e baterias de registro",
-        "desde": "2026-12-20",
-        "sessao": "af097d48-e740-42fd-aafa-8d6c98d07537"
-      }
-    ],
     "carimbos": [
       {
         "tarefa": 1,
@@ -50,7 +36,33 @@
         "ts": "2026-12-20T12:01:54.236Z"
       }
     ],
-    "em": "2026-12-20"
+    "em": "2026-12-20",
+    "tarefas_ok": 4,
+    "tarefas": 4,
+    "comando": "node hooks/testa-despachante.cjs",
+    "saida": "== resultado: 149 ok, 0 falha(s) ==",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-despachante.cjs, equivalencia: pkill node barra pelo gate-matar-por-nome [worker]"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-gates-matcher.cjs, gate-worktree casa NotebookEdit"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-conferir-categoria.sh, caso 1, conta as 72 pecas"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto e versao, sem comportamento a inverter"
+      }
+    ]
   },
   "revisar": {
     "status": "pendente"
