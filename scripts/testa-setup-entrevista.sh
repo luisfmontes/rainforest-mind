@@ -2,6 +2,7 @@
 # Bateria do `setup.cjs --plano-entrevista` (tarefa 3 de 2026-10-17-setup-entrevista-guiada;
 # D1, D4, D8, D10 e D11 de docs/rainforest/design/2026-10-17-setup-entrevista-guiada.md).
 # Uso: bash scripts/testa-setup-entrevista.sh
+# caixa-sem: scripts/lib/projeto-canonico.cjs — a caixa copia hooks/lib inteira, que traz memoria-assunto.cjs, mas o setup nunca carrega a busca por assunto: a caixa do plugin (PLG) roda o setup com o hooks/lib copiado e passa sem o lib
 #
 # Caixa de areia com mktemp -d. Nada aqui toca a pasta de dados real nem o ~/.claude:
 # RFM_ROOT, CLAUDE_CONFIG_DIR, CLAUDE_PROJECT_DIR e USERPROFILE apontam para a caixa

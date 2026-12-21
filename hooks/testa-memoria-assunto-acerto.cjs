@@ -39,14 +39,16 @@ for (let i = 0; i < 400; i++) {
   ins.run(PROJ_ATUAL, 'Registro generico ' + i + '\n\nrotina comum de trabalho numero ' + i + ' sem relevancia', '2026-10-01T10:00:00.000Z', 'f' + i);
 }
 // B: o unico termo raro do briefing limpo (zarquon) mora em UMA memoria, repetido: sozinho passa do limiar.
-ins.run('outro-projeto', 'ALVOZARQ zarquon\n\n' + 'zarquon '.repeat(12), '2026-10-02T10:00:00.000Z', 'alvo-zarq');
+// enxertos-fork D7: o subagente so ve memoria do projeto da sessao, entao o que B e C medem mora em PROJ_ATUAL.
+ins.run(PROJ_ATUAL, 'ALVOZARQ zarquon\n\n' + 'zarquon '.repeat(12), '2026-10-02T10:00:00.000Z', 'alvo-zarq');
 // Armadilha de B: casa so se a limpeza do briefing falhar (rode, cole, destrutivo, severidade, hash 3478f06).
-ins.run('outro-projeto', 'TRAPMARCA rode cole destrutivo severidade 3478f06\n\n' + 'rode cole destrutivo severidade 3478f06 '.repeat(4), '2026-10-03T10:00:00.000Z', 'armadilha');
+ins.run(PROJ_ATUAL, 'TRAPMARCA rode cole destrutivo severidade 3478f06\n\n' + 'rode cole destrutivo severidade 3478f06 '.repeat(4), '2026-10-03T10:00:00.000Z', 'armadilha');
 // G: o pedido busca cru (D1/D4): o hash do pedido acha a memoria dele; a limpeza o tiraria.
 ins.run('outro-projeto', 'ALVOHASH a1b2c3d4e\n\n' + 'a1b2c3d4e '.repeat(12), '2026-10-08T10:00:00.000Z', 'alvo-hash');
 // C e D: quatro memorias casam o mesmo par de termos raros; o teto de 2 corta as outras duas.
+// Todas em PROJ_ATUAL (enxertos-fork D7): com tres em outro projeto, C so teria 1 candidata e nao mediria o teto.
 ['Alfa', 'Bravo', 'Charlie', 'Delta'].forEach((nome, i) => ins.run(
-  nome === 'Alfa' ? PROJ_ATUAL : 'outro-projeto',
+  PROJ_ATUAL,
   'ALVO' + nome.toUpperCase() + ' flibbertigibbet quasar\n\n' + 'flibbertigibbet quasar '.repeat(3) + nome,
   '2026-10-0' + (4 + i) + 'T10:00:00.000Z', 'alvo-' + nome));
 db.exec('COMMIT');

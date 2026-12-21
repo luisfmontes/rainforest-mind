@@ -22,8 +22,12 @@ const raiz = path.join(tmp, 'raiz');
 const cwdSessao = path.join(tmp, 'projeto-teste');
 // O projeto atual da sessão é o canônico do cwd (#435): sem .git, o slug da própria pasta.
 const PROJ_ATUAL = slugDoCaminho(cwdSessao);
+// Segundo projeto (enxertos-fork D7): o canal subagente so serve memoria do projeto da sessao.
+const cwdOutro = path.join(tmp, 'outro-projeto');
+const PROJ_OUTRO = slugDoCaminho(cwdOutro);
 fs.mkdirSync(raiz);
 fs.mkdirSync(cwdSessao);
+fs.mkdirSync(cwdOutro);
 
 // ---- corpus ----
 const caminhoDb = path.join(raiz, 'rainforest.db');
@@ -39,7 +43,7 @@ db.exec('COMMIT');
 let n = 0;
 for (const nome of ['Alfa', 'Bravo', 'Charlie', 'Delta']) {
   ins.run(
-    nome === 'Alfa' ? PROJ_ATUAL : 'outro-projeto',
+    nome === 'Alfa' ? PROJ_ATUAL : PROJ_OUTRO,
     'Reconciliacao ' + nome + ' zarquon flibbertigibbet\n\n' + ('zarquon flibbertigibbet zarquon flibbertigibbet quasar ' + nome + ' ').repeat(3),
     '2026-10-0' + (2 + n++) + 'T10:00:00.000Z', 'alvo-' + nome);
 }
@@ -141,7 +145,8 @@ caso('segunda chamada na sessao recebe as mesmas memorias (subagente nao dedupli
   const r2 = rodar(payload({ session_id: 'sessao-e' }));
   const l1 = blocoDe(saidaJson(r1.saida).updatedInput.prompt).split('\n').slice(1);
   const l2 = blocoDe(saidaJson(r2.saida).updatedInput.prompt).split('\n').slice(1);
-  return l1.length === 2 && l1.join('\n') === l2.join('\n');
+  // So o projeto da sessao (enxertos-fork D7): no corpus, o projeto atual tem uma memoria do assunto.
+  return l1.length === 1 && l1.join('\n') === l2.join('\n');
 });
 caso('pedido e depois Agent do mesmo assunto: o subagente recebe as memorias do pedido e o arquivo da sessao nao muda', () => {
   const PROMPT_HOOK = path.join(__dirname, 'memoria-assunto-prompt.cjs');
@@ -155,7 +160,10 @@ caso('pedido e depois Agent do mesmo assunto: o subagente recebe as memorias do 
   const ra = rodar(payload({ session_id: 'sessao-k' }));
   const la = blocoDe(saidaJson(ra.saida).updatedInput.prompt).split('\n').slice(1);
   const depois = fs.readFileSync(arq, 'utf8');
-  return lp.length === 2 && la.join('\n') === lp.join('\n') && antes === depois;
+  // O pedido mostra outros projetos de proposito, ate o teto de 2 (2.24.0); o subagente recebe so
+  // as do projeto da sessao (enxertos-fork D7).
+  const doAtual = lp.filter((l) => l.includes('(' + PROJ_ATUAL + ')'));
+  return lp.length === 2 && doAtual.length >= 1 && la.join('\n') === doAtual.join('\n') && antes === depois;
 });
 caso('subagente nao cria o arquivo da sessao', () => {
   rodar(payload({ session_id: 'sessao-l' }));
@@ -190,6 +198,52 @@ caso('a portaria decide igual com o original e com o updatedInput', () => {
   console.log('  portaria(original):     exit=' + p1.codigo + ' stdout=' + JSON.stringify(p1.saida));
   console.log('  portaria(updatedInput): exit=' + p2.codigo + ' stdout=' + JSON.stringify(p2.saida));
   return p1.codigo === p2.codigo && p1.saida === p2.saida;
+});
+
+// ---- modos de permissao: fora do auto a memoria entra no updatedInput ----
+caso('modos fora do auto seguem injetando (default, acceptEdits, bypassPermissions, ausente)', () =>
+  ['default', 'acceptEdits', 'bypassPermissions', undefined].every((m) => {
+    const r = rodar(payload({ session_id: 'sessao-modo', permission_mode: m }));
+    return r.codigo === 0 && saidaJson(r.saida).updatedInput.prompt.includes('## Memória do assunto');
+  }));
+
+// ---- enxertos-fork D7: so memoria do projeto da sessao ----
+function linhasServidas(r) {
+  if (!r.saida) return [];
+  return blocoDe(saidaJson(r.saida).updatedInput.prompt).split('\n').slice(1).filter((l) => l.startsWith('['));
+}
+caso('sessao do projeto A recebe so memoria de A (nada do projeto B)', () => {
+  const l = linhasServidas(rodar(payload({ session_id: 'sessao-p2a' })));
+  return l.length >= 1 && l.every((x) => x.includes('(' + PROJ_ATUAL + ')')) && !l.some((x) => x.includes(PROJ_OUTRO));
+});
+// projeto + teto 2 (2.24.0) juntos: o projeto B tem 3 memorias do assunto; entram 2, todas de B.
+caso('sessao do projeto B recebe so memoria de B, no maximo 2 das 3 (projeto + teto 2)', () => {
+  const l = linhasServidas(rodar(payload({ session_id: 'sessao-p2b', cwd: cwdOutro })));
+  return l.length === 2 && l.every((x) => x.includes('(' + PROJ_OUTRO + ')'));
+});
+caso('briefing que cita o outro projeto pelo nome traz memoria dele', () => {
+  const p = PEDIDO + '\nCompare com o que foi feito em outro-projeto.';
+  const l = linhasServidas(rodar(payload({ session_id: 'sessao-p2c' }, { prompt: p })));
+  return l.some((x) => x.includes('(' + PROJ_OUTRO + ')'));
+});
+caso('briefing que cita o caminho do outro projeto traz memoria dele', () => {
+  const p = PEDIDO + '\nVeja ' + cwdOutro + ' para o caso antigo.';
+  const l = linhasServidas(rodar(payload({ session_id: 'sessao-p2d' }, { prompt: p })));
+  return l.some((x) => x.includes('(' + PROJ_OUTRO + ')'));
+});
+caso('palavra solta que so casa o fim do nome ("projeto") nao destrava outro projeto', () => {
+  const p = PEDIDO + '\nNo projeto, outro detalhe importa.';
+  const l = linhasServidas(rodar(payload({ session_id: 'sessao-p2e' }, { prompt: p })));
+  return l.length >= 1 && !l.some((x) => x.includes(PROJ_OUTRO));
+});
+// Com banco, a linha de busca ativa (D3, 2.24.0) sai mesmo sem memoria; o bloco de memoria nao.
+caso('projeto da sessao sem memoria do assunto: nenhum bloco de memoria, mesmo havendo de outro projeto', () => {
+  const cwdVazio = path.join(tmp, 'projeto-sem-memoria');
+  fs.mkdirSync(cwdVazio);
+  const r = rodar(payload({ session_id: 'sessao-p2f', cwd: cwdVazio }));
+  const p = saidaJson(r.saida).updatedInput.prompt;
+  return r.codigo === 0 && !p.includes('## Memória do assunto') && !p.includes(PROJ_OUTRO) &&
+    p.split('\n').some((l) => l.startsWith('Memória de outro assunto: node "'));
 });
 
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }

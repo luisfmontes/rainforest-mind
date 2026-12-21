@@ -100,6 +100,21 @@ caso('auto + SubagentStart da mesma chave: entrega o bloco e a fila fica vazia',
     Object.keys(h).sort().join() === 'additionalContext,hookEventName' && entradas('s-entrega').length === 0 &&
     fs.readdirSync(dirFila('s-entrega')).length === 0;
 });
+caso('auto: o bloco gravado na fila traz so o projeto da sessao, mesmo com memoria do assunto em outro projeto (D7)', () => {
+  const db2 = new DatabaseSync(path.join(raiz, 'rainforest.db'));
+  db2.prepare('INSERT INTO observacoes (projeto, conteudo, criada_em, origem) VALUES (?, ?, ?, ?)').run(
+    'outro-projeto',
+    'Reconciliacao Echo zarquon flibbertigibbet\n\n' + ('zarquon flibbertigibbet zarquon flibbertigibbet quasar echo ').repeat(3),
+    '2026-10-09T10:00:00.000Z', 'alvo-Echo');
+  db2.close();
+  rodar(pre({ session_id: 's-filtro' }));
+  const [nome] = entradas('s-filtro');
+  if (!nome) return false;
+  const bloco = JSON.parse(fs.readFileSync(path.join(dirFila('s-filtro'), nome), 'utf8')).bloco;
+  const linhas = bloco.split('\n').filter((l) => l.startsWith('['));
+  return temBloco(bloco) && linhas.length >= 1 && linhas.every((l) => l.includes('(' + PROJ_ATUAL + ')')) &&
+    !bloco.includes('(outro-projeto)');
+});
 caso('segundo SubagentStart da mesma chave depois do consumo: nada', () => {
   rodar(pre({ session_id: 's-unico' }));
   const r1 = rodar(start({ session_id: 's-unico' }));
