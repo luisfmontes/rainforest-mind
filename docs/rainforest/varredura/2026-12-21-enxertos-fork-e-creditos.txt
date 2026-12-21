@@ -1,0 +1,153 @@
+Data: 2026-12-21
+Termos: pytest, mediuEFalhou, sobrevivente, amend, homonimo, projetosPermitidos, ignorados, outro projeto
+
+$ gh issue list --state all --search "pytest" --limit 200 --json number,title,state
+[{"number":794,"state":"CLOSED","title":"Fluxo ficou ~2,5x mais caro na semana de 01-08/12: entender a causa"},{"number":583,"state":"CLOSED","title":"gate-worktree: bloqueio por comando dinamico (source/eval) diz diretorio principal com cwd em worktree"},{"number":697,"state":"CLOSED","title":"Revisor so leitura gravou no dado real do usuario ao rodar codigo do projeto fora da bateria"},{"number":51,"state":"CLOSED","title":"As tres travas de isolamento falharam na borda: retomada de agente, janela principal, e o rastro da propria esteira"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"}]
+
+
+$ gh issue list --state all --search "mediuEFalhou" --limit 200 --json number,title,state
+[{"number":589,"state":"CLOSED","title":"conferir-mutacao: placar do cargo test nao reconhecido, vermelho legitimo vira 'pulada (corte de shell)' e trava o verificar"},{"number":602,"state":"CLOSED","title":"conferir-mutacao: placar do vitest não reconhecido, baseline frio vira 'pulada (corte de shell)'"},{"number":475,"state":"CLOSED","title":"testa-conferir-fluxo 13c intermitente na CI: mutacao vira 'pulada (corte de shell)'"}]
+
+
+$ gh issue list --state all --search "sobrevivente" --limit 200 --json number,title,state
+[{"number":379,"state":"CLOSED","title":"verificar não fecha em monorepo: a catraca roda toda bateria com --raiz na raiz do repo"},{"number":14,"state":"CLOSED","title":"limpar-branches.cjs da branch de PR mergeado por squash: classificada 'viva', nunca limpa"}]
+
+
+$ gh issue list --state all --search "amend" --limit 200 --json number,title,state
+[{"number":736,"state":"CLOSED","title":"Segmentação: gate-bateria-sem-timeout e cd X #comentário ainda perdem a linha (resto da #736 após #741)"}]
+
+
+$ gh issue list --state all --search "homonimo" --limit 200 --json number,title,state
+[{"number":259,"state":"CLOSED","title":"cortarBytes duplicado entre memoria-sessao.cjs e contexto-sessao.cjs, com comentario afirmando reuso que nao existe"},{"number":335,"state":"CLOSED","title":"13 baterias .cjs nunca rodam no CI: varrer-baterias.sh so descobre testa-*.sh"}]
+
+
+$ gh issue list --state all --search "projetosPermitidos" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "ignorados" --limit 200 --json number,title,state
+[{"number":623,"state":"CLOSED","title":"aviso-fluxo barra edição de arquivo gitignored na branch padrão"},{"number":323,"state":"CLOSED","title":"conferir-duplicacao conta arquivo gitignorado (.claude/marketplaces) e deixa testa-saude vermelho em main limpa"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"}]
+
+
+$ gh issue list --state all --search "outro projeto" --limit 200 --json number,title,state
+[{"number":762,"state":"OPEN","title":"memória: abertura serve recência e outros projetos; régua D9 mandou ligar o ranking e não ligou"},{"number":796,"state":"CLOSED","title":"Colheita fecha família como 'coberta pelo texto' e ela volta 9 vezes em 8 semanas"},{"number":797,"state":"CLOSED","title":"semear: repositório que hospeda vários plugins mostra só metade das observações"},{"number":726,"state":"CLOSED","title":"gate-publicacao barra gh api orgs/<org> quando o nome da org esta na lista privada"},{"number":641,"state":"CLOSED","title":"veredito-revisor nao grava quando o fluxo mora em outro repositorio que o da sessao"},{"number":435,"state":"CLOSED","title":"memória: nome duplicado de projeto no banco (nome curto e slug de caminho)"},{"number":527,"state":"CLOSED","title":"conferir-mutacao copia a raiz inteira e não mede projeto Unity com o editor aberto (exit 69 em toda tarefa)"},{"number":412,"state":"CLOSED","title":"arqueologia: gravar o mapa na pasta de legado que o repo já usa"},{"number":707,"state":"CLOSED","title":"gate-publicacao não confere gh api, gh release e gh gist"},{"number":736,"state":"CLOSED","title":"Segmentação: gate-bateria-sem-timeout e cd X #comentário ainda perdem a linha (resto da #736 após #741)"},{"number":552,"state":"CLOSED","title":"gate-worktree: remoção (rm/Remove-Item), New-Object de IO e redirecionamento com variável passam"},{"number":261,"state":"CLOSED","title":"gate-staging-total: mensagem citaria o repo errado com -C — nao reproduz, falta a linha exata"},{"number":571,"state":"CLOSED","title":"conferir-fluxo creep recusa plano com sufixo de marco e o revisor mede creep à mão"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":268,"state":"CLOSED","title":"Mensagem do gate de publicacao nao oferece o toggle do setup, so as saidas de emergencia"},{"number":225,"state":"CLOSED","title":"portaria: negação 'sem estágio ativo' lista o mesmo slug uma vez por worktree (~170 linhas repetidas)"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":143,"state":"CLOSED","title":"Os guardas medem o repositorio do cwd da sessao, nao o worktree onde a operacao roda — tres ocorrencias no mesmo dia"},{"number":258,"state":"CLOSED","title":"gate-staging-total: bloqueia texto que cita comando git, e resolve o repo errado com -C"},{"number":303,"state":"CLOSED","title":"Gemeo Python de conferir-entrega congelou: 21 falhas na main e o portao do CONTRIBUTING esta vermelho"},{"number":25,"state":"CLOSED","title":"A regra de branch so conhece `main`, e nao tem nocao de dono — commitei em cima de outra sessao"},{"number":214,"state":"CLOSED","title":"Sessao isolada em worktree nao consegue atualizar o checkout principal — nem o dono pelo prefixo !"},{"number":174,"state":"CLOSED","title":"Nada barra \"Fecha #N\" no corpo do PR — a regra está escrita há 10 dias e o erro repetiu"},{"number":210,"state":"CLOSED","title":"Entrega vazia + --paralelo: o conjunto do agente e vazio, entao a checagem 4 nunca reprova"},{"number":38,"state":"CLOSED","title":"CORRIGE #25: a saida prescrita (branch nova) e o que derruba a outra sessao em diretorio compartilhado"},{"number":200,"state":"CLOSED","title":"A skill limpar remove worktree LIMPO de outra sessao sem perguntar — classifica por sujeira, nunca por dono"},{"number":189,"state":"CLOSED","title":"conferir-versao.cjs nao olha o numero: versao que anda para tras passa verde, e plugin.json ilegivel sai 0"},{"number":514,"state":"CLOSED","title":"gate-worktree barra comando só de leitura quando a linha junta 2>/dev/null com expansão de chaves {a,b}"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"},{"number":241,"state":"CLOSED","title":"Decisao pendente: a portaria vale so neste repo, mas a regra 10 promete portao em toda sessao"},{"number":127,"state":"CLOSED","title":"gate-worktree e cego para CLI de agente externa: codex exec --yolo passa, git stash nao"},{"number":272,"state":"CLOSED","title":"Hooks de SessionEnd quebram com exit 1 quando o payload e o JSON null"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"},{"number":182,"state":"CLOSED","title":"conferir-mutacao.cjs deixa worktree temporario travado a cada rodada, e o acumulo quebra o despacho de subagente"},{"number":63,"state":"CLOSED","title":"O foco não chega na injeção, e a isenção da regra 17 é cega para a segunda pasta — 10ª vez que o radar cobra desvio onde não devia"},{"number":158,"state":"CLOSED","title":"testa-gate-publicacao-destino diz '4 ok' sobre 8 casos que ninguem exerceu: sem jq o payload sai vazio e o gate sai 0 em tudo"},{"number":3,"state":"CLOSED","title":"conferir esta vermelho desde 11/08 e nao tem como ficar verde: 35 abertas sem gancho, e o reparar recusa sem texto a mao"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"},{"number":173,"state":"CLOSED","title":"O gate de publicacao barra merge de conteudo que ja esta na main — e engole o git add da mesma chamada"},{"number":21,"state":"CLOSED","title":"Criterio 'a bateria sai 0' e satisfazivel por fora, e tres instrumentos de conferencia falharam junto"},{"number":51,"state":"CLOSED","title":"As tres travas de isolamento falharam na borda: retomada de agente, janela principal, e o rastro da propria esteira"},{"number":377,"state":"CLOSED","title":"CI das baterias encostou no teto de 35 min: a suite precisa ficar mais barata"},{"number":340,"state":"CLOSED","title":"veredito grava caminho absoluto do transcrito (pasta pessoal) no estado versionado — repo público"}]
+
+
+$ gh pr list --state all --search "pytest" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "mediuEFalhou" --limit 200 --json number,title,state
+[{"number":479,"state":"MERGED","title":"Mutacao que falhou medindo nao vira corte de shell (#475)"},{"number":603,"state":"MERGED","title":"Catraca de mutação lê o placar do vitest (#602, 2.0.3)"}]
+
+
+$ gh pr list --state all --search "sobrevivente" --limit 200 --json number,title,state
+[{"number":646,"state":"MERGED","title":"Régua 4 LGPD no auditor e duplicata semântica no enxugar (2.4.0)"},{"number":201,"state":"MERGED","title":"Fluxo 10 (critico): arquivado como superado, com a substituicao provada item a item"},{"number":50,"state":"MERGED","title":"Aposenta o gemeo python do ideias"},{"number":242,"state":"MERGED","title":"Zerar Issues, rodada 2: as 6 que faltavam e as 6 novas (1.12.0)"},{"number":204,"state":"MERGED","title":"Issue #187: o vazamento e do transporte, nao da bateria — matarDescendencia no rodarCli"}]
+
+
+$ gh pr list --state all --search "amend" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "homonimo" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "projetosPermitidos" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "ignorados" --limit 200 --json number,title,state
+[{"number":695,"state":"MERGED","title":"Troca de conta avisa quando trava e a pasta manual volta (2.13.0)"},{"number":603,"state":"MERGED","title":"Catraca de mutação lê o placar do vitest (#602, 2.0.3)"},{"number":418,"state":"MERGED","title":"Abertura inteira na conta de trabalho via session.append"},{"number":283,"state":"MERGED","title":"Captura volta: claude.cmd resolve para o claude.exe real"},{"number":343,"state":"MERGED","title":"zerar-issues-9: #313 #322 #329 #312 #335 #323 (1.24.0)"}]
+
+
+$ gh pr list --state all --search "outro projeto" --limit 200 --json number,title,state
+[{"number":816,"state":"MERGED","title":"semear inclui sub-projetos aninhados no repo (2.33.2)"},{"number":767,"state":"MERGED","title":"Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0)"},{"number":826,"state":"MERGED","title":"Formato do CLAUDE.md vence o das regras 1 e 16 (2.36.1)"},{"number":791,"state":"MERGED","title":"Gate de publicação lê heredoc como dado no mapa de cwd (2.27.2, #780)"},{"number":821,"state":"MERGED","title":"Abertura fora de git e aviso de revisão só no repo do plugin (2.35.0)"},{"number":763,"state":"MERGED","title":"Revisão bimestral das regras: 138 observações, idioma padrão, trilho protheus, #761 (2.21.0)"},{"number":624,"state":"MERGED","title":"Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e preflight da catraca (2.1.1)"},{"number":778,"state":"MERGED","title":"Memória por assunto: busca limpa no subagente, teto de 2 e busca ativa (2.24.0)"},{"number":519,"state":"MERGED","title":"Versao 1.65.2: manutencao da memoria nao prende a pasta do projeto"},{"number":600,"state":"MERGED","title":"Versão 2.0.0: apoio ao desenvolvimento, foco opcional"},{"number":630,"state":"MERGED","title":"Colheita: carimbo com hash real, exemplos prescritos contra o gate e regra 6 com sessao dona viva (2.2.0)"},{"number":336,"state":"MERGED","title":"gate-busca-raiz: subagente nao varre o disco; perfil pede timeout"},{"number":138,"state":"MERGED","title":"Rastro dos vigias e handover do fluxo 11 que ficaram sem versionar"},{"number":119,"state":"MERGED","title":"Edicoes de regra dos cachos: a regra 12 parte em duas, mais regra 16, regra 3 e o cacho dos pequenos"},{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"},{"number":56,"state":"MERGED","title":"Fecha a #38: a regra 11 prescreve worktree, e o radar marca a janela co-locada"},{"number":50,"state":"MERGED","title":"Aposenta o gemeo python do ideias"},{"number":217,"state":"MERGED","title":"Contrato de territorio: AdvPL vira o primeiro, e o repo publico perde os identificadores de trabalho"},{"number":205,"state":"MERGED","title":"Issue #189: conferir-versao olha o numero declarado e nao sai 0 sem ter medido"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":65,"state":"MERGED","title":"Fecha a #63: a identidade do foco e cortada por dentro, e pastasDoFoco le a continuacao indentada"},{"number":10,"state":"MERGED","title":"Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa"},{"number":183,"state":"MERGED","title":"Lote 3 — guardas medem o repositorio da operacao; backup fora da maquina; fechar Issue exige criterio rodado"},{"number":147,"state":"MERGED","title":"Fluxo 6 — Portoes: oraculos executaveis, e o lint que audita a autoria deles"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":255,"state":"MERGED","title":"A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241)"},{"number":107,"state":"MERGED","title":"Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodou no FOCO.md"}]
+
+
+$ git ls-remote --heads origin | grep -F "pytest"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "mediuEFalhou"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "sobrevivente"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "amend"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "homonimo"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "projetosPermitidos"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "ignorados"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "outro projeto"
+(vazio)
+
+$ git log --all --grep="pytest" --oneline
+(vazio)
+
+$ git log --all --grep="mediuEFalhou" --oneline
+(vazio)
+
+$ git log --all --grep="sobrevivente" --oneline
+59df20f8 estado: zerar-issues-10 verificado
+36baf71f executar rodada 10: fecha ok; o degrau skill ganha o caso que faltava
+893d3715 nona revisão: caso do degrau skill isolado, contagem do resíduo e comentário da regra 12
+820983a3 executar rodada 9: fecha ok; o mutante sobrevivente do ramo onde morreu
+6df1e236 rodada 8: fecha os seis menores da revisao 7
+f6872939 revisar rodada 7: primeira com 0 bloqueantes; reprovado por 6 menores
+9201ba1a fluxo zerar-issues-6: verificar ok com as 11 tarefas
+3d509c2d fluxo zerar-issues-6: verificar ok (7 mutacoes vermelhas)
+cede6b0a Estado: verificar ok com a catraca completa; handover aponta para a rodada 2
+c90a0c30 Revisar: REPROVADO com 5 achados; executar reaberto
+897b5d2c Mata a descendencia orfa quando o timeout do spawnSync corta o filho direto
+f283fc79 T8 integrada: bateria 59 casos, desempate real e lint de dependencia (8/9)
+f4103efb T8 integrada: bateria 59 casos, desempate real e lint de dependencia (8/9)
+b5645f7a Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodou no FOCO.md (#107)
+5eccf346 Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodou no FOCO.md (#107)
+63c8236d Aposenta o gemeo python do ideias (#50)
+fa50f1c5 Aposenta o gemeo python do ideias (#50)
+c3d775c0 Atualizar a CLI por script, e a barra avisar quando a sessao esta atrasada (#44)
+3e615363 Atualizar a CLI por script, e a barra avisar quando a sessao esta atrasada (#44)
+
+$ git log --all --grep="amend" --oneline
+e83d3122 Portaria fora de repo e aviso de fluxo pelo shell (#565, #564, 1.71.0) (#574)
+153efba7 Trazer o conteudo corrigido da regra 6, que o amend deixou para tras
+
+$ git log --all --grep="homonimo" --oneline
+ae681310 integra o conserto da #259: cortarBytes tem fonte unico, e o inventario ve hooks/
+0730206d conferir-duplicacao --funcoes passa a varrer hooks/ (incluindo hooks/lib/)
+
+$ git log --all --grep="projetosPermitidos" --oneline
+(vazio)
+
+$ git log --all --grep="ignorados" --oneline
+db7f2210 Limpeza: ideias.cjs recusa acentuação corrompida; saída do Codex fora do git (2.0.7) (#620)
+3c87c27e Teste do achar-claude mede de verdade; .js/.vbs do PATH ignorados
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+
+$ git log --all --grep="outro projeto" --oneline
+4261f62b Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0) (#767)
+d871ca93 Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e preflight da catraca (2.1.1) (#624)
+e44672a2 O semear honra o slug, resolve o projeto pelo repo principal, e recusa em vez de devolver acervo vazio (#67)
+b0df7ecc O semear honra o slug, resolve o projeto pelo repo principal, e recusa em vez de devolver acervo vazio (#67)
+40e3f3bd Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+2cc8788c Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+5e576099 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
+d5261da4 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
+7af49225 /semear: propoe o que criar neste repo a partir do que ele ja tropecou
+3a750bf7 /semear: propoe o que criar neste repo a partir do que ele ja tropecou
+
+$ cat <dados>/ideias.jsonl
+{"id":"gate-commit-leituras-e-amend","titulo":"gate-mensagem-commit: aceitar leitura do git antes do heredoc e conferir --amend com mensagem nova"}
+{"id":"limpar-worktree-lista-ignorados","titulo":"limpar-worktrees: listar arquivo ignorado pelo git antes de remover o worktree"}
+{"id":"obs-2026-08-19-conflito-por-homonimo-de-campo","titulo":"Declarei conflito entre duas reunioes sem checar se o termo era um campo so"}
+
+

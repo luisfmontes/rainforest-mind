@@ -10,6 +10,21 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.41.0 — 2026-12-21
+
+O que a revisita ao fork [rainforest-e](https://github.com/johnworkson/rainforest-e) e aos repositórios creditados trouxe de útil. A 2.40.0 está reservada para outro trabalho em andamento.
+
+- **A catraca de mutação lê a linha final do pytest (D1).** Mutação que falhava rápido com `1 failed, 4 passed in 2.31s` saía como "suspeita de corte de shell".
+- **A recusa da catraca diz a causa (D2).** O fechamento separa mutante sobrevivente, tarefa sem medição e bateria que o ambiente não rodou, com o número das tarefas. O exit code não mudou.
+- **O gate de mensagem de commit aceita leitura do git e caminho entre aspas antes do commit por heredoc (D3).** `git status --short && git commit -F - <<'EOF'` passa e a mensagem é conferida. Nessa forma, as opções do `git commit` e do `git push` agora vêm de lista fechada: no commit, `-q`, `-s`, `-a`, `-v`, `-S`, `--allow-empty`, `--author=<nome>`, `--amend`, `--no-edit`, `--no-gpg-sign` e `--no-post-rewrite`, com a forma longa das curtas; no push, `-u`, `-q`, `--force-with-lease`, `--tags` e `--set-upstream`. Qualquer outra passava e agora pede `-F <arquivo>`, como `--no-verify`, `--fixup`, `--date`, `--force`, `--delete` e `--dry-run`.
+- **`git commit --amend` com `-m` ou `-F` tem a mensagem conferida (D4).** Antes, um assunto de 126 colunas passava. `--amend` sozinho, `--no-edit`, `-C` e `-c` continuam passando.
+- **O gate mede o repositório do `cd` da linha (D5),** não o da sessão. O `git` que ele chama roda com o `core.fsmonitor` desligado, para a config desse repositório não executar programa dentro do hook.
+- **`limpar-worktrees.cjs --remover` não apaga mais arquivo ignorado pelo git (D6).** Worktree com um relatório ou um `.env` ignorado aparece como sujo, com o nome do arquivo. Dependência, saída de build e cache não contam.
+- **O subagente recebe só memória do projeto da sessão e dos que o briefing cita (D7).** O canal do pedido continua mostrando todos os projetos.
+- **Saíram os sete `commands/` com nome de skill (D8):** `arqueologia`, `brainstorm`, `ponte`, `regua`, `semear`, `setup` e `vigiar`. A chamada `/rainforest-mind:<nome>` continua igual, e o texto do comando foi para a skill.
+- **A rodada de perguntas espera a busca terminar (D9),** na regra 16 e no `brainstorm`. O `brainstorm` só fecha com todo fato conferido.
+- **`revisor` e `tester` testam o valor logo abaixo e o logo acima de cada limite (D10),** e cobram que o dublê só faça o que a dependência real faz.
+
 ## 2.39.0 — 2026-12-19
 
 Ideia colhida e memória substituída saem do arquivo vivo, sem perda: vão para um arquivo ao lado.

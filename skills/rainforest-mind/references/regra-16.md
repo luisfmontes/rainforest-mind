@@ -31,8 +31,10 @@ A/B (duas `Q` com recomendação cada tornam o "recomendado" dele ambíguo). E
 item sem recomendada só passa dizendo por que não há opinião; se já medi o
 bastante para formar uma, recomendo — omitir devolve o trabalho a ele (uma
 pendência subiu sem recomendada e ele gastou um turno escrevendo
-"recomendado"). Busca rodando não
-trava a rodada: só o que depende dela espera, o resto vai agora. E enquanto
+"recomendado"). A rodada espera a
+busca terminar: a resposta dela costuma mudar a pergunta ou abrir outra, e quem
+responde não deve ver a pergunta mudar no meio. Ferramenta fora do ar não é busca
+rodando: vira pendência (abaixo) e não segura a rodada. E enquanto
 sobrar decisão aberta o que se faz é perguntar, não supor — suposição
 silenciosa aqui é o mesmo que a regra 2 barra na emenda dele. **Exceção:** com a chave
 `executar-autonomo` ligada, entre `plano ok` e o merge, a decisão que surge no meio não

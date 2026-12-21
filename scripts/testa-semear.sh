@@ -166,7 +166,7 @@ EOF
 
 echo
 echo "== 10. slug POSICIONAL tem o mesmo efeito que --projeto =="
-# O commands/semear.md documenta '[vazio olha o projeto atual; ou o slug de
+# O skills/semear/SKILL.md documenta no argument-hint '[vazio olha o projeto atual; ou o slug de
 # outro]' — o argumento posicional, sem flag. Antes do conserto ele nao tinha
 # efeito nenhum (defeito 'a' da obs de 2026-08-21).
 POSICIONAL="$( cd "$SBP/proj" && RFM_ROOT="$SB/dados-vocab" CLAUDE_PROJECT_DIR="$SB/proj-generico-sem-registro" \

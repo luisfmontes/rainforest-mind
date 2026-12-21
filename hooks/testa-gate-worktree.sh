@@ -2,6 +2,7 @@
 # Bateria do gate-worktree.cjs. Monta repo e worktree git de verdade e alimenta
 # o hook com payloads reais de PreToolUse, conferindo o exit code.
 # Uso: bash hooks/testa-gate-worktree.sh
+# caixa-sem: scripts/lib/projeto-canonico.cjs — a caixa copia hooks/lib inteira, mas esta bateria nunca carrega a busca por assunto
 #
 # O que este teste precisa provar, nesta ordem de importancia:
 #   1. que ele BARRA o caso do relatorio (exit 2) — trava que nunca travou nao

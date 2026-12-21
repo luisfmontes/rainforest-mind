@@ -23,7 +23,7 @@ O script lista todos os worktrees registrados e do disco, classifica cada um
 como:
 
 - **limpo**: worktree registrado, com `.git` próprio e sem alterações — pode ser removido
-- **sujo**: tem `.git` próprio, mas há alterações — nunca remover sozinho
+- **sujo**: tem `.git` próprio, mas há alterações — nunca remover sozinho. Arquivo ignorado pelo git (`.gitignore`) que não está na lista de descartáveis (dependência, saída de build, cache) também conta: `--remover` o apagaria junto, então o worktree fica sujo e o nome do arquivo aparece no detalhe
 - **órfão**: diretório sem `.git` próprio (responde pelo pai)
 - **de-outra-sessao**: worktree limpo, mas outra janela ou sessão o está usando. Leitura de `sessoes.json` identifica sessão viva (timestamp mais recente que 5 horas) — nunca remover enquanto sessão viva o ocupar
 

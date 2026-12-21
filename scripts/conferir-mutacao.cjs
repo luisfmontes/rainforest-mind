@@ -768,7 +768,49 @@ function mediuEFalhou(saida) {
   if (!saida) return false;
   const placar = extrairPlacar(saida);
   if (placar && placar.falhou > 0) return true;
-  return /^\s*(?:#|ℹ)\s*fail\s+[1-9]\d*\s*$/m.test(saida);
+  if (/^\s*(?:#|ℹ)\s*fail\s+[1-9]\d*\s*$/m.test(saida)) return true;
+  // enxertos-fork D1: linha final do pytest (`==== 1 failed, 4 passed in 2.31s ====`), segmentos em
+  // qualquer ordem, com `in <n>s` no fim; conta so se houver `failed` > 0 (erro de coleta nao).
+  const PYTEST = /^\s*=*\s*(\d+ (?:failed|passed|skipped|deselected|xfailed|xpassed|warnings?|errors?|rerun)(?:, \d+ (?:failed|passed|skipped|deselected|xfailed|xpassed|warnings?|errors?|rerun))*) in \d+(?:\.\d+)?s(?: \([\d:]+\))?\s*=*\s*$/gm;
+  // Com `--color=yes` a linha vem com codigo ANSI no meio.
+  for (const m of saida.replace(/\x1b\[[\d;]*m/g, '').matchAll(PYTEST)) {
+    if (/(?:^|, )[1-9]\d* failed\b/.test(m[1])) return true;
+  }
+  return false;
+}
+
+/**
+ * enxertos-fork D2: causa de a bateria não ter rodado, quando o processo nem chegou
+ * a executar. Devolve o texto da causa, ou null quando o exit é do próprio teste.
+ *   - status null: o processo foi encerrado por sinal (ou sem sinal nenhum).
+ *   - status com 0xC0000000 ou mais (lido sem sinal): o Windows não iniciou o processo.
+ */
+function causaDeAmbiente(status, signal) {
+  if (status === null) {
+    return signal ? `processo encerrado (${signal})` : 'processo encerrado (sem sinal)';
+  }
+  if (typeof status === 'number' && (status >>> 0) >= 0xC0000000) {
+    return `o processo não iniciou, 0x${(status >>> 0).toString(16).toUpperCase()}`;
+  }
+  return null;
+}
+
+/**
+ * enxertos-fork D2: o fechamento da catraca de mutações, uma linha por lista não vazia.
+ * `sobreviventes`, `semMedicao` e `ambiente` são listas de números de tarefa.
+ */
+function fechamentoDaCatraca({ sobreviventes = [], semMedicao = [], ambiente = [] } = {}) {
+  const linhas = [];
+  if (sobreviventes.length) {
+    linhas.push(`mutações: mutante sobrevivente na(s) tarefa(s) ${sobreviventes.join(', ')} — a bateria não pega o defeito`);
+  }
+  if (semMedicao.length) {
+    linhas.push(`mutações: sem medição na(s) tarefa(s) ${semMedicao.join(', ')} — leia o motivo de cada uma acima; ninguém provou que a bateria falha`);
+  }
+  if (ambiente.length) {
+    linhas.push(`mutações: o ambiente não rodou a bateria na(s) tarefa(s) ${ambiente.join(', ')} — confira processos órfãos desta sessão e rode de novo`);
+  }
+  return linhas;
 }
 
 // A palavra da falha nas formas do repo: `falhou`, `falha`, `falhas`, `falha(s)`.
@@ -1375,4 +1417,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { rodaBateria, suspeitaDeCorte, mediuEFalhou, PISO_ABSOLUTO_MS, RAZAO_DE_CORTE, extrairPlacar, bateriaColapsou, gravarFlake };
+module.exports = { rodaBateria, suspeitaDeCorte, mediuEFalhou, causaDeAmbiente, fechamentoDaCatraca, PISO_ABSOLUTO_MS, RAZAO_DE_CORTE, extrairPlacar, bateriaColapsou, gravarFlake };

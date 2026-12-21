@@ -46,9 +46,12 @@ obstáculo — reporte e siga.
 
 (c) **Escreva os testes que faltam**, nesta ordem de valor: (1) o caminho
 feliz do contrato se não coberto; (2) bordas — vazio, nulo, limite,
-duplicado, encoding, concorrência quando aplicável; (3) o cenário de
-regressão do bug que motivou a entrega, se for correção. No padrão de
-teste do repo — descubra e imite, nunca invente framework.
+com o valor logo abaixo e o logo acima dele, duplicado, encoding,
+concorrência quando aplicável; (3) o cenário de regressão do bug que
+motivou a entrega, se for correção. No padrão de teste do repo — descubra
+e imite, nunca invente framework. Comportamento de dublê vem de fonte
+independente (resposta gravada, doc, tipo ou teste de contrato), nunca do
+que o teste precisa que aconteça.
 
 (d) **Adversarial de verdade**: pelo menos um teste deve tentar provar
 que a entrega ESTÁ errada (entrada que o autor provavelmente não pensou).

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // @categoria: guia
 // PreToolUse (Agent): acrescenta ao prompt do subagente os verbetes do GLOSSARIO.md do repo (D1, D9 do
-// design 2026-10-08-glossario-compartilhado) e as memorias de QUALQUER projeto que tratam do assunto dele
-// (design 2026-10-08-memoria-por-assunto, D5/D6). Ramo updatedInput: o harness aceita updatedInput sem
-// permissionDecision (tarefa 1), entao este hook nao decide permissao — a portaria segue sendo a unica que
+// design 2026-10-08-glossario-compartilhado) e as memorias do projeto da sessao e dos citados no briefing
+// (enxertos-fork D7) que tratam do assunto dele (design 2026-10-08-memoria-por-assunto, D5/D6).
+// Ramo updatedInput: o harness aceita updatedInput sem permissionDecision (tarefa 1), entao este hook nao decide permissao — a portaria segue sendo a unica que
 // decide. Somente leitura no banco; o arquivo da sessao e so do hook do prompt (cada subagente e contexto novo).
 // Modo automatico (design 2026-12-17-memoria-auto, #810): ele recusa o despacho cujo input foi alterado, entao
 // com permission_mode "auto" o PreToolUse nao devolve updatedInput. Grava o bloco numa fila em
@@ -16,7 +16,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { resolverRaiz } = require('./lib/raiz.cjs');
-const { buscarPorAssunto, montarBlocoAssunto, limparBriefing, MAX_ASSUNTO } = require('./lib/memoria-assunto.cjs');
+const { buscarPorAssunto, montarBlocoAssunto, limparBriefing, projetosPermitidos, MAX_ASSUNTO } = require('./lib/memoria-assunto.cjs');
 const { acharGlossario, lerVerbetes, casarVerbetes, montarBlocoGlossario } = require('./lib/glossario.cjs');
 const { abrirBancoSomenteLeitura, resolverCaminhos } = require(path.join(__dirname, '..', 'scripts', 'memoria.cjs'));
 
@@ -40,13 +40,14 @@ function blocoMemoriaDoSubagente(cwd, prompt) {
   try {
     const { raiz } = resolverRaiz({ cwd, plugin: path.resolve(__dirname, '..') });
     if (!raiz) return null;
-    const { caminhoDb, canonico } = resolverCaminhos(cwd);
+    const { caminhoDb, canonico, projeto } = resolverCaminhos(cwd);
     if (!fs.existsSync(caminhoDb)) return null;
     conexao = abrirBancoSomenteLeitura(caminhoDb);
     if (!conexao) return null;
     // Subagente e contexto isolado: nao recebeu o que o pai recebeu, entao nao ha dedupe da sessao
     // (nao le nem grava o arquivo da sessao; o pedido seguinte nao perde nada por causa dele).
-    const achadas = buscarPorAssunto(conexao, limparBriefing(prompt), { projetoAtual: canonico, jaServidos: new Set(), max: MAX_ASSUNTO });
+    const projetos = projetosPermitidos(conexao, prompt, { canonico, curto: projeto });
+    const achadas = buscarPorAssunto(conexao, limparBriefing(prompt), { projetoAtual: canonico, jaServidos: new Set(), max: MAX_ASSUNTO, projetos });
     return montarBlocoAssunto(achadas) || '';
   } catch (e) {
     return null;

@@ -36,6 +36,46 @@ const { resolverRaiz: resolverRaizDados } = require("../hooks/lib/raiz.cjs");
 const { proximo } = require("./estado.cjs");
 
 /**
+ * Arquivo ignorado pelo git que `--remover` apagaria junto (enxertos-fork D6).
+ * Lista fechada: só o que se regenera sozinho (dependência, saída de build,
+ * cache, rastro de execução deste plugin). Ignorado fora dela segura o
+ * worktree como "sujo", com o nome no detalhe.
+ */
+const DESCARTAVEIS_PASTA = new Set([
+  "node_modules", "__pycache__", ".venv", "venv", "dist", "build", "out",
+  "target", "coverage", ".nyc_output", ".cache", ".parcel-cache", ".next",
+  ".turbo", ".gradle", ".dart_tool", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+]);
+const DESCARTAVEIS_CAMINHO = [
+  /^\.claude\/settings\.local\.json(\/|$)/,
+  /^\.rainforest\/fluxos(\/|$)/,
+  /^\.rainforest\/colheita(\/|$)/,
+  /^\.rainforest\/portaria\/despachos\.jsonl(\/|$)/,
+  /^\.rainforest\/cache-visibilidade-repo\.json(\/|$)/,
+  /^docs\/rainforest\/estado\/.*\.lock$/,
+  /^docs\/rainforest\/estado\/.*\.tmp$/,
+  /^evals\/results(\/|$)/,
+  /^tsconfig\.json(\/|$)/,
+  /\.pyc$/,
+  /\.tsbuildinfo$/,
+  /\.lock$/,
+  /\.tmp$/,
+  /(^|\/)\.DS_Store$/,
+  /(^|\/)Thumbs\.db$/,
+];
+
+/** true se o caminho (com `/`) está na lista fechada de descartáveis. */
+function ehDescartavel(caminho) {
+  if (caminho.split("/").some((seg) => DESCARTAVEIS_PASTA.has(seg))) return true;
+  return DESCARTAVEIS_CAMINHO.some((re) => re.test(caminho));
+}
+
+/** Caminho de uma linha do `git status --porcelain`, sem aspas e sem `/` final. */
+function caminhoDoStatus(linha) {
+  return linha.slice(3).replace(/^"(.+)"$/, "$1").replace(/\/$/, "");
+}
+
+/**
  * O worktree tem agente registrado em voo?
  *
  * "Limpo" quer dizer "sem alteração pendente", e um agente que acabou de
@@ -457,7 +497,7 @@ function classificar(dir, fantasmas) {
     // modificado virava "em-uso-recente" para sempre.
     // `core.quotepath=false`: sem ele, nome acentuado sai em octal
     // ("relat\303\263rio.md"), o stat falha e o worktree fica recente para sempre.
-    const porcelain = execFileSync(caminhoExecutavel("git"), ["-c", "core.quotepath=false", "status", "--porcelain"], {
+    const porcelain = execFileSync(caminhoExecutavel("git"), ["-c", "core.quotepath=false", "status", "--porcelain", "--ignored=matching"], {
       cwd: dir,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -473,7 +513,18 @@ function classificar(dir, fantasmas) {
     // lista filtrava, classificando o worktree como "limpo" e deixando
     // `--remover` apagar o log de verdade. Um arquivo `index` na raiz sofria
     // o mesmo. Qualquer linha do porcelain e sujeira — sem excecao.
-    const linhas = porcelain.split("\n").filter((linha) => linha.length > 0);
+    // enxertos-fork D6: `--ignored=matching` traz os ignorados (`!! `). Os
+    // descartáveis saem da lista; os demais seguram o worktree como qualquer
+    // alteração, porque `--remover` os apagaria junto.
+    const linhas = porcelain
+      .split("\n")
+      .filter((linha) => linha.length > 0)
+      .filter((linha) => !(linha.startsWith("!! ") && ehDescartavel(caminhoDoStatus(linha))));
+    const ignorados = linhas.filter((linha) => linha.startsWith("!! ")).map(caminhoDoStatus);
+    const alteracoes = linhas.length - ignorados.length;
+    const nomesIgnorados = ignorados.slice(0, 3).join(", ") + (ignorados.length > 3 ? ` (+${ignorados.length - 3})` : "");
+    const trechoIgnorados = ignorados.length > 0 ? `${ignorados.length} ignorado(s) pelo git: ${nomesIgnorados}` : "";
+    const juntar = (partes) => partes.filter(Boolean).join("; ");
 
     if (linhas.length === 0) {
       return {
@@ -510,12 +561,15 @@ function classificar(dir, fantasmas) {
       if (minutosAtras < 10) {
         return {
           status: "em-uso-recente",
-          detalhes: `${linhas.length} alteração(ões), modificada(s) há ${Math.round(minutosAtras)} min`,
+          detalhes: juntar([
+            alteracoes > 0 ? `${alteracoes} alteração(ões), modificada(s) há ${Math.round(minutosAtras)} min` : "",
+            trechoIgnorados,
+          ]),
         };
       } else {
         return {
           status: "sujo",
-          detalhes: `${linhas.length} alterações`,
+          detalhes: juntar([alteracoes > 0 ? `${alteracoes} alterações` : "", trechoIgnorados]),
         };
       }
     }
