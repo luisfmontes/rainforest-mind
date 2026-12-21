@@ -19,7 +19,7 @@ O custo de uma leitura é reler o contexto inteiro a cada chamada. O tamanho do 
 
 ## O que mudou
 
-A regra 10 passa a contar chamadas: 8 ou mais chamadas seguidas sem despachar pedem um agente. O hook `aviso-orquestrador.cjs` avisa quando há mais de 10 chamadas seguidas e contexto de 120.000 tokens ou mais. O hook só avisa. O detalhe está no design.
+A regra 10 passa a contar chamadas: a tarefa que vai pedir umas 8 chamadas ou mais, inclusive de leitura e busca, vai para um agente. O critério de 3.000 tokens continua. O hook `aviso-orquestrador.cjs` avisa quando há mais de 10 chamadas seguidas e contexto de 120.000 tokens ou mais. O hook só avisa. O detalhe está no design.
 
 ## Limites da medição
 
