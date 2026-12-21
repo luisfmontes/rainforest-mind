@@ -44,11 +44,6 @@ Se a raiz do alvo tem `GLOSSARIO.md`, o bloco ganha a linha que manda ler o glos
 Se o arquivo surgir ou sumir depois da geração, o `conferir-ponte` recusa e pede para
 regerar, porque essa linha é a única diferença.
 
-**Quem escolhe o agente é o `/setup`, não esta skill.** As chaves `ponte-claude`,
-`ponte-codex` e `ponte-gemini` (todas desligadas por padrão) dizem o que esta
-máquina usa. Sem nenhuma ligada, o comando recusa — gerar arquivo em repositório
-de terceiro sem intenção declarada não é um bom padrão.
-
 ## Jornada com entrevista: capturar contexto antes
 
 **O que diferencia:** a varredura roda **antes** de qualquer pergunta. Você não
@@ -229,7 +224,3 @@ para testar os quatro cenários:
 Use `node scripts/conferir-ponte.cjs <arquivo>` para verificar se um
 `CLAUDE.md`, `AGENTS.md` ou `GEMINI.md` está em sincronia com o `SKILL.md`
 do repositório (ou do plugin, se não existir SKILL.md local).
-
-Se a raiz do alvo tem `GLOSSARIO.md`, o bloco ganha a linha que manda ler o glossário.
-Se o arquivo surgir ou sumir depois da geração, o `conferir-ponte` recusa e pede para
-regerar, porque essa linha é a única diferença.

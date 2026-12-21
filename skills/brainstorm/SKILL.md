@@ -129,13 +129,13 @@ Ao fechar o design, o `--json` do `marcar` leva as tools que consultou:
 
 Pergunta da fronteira que o ambiente responde — o que tem no arquivo, a
 versão instalada, o que o log diz — não sobe para o usuário: vira busca sua,
-despachada pela regra 10 quando o custo justificar. Busca rodando não trava a
-rodada inteira: só as perguntas a jusante dela esperam, o resto vai na mesma
-rodada.
+despachada pela regra 10 quando o custo justificar. A rodada só sobe depois
+que as buscas em curso voltaram: a resposta delas costuma mudar a pergunta.
 
 ## Fim: fronteira vazia
 
-Acaba quando não sobra ramo — **nada suposto em silêncio**. Aí escreve o
+Acaba quando não sobra ramo — **nada suposto em silêncio** e todo
+fato conferido. Lista de "não verificado" não fecha o estágio. Aí escreve o
 design doc e grava o estado. **Não executa**: vira trabalho só depois de ele
 confirmar que chegaram ao mesmo lugar.
 

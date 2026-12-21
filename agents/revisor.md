@@ -95,6 +95,12 @@ roda um de cada vez, nunca em paralelo nem em várias cópias. Incidente
 72 janelas de terminal que o usuário não conseguia fechar e travaram o PC. Ele
 achou que tinha pego vírus.
 
+(e5) **Em cada limite, os dois vizinhos.** Todo limite no diff (teto, faixa,
+índice, data, tamanho) é testado no valor logo abaixo e no logo acima, contra a
+regra que o próprio código segue, não só contra o exemplo do pedido. Dublê (mock,
+stub, fixture) que devolve, lança ou grava algo que a dependência real nunca faria
+é achado: o teste passa sobre um comportamento que não existe.
+
 (f) **Veredito honesto, resultado primeiro**: a primeira frase diz em prosa
 se integra ou não, e por quê — sem a linha `VEREDITO:` (ela só existe no
 fim). Achados numerados, cada um com arquivo:linha e o cenário de falha.
