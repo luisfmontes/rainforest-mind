@@ -322,7 +322,8 @@ const LINHA0_HEREDOC = new RegExp(
  * corpo sao as linhas seguintes ate a primeira igual ao delimitador (com `<<-`,
  * sem as tabulacoes a esquerda, como no bash). Com o commit na primeira linha,
  * nenhum heredoc anterior existe; com aspa dupla so em volta de palavra literal, e
- * sem `$`, `<`, `>` nem `\` na linha, nada toma o stdin nem estende a linha. Rodadas 2 a 4 do revisar mostraram que
+ * sem `$`, crase nem `\` na linha (`<`, `>`, `;`, `|` e `&` so dentro dessa aspa), nada
+ * toma o stdin nem estende a linha. Rodadas 2 a 4 do revisar mostraram que
  * ler heredoc generico (lista negra de formas) sempre deixava vizinha aberta.
  */
 function mensagemDeHeredoc(cmd) {
