@@ -417,7 +417,7 @@ As regras 3, 8 e 17 só entram com o foco ligado; as outras mantêm o número.
 | 7 | Tom sênior | Policia ponta solta e escopo, nunca o mérito |
 | 8 | Guarda-corpo de jornada (com o foco ligado) | Jornada **medida**, não estimada; um aviso, uma vez |
 | 9 | Freio de Pareto | Polimento do que já está pronto → "alguém que recebe fica prejudicado?" |
-| 10 | Agentes baratos, e a portaria registra | Task de 3.000+ tokens ou 8+ chamadas (ler e buscar contam) vai para o agente da função; Só a regra 11 barra, e o agente que escreve fora do estágio dele sem `leve` (#430); manifesto e estágio, nos demais casos, viram linha de log, não portão |
+| 10 | Agentes baratos, e a portaria registra | Task de 3.000+ tokens ou 8+ chamadas (ler e buscar contam) vai para o agente da função; só a regra 11 barra, e o agente que escreve fora do estágio dele sem `leve` (#430); manifesto e estágio, nos demais casos, viram linha de log, não portão |
 | 11 | Worktree: principal na `main` | Checkout principal fica na branch padrão, todo trabalho nasce em worktree; hash de base conferido na fonte |
 | 12 | Entrega se valida na saída real | Critério falsificável no briefing; suíte verde não é evidência |
 | 13 | Correção vira observação | Você corrigir a saída já é o sinal: registra silenciosamente |
