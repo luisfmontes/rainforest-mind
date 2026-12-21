@@ -72,22 +72,36 @@
   "revisar": {
     "status": "pendente",
     "snapshot": {
-      "head": "d0c0ff6ae59a66da266e30599238f36900b97f2f",
+      "head": "cbaf52a906606ad888d329a54ddfff52f839791c",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a3c5061eccecb7ba6",
+        "agente_id": "a455e1b310bbc9730",
         "veredito": "ok",
         "em": "2026-12-21",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-a3c5061eccecb7ba6.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-a455e1b310bbc9730.jsonl"
       }
     ],
-    "achados": 6,
+    "achados": 2,
     "base": "a1ee1031072659f558b1cf3c48ee514082b3d1c8",
-    "head": "d0c0ff6ae59a66da266e30599238f36900b97f2f",
-    "em": "2026-12-21"
+    "head": "cbaf52a906606ad888d329a54ddfff52f839791c",
+    "em": "2026-12-21",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a3c5061eccecb7ba6",
+            "veredito": "ok",
+            "em": "2026-12-21",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-a3c5061eccecb7ba6.jsonl"
+          }
+        ]
+      }
+    ]
   },
   "verificar": {
     "status": "pendente",
@@ -102,6 +116,11 @@
       "em": "2026-12-21",
       "de": "revisar",
       "motivo": "revisao aprovada com 6 achados que cabem no PR: regex quadratica em projetosPermitidos, prefixo de slug destrava projeto vizinho, opcoes inertes do commit e push, comentario do gate, ramo de ambiente sem teste, placar do pytest com cor"
+    },
+    {
+      "em": "2026-12-21",
+      "de": "revisar",
+      "motivo": "segunda revisao ok com 2 achados de texto: comentario do gate e lista de opcoes aceitas no README e CHANGELOG"
     }
   ]
 }
