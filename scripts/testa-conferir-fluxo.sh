@@ -133,6 +133,18 @@ exige_msg(){
     falhou=$((falhou+1)); printf '  FALHA %s: saida nao casa /%s/:\n%s\n' "$rotulo" "$regex" "$saida"
   fi
 }
+# exige_sem_msg <regex> <rotulo> <comando...>
+# O contrario do exige_msg. Saida vazia tambem falha: comando que nao rodou nao
+# prova que o texto sumiu.
+exige_sem_msg(){
+  local regex="$1" rotulo="$2"; shift 2
+  local saida; saida="$("$@" 2>&1)"
+  if [ -n "$saida" ] && ! printf '%s\n' "$saida" | grep -q "$regex"; then
+    ok=$((ok+1)); printf '  ok    %s\n' "$rotulo"
+  else
+    falhou=$((falhou+1)); printf '  FALHA %s: saida vazia ou casa /%s/:\n%s\n' "$rotulo" "$regex" "$saida"
+  fi
+}
 CHK(){ RFM_ESTADO_ROOT="$W" node "$CHECADOR" "$@"; }
 
 echo "(caixa de areia: $W)"
@@ -902,6 +914,10 @@ exige 0 "mutacao n/a sai exit 0" \
 exige_msg "mutante sobreviveu" "saida menciona mutante sobreviveu" \
   env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-mutacao-sobrevive
 
+# enxertos-fork D2: o fechamento diz a causa e cita a tarefa.
+exige_msg "mutações: mutante sobrevivente na(s) tarefa(s) 1" "fechamento cita o mutante sobrevivente" \
+  env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-mutacao-sobrevive
+
 # Verifica saida com `vermelho`
 exige_msg "vermelho" "saida menciona vermelho" \
   env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-mutacao-morre
@@ -996,6 +1012,12 @@ exige_msg "o trecho --de não existe no fonte" "a pulada carrega a razao do conf
 # t-de-nao-casa (acima) tem UMA tarefa com mutacao declarada e nao aplicada;
 # antes deste conserto o subcomando saia exit 0 mesmo assim.
 exige 1 "de nao encontrado reprova (Issue #281)" \
+  env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-de-nao-casa
+
+# enxertos-fork D2: sem medicao nao e mutante sobrevivente.
+exige_msg "mutações: sem medição na(s) tarefa(s) 1" "fechamento diz que nao houve medicao" \
+  env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-de-nao-casa
+exige_sem_msg "mutante sobrevivente" "sem medicao nao fala em mutante sobrevivente" \
   env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-de-nao-casa
 
 echo

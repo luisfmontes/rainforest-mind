@@ -12,7 +12,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { mediuEFalhou } = require('./conferir-mutacao.cjs');
+const { mediuEFalhou, causaDeAmbiente, fechamentoDaCatraca } = require('./conferir-mutacao.cjs');
 
 let ok = 0;
 let falhas = 0;
@@ -30,6 +30,34 @@ caso('placar sem falha nao e prova', mediuEFalhou('ok: 3   falhou: 0') === false
 caso('erro de shell sem placar nao e prova (continua suspeita)', mediuEFalhou('bash: x: unbound variable\n') === false);
 caso('saida vazia nao e prova', mediuEFalhou('') === false);
 caso('"fail" no meio de uma frase nao e resumo', mediuEFalhou('a funcao fail 3 vezes') === false);
+
+// enxertos-fork D1: o resumo final do pytest com failed > 0 e prova de que a bateria mediu.
+caso('pytest "1 failed, 4 passed in 2.31s" e medida', mediuEFalhou('FAILED test_x.py::test_a\n1 failed, 4 passed in 2.31s\n') === true);
+caso('pytest com moldura e xfailed e medida', mediuEFalhou('==== 2 failed, 10 passed, 1 xfailed in 3.10s ====\n') === true);
+caso('pytest "1 failed in 0.50s" e medida', mediuEFalhou('1 failed in 0.50s') === true);
+caso('pytest "3 passed, 1 failed in 1s" (ordem invertida) e medida', mediuEFalhou('3 passed, 1 failed in 1s\n') === true);
+caso('pytest com warnings, errors, skipped e deselected e medida',
+  mediuEFalhou('== 1 failed, 2 passed, 1 skipped, 3 deselected, 2 warnings, 1 error in 4.20s ==') === true);
+caso('pytest "0 failed ... in 1s" nao e prova', mediuEFalhou('0 failed, 5 passed in 1s') === false);
+caso('pytest so com erro de coleta ("1 error in 0.4s") nao e prova', mediuEFalhou('==== 1 error in 0.4s ====') === false);
+caso('"1 failed" sem "in Ns" no fim nao e resumo', mediuEFalhou('1 failed, 4 passed\n') === false);
+caso('"failed" em frase solta nao e resumo', mediuEFalhou('the job 2 failed in production yesterday') === false);
+
+// enxertos-fork D2: causa de ambiente e fechamento. Limite: 0xC0000000 é o primeiro erro do Windows.
+caso('0xC0000142 é ambiente e sai em hexadecimal', causaDeAmbiente(0xC0000142) === 'o processo não iniciou, 0xC0000142', causaDeAmbiente(0xC0000142));
+caso('o mesmo código na forma negativa dá o mesmo texto', causaDeAmbiente(0xC0000142 | 0) === 'o processo não iniciou, 0xC0000142');
+caso('0xC0000000 é ambiente, 0xBFFFFFFF não é', causaDeAmbiente(0xC0000000) !== null && causaDeAmbiente(0xBFFFFFFF) === null);
+caso('status null com SIGKILL cita o sinal', causaDeAmbiente(null, 'SIGKILL') === 'processo encerrado (SIGKILL)');
+caso('status null sem sinal', causaDeAmbiente(null, null) === 'processo encerrado (sem sinal)');
+caso('exit 6 (bateria colapsou) não é ambiente', causaDeAmbiente(6, null) === null);
+{
+  const so = (k) => fechamentoDaCatraca({ [k]: [1, 3] });
+  caso('fechamento sem lista cheia não imprime nada', fechamentoDaCatraca({ sobreviventes: [], semMedicao: [], ambiente: [] }).length === 0);
+  caso('fechamento de sobrevivente cita as tarefas', so('sobreviventes').length === 1 && so('sobreviventes')[0].includes('mutante sobrevivente na(s) tarefa(s) 1, 3'));
+  caso('fechamento de sem medição não fala em sobrevivente', so('semMedicao').length === 1 && so('semMedicao')[0].includes('sem medição na(s) tarefa(s) 1, 3') && !so('semMedicao')[0].includes('sobrevivente'));
+  caso('fechamento de ambiente manda conferir órfãos', so('ambiente').length === 1 && so('ambiente')[0].includes('processos órfãos') && !so('ambiente')[0].includes('sobrevivente'));
+  caso('três causas, três linhas na ordem', fechamentoDaCatraca({ sobreviventes: [1], semMedicao: [2], ambiente: [3] }).map((l) => /tarefa\(s\) (\d)/.exec(l)[1]).join('') === '123');
+}
 
 // Ponta a ponta: a catraca real numa caixa.
 {
