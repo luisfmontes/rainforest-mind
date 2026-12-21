@@ -91,9 +91,11 @@ const LIMITE_ASSUNTO = 72;
 const LIMITE_ARQUIVOS = 3;
 const LIMITE_LINHAS = 150;
 
+// `core.fsmonitor=false`: o repositorio medido vem do `cd` do comando (enxertos-fork D5), e a
+// config dele nao pode rodar programa dentro do hook, antes da aprovacao do comando.
 function git(dir, args) {
   try {
-    return execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
+    return execFileSync(caminhoExecutavel("git"), ["-c", "core.fsmonitor=false", "-C", dir, ...args], {
       encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
     });
   } catch {
@@ -290,8 +292,7 @@ const OPCOES_DE_LEITURA = [
   "--ignore-cr-at-eol", "--",
 ];
 // Palavra de leitura: opção da lista branca, ou palavra sem `-` na frente (literal). Entre
-// aspas vale o `(?!-)` de `PALAVRA_ASPAS` (`"--output=x"` chegaria ao git como `--output=x`,
-//).
+// aspas vale o `(?!-)` de `PALAVRA_ASPAS` (`"--output=x"` chegaria ao git como `--output=x`).
 const PALAVRA_DE_LEITURA = `(?:${OPCOES_DE_LEITURA.join("|")}|(?!-)${PALAVRA_SIMPLES}|${PALAVRA_ASPAS})`;
 // enxertos-fork D3: opções do `git commit` antes do `-F -`. Lista branca
 // (o git aceita abreviação de opção longa: `--fix=HEAD` é `--fixup=HEAD`), então o que não

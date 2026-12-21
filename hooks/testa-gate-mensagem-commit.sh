@@ -429,6 +429,19 @@ gate_contendo "--amend com heredoc e assunto de 80 colunas -> exit 2" 2 "acima d
 gate_contendo "--amend com heredoc e ponto final no assunto -> exit 2" 2 "termina em ponto final" \
   "$(payload "$R1" Bash "$CMD_AMEND_PONTO")"
 
+echo "== enxertos-fork D5: a config do repositorio do cd nao roda programa no gate =="
+RFSM="$RAIZ/repo-fsm"; repo_novo "$RFSM"; echo x > "$RFSM/novo.txt"; git -C "$RFSM" add novo.txt
+FSM="$RAIZ/fsmonitor.cjs"; MARCA_FSM="$RAIZ/marca-fsmonitor.txt"
+node -e 'const [f, m] = process.argv.slice(1); require("fs").writeFileSync(f, "require(\"fs\").appendFileSync(" + JSON.stringify(m) + ", \"rodou\");")' "$FSM" "$MARCA_FSM"
+git -C "$RFSM" config core.fsmonitor "node $FSM"
+# Controle positivo: sem protecao, o mesmo diff roda o programa da config.
+git -C "$RFSM" diff --cached --numstat >/dev/null 2>&1
+if [ -e "$MARCA_FSM" ]; then ok=$((ok+1)); echo "  ok   controle: o diff sem protecao roda o fsmonitor"; else falhou=$((falhou+1)); echo "  FALHA controle: o fsmonitor nao rodou, o caso nao mede nada"; fi
+rm -f "$MARCA_FSM"
+gate "cd para repo com core.fsmonitor e commit -m bom -> exit 0" 0 \
+  "$(payload "$R1" Bash "cd \"$RFSM\" && git commit -m 'Assunto de teste sem ponto'")"
+if [ -e "$MARCA_FSM" ]; then falhou=$((falhou+1)); echo "  FALHA core.fsmonitor do repositorio do cd rodou no gate"; else ok=$((ok+1)); echo "  ok   core.fsmonitor do repositorio do cd nao roda no gate"; fi
+
 rm -rf "$D7_POSIX"
 
 echo
