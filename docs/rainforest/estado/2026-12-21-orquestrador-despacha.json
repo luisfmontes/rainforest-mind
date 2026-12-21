@@ -51,26 +51,46 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
-      "head": "6f5396a9f39a2cb6a3551c40f362f88e7878034f",
+      "head": "e0825a75eee7e81b1e778c074506eb9dd32f16c6",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "affe7c0d4fbe42eb2",
-        "veredito": "reprovado",
+        "agente_id": "ae5316ec1b9fbf797",
+        "veredito": "ok",
         "em": "2026-12-21",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-affe7c0d4fbe42eb2.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-ae5316ec1b9fbf797.jsonl"
       }
     ],
-    "achados": 4,
+    "achados": 0,
     "em": "2026-12-21",
-    "tentativas": 1
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "affe7c0d4fbe42eb2",
+            "veredito": "reprovado",
+            "em": "2026-12-21",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-affe7c0d4fbe42eb2.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "ef9cf10485180dd7c738719e40d1526df17d94f9",
+    "head": "e0825a75eee7e81b1e778c074506eb9dd32f16c6"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "bash hooks/testa-contexto-sessao.sh; node hooks/testa-abertura-fora-git.cjs; bash hooks/testa-config.sh; node hooks/testa-aviso-orquestrador.cjs; node scripts/conferir-setup.cjs; node scripts/conferir-categoria.cjs; node scripts/conferir-caixas.cjs --base origin/main; node scripts/conferir-versao.cjs; bash scripts/testa-mapa-regras.sh",
+    "sensor_externo": "node hooks/testa-aviso-orquestrador.cjs",
+    "saida": "contexto 307 ok 0 falha, nucleo 5918 B; fora-git 15 ok; config 86 ok; aviso-orquestrador 32 ok 0 falha, real: 3 transcritos; 55 chaves; 72 pecas; caixas 0 novo; numeros iguais; README e design batem; versao 2.42.0 ok; mapa 6 ok",
+    "em": "2026-12-21",
+    "head": "e0825a75eee7e81b1e778c074506eb9dd32f16c6"
   },
   "fechar": {
     "status": "pendente"
