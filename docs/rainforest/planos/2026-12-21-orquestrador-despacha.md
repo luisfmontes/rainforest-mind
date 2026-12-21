@@ -122,6 +122,8 @@ pronto quando: com o payload de `PostToolBatch` (`hook_event_name`, `session_id`
 
 Forma, para quem executa sem a conversa. Nenhuma linha de teste pode afirmar sobre o texto do fonte do hook: todos os casos rodam o hook real em processo filho (`spawnSync(process.execPath, [hook], { input: JSON.stringify(payload), encoding: 'utf8', windowsHide: true, timeout: 30000 })`).
 
+**Emenda da revisão (21/12/2026).** Pedido digitado no meio do turno também zera a conta: linha `attachment` com `attachment.type` `queued_command`, sem `isMeta` e com `attachment.origin.kind` `human` (D5). A bateria ganha os casos: fila com pedido humano zera; fila de notificação, de outra sessão ou meta não zera; registro meta sem prefixo de lembrete não zera; 5 chamadas mais 6 de sidechain ficam caladas; pedido de sidechain não zera; com limite 5, 7 chamadas ficam caladas e 11 avisam.
+
 **`scripts/lib/uso-contexto.cjs`**: a última linha passa de `module.exports = { usoDoTranscrito, avisoDeContexto };` para `module.exports = { usoDoTranscrito, avisoDeContexto, promptDoUso };`. Nada mais muda ali.
 
 **`hooks/hooks.json`**: logo depois do `],` que fecha o `"PostToolUse"` e antes de `"UserPromptSubmit"`, insira este bloco (não mexa em `PostToolUse`):

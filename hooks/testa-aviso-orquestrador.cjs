@@ -104,6 +104,11 @@ const comImagem = () => ({
   origin: { kind: 'human' },
   message: { role: 'user', content: [{ type: 'text', text: 'x' }, { type: 'image', source: {} }] },
 });
+const naFila = (kind, texto, extra) => ({
+  type: 'attachment',
+  isSidechain: false,
+  attachment: { type: 'queued_command', prompt: texto, commandMode: 'prompt', origin: { kind }, ...extra },
+});
 const semOrigem = (texto, extra) => ({ type: 'user', isSidechain: false, message: { role: 'user', content: texto }, ...extra });
 const grande = () => ({
   type: 'user',
@@ -278,10 +283,36 @@ checa('lembrete do sistema não zera', () => {
   ]))), '11 chamadas seguidas');
 });
 
+checa('pedido digitado no meio do turno (fila) zera', () => {
+  const na = naFila('human', 'agora faz outra coisa', { humanTurn: true });
+  nada(roda(payloadDe(transcrito([humanoAb, ...lote(6), na, ...lote(5)]))));
+  aviso(roda(payloadDe(transcrito([humanoAb, ...lote(6), na, ...lote(11)]))), '11 chamadas seguidas');
+});
+
+checa('fila sem pedido humano não zera: notificação de tarefa, outra sessão e meta', () => {
+  for (const fila of [
+    naFila('task-notification', '<task-notification> x', { commandMode: 'task-notification' }),
+    naFila('peer', 'recado de outra sessão', { isMeta: true }),
+    naFila('human', 'x', { isMeta: true }),
+  ]) aviso(roda(payloadDe(transcrito([humanoAb, ...lote(6), fila, ...lote(5)]))), '11 chamadas seguidas');
+});
+
+checa('registro meta sem prefixo de lembrete não zera', () => {
+  aviso(roda(payloadDe(transcrito([
+    humanoAb, ...lote(6), semOrigem('aviso do harness', { isMeta: true }), ...lote(5),
+  ]))), '11 chamadas seguidas');
+});
+
 checa('sidechain não conta', () => {
   const side = [];
   for (let i = 0; i < 11; i++) side.push(assist(novoId(), toolUse('Read'), U, { isSidechain: true }));
   nada(roda(payloadDe(transcrito([humanoAb, ...lote(5), ...side]))));
+  // 5 + 6 = 11 cai na grade do aviso: só fica calado porque sidechain não entra na conta.
+  nada(roda(payloadDe(transcrito([humanoAb, ...lote(5), ...side.slice(0, 6)]))));
+  // O pedido que abre um subagente também é linha `user`, e não zera a conta da janela principal.
+  aviso(roda(payloadDe(transcrito([
+    humanoAb, ...lote(6), semOrigem('briefing do subagente', { isSidechain: true }), ...lote(5),
+  ]))), '11 chamadas seguidas');
 });
 
 checa('subagente (agent_id no payload) não avisa', () => {
@@ -293,6 +324,12 @@ checa('repete a cada 10: 20 nada, 21 avisa, 22 nada, 31 avisa', () => {
   aviso(roda(payloadDe(transcrito([humanoAb, ...lote(21)]))), '21 chamadas seguidas');
   nada(roda(payloadDe(transcrito([humanoAb, ...lote(22)]))));
   aviso(roda(payloadDe(transcrito([humanoAb, ...lote(31)]))), '31 chamadas seguidas');
+});
+
+checa('com limite 5 repete a cada 5: 7 nada, 11 avisa', () => {
+  const cinco = pastaComConfig('p-cinco-grade', '{"orquestrador-chamadas":5}');
+  nada(roda(payloadDe(transcrito([humanoAb, ...lote(7)]), { cwd: cinco })));
+  aviso(roda(payloadDe(transcrito([humanoAb, ...lote(11)]), { cwd: cinco })), '11 chamadas seguidas');
 });
 
 checa('chave orquestrador-chamadas: 0 desliga, 5 muda o limite, inválida cai no padrão', () => {

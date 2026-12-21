@@ -14,7 +14,7 @@
     "em": "2026-12-21"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-21",
     "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-21-orquestrador-despacha",
     "saida": "tarefa 2: vermelho; tarefa 3: vermelho; tarefa 4 e 5 puladas; tarefa 1 vermelha pela catraca conferir-mutacao.cjs (exit 0)",
@@ -47,10 +47,31 @@
         "motivo": "número de versão e texto de documentação"
       }
     ],
-    "em": "2026-12-21"
+    "em": "2026-12-21",
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-21"
+    },
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "6f5396a9f39a2cb6a3551c40f362f88e7878034f",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "affe7c0d4fbe42eb2",
+        "veredito": "reprovado",
+        "em": "2026-12-21",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-affe7c0d4fbe42eb2.jsonl"
+      }
+    ],
+    "achados": 4,
+    "em": "2026-12-21",
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"

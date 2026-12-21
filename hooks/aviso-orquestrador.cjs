@@ -46,6 +46,15 @@ function ehPedidoDoUsuario(reg) {
     || t.startsWith('<command-name>');
 }
 
+// Pedido digitado com o turno em andamento: entra como anexo da fila, não como linha `user`.
+// Notificação de tarefa usa o mesmo anexo, com outra origem.
+function ehPedidoNaFila(reg) {
+  const anexo = reg.attachment;
+  return reg.type === 'attachment' && reg.isSidechain !== true && Boolean(anexo)
+    && anexo.type === 'queued_command' && anexo.isMeta !== true
+    && Boolean(anexo.origin) && anexo.origin.kind === 'human';
+}
+
 function blocosDe(reg) {
   return Array.isArray(reg.message.content) ? reg.message.content : [];
 }
@@ -61,11 +70,12 @@ function medirSequencia(caminho) {
   let uso = null;
   // true = ponto de zerar: para de ler.
   const trataLinha = (linha) => {
-    if (!linha.includes('"type":"assistant"') && !linha.includes('"type":"user"')) return false;
+    if (!linha.includes('"type":"assistant"') && !linha.includes('"type":"user"')
+      && !linha.includes('"type":"queued_command"')) return false;
     let reg;
     try { reg = JSON.parse(linha); } catch { return false; }
     if (!reg || typeof reg !== 'object') return false;
-    if (ehPedidoDoUsuario(reg)) return true;
+    if (ehPedidoDoUsuario(reg) || ehPedidoNaFila(reg)) return true;
     if (reg.type !== 'assistant' || reg.isSidechain === true || !reg.message) return false;
     const id = reg.message.id || reg.uuid;
     if (uso === null && reg.message.usage) {
