@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.41.0-1e5c3f?style=flat-square" alt="versão 2.41.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.42.0-1e5c3f?style=flat-square" alt="versão 2.42.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -214,6 +214,8 @@ de ADVPL/TLPP, sem caixa) e, quando o mesmo nome já está definido em outro arq
 `--`) depois de casar como identificador; orçamento de 3 s e falha aberta. Em Protheus, `User Function`
 repetida colide no RPO. A chave `aviso-duplicata` desliga.
 
+`aviso-orquestrador.cjs` (`PostToolBatch`, uma vez por lote de ferramentas, não por ferramenta) avisa sem barrar (exit 0 com `additionalContext`) quando a janela principal passa de 10 chamadas seguidas ao modelo sem despachar agente, com 120 mil tokens de contexto ou mais. Conta mensagens distintas da API (`message.id`), porque ferramentas paralelas numa mensagem releem o contexto uma vez só; despacho de `Agent` e pedido novo do usuário zeram a conta, e notificação de tarefa e lembrete do sistema não. Repete a cada 10 chamadas. Lê só o fim do transcript (até 4 MiB, de trás para frente) e, sem transcript, em subagente ou com qualquer erro, sai 0 calado. As chaves `orquestrador-chamadas` (padrão 10) e `orquestrador-contexto-tokens` (padrão 120000) ajustam os dois números, e `0` em qualquer uma desliga.
+
 Três hooks avisam sem barrar (exit 0 com `additionalContext`). O `forma-gates.cjs` (`SessionStart` e
 `SubagentStart`) diz de antemão a forma que os gates aceitam: a do commit, a do merge e a do corpo de PR na
 abertura (até 600 B), e só a do commit no subagente (até 350 B); não tem chave para desligar. `node scripts/medir-recusas.cjs` mede, nos
@@ -415,7 +417,7 @@ As regras 3, 8 e 17 só entram com o foco ligado; as outras mantêm o número.
 | 7 | Tom sênior | Policia ponta solta e escopo, nunca o mérito |
 | 8 | Guarda-corpo de jornada (com o foco ligado) | Jornada **medida**, não estimada; um aviso, uma vez |
 | 9 | Freio de Pareto | Polimento do que já está pronto → "alguém que recebe fica prejudicado?" |
-| 10 | Agentes baratos, e a portaria registra | Só a regra 11 barra, e o agente que escreve fora do estágio dele sem `leve` (#430); manifesto e estágio, nos demais casos, viram linha de log, não portão |
+| 10 | Agentes baratos, e a portaria registra | Task de 3.000+ tokens ou 8+ chamadas (ler e buscar contam) vai para o agente da função; só a regra 11 barra, e o agente que escreve fora do estágio dele sem `leve` (#430); manifesto e estágio, nos demais casos, viram linha de log, não portão |
 | 11 | Worktree: principal na `main` | Checkout principal fica na branch padrão, todo trabalho nasce em worktree; hash de base conferido na fonte |
 | 12 | Entrega se valida na saída real | Critério falsificável no briefing; suíte verde não é evidência |
 | 13 | Correção vira observação | Você corrigir a saída já é o sinal: registra silenciosamente |

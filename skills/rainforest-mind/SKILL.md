@@ -122,10 +122,10 @@ segurança.
 <!-- detalhe -->
 Elaboração: references/regra-09.md
 
-**10. Agentes baratos, e a portaria REGISTRA.** Task de **3.000+ tokens** vai para o
-agente da **função**; abaixo disso, fazer é mais barato. Barram a 11
+**10. Agentes baratos, e a portaria REGISTRA.** Task de **3.000+ tokens** ou **8+ chamadas**
+(ler e buscar contam) vai para o agente da **função**; abaixo, fazer é mais barato. Barram a 11
 (`isolation: "worktree"`, nunca nomeado) e a folha. Agente declarado que escreve,
-fora do estágio e sem `leve`, é barrado (com trilho de fluxo e `aviso-fluxo`).
+fora do estágio e sem `leve`, é barrado.
 Fora isso, manifesto e estágio são **declaração**. `ListAgents`
 fecha rodada parando a sobra.
 <!-- detalhe -->

@@ -8,7 +8,7 @@
 
 ## Despachar: a forma do briefing
 
-O limiar de **quando** despachar é a regra 10 (~3.000 tokens). Aqui está o
+O limiar de **quando** despachar é a regra 10 (~3.000 tokens, ou umas 8 chamadas). Aqui está o
 **como**. Subagente só enxerga o que o briefing dá; cinco blocos, sempre,
 nesta ordem:
 

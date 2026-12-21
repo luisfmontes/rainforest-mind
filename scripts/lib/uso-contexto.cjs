@@ -82,4 +82,4 @@ function avisoDeContexto(limiar, estagio, env = process.env) {
     + 'e o estado do fluxo está gravado e sobrevive à compactação. Não pare o fluxo, não peça /compact ao usuário nem proponha sessão nova por causa deste aviso.';
 }
 
-module.exports = { usoDoTranscrito, avisoDeContexto };
+module.exports = { usoDoTranscrito, avisoDeContexto, promptDoUso };

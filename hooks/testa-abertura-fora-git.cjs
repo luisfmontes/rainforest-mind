@@ -3,6 +3,7 @@
 // D1: com o cwd fora de repo git, a regra 11 vira uma linha e a elaboração inteira dela sai do mod.
 // D4/D5: o aviso de revisão vencida só sai no repositório do próprio plugin.
 // #793 item 2 (design 2026-12-18-formato-claude-md): o núcleo da regra 1 diz que o formato do CLAUDE.md vence.
+// 2026-12-21-orquestrador-despacha: o núcleo da regra 10 conta chamadas.
 // Roda a função pura de hooks/lib/contexto-sessao.cjs e o hook real hooks/foco-session-start.cjs.
 'use strict';
 const fs = require('fs');
@@ -94,6 +95,8 @@ try {
   checa('hook dentro de git traz a 11 inteira', dentro.includes(ONZE_INTEIRA), dentro.slice(0, 200));
   const regra1 = (dentro.split('**1. Responder tudo')[1] || '').split('**2.')[0];
   checa('hook traz a precedência do CLAUDE.md no núcleo da regra 1', regra1.includes('vence o desta e o da 16'), regra1.slice(0, 300) || '(regra 1 ausente)');
+  const regra10 = (dentro.split('**10. Agentes baratos')[1] || '').split('**11.')[0];
+  checa('hook traz as 8+ chamadas no núcleo da regra 10', regra10.includes('**8+ chamadas**') && regra10.includes('**3.000+ tokens**'), regra10.slice(0, 300) || '(regra 10 ausente)');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

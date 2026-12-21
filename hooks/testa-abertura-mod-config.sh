@@ -56,11 +56,11 @@ echo "1. o JSON real do repo passa"
 SAIDA="$(rodar "$JSON_REAL")"
 case "$SAIDA" in OK\ *) passa "o JSON real e aceito" ;; *) falha "o JSON real foi recusado: $SAIDA" ;; esac
 [ "$(campo "$SAIDA" elaboracoes 2>/dev/null)" = "[16,12,11,17]" ] && passa "elaboracoes = [16,12,11,17]" || falha "elaboracoes diferente de [16,12,11,17]"
-for par in regras:40960 foco:12288 memoria:8192 total:61440 elaboracoesBytes:34242 nucleoBytes:5921; do
+for par in regras:40960 foco:12288 memoria:8192 total:61440 elaboracoesBytes:34242 nucleoBytes:5918; do
   k="${par%%:*}"; v="${par##*:}"
   [ "$(campo "$SAIDA" "$k" 2>/dev/null)" = "$v" ] && passa "$k = $v" || falha "$k diferente de $v (veio $(campo "$SAIDA" "$k" 2>/dev/null))"
 done
-[ "$(campo "$SAIDA" regrasBytes 2>/dev/null)" = "40163" ] && passa "nucleo + elaboracoes = 40163 B, cabe em regras" || falha "regrasBytes diferente de 40163"
+[ "$(campo "$SAIDA" regrasBytes 2>/dev/null)" = "40160" ] && passa "nucleo + elaboracoes = 40160 B, cabe em regras" || falha "regrasBytes diferente de 40160"
 for n in 16 12 11 17; do
   arq="$(campo "$SAIDA" "arquivos.$n" 2>/dev/null | tr -d '"')"
   base="$(basename "$arq")"

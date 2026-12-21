@@ -1,0 +1,141 @@
+Data: 2026-12-21
+Termos: limiar, 3.000 tokens, despachar, contexto-alto
+
+$ gh issue list --state all --search "limiar" --limit 200 --json number,title,state
+[{"number":730,"state":"CLOSED","title":"gate-pergunta-memoria barra pergunta que so repete o nome da branch"},{"number":475,"state":"CLOSED","title":"testa-conferir-fluxo 13c intermitente na CI: mutacao vira 'pulada (corte de shell)'"},{"number":79,"state":"CLOSED","title":"Orcamento de nucleo a 7 bytes do teto: uma frase a mais derruba a suite"},{"number":207,"state":"CLOSED","title":"poda-estagio.cjs devolve null em toda branch fluxo/<slug>: copia divergente do resolvedor canonico, bateria verde"},{"number":121,"state":"CLOSED","title":"testa-conferir-mutacao.sh e verde ou vermelha conforme a carga da maquina — a catraca de mutacao depende de relogio de parede"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"}]
+
+
+$ gh issue list --state all --search "3.000 tokens" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "despachar" --limit 200 --json number,title,state
+[{"number":805,"state":"CLOSED","title":"teto de despachos conta o respondedor da vigia do WhatsApp"},{"number":613,"state":"CLOSED","title":"Tarefas paralelas do plano não rodam em paralelo: o fluxo só é reconhecido na branch exata `fluxo/<slug>`"},{"number":529,"state":"CLOSED","title":"Achado de revisao aprovada que cabe no PR nao tem caminho de volta para executar"},{"number":223,"state":"CLOSED","title":"despachar-codex monta comando como string de shell: injecao por --saida e por config"},{"number":364,"state":"CLOSED","title":"Menores da revisao do semear-travas: aspas na mesma linha, --exige com .., --slug do varrer"},{"number":565,"state":"CLOSED","title":"Sessão fora de repo git: regra 10 sem saída para agente que escreve"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":312,"state":"CLOSED","title":"estado.cjs recusa carimbo de tarefa acrescentada por emenda ao plano"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":298,"state":"CLOSED","title":"gate-agente-em-voo promete avisar UMA vez e repete a cada turno em sessao interativa"},{"number":42,"state":"CLOSED","title":"A checagem 4 do conferir-entrega.cjs compara contra \"limpo\", nao contra um instantaneo — e reprova entrega por sujeira que ja estava la"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":180,"state":"CLOSED","title":"Fluxo: o estagio que despacha agente aposta que o turno dura mais que o agente"},{"number":239,"state":"CLOSED","title":"gate-fechar-issue bloqueia heredoc cujo texto fecha frase com parentese: \").\" e lido como subshell + source"},{"number":182,"state":"CLOSED","title":"conferir-mutacao.cjs deixa worktree temporario travado a cada rodada, e o acumulo quebra o despacho de subagente"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"},{"number":143,"state":"CLOSED","title":"Os guardas medem o repositorio do cwd da sessao, nao o worktree onde a operacao roda — tres ocorrencias no mesmo dia"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":25,"state":"CLOSED","title":"A regra de branch so conhece `main`, e nao tem nocao de dono — commitei em cima de outra sessao"},{"number":53,"state":"CLOSED","title":"CORRIGE #4 e #51: a base errada do worktree de agente e deterministica — ele nasce na ponta da origin/main"}]
+
+
+$ gh issue list --state all --search "contexto-alto" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "limiar" --limit 200 --json number,title,state
+[{"number":776,"state":"MERGED","title":"Régua D7 compara o canal do assunto com a abertura (2.23.2)"},{"number":698,"state":"MERGED","title":"Aviso de contexto alto pede /compact e segue o fluxo (2.13.1)"},{"number":596,"state":"MERGED","title":"Apoio ao dev, lote 4: busca com trecho, resumo invalidado, posicao servida (1.78.0)"},{"number":676,"state":"MERGED","title":"Exigir avisa quando o contexto da sessão está alto (2.11.0)"},{"number":481,"state":"MERGED","title":"Versao 1.58.0: compactar a 60%, linha do PR na barra, node absoluto"},{"number":626,"state":"MERGED","title":"gate-pergunta-memoria sem o canal do banco: 11 de 11 bloqueios eram falso positivo (2.1.2)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":361,"state":"MERGED","title":"Vigias: falha recorrente com impressao digital enxertada do reef"},{"number":437,"state":"MERGED","title":"memoria: injecao pelo assunto no pedido e no subagente (1.49.0)"},{"number":803,"state":"MERGED","title":"Máscara de heredoc por classe de destino, com teto de custo (2.30.0)"},{"number":202,"state":"MERGED","title":"Fluxo 8: plano do handover.cjs, com o regente.cjs cortado e o corte justificado"},{"number":87,"state":"MERGED","title":"auditor-de-seguranca: audita codigo existente contra a OWASP Top 10 2025, mais a de API quando ha API"}]
+
+
+$ gh pr list --state all --search "3.000 tokens" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "despachar" --limit 200 --json number,title,state
+[{"number":830,"state":"MERGED","title":"Agente auditor-de-ui: usabilidade de app que só aponta (2.38.0)"},{"number":808,"state":"MERGED","title":"Forma aceita pelos gates chega antes da recusa (2.32.0)"},{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":391,"state":"MERGED","title":"Mapa de estagios do territorio: contrato v0"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":365,"state":"MERGED","title":"Seis travas semeadas do historico (1.32.0)"},{"number":803,"state":"MERGED","title":"Máscara de heredoc por classe de destino, com teto de custo (2.30.0)"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":59,"state":"MERGED","title":"O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas"},{"number":56,"state":"MERGED","title":"Fecha a #38: a regra 11 prescreve worktree, e o radar marca a janela co-locada"},{"number":57,"state":"MERGED","title":"Fecha a #42: a checagem 4 compara contra um instantaneo, nao contra limpo"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"}]
+
+
+$ gh pr list --state all --search "contexto-alto" --limit 200 --json number,title,state
+[{"number":677,"state":"MERGED","title":"Estado: fechar ok do aviso-contexto-alto (PR #676 mergeado)"},{"number":676,"state":"MERGED","title":"Exigir avisa quando o contexto da sessão está alto (2.11.0)"},{"number":698,"state":"MERGED","title":"Aviso de contexto alto pede /compact e segue o fluxo (2.13.1)"},{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"}]
+
+
+$ git ls-remote --heads origin | grep -F "limiar"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "3.000 tokens"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "despachar"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "contexto-alto"
+(vazio)
+
+$ git log --all --grep="limiar" --oneline
+e915e785 Exigir avisa quando o contexto da sessão está alto (2.11.0) (#676)
+89dbf3b8 Apoio ao dev, lote 5: harness (1.79.0) (#597)
+de4220d4 Troca automatica de conta Claude pelo uso e /conta (1.62.0) (#501)
+f29d4dde Versao 1.58.0: compactar a 60%, linha do PR na barra, node absoluto (#481)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+4c8cb503 enxertos-poda-impressao: design e plano
+2eb66112 docs: corrige limiar de 48h no README da memória
+9655fd46 Mede o recall do FTS5 como buscador de candidatas: 82% global (D4)
+66d8bf70 regra 6: fronteira de repo para "conserta na hora" (Issue #291)
+3a9e88c6 sensor: avisa na abertura quando FOCO.md esta 7+ dias sem avanco (tarefa 4)
+63db97b6 design: guias e sensores, cinco enxertos do Harness Engineering
+0f85fb07 Acertar os numeros de teto que ficaram na prosa do orcamento
+2f385e00 Subir tetos de orçamento para acomodar triagem de achado
+d9cb884f Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79) (#85)
+9b7ee00d Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79) (#85)
+f6c4bec0 Agente arqueologo: triagem, tres passadas e fatia dentro de um arquivo (#52)
+1d5b6312 Agente arqueologo: triagem, tres passadas e fatia dentro de um arquivo (#52)
+d8b72ed0 A regra 8 desacopla do plugin de cliente, e o corte de lacuna para de engolir almoco
+4ff3da28 A regra 8 desacopla do plugin de cliente, e o corte de lacuna para de engolir almoco
+3e296bd9 Le o everything-claude-code no clone: o README descreve sistema, o codigo entrega catalogo
+9c61a2e2 Le o everything-claude-code no clone: o README descreve sistema, o codigo entrega catalogo
+a297a340 v0.47.0: a regra 10 ganha o limiar de despacho e o modo-dev ganha o briefing
+cba85fe1 v0.47.0: a regra 10 ganha o limiar de despacho e o modo-dev ganha o briefing
+4e055f1c A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+12ca0281 A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+
+$ git log --all --grep="3.000 tokens" --oneline
+4e055f1ce A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+12ca02817 A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+
+$ git log --all --grep="despachar" --oneline
+b0750667 Lente ICM na semear (2.26.0) (#784)
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+3e93ca47 Lote B: paralelo por tarefa, esperar-ci, Issue de outro repo, teto e catraca (2.0.6) (#618)
+eb36be92 Versao 1.65.0: executar com camadas, retomada por trailer e painel do fluxo (#512)
+0e3cc7ff Laco executor -> revisor com teto e parada por [design] (1.58.0) (#484)
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+86ad8542 Regra 10 dentro do teto: nucleo 5922 B, referencia 10392 B
+38fc3315 Portaria: manifesto por estagio e mensagem sem beco (#430, tarefa 6)
+9574603f Portaria barra agente que escreve fora do estagio (#430, tarefa 3)
+8689cbba E26 regra 14: parar de despachar por degradação se anuncia
+3c8accd2 Tarefa 10: gate-turno-prometido, bloqueador de promessas não cumpridas
+f01e01b3 merge: traz origin/main (#271, #267, #274) antes do revisar
+13b552c6 Titulo da sessao marca se o fluxo fechou ou onde parou (#274)
+2a86a3c4 testes: a soma do agentes.extra.json nao tinha caso nenhum
+c068369a merge: traz origin/main (#256) para a branch antes de despachar
+ddde15b4 Integracao das tarefas 24 e 25: literal do plano e sandbox com a catraca
+2b1d2fed T24: Bloquear contrabarra final em valorSeguroParaShell
+05919c37 Documentar exit 69, carimbo de base e gate de release nas skills
+e095d5a6 Separar bloqueio de ambiente (69) de reprovacao nos conferir-*
+1f5854f6 Issue #223: despachar-codex valida metacaracteres de shell nos valores interpolados
+0cad5bd1 Revisar (rodada 1): opt-in do /transferir no script, gate fail-closed em transcript ausente, temporarios e nome de agente
+b49bdf5e Ponte-codex: linha opcional Despacho: <caminho> aponta o script quando o worktree nasce sem ele
+f92451cc T9: campo runtime para despacho de agentes em Codex
+1f8b9a3e T7: gate-review-codex.cjs, review gate opt-in no Stop, com costura testada
+7e333a89 T5: insere bloco ponte-codex em todos os 9 agentes
+9a495658 T4: scripts/testa-despachar-codex.sh + codex-duble.cjs — bateria com dublê
+0a5e4e24 T3: scripts/despachar-codex.cjs — transporte do agente para Codex CLI
+4de8c0b1 Plano: agentes em Codex, 9 tarefas, 1 e 2 paralelas
+3efd28e6 Tarefa 9: Gate Stop detecta agentes em voo que morreram
+0d79e70b Fluxo 9 T2: hook de captura + bateria da catraca + settings.json versionado
+939d6401 Fluxo 9 T2: hook de captura + bateria da catraca + settings.json versionado
+c21bd779 Fecha #118: o backup diario do sentinela nunca fez backup — e empurrava sozinho para um repo publico (#122)
+d7111a7f Fecha #118: o backup diario do sentinela nunca fez backup — e empurrava sozinho para um repo publico (#122)
+cfb9bd79 Issue #2: o worktree isola o repo, e o dado do usuario mora fora dele
+d76da269 Issue #2: o worktree isola o repo, e o dado do usuario mora fora dele
+278622d6 O nucleo avisa que agente nomeado nao entrega sozinho, e a 0.51.0 sai
+e21670e5 O nucleo avisa que agente nomeado nao entrega sozinho, e a 0.51.0 sai
+7118d701 Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
+b3d3220f Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
+4e055f1c A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+12ca0281 A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+
+$ git log --all --grep="contexto-alto" --oneline
+4a168701 Estado: fechar ok do aviso-contexto-alto (PR #676 mergeado) (#677)
+e915e785 Exigir avisa quando o contexto da sessão está alto (2.11.0) (#676)
+
+$ cat <dados>/ideias.jsonl
+{"id":"timestamp-de-log-e-utc-nao-local","titulo":"Timestamp lido de log ou JSON e UTC; os limiares das regras sao hora local"}
+{"id":"design-nao-nasce-na-main","titulo":"Regra 11 mandava commitar antes de despachar, sem dizer em que branch"}
+{"id":"carimbo-de-data-tambem-le-utc","titulo":"A regra do UTC cobriu o limiar e esqueceu o carimbo: plantada_em, colhida_em e nome de relatorio"}
+{"id":"limiar-de-despacho-nao-ve-tarefa-multi-etapa","titulo":"executei inline o que passava do limiar de despacho"}
+{"id":"limiar-calibrado-em-fatia-nao-vale-na-gravacao-inteira","titulo":"Calibrei o limiar de diarizacao numa fatia de 5 min e apliquei nas 3h14: deu 5 falantes na fatia e 61 na gravacao inteira"}
+{"id":"esperei-permissao-para-despachar-em-vez-de-despachar","titulo":"Esperei permissao explicita para usar subagente, e o Luis teve que interromper para dar"}
+{"id":"obs-worktree-nasce-na-main-nao-na-branch-de-trabalho","titulo":"isolation:worktree nasce na ponta da main, entao a regra 11 garante divergencia de base se voce commitar antes de despachar"}
+{"id":"janela-parou-de-despachar-em-silencio","titulo":"A janela parou de despachar sem dizer, e o Luis reautorizou subagentes tres vezes"}
+{"id":"anuncio-de-despacho-sem-despacho-no-mesmo-turno","titulo":"Descrevi o despacho dos agentes e encerrei o turno sem despachar — o Luis teve de perguntar se eu estava executando"}
+{"id":"recomendei-rodada-que-a-portaria-negaria","titulo":"Recomendei abrir estagio e despachar sem conferir quem o manifesto admite — a rodada inteira teria batido na portaria"}
+{"id":"obs-limiar-regra10-nao-vale-em-repo-protheus","titulo":"Limiar de 3.000 tokens da regra 10 nao vale para fonte ADVPL em repo com fluxo protheus"}
+{"id":"aviso-de-contexto-alto-pelo-uso-real","titulo":"Sensor de contexto alto lendo o usage do transcript, para sugerir handover/compact em fronteira de estagio"}
+{"id":"despacho-barrado-virou-pergunta-em-vez-de-receita","titulo":"Portaria barrou o despacho e eu subi Q em vez de aplicar a receita conhecida (abrir wt de fluxo e despachar)"}
+
+

@@ -1,0 +1,98 @@
+{
+  "slug": "2026-12-21-orquestrador-despacha",
+  "titulo": "Orquestrador despacha por número de chamadas",
+  "criado_em": "2026-12-21",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "em": "2026-12-21"
+  },
+  "plano": {
+    "status": "ok",
+    "em": "2026-12-21"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-21",
+    "comando": "node hooks/testa-aviso-orquestrador.cjs",
+    "saida": "32 ok, 0 falha(s); seis mutacoes do hook vermelhas pela catraca (exit 0)",
+    "tarefas_ok": 5,
+    "tarefas": 5,
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-abertura-fora-git.cjs, caso hook traz as 8+ chamadas no núcleo da regra 10"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-config.sh, caso (e) orquestrador-contexto-tokens padrao 120 mil"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-aviso-orquestrador.cjs, caso chamadas paralelas na mesma mensagem contam uma"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "relatório de medição, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "número de versão e texto de documentação"
+      }
+    ],
+    "em": "2026-12-21",
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "e0825a75eee7e81b1e778c074506eb9dd32f16c6",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ae5316ec1b9fbf797",
+        "veredito": "ok",
+        "em": "2026-12-21",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-ae5316ec1b9fbf797.jsonl"
+      }
+    ],
+    "achados": 0,
+    "em": "2026-12-21",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "affe7c0d4fbe42eb2",
+            "veredito": "reprovado",
+            "em": "2026-12-21",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/5701acd9-5937-451d-9246-b04eb565f1ef/subagents/agent-affe7c0d4fbe42eb2.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "ef9cf10485180dd7c738719e40d1526df17d94f9",
+    "head": "e0825a75eee7e81b1e778c074506eb9dd32f16c6"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "bash hooks/testa-contexto-sessao.sh; node hooks/testa-abertura-fora-git.cjs; bash hooks/testa-config.sh; node hooks/testa-aviso-orquestrador.cjs; node scripts/conferir-setup.cjs; node scripts/conferir-categoria.cjs; node scripts/conferir-caixas.cjs --base origin/main; node scripts/conferir-versao.cjs; bash scripts/testa-mapa-regras.sh",
+    "sensor_externo": "node hooks/testa-aviso-orquestrador.cjs",
+    "saida": "contexto 307 ok 0 falha, nucleo 5918 B; fora-git 15 ok; config 86 ok; aviso-orquestrador 32 ok 0 falha, real: 3 transcritos; 55 chaves; 72 pecas; caixas 0 novo; numeros iguais; README e design batem; versao 2.42.0 ok; mapa 6 ok",
+    "em": "2026-12-21",
+    "head": "e0825a75eee7e81b1e778c074506eb9dd32f16c6"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

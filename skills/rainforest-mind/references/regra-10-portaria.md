@@ -16,7 +16,7 @@
 A admissão de subagente por manifesto (fluxo 9), separada de `regra-10.md` em
 2026-09-01 pelo mesmo motivo que partiu a regra 12: a regra e o histórico dela
 cresceram juntos e estouraram o teto de bytes de um `reference`. A regra em si —
-roteamento por função, limiar de 3.000 tokens, agente que edita não é nomeado —
+roteamento por função, limiar de 3.000 tokens ou 8 chamadas, agente que edita não é nomeado —
 continua em `regra-10.md`.
 
 ## 2026-09-15 — a portaria deixou de admitir (issue #264)
