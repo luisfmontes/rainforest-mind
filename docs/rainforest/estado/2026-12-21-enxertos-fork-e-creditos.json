@@ -128,11 +128,11 @@
     ]
   },
   "verificar": {
-    "status": "pendente",
+    "status": "ok",
     "em": "2026-12-21",
     "comando": "node scripts/testa-comando-homonimo.cjs; node scripts/testa-mutacao-mediu.cjs; bash scripts/testa-conferir-fluxo.sh; bash hooks/testa-gate-mensagem-commit.sh; bash scripts/testa-limpar-worktrees-ignorados.sh; bash scripts/testa-limpar-worktrees.sh; bash scripts/testa-limpar-worktrees-arquivo.sh; node hooks/testa-memoria-assunto-agente.cjs; node hooks/testa-memoria-assunto-acerto.cjs; node hooks/testa-memoria-assunto-auto.cjs; node hooks/testa-glossario-agente.cjs; bash scripts/testa-plugin-codex.sh; bash scripts/testa-teto-skills.sh; bash scripts/testa-orcamento.sh; bash scripts/testa-indice-referencias.sh; node scripts/conferir-versao.cjs; grep -rnE \"trava a rodada|Busca rodando\" skills agents",
     "saida": "homonimo 16 ok, 0 falha; mutacao-mediu 31 ok, 0; conferir-fluxo 149 ok, 0; gate-mensagem 209 ok, 0; ignorados 16 ok, 0; limpar-worktrees 54 ok, 0; arquivo 30 ok, 0; assunto-agente 30 ok, 0; acerto 7 ok, 0; auto 19 ok, 0; glossario-agente 12 ok, 0; plugin-codex exit 0; teto-skills 21 OK, 0; orcamento 59 ok, 0; indice 8 OK, 0; versao 2.41.0 ok; grep sem saida (exit 1)",
-    "head": "4ee5feb334adb11901104c483f46e91dace58f4e"
+    "head": "420082a3eb4312522840e6e7b3ccef3377157e48"
   },
   "fechar": {
     "status": "pendente",
