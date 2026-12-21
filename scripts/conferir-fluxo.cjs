@@ -1101,7 +1101,6 @@ function cmdMutacoes() {
   // final, então um plano com `de:` todo em prosa fechava `mutacoes` com
   // exit 0 sem ter aplicado mutação nenhuma.
   const CONFERIR_MUTACAO = path.join(__dirname, 'conferir-mutacao.cjs');
-  const { causaDeAmbiente, fechamentoDaCatraca } = require(CONFERIR_MUTACAO);
   // D6 (#606): `baselines` guarda, por chave `(bateria, raiz, timeout)`, o arquivo do baseline
   // verde já medido nesta execução. Os arquivos moram numa pasta temporária própria, que sai
   // no fim do subcomando.
@@ -1279,7 +1278,7 @@ function cmdMutacoes() {
       // coisa: a catraca não conseguiu medir esta tarefa. enxertos-fork D2: se o
       // processo nem chegou a rodar (sinal, 0xC0000xxx), a causa vai na linha e a
       // tarefa vai para a lista de ambiente, não para a de sem medição.
-      const causa = causaDeAmbiente(exit, resultado.signal);
+      const causa = require(CONFERIR_MUTACAO).causaDeAmbiente(exit, resultado.signal);
       if (causa) {
         console.log(`tarefa ${numero}: pulada (ambiente: ${causa})`);
         ambiente.push(numero);
@@ -1294,9 +1293,12 @@ function cmdMutacoes() {
   // nove tarefas, sete com mutação declarada, nenhuma aplicada, e o exit saía 0
   // porque só `sobreviventes` (mutante realmente sobrevivendo) derrubava o subcomando.
   fs.rmSync(dirBaselines, { recursive: true, force: true });
-  const linhasFechamento = fechamentoDaCatraca({ sobreviventes, semMedicao, ambiente });
-  for (const linha of linhasFechamento) console.log(linha);
-  process.exit((sobreviventes.length || semMedicao.length || ambiente.length) ? 1 : 0);
+  // O require fica aqui, e nao no topo do subcomando: plano so com `mutacao: n/a` nao usa a
+  // catraca, e as caixas das baterias desse caso nao copiam o conferir-mutacao.cjs.
+  if (!sobreviventes.length && !semMedicao.length && !ambiente.length) process.exit(0);
+  const { fechamentoDaCatraca } = require(CONFERIR_MUTACAO);
+  for (const linha of fechamentoDaCatraca({ sobreviventes, semMedicao, ambiente })) console.log(linha);
+  process.exit(1);
 }
 
 // ================================================================ main

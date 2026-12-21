@@ -166,7 +166,7 @@ O que fazer:
 
 ### 6. Texto das regras e dos agentes [tipo: docs]
 atende: D9, D10
-arquivos: `skills/rainforest-mind/references/regra-16.md`, `skills/brainstorm/SKILL.md`, `agents/revisor.md`, `agents/tester.md`
+arquivos: `skills/rainforest-mind/references/regra-16.md`, `skills/brainstorm/SKILL.md`, `agents/revisor.md`, `agents/tester.md`, `hooks/testa-abertura-mod-config.sh`
 depende de: 5
 mutacao: n/a
   motivo: texto de instrução, sem comportamento a inverter
