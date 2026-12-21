@@ -115,7 +115,7 @@ O que fazer:
 
 ### 4. Memória do subagente só do projeto da sessão e dos citados [tipo: implementar]
 atende: D7
-arquivos: `hooks/lib/memoria-assunto.cjs`, `hooks/memoria-assunto-agente.cjs`, `hooks/testa-memoria-assunto-agente.cjs`, `hooks/testa-memoria-assunto-acerto.cjs`, `hooks/testa-memoria-assunto-auto.cjs`, `hooks/testa-glossario-agente.cjs`, `scripts/testa-setup-entrevista.sh`
+arquivos: `hooks/lib/memoria-assunto.cjs`, `hooks/memoria-assunto-agente.cjs`, `hooks/testa-memoria-assunto-agente.cjs`, `hooks/testa-memoria-assunto-acerto.cjs`, `hooks/testa-memoria-assunto-auto.cjs`, `hooks/testa-glossario-agente.cjs`, `hooks/testa-gate-worktree.sh`, `scripts/testa-setup-entrevista.sh`
 depende de: nenhuma
 busca:
 - repo | rg casarCurto scripts | só a importação do claude-mem e a migração de projeto usam; nada filtra por projeto citado
