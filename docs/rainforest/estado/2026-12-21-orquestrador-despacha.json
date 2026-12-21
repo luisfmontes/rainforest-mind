@@ -6,13 +6,16 @@
     "status": "pendente"
   },
   "design": {
-    "status": "pendente"
+    "status": "aprovado",
+    "em": "2026-12-21"
   },
   "plano": {
-    "status": "pendente"
+    "status": "ok",
+    "em": "2026-12-21"
   },
   "executar": {
-    "status": "pendente"
+    "status": "pendente",
+    "catraca_mutacao": "2026-12-21"
   },
   "revisar": {
     "status": "pendente"
