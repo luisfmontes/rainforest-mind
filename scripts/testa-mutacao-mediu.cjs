@@ -43,6 +43,7 @@ caso('pytest so com erro de coleta ("1 error in 0.4s") nao e prova', mediuEFalho
 caso('"1 failed" sem "in Ns" no fim nao e resumo', mediuEFalhou('1 failed, 4 passed\n') === false);
 caso('"failed" em frase solta nao e resumo', mediuEFalhou('the job 2 failed in production yesterday') === false);
 
+caso('pytest colorido (ANSI) e medida', mediuEFalhou('\x1b[31m\x1b[1m=== \x1b[1m1 failed\x1b[0m, \x1b[32m4 passed\x1b[0m in 2.31s ===\x1b[0m'));
 // enxertos-fork D2: causa de ambiente e fechamento. Limite: 0xC0000000 é o primeiro erro do Windows.
 caso('0xC0000142 é ambiente e sai em hexadecimal', causaDeAmbiente(0xC0000142) === 'o processo não iniciou, 0xC0000142', causaDeAmbiente(0xC0000142));
 caso('o mesmo código na forma negativa dá o mesmo texto', causaDeAmbiente(0xC0000142 | 0) === 'o processo não iniciou, 0xC0000142');

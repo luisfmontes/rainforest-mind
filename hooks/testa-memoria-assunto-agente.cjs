@@ -236,6 +236,24 @@ caso('palavra solta que so casa o fim do nome ("projeto") nao destrava outro pro
   const l = linhasServidas(rodar(payload({ session_id: 'sessao-p2e' }, { prompt: p })));
   return l.length >= 1 && !l.some((x) => x.includes(PROJ_OUTRO));
 });
+// Vizinhos do nome citado: o prefixo dele (`acme` de `acme-erp`) nao foi citado.
+function permitidosPara(texto) {
+  const { projetosPermitidos } = require('./lib/memoria-assunto.cjs');
+  const falsa = { prepare: () => ({ all: () => ['C--Clientes-acme', 'C--Clientes-acme-erp', 'C--P-Meu-Site'].map((projeto) => ({ projeto })) }) };
+  return projetosPermitidos(falsa, texto, { canonico: 'C--Eu', curto: 'eu' }).filter((p) => p !== 'c--eu' && p !== 'eu').sort().join(',');
+}
+caso('caminho de acme-erp libera acme-erp e nao o prefixo acme', () =>
+  permitidosPara('veja C:\\Clientes\\acme-erp\\src') === 'c--clientes-acme-erp');
+caso('caminho de acme (raiz, subpasta, fim de frase) libera so acme', () =>
+  ['veja C:\\Clientes\\acme', 'veja C:/Clientes/acme/src/a.js', 'em C:\\Clientes\\acme.'].every((t) => permitidosPara(t) === 'c--clientes-acme'));
+caso('nome que so continua o citado (acme-novo, acme.old, acme2) nao libera acme', () =>
+  ['C:\\Clientes\\acme-novo', 'C:\\Clientes\\acme.old', 'C:\\Clientes\\acme2'].every((t) => permitidosPara('veja ' + t) === ''));
+caso('caminho com espaco no nome libera o projeto', () => permitidosPara('veja C:\\P\\Meu Site\\x') === 'c--p-meu-site');
+caso('briefing com 200 KB sem separador responde em menos de 2 s', () => {
+  const t0 = Date.now();
+  permitidosPara('a1b2c3d4'.repeat(25000));
+  return Date.now() - t0 < 2000;
+});
 // Com banco, a linha de busca ativa (D3, 2.24.0) sai mesmo sem memoria; o bloco de memoria nao.
 caso('projeto da sessao sem memoria do assunto: nenhum bloco de memoria, mesmo havendo de outro projeto', () => {
   const cwdVazio = path.join(tmp, 'projeto-sem-memoria');

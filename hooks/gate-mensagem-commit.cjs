@@ -300,13 +300,13 @@ const PALAVRA_DE_LEITURA = `(?:${OPCOES_DE_LEITURA.join("|")}|(?!-)${PALAVRA_SIM
 // `--no-verify` mudam ou pulam a checagem da mensagem; por isso ficam de fora.
 const OPCOES_DE_COMMIT = [
   "-q", "--quiet", "-s", "--signoff", "-a", "--all", "--allow-empty", `--author=${PALAVRA_SIMPLES}`,
-  "--amend", "--no-edit",
+  "--amend", "--no-edit", "-S", "--gpg-sign", "--no-gpg-sign", "-v", "--verbose", "--no-post-rewrite",
 ];
 // enxertos-fork D3: argumentos do `&& git push` no fim do comando. Palavra
-// sem `-` na frente, ou exatamente `-u`, `--set-upstream`, `--force-with-lease` e `-q`.
+// sem `-` na frente, ou exatamente `-u`, `--set-upstream`, `--force-with-lease`, `--tags` e `-q`.
 // Palavra com `+` na frente é refspec de push forçado e barra. Entre aspas vale a mesma
 // regra: `(?![-+])` no lugar do `(?!-)` de `PALAVRA_ASPAS`.
-const ARGS_DE_PUSH = "(?:-u|--set-upstream|--force-with-lease|-q|(?![-+])" + PALAVRA_SIMPLES +
+const ARGS_DE_PUSH = "(?:-u|--set-upstream|--force-with-lease|--tags|-q|(?![-+])" + PALAVRA_SIMPLES +
   "|\"(?![-+])[^\"$`\\\\\\n]*\")";
 const LINHA0_HEREDOC = new RegExp(
   `^(?:(?:cd ${PALAVRA_LITERAL}|git add ${PALAVRA_LITERAL}(?: ${PALAVRA_LITERAL})*|` +
@@ -321,8 +321,8 @@ const LINHA0_HEREDOC = new RegExp(
  * So a forma literal: a PRIMEIRA linha do comando casa `LINHA0_HEREDOC`, e o
  * corpo sao as linhas seguintes ate a primeira igual ao delimitador (com `<<-`,
  * sem as tabulacoes a esquerda, como no bash). Com o commit na primeira linha,
- * nenhum heredoc anterior existe; sem aspa, `$`, `<`, `>` nem `\` na linha, nada
- * toma o stdin nem estende a linha. Rodadas 2 a 4 do revisar mostraram que
+ * nenhum heredoc anterior existe; com aspa dupla so em volta de palavra literal, e
+ * sem `$`, `<`, `>` nem `\` na linha, nada toma o stdin nem estende a linha. Rodadas 2 a 4 do revisar mostraram que
  * ler heredoc generico (lista negra de formas) sempre deixava vizinha aberta.
  */
 function mensagemDeHeredoc(cmd) {

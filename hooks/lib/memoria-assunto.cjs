@@ -71,15 +71,32 @@ function construirQueryAssunto(conexao, texto, tetoFracao = TETO_DF_FRACAO) {
 // (caminho ou slug) ou um nome composto (com `-` ou `_`, ex.: `outro-projeto`) que casa com UM
 // so projeto do banco pelo sufixo (casarCurto). Palavra solta ("projeto") nao destrava nada: ela
 // casaria o fim de qualquer nome. Devolve a lista em minusculas. Lanca se o banco falhar.
+//
+// Slug com `acme-erp` tambem contem `acme`: a borda se confere no texto cru (slugDoCaminho troca
+// caractere por caractere, entao o indice vale nos dois), e nome que continua nao cita o prefixo.
+const CONTINUA_ANTES = /[\p{L}\p{N}_-]$/u;
+const CONTINUA_DEPOIS = /^(?:[\p{L}\p{N}_-]|\.[\p{L}\p{N}])/u;
+
+function citaSlug(texto, textoEmSlug, slug) {
+  for (let i = textoEmSlug.indexOf(slug); i >= 0; i = textoEmSlug.indexOf(slug, i + 1)) {
+    const fim = i + slug.length;
+    if (!CONTINUA_ANTES.test(texto.slice(Math.max(0, i - 2), i)) && !CONTINUA_DEPOIS.test(texto.slice(fim, fim + 3))) return true;
+  }
+  return false;
+}
+
 function projetosPermitidos(conexao, texto, { canonico, curto } = {}) {
   const permitidos = new Set([canonico, curto].filter(Boolean).map((p) => String(p).toLowerCase()));
   const projetos = conexao.prepare('SELECT DISTINCT projeto FROM observacoes').all().map((l) => String(l.projeto));
-  const comBorda = '-' + slugDoCaminho(String(texto || '')).toLowerCase() + '-';
-  const compostos = new Set(String(texto || '').match(/[\p{L}\p{N}]+(?:[_-][\p{L}\p{N}]+)+/gu) || []);
+  const cru = String(texto || '');
+  const emSlug = slugDoCaminho(cru).toLowerCase();
+  // O lookbehind prende o casamento ao inicio da palavra: sem ele, 100 KB de base64 sem
+  // separador custam tempo quadratico e estouram o timeout de 5 s do hook.
+  const compostos = new Set(cru.match(/(?<![\p{L}\p{N}])[\p{L}\p{N}]+(?:[_-][\p{L}\p{N}]+)+/gu) || []);
   for (const p of projetos) {
     const min = p.toLowerCase();
     if (permitidos.has(min)) continue;
-    if (/[^a-z0-9]/.test(min) && min.length >= 6 && comBorda.includes('-' + min + '-')) permitidos.add(min);
+    if (/[^a-z0-9]/.test(min) && min.length >= 6 && citaSlug(cru, emSlug, min)) permitidos.add(min);
   }
   for (const nome of compostos) {
     const r = casarCurto(nome, projetos);

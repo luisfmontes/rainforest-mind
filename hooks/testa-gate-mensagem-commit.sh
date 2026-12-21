@@ -379,6 +379,16 @@ gate_contendo "push com refspec +main depois do commit por heredoc -> exit 2" 2 
   "$(payload "$R1" Bash $'git commit -F - <<\x27EOF\x27 && git push origin +main\nAssunto de teste sem ponto\n\nCorpo que explica o porque da mudanca.\nEOF')"
 gate "push com -u origin fix/x depois do commit por heredoc -> exit 0" 0 \
   "$(payload "$R1" Bash $'git commit -F - <<\x27EOF\x27 && git push -u origin fix/x\nAssunto de teste sem ponto\n\nCorpo que explica o porque da mudanca.\nEOF')"
+HD_BOM=$'<<\x27EOF\x27\nAssunto de teste sem ponto\n\nCorpo que explica o porque da mudanca.\nEOF'
+for op in -S --gpg-sign --no-gpg-sign -v --verbose --no-post-rewrite; do
+  gate "commit com $op antes do -F - (nao muda a mensagem) -> exit 0" 0 "$(payload "$R1" Bash "git commit $op -F - $HD_BOM")"
+done
+gate "push com --tags depois do commit por heredoc -> exit 0" 0 \
+  "$(payload "$R1" Bash $'git commit -F - <<\x27EOF\x27 && git push origin main --tags\nAssunto de teste sem ponto\n\nCorpo que explica o porque da mudanca.\nEOF')"
+for op in --force -f --delete; do
+  gate_contendo "push com $op depois do commit por heredoc -> exit 2" 2 "use -F <arquivo>" \
+    "$(payload "$R1" Bash $'git commit -F - <<\x27EOF\x27 && git push origin x '"$op"$'\nAssunto de teste sem ponto\n\nCorpo que explica o porque da mudanca.\nEOF')"
+done
 gate "push com --force-with-lease origin fix/x depois do commit por heredoc -> exit 0" 0 \
   "$(payload "$R1" Bash $'git commit -F - <<\x27EOF\x27 && git push --force-with-lease origin fix/x\nAssunto de teste sem ponto\n\nCorpo que explica o porque da mudanca.\nEOF')"
 gate_contendo "commit com --trailer=Co:x antes do -F - -> exit 2" 2 "use -F <arquivo>" \

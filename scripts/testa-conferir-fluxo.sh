@@ -1020,6 +1020,27 @@ exige_msg "mutações: sem medição na(s) tarefa(s) 1" "fechamento diz que nao 
 exige_sem_msg "mutante sobrevivente" "sem medicao nao fala em mutante sobrevivente" \
   env RFM_ESTADO_ROOT="$S" node "$CHECADOR" mutacoes --slug t-de-nao-casa
 
+# enxertos-fork D2: processo que nao chegou a rodar vai para a lista de ambiente. A caixa
+# troca so o executavel da catraca por um que morre como o Windows (ou o sinal) mata.
+CX_AMB="$S/caixa-ambiente"; mkdir -p "$CX_AMB/scripts/lib" "$CX_AMB/hooks/lib"
+cp "$RAIZ/scripts/"*.cjs "$CX_AMB/scripts/"; cp "$RAIZ/scripts/lib/"*.cjs "$CX_AMB/scripts/lib/"; cp "$RAIZ/hooks/lib/"*.cjs "$CX_AMB/hooks/lib/"
+mv "$CX_AMB/scripts/conferir-mutacao.cjs" "$CX_AMB/scripts/catraca-real.cjs"
+cat > "$CX_AMB/scripts/conferir-mutacao.cjs" <<'EOF'
+module.exports = require('./catraca-real.cjs');
+if (require.main === module) {
+  if (process.platform === 'win32') process.exit(0xC0000142);
+  process.kill(process.pid, 'SIGKILL');
+}
+EOF
+exige_msg "tarefa 1: pulada (ambiente: " "processo que nao iniciou sai como ambiente" \
+  env RFM_ESTADO_ROOT="$S" node "$CX_AMB/scripts/conferir-fluxo.cjs" mutacoes --slug t-de-nao-casa
+exige_msg "mutações: o ambiente não rodou a bateria na(s) tarefa(s) 1" "fechamento manda conferir o ambiente" \
+  env RFM_ESTADO_ROOT="$S" node "$CX_AMB/scripts/conferir-fluxo.cjs" mutacoes --slug t-de-nao-casa
+exige_sem_msg "sem medição" "ambiente nao sai como sem medicao" \
+  env RFM_ESTADO_ROOT="$S" node "$CX_AMB/scripts/conferir-fluxo.cjs" mutacoes --slug t-de-nao-casa
+exige 1 "ambiente reprova com exit 1" \
+  env RFM_ESTADO_ROOT="$S" node "$CX_AMB/scripts/conferir-fluxo.cjs" mutacoes --slug t-de-nao-casa
+
 echo
 echo "== 13b. mutacoes: bateria com nota entre parenteses colada (Issue #254) =="
 # Entrada real da Issue #254: `bateria: \`node hooks/testa-portaria-manifesto.cjs\` (tarefa 6)`.
