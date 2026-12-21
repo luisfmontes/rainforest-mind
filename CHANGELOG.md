@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.42.0 — 2026-12-21
+
+O orquestrador passa a despachar por número de chamadas, não só por tamanho. A 2.40.0 está reservada para o despachante único.
+
+- **A regra 10 conta chamadas (D1, D11, D12).** Tarefa de umas 8 chamadas ou mais, inclusive de leitura e busca, vai para agente. O critério de 3.000 tokens continua. O núcleo injetado ficou 3 B menor (5918 B).
+- **Um hook avisa quando a janela principal passa de 10 chamadas seguidas sem despachar, com contexto de 120 mil tokens ou mais (D2 a D7, D9).** Ele roda no evento `PostToolBatch`, um processo por chamada ao modelo, e só avisa. Repete a cada 10 chamadas; despacho de `Agent` e pedido novo zeram a conta.
+- **Duas chaves de config (D8).** `orquestrador-chamadas` (padrão 10) e `orquestrador-contexto-tokens` (padrão 120000). `0` em qualquer uma desliga o aviso.
+- **Relatório da medição (D14).** `docs/rainforest/relatorios/2026-12-21-orquestrador-vs-agentes.md`.
+
 ## 2.41.0 — 2026-12-21
 
 O que a revisita ao fork [rainforest-e](https://github.com/johnworkson/rainforest-e) e aos repositórios creditados trouxe de útil. A 2.40.0 está reservada para outro trabalho em andamento.
