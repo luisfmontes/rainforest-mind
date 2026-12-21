@@ -88,7 +88,7 @@ chmod +x "$GH_MOCK"
 
 echo "== Issue FECHADA e PR merged com --state all =="
 RFM_ROOT="$RAINFOREST" RFM_ESTADO_ROOT="$REPO" RFM_VARRER_GH="$GH_MOCK" \
-  bash -c "node '$SCRIPT' --slug teste travas >/dev/null 2>&1"
+  bash -c "node '$SCRIPT' --slug teste travas" >"$SANDBOX/stdout.txt" 2>/dev/null
 TXT="$REPO/docs/rainforest/varredura/teste.txt"
 esperado "Arquivo gravado com exit 0" 0 test -f "$TXT"
 contem "Issue FECHADA com o termo aparece na varredura (o caso #253)" "$TXT" "Travas do semear #253"
@@ -100,9 +100,13 @@ else
 fi
 
 echo
-echo "== Ideia gravada sem descricao =="
-contem "ideia sai so com id e titulo (descricao secreta ausente do .txt)" "$TXT" '"id":"x-travas"'
-nao_contem "Descricao secreta nao sai" "$TXT" "SEGREDO-NAO-PODE-SAIR"
+echo "== Ideia sai no terminal; o .txt (repo publico) leva so a contagem (#838) =="
+contem "id e titulo saem no stdout" "$SANDBOX/stdout.txt" '{"id":"x-travas","titulo":"Ideia sobre travas"}'
+nao_contem "descricao secreta nao sai no stdout" "$SANDBOX/stdout.txt" "SEGREDO-NAO-PODE-SAIR"
+contem "o .txt leva a contagem" "$TXT" "1 ideia(s) casaram"
+nao_contem "id da ideia ausente do .txt" "$TXT" "x-travas"
+nao_contem "titulo da ideia ausente do .txt" "$TXT" "Ideia sobre travas"
+nao_contem "descricao secreta ausente do .txt" "$TXT" "SEGREDO-NAO-PODE-SAIR"
 
 echo
 echo "== gh ausente e nenhum arquivo gravado =="

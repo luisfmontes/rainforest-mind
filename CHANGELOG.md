@@ -10,6 +10,10 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.42.1 — 2026-12-21
+
+- **A varredura do `brainstorm` não grava mais título de ideia em arquivo versionado (#838).** O `varrer.cjs` punha o `id` e o título das ideias que casavam em `docs/rainforest/varredura/<slug>.txt`, que vai para o git. Agora eles saem só no terminal, e o arquivo leva a contagem. As varreduras já gravadas não mudam: se o seu repositório é público, confira essa pasta.
+
 ## 2.42.0 — 2026-12-21
 
 O orquestrador passa a despachar por número de chamadas, não só por tamanho. A 2.40.0 está reservada para o despachante único.

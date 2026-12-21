@@ -91,8 +91,9 @@ estado.
 `node scripts/varrer.cjs --slug <slug> <termo>...` com os termos do tema (módulo,
 tabelas, nome da rotina). Ele consulta Issues e PRs em qualquer estado, branches
 remotas, `git log --all --grep` e o `ideias.jsonl`, e grava
-`docs/rainforest/varredura/<slug>.txt` com cada comando e a saída. Leia na íntegra
-o que casar. O `ao_colher` das ideias casadas entra na árvore de decisão como
+`docs/rainforest/varredura/<slug>.txt` com cada comando e a saída. As ideias que
+casam saem **só no terminal**, e o arquivo leva a contagem. Leia na íntegra o que
+casar. O `ao_colher` das ideias casadas entra na árvore de decisão como
 pergunta; o que for defeito técnico entra como risco, com a fonte. Fica antes da
 primeira rodada porque um design já reimplementou uma Issue inteira depois de
 varrer só a `main` (`varri-so-a-main-e-duplique-feature`), e uma sessão apresentou
