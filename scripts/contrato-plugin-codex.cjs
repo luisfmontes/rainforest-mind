@@ -66,7 +66,8 @@ const ANCORA_CORPOS_SKILLS = {
   // regua re-medido de novo em 2026-12-02: volta 2 do revisar (precedencia da Manter na rodada 1 de um refazer).
   // regua re-medido em 2026-10-30: a secao "O que falsificaria esta skill" foi para
   // references/o-que-falsificaria.md (folga no teto de 16 KB, 2.2.2).
-  regua: { bytes: 14381, sha256: 'eb2df6431bafaabb7ce79015787a5ad1dd782aaca81da8d20e30421acc874bb3' },
+  // regua re-medido em 2026-12-21: enxertos-fork-e-creditos (D8) trouxe o corpo do comando de mesmo nome.
+  regua: { bytes: 15524, sha256: '8efbee770eb9857c473f9be8d1e05ff819470d5913cbb572a492e96b46d8eefc' },
 };
 
 class FalhaContrato extends Error {}

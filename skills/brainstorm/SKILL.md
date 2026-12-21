@@ -1,6 +1,7 @@
 ---
 name: brainstorm
 description: Use quando um trabalho novo entra no fluxo do rainforest-mind e ainda não tem design aprovado — primeiro estágio, antes de qualquer plano ou código.
+argument-hint: '[o assunto a decidir — vazio usa o que está na mesa]'
 ---
 
 # Brainstorm
@@ -229,3 +230,29 @@ e `--ligar conselho-gemini` (requerem CLIs autenticados nesta máquina).
 Estágio 1 do fluxo rainforest-mind. Método adaptado de `grilling`/`grill-me`
 (mattpocock/skills, MIT). Chamado por `/brainstorm` — era `/grill` até
 2026-08-11.
+
+## Ao ser chamada por /rainforest-mind:brainstorm
+
+Conduza o estágio **brainstorm** do fluxo sobre o argumento recebido — ou, se vazio,
+sobre o plano/decisão que já está na mesa nesta conversa.
+
+Siga o método desta skill: registrar o trabalho no
+estado antes da primeira rodada, mapear o assunto como árvore de decisão,
+perguntar só a fronteira, uma rodada numerada de cada vez com a resposta
+recomendada em cada pergunta — e **parar e esperar**.
+
+Você nunca responde as próprias perguntas. Entrevista que responde pelo usuário
+deixou de ser entrevista e virou monólogo com pontos de interrogação.
+
+Descobrir **fato** é seu trabalho, nunca dele (regra 16): pergunta que o
+ambiente responde vira busca sua, despachada pela regra 10. O que sobe para ele
+é **decisão**.
+
+Acaba quando a fronteira esvazia, com o design escrito no
+caminho que `node scripts/pastas-docs.cjs caminho --tipo design --slug <slug>` devolve, e o estágio marcado — e aí **para**. Só vira
+trabalho depois de ele confirmar que chegaram ao mesmo lugar.
+
+---
+
+Mecânica de `grilling` e `grill-me` (mattpocock/skills, MIT): árvore de
+decisão, fronteira por rodadas, e a partição fato/decisão.
