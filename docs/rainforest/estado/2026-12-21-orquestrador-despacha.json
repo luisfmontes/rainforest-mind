@@ -14,10 +14,10 @@
     "em": "2026-12-21"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-21",
-    "comando": "node scripts/conferir-fluxo.cjs mutacoes --slug 2026-12-21-orquestrador-despacha",
-    "saida": "tarefa 2: vermelho; tarefa 3: vermelho; tarefa 4 e 5 puladas; tarefa 1 vermelha pela catraca conferir-mutacao.cjs (exit 0)",
+    "comando": "node hooks/testa-aviso-orquestrador.cjs",
+    "saida": "32 ok, 0 falha(s); seis mutacoes do hook vermelhas pela catraca (exit 0)",
     "tarefas_ok": 5,
     "tarefas": 5,
     "mutacao": [
@@ -48,10 +48,6 @@
       }
     ],
     "em": "2026-12-21",
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-21"
-    },
     "reaberturas": 1
   },
   "revisar": {
