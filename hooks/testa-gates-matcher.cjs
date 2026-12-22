@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Bateria da #811, P2 e P3 (design 2026-12-18-gates-matcher).
+// 2026-12-22 (trava-orquestrador, D4): Bash 14 -> 15 e PowerShell 8 -> 9 com gate-orquestrador.cjs; leitura e busca seguem em 0.
 // Teto: quantos hooks do plugin o PreToolUse sobe por ferramenta (um processo node cada).
 // Direção: toda ferramenta que um gate examina casa o matcher dele (matcher estreito abre brecha).
 // Segurança do corte: cada gate sai 0 e mudo nas ferramentas que o matcher deixou de fora.
@@ -35,7 +36,7 @@ function processos(ferramenta) {
 // Teto (P3)
 const TETOS = {
   Read: 0, Grep: 0, Glob: 0, WebFetch: 0, WebSearch: 0, TodoWrite: 0, mcp__x__y: 0,
-  Bash: 14, PowerShell: 8, Write: 4, Edit: 4, MultiEdit: 4, NotebookEdit: 3, Task: 3, Agent: 3,
+  Bash: 15, PowerShell: 9, Write: 4, Edit: 4, MultiEdit: 4, NotebookEdit: 3, Task: 3, Agent: 3,
 };
 for (const [f, teto] of Object.entries(TETOS)) {
   const p = processos(f);
@@ -54,6 +55,7 @@ const EXAMINA = {
   'gate-publicacao-destino.cjs': [...SHELL, 'Write', 'Edit', 'MultiEdit'],
   'gate-repo-alheio.cjs': ESCRITA,
   'gate-fechar-issue.cjs': SHELL,
+  'gate-orquestrador.cjs': SHELL,
 };
 for (const [gate, ferramentas] of Object.entries(EXAMINA)) {
   for (const f of ferramentas) {
