@@ -389,6 +389,8 @@ igual "(e) orquestrador-chamadas negativo cai no padrao" "10 padrao" "$(chave16 
 igual "(e) orquestrador-contexto-tokens padrao 120 mil" "120000 padrao" "$(chave16 '{}' orquestrador-contexto-tokens)"
 igual "(e) orquestrador-contexto-tokens do projeto vale" "150000 projeto" "$(chave16 '{"orquestrador-contexto-tokens":150000}' orquestrador-contexto-tokens)"
 igual "(e) orquestrador-contexto-tokens zero vale" "0 projeto" "$(chave16 '{"orquestrador-contexto-tokens":0}' orquestrador-contexto-tokens)"
+igual "(e) orquestrador-trava padrao ligada" "true padrao" "$(chave16 '{}' orquestrador-trava)"
+igual "(e) orquestrador-trava desligada no projeto vale" "false projeto" "$(chave16 '{"orquestrador-trava":false}' orquestrador-trava)"
 igual "(e) idioma padrao portugues (D8)" '"português do Brasil" padrao' "$(chave16 '{}' idioma)"
 igual "(e) idioma do projeto vale" '"português do Brasil" projeto' "$(chave16 '{"idioma":"português do Brasil"}' idioma)"
 LONGO="$(node -e 'process.stdout.write(JSON.stringify({idioma:"x".repeat(61)}))')"

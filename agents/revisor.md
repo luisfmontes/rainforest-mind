@@ -1,6 +1,6 @@
 ---
 name: revisor
-description: Agente padrão de review/QA do rainforest-mind — sonnet com método de revisão embutido. Use para revisar código, diff, plano ou entrega de outro agente antes de integrar, em qualquer sessão do usuário.
+description: Revisa código, diff, plano ou entrega de outro agente contra o artefato real. Use proativamente logo depois de uma entrega e antes de integrar, sem esperar pedido. Sonnet, com o método de revisão do rainforest-mind embutido.
 model: sonnet
 effort: high
 disallowedTools: Agent

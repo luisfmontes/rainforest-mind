@@ -1,6 +1,6 @@
 ---
 name: depurador
-description: Agente de depuração do rainforest-mind — sonnet que executa a skill depurar. Use quando algo está quebrado, falha, dá erro, ficou lento ou intermitente, ou não reproduz — sempre antes de propor conserto. Ao despachá-lo, despache junto o diagnóstico cego de skills/depurar/references/diagnostico-cego.md, porque ele não tem Agent.
+description: Investiga a causa do que está quebrado, falha, dá erro, ficou lento ou intermitente, ou não reproduz. Use proativamente ao topar com o defeito, sempre antes de propor conserto. Ao despachá-lo, despache junto o diagnóstico cego de skills/depurar/references/diagnostico-cego.md, porque ele não tem Agent. Sonnet, executa a skill depurar do rainforest-mind.
 model: sonnet
 effort: high
 disallowedTools: Agent

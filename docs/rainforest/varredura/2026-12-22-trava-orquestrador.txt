@@ -1,0 +1,108 @@
+Data: 2026-12-22
+Termos: orquestrador, despachar, proativamente, chamadas seguidas
+
+$ gh issue list --state all --search "orquestrador" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "despachar" --limit 200 --json number,title,state
+[{"number":805,"state":"CLOSED","title":"teto de despachos conta o respondedor da vigia do WhatsApp"},{"number":613,"state":"CLOSED","title":"Tarefas paralelas do plano não rodam em paralelo: o fluxo só é reconhecido na branch exata `fluxo/<slug>`"},{"number":529,"state":"CLOSED","title":"Achado de revisao aprovada que cabe no PR nao tem caminho de volta para executar"},{"number":223,"state":"CLOSED","title":"despachar-codex monta comando como string de shell: injecao por --saida e por config"},{"number":364,"state":"CLOSED","title":"Menores da revisao do semear-travas: aspas na mesma linha, --exige com .., --slug do varrer"},{"number":565,"state":"CLOSED","title":"Sessão fora de repo git: regra 10 sem saída para agente que escreve"},{"number":264,"state":"CLOSED","title":"Portaria: manifesto de agentes SUBSTITUI em vez de somar, e agente de outro plugin nunca passa"},{"number":312,"state":"CLOSED","title":"estado.cjs recusa carimbo de tarefa acrescentada por emenda ao plano"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":298,"state":"CLOSED","title":"gate-agente-em-voo promete avisar UMA vez e repete a cada turno em sessao interativa"},{"number":42,"state":"CLOSED","title":"A checagem 4 do conferir-entrega.cjs compara contra \"limpo\", nao contra um instantaneo — e reprova entrega por sujeira que ja estava la"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":180,"state":"CLOSED","title":"Fluxo: o estagio que despacha agente aposta que o turno dura mais que o agente"},{"number":239,"state":"CLOSED","title":"gate-fechar-issue bloqueia heredoc cujo texto fecha frase com parentese: \").\" e lido como subshell + source"},{"number":182,"state":"CLOSED","title":"conferir-mutacao.cjs deixa worktree temporario travado a cada rodada, e o acumulo quebra o despacho de subagente"},{"number":2,"state":"CLOSED","title":"Briefing de dispatch nao cobre dado vivo fora do repositorio git"},{"number":143,"state":"CLOSED","title":"Os guardas medem o repositorio do cwd da sessao, nao o worktree onde a operacao roda — tres ocorrencias no mesmo dia"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":25,"state":"CLOSED","title":"A regra de branch so conhece `main`, e nao tem nocao de dono — commitei em cima de outra sessao"},{"number":53,"state":"CLOSED","title":"CORRIGE #4 e #51: a base errada do worktree de agente e deterministica — ele nasce na ponta da origin/main"}]
+
+
+$ gh issue list --state all --search "proativamente" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "chamadas seguidas" --limit 200 --json number,title,state
+[{"number":199,"state":"CLOSED","title":".ideias-backups sem rodizio: 430 copias e 232 MB medidos, com o molde do rodizio pronto no foco.cjs"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"}]
+
+
+$ gh pr list --state all --search "orquestrador" --limit 200 --json number,title,state
+[{"number":837,"state":"MERGED","title":"Estado: fechar ok do orquestrador-despacha (PR 836 mergeado)"},{"number":836,"state":"MERGED","title":"Orquestrador despacha por número de chamadas (2.42.0)"},{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":468,"state":"MERGED","title":"Worktree do agente segue worktree.baseRef (1.55.1)"},{"number":202,"state":"MERGED","title":"Fluxo 8: plano do handover.cjs, com o regente.cjs cortado e o corte justificado"}]
+
+
+$ gh pr list --state all --search "despachar" --limit 200 --json number,title,state
+[{"number":840,"state":"OPEN","title":"Regra 10 cita os dois limiares na abertura (2.42.2)"},{"number":836,"state":"MERGED","title":"Orquestrador despacha por número de chamadas (2.42.0)"},{"number":830,"state":"MERGED","title":"Agente auditor-de-ui: usabilidade de app que só aponta (2.38.0)"},{"number":808,"state":"MERGED","title":"Forma aceita pelos gates chega antes da recusa (2.32.0)"},{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":391,"state":"MERGED","title":"Mapa de estagios do territorio: contrato v0"},{"number":227,"state":"MERGED","title":"Ponte Codex validada ao vivo; Codex sem cota sai 75 legível (1.8.1)"},{"number":365,"state":"MERGED","title":"Seis travas semeadas do historico (1.32.0)"},{"number":803,"state":"MERGED","title":"Máscara de heredoc por classe de destino, com teto de custo (2.30.0)"},{"number":222,"state":"MERGED","title":"Agentes em Claude ou Codex, por escolha do usuário (1.8.0)"},{"number":59,"state":"MERGED","title":"O divergir vira grafo em codigo: workflow, conferidor de isolamento e registrador de rodadas"},{"number":56,"state":"MERGED","title":"Fecha a #38: a regra 11 prescreve worktree, e o radar marca a janela co-locada"},{"number":57,"state":"MERGED","title":"Fecha a #42: a checagem 4 compara contra um instantaneo, nao contra limpo"},{"number":152,"state":"MERGED","title":"Portaria: escreve:true admitido com worktree obrigatorio (0.82.0)"}]
+
+
+$ gh pr list --state all --search "proativamente" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "chamadas seguidas" --limit 200 --json number,title,state
+[]
+
+
+$ git ls-remote --heads origin | grep -F "orquestrador"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "despachar"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "proativamente"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "chamadas seguidas"
+(vazio)
+
+$ git log --all --grep="orquestrador" --oneline
+22a9312f Estado: fechar ok do orquestrador-despacha (PR 836 mergeado) (#837)
+aecb2f74 Orquestrador despacha por número de chamadas (2.42.0) (#836)
+ad225c36 regua selada: fecha a segunda porta do selo (merge) e ganha o validar
+7d5adfb1 Tarefa 3: Refatorar orquestrador para consumir rodarCli
+353d9b46 Tarefa 3: Refatorar orquestrador para consumir rodarCli
+
+$ git log --all --grep="despachar" --oneline
+8e64b5fc Regra 10 cita os dois limiares na abertura (2.42.2)
+aecb2f74 Orquestrador despacha por número de chamadas (2.42.0) (#836)
+b0750667 Lente ICM na semear (2.26.0) (#784)
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+3e93ca47 Lote B: paralelo por tarefa, esperar-ci, Issue de outro repo, teto e catraca (2.0.6) (#618)
+eb36be92 Versao 1.65.0: executar com camadas, retomada por trailer e painel do fluxo (#512)
+0e3cc7ff Laco executor -> revisor com teto e parada por [design] (1.58.0) (#484)
+397aa5a9 Glossario de dominio por repositorio (GLOSSARIO.md), versao 1.52.0 (#451)
+86ad8542 Regra 10 dentro do teto: nucleo 5922 B, referencia 10392 B
+38fc3315 Portaria: manifesto por estagio e mensagem sem beco (#430, tarefa 6)
+9574603f Portaria barra agente que escreve fora do estagio (#430, tarefa 3)
+8689cbba E26 regra 14: parar de despachar por degradação se anuncia
+3c8accd2 Tarefa 10: gate-turno-prometido, bloqueador de promessas não cumpridas
+f01e01b3 merge: traz origin/main (#271, #267, #274) antes do revisar
+13b552c6 Titulo da sessao marca se o fluxo fechou ou onde parou (#274)
+2a86a3c4 testes: a soma do agentes.extra.json nao tinha caso nenhum
+c068369a merge: traz origin/main (#256) para a branch antes de despachar
+ddde15b4 Integracao das tarefas 24 e 25: literal do plano e sandbox com a catraca
+2b1d2fed T24: Bloquear contrabarra final em valorSeguroParaShell
+05919c37 Documentar exit 69, carimbo de base e gate de release nas skills
+e095d5a6 Separar bloqueio de ambiente (69) de reprovacao nos conferir-*
+1f5854f6 Issue #223: despachar-codex valida metacaracteres de shell nos valores interpolados
+0cad5bd1 Revisar (rodada 1): opt-in do /transferir no script, gate fail-closed em transcript ausente, temporarios e nome de agente
+b49bdf5e Ponte-codex: linha opcional Despacho: <caminho> aponta o script quando o worktree nasce sem ele
+f92451cc T9: campo runtime para despacho de agentes em Codex
+1f8b9a3e T7: gate-review-codex.cjs, review gate opt-in no Stop, com costura testada
+7e333a89 T5: insere bloco ponte-codex em todos os 9 agentes
+9a495658 T4: scripts/testa-despachar-codex.sh + codex-duble.cjs — bateria com dublê
+0a5e4e24 T3: scripts/despachar-codex.cjs — transporte do agente para Codex CLI
+4de8c0b1 Plano: agentes em Codex, 9 tarefas, 1 e 2 paralelas
+3efd28e6 Tarefa 9: Gate Stop detecta agentes em voo que morreram
+0d79e70b Fluxo 9 T2: hook de captura + bateria da catraca + settings.json versionado
+939d6401 Fluxo 9 T2: hook de captura + bateria da catraca + settings.json versionado
+c21bd779 Fecha #118: o backup diario do sentinela nunca fez backup — e empurrava sozinho para um repo publico (#122)
+d7111a7f Fecha #118: o backup diario do sentinela nunca fez backup — e empurrava sozinho para um repo publico (#122)
+cfb9bd79 Issue #2: o worktree isola o repo, e o dado do usuario mora fora dele
+d76da269 Issue #2: o worktree isola o repo, e o dado do usuario mora fora dele
+278622d6 O nucleo avisa que agente nomeado nao entrega sozinho, e a 0.51.0 sai
+e21670e5 O nucleo avisa que agente nomeado nao entrega sozinho, e a 0.51.0 sai
+7118d701 Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
+b3d3220f Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
+4e055f1c A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+12ca0281 A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+
+$ git log --all --grep="proativamente" --oneline
+(vazio)
+
+$ git log --all --grep="chamadas seguidas" --oneline
+aecb2f74 Orquestrador despacha por número de chamadas (2.42.0) (#836)
+
+$ cat <dados>/ideias.jsonl
+7 ideia(s) casaram; id e titulo so no terminal
+
