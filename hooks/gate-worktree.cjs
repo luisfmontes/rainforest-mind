@@ -59,11 +59,10 @@
  * O arquivo `.rainforest-gate-off` deixou de ser lido (#417).
  */
 
-const { execFileSync } = require("node:child_process");
 const os = require("node:os");
 const fs = require("node:fs");
 const path = require("node:path");
-const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
 const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
@@ -348,13 +347,8 @@ function moveOHeadDe(s, cwd, existe) {
 }
 
 function git(dir, args) {
-  try {
-    return execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return null;
-  }
+  const saida = gitDeHook(dir, args);
+  return saida === null ? null : saida.trim();
 }
 
 function resolverGit(dir, p) {

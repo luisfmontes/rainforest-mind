@@ -112,9 +112,9 @@ function repoHookDeIndice() {
   return dir;
 }
 
-function repoSubmodulo() {
-  const { dir: origem } = repo('origem-do-submodulo');
-  const { dir } = repo('com-submodulo');
+function repoSubmodulo(sufixo = 'do-submodulo') {
+  const { dir: origem } = repo(`origem-${sufixo}`);
+  const { dir } = repo(`com-${sufixo}`);
   gitOk(dir, ['-c', 'protocol.file.allow=always', '-c', 'core.autocrlf=false', 'submodule', '--quiet', 'add', origem, 'sub']);
   gitOk(dir, ['commit', '-qm', 'submodulo']);
   // Filtro, e não fsmonitor: o `-c core.fsmonitor=false` de fora chega ao git do submódulo.
@@ -182,6 +182,8 @@ try {
   const submodulo = repoSubmodulo();
   const textconv = comConfig('textconv', [['diff.dela.textconv', COMANDO_DA_CONFIG]]);
   fs.writeFileSync(`${textconv}/.git/info/attributes`, '*.txt diff=dela\n');
+  const pai = repoSubmodulo('do-pai');
+  gitOk(pai, ['config', 'core.fsmonitor', COMANDO_DA_CONFIG]);
   const externo = comConfig('externo', [['diff.external', COMANDO_DA_CONFIG]]);
 
   console.log('== gitDeHook: o git comum roda o programa da config, e ele nao ==');
@@ -199,6 +201,7 @@ try {
     ['fetch tardio', parcial, [['diff', '--cached', '--numstat']]],
     ['fetch tardio de arquivo assume-unchanged', naoConferido, [['grep', '-n', '-F', '-e', 'dois', '--']]],
     ['filtro no submodulo', submodulo, [NOMES, STATUS]],
+    ['fsmonitor do repositorio pai', `${pai}/sub`, [['rev-parse', '--show-superproject-working-tree']]],
     ['textconv', textconv, [['diff', '-U0', 'HEAD']]],
     ['diff externo', externo, [['diff', '-U0', 'HEAD']]],
   ];
@@ -229,6 +232,8 @@ try {
     ['gate-publicacao-destino.cjs', 'hook de indice', hook, commitTudo, 0],
     ['gate-staging-total.cjs', 'fsmonitor', fsm, bash('git add -A'), 2],
     ['gate-staging-total.cjs', 'filtro clean', clean, bash('git add -A'), 2],
+    ['gate-worktree.cjs', 'fsmonitor do repositorio pai', `${pai}/sub`,
+      { tool_name: 'Write', tool_input: { file_path: `${pai}/sub/b.txt`, content: 'x' }, agent_id: 'a' }, 2],
     ['aviso-fluxo-shell.cjs', 'filtro clean', clean, { ...bash('ls'), hook_event_name: 'PostToolUse' }, 0],
   ];
   for (const [arquivo, vetor, dir, payload, saida] of casos) {
