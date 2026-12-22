@@ -126,4 +126,12 @@ function executar(nome, args, opts = {}) {
   });
 }
 
-module.exports = { lerPath, resolverExecutavel, caminhoExecutavel, executar };
+// Git de hook roda ANTES da aprovação do comando, e a config do repositório medido não pode rodar
+// programa nele. `core.fsmonitor` roda no diff e no status; num clone parcial com objeto faltando,
+// o git busca o objeto e a busca roda `core.sshCommand` (ou o transporte do remote).
+const GIT_SEM_FSMONITOR = ['-c', 'core.fsmonitor=false'];
+function ambienteGitDeHook(env = process.env) {
+  return { ...env, GIT_NO_LAZY_FETCH: '1' };
+}
+
+module.exports = { lerPath, resolverExecutavel, caminhoExecutavel, executar, GIT_SEM_FSMONITOR, ambienteGitDeHook };

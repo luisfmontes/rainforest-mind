@@ -38,7 +38,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { caminhoExecutavel } = require("./lib/resolver-executavel.cjs");
+const { caminhoExecutavel, GIT_SEM_FSMONITOR, ambienteGitDeHook } = require("./lib/resolver-executavel.cjs");
 const { resolverRaiz } = require("./lib/raiz.cjs");
 const { temMarcadorNoConteudo } = require("./lib/marcador-dados.cjs");
 
@@ -318,8 +318,8 @@ function visibilidadeDeUmRepo(ownerRepo) {
 
 function git(dir, args) {
   try {
-    return execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    return execFileSync(caminhoExecutavel("git"), [...GIT_SEM_FSMONITOR, "-C", dir, ...args], {
+      env: ambienteGitDeHook(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
     }).trim();
   } catch {
     return null;
@@ -331,7 +331,7 @@ function git(dir, args) {
  */
 function estaGitignorado(dir, arquivo) {
   try {
-    execFileSync(caminhoExecutavel("git"), ["-C", dir, "check-ignore", arquivo], {
+    execFileSync(caminhoExecutavel("git"), [...GIT_SEM_FSMONITOR, "-C", dir, "check-ignore", arquivo], {
       stdio: "ignore",
     });
     return true; // arquivo está ignorado (exit 0 de check-ignore)

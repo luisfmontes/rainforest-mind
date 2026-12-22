@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-22-gate-lazy-fetch",
+  "titulo": "fluxo/gate-lazy-fetch",
+  "criado_em": "2026-12-22",
+  "leve": {
+    "motivo": "gates rodam programa da config do repositório medido antes da aprovação (fsmonitor e fetch tardio)",
+    "data": "2026-12-22"
+  }
+}

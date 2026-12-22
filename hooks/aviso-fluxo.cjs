@@ -24,7 +24,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { caminhoExecutavel } = require('./lib/resolver-executavel.cjs');
+const { caminhoExecutavel, GIT_SEM_FSMONITOR } = require('./lib/resolver-executavel.cjs');
 const { leveDaBranch } = require('./lib/caminho-leve.cjs');
 const { caminhoReal } = require('./lib/caminho-real.cjs');
 
@@ -37,7 +37,7 @@ const {
 // porque entra no próximo commit. Erro do git (128) também barra: a trava fecha na dúvida.
 function ignoradoPeloGit(gitTop, relPath) {
   try {
-    execFileSync(caminhoExecutavel('git'), ['-C', gitTop, 'check-ignore', '-q', '--', relPath], {
+    execFileSync(caminhoExecutavel('git'), [...GIT_SEM_FSMONITOR, '-C', gitTop, 'check-ignore', '-q', '--', relPath], {
       stdio: 'ignore',
     });
     return true;

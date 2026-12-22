@@ -57,7 +57,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { caminhoExecutavel, GIT_SEM_FSMONITOR, ambienteGitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, emLeituraAntiga } = require("./lib/cwd-efetivo.cjs");
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
@@ -82,8 +82,8 @@ const PATHSPEC_TOTAL = new Set([".", "./", ":/", "*"]);
  */
 function git(dir, args, { cru = false } = {}) {
   try {
-    const s = execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    const s = execFileSync(caminhoExecutavel("git"), [...GIT_SEM_FSMONITOR, "-C", dir, ...args], {
+      env: ambienteGitDeHook(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
     });
     return cru ? s.replace(/\r?\n+$/, "") : s.trim();
   } catch {
