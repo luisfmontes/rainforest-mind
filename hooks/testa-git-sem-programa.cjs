@@ -206,6 +206,38 @@ function gate(arquivo, dir, payload) {
 
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 
+/**
+ * Chamadas de git fora do gitDeHook num fonte: quantas são e quais podem ler o repositório.
+ * A forma que não dá para ler no texto (caminho ou lista em variável) conta como recusada.
+ */
+function chamadasDiretas(texto) {
+  const fonte = texto.replace(/^\s*(\/\/|\/?\*).*$/gm, '').replace(/["`]/g, "'");
+  const SEM_LEITURA = /^('--version'|'rev-parse'(, ?'--(show-toplevel|git-dir|absolute-git-dir|git-common-dir|path-format=absolute|abbrev-ref)')+(, ?'HEAD')?|'symbolic-ref', ?'--short', ?'refs\/remotes\/origin\/HEAD'|'worktree', ?'list', ?'--porcelain')$/;
+  const recusadas = [];
+  let total = 0;
+  const julgar = (trecho, inicio) => {
+    total += 1;
+    const lista = trecho.match(/^\s*,\s*\[([^\]]*)\]\s*[,)]/);
+    const args = lista && lista[1].replace(/\s+/g, ' ').trim().replace(/^(?:'-[cC]', ?[^,]+, ?)*/, '').replace(/,$/, '');
+    if (!args || !SEM_LEITURA.test(args)) recusadas.push(args || (inicio + trecho).slice(0, 80).replace(/\s+/g, ' '));
+  };
+  // O embrulho `git(dir, args)` não diz o comando: valem os argumentos de quem o chama.
+  const embrulhos = [];
+  const semEmbrulho = fonte.replace(
+    /function (\w+)\((?:[^)]*, ?)?(\w+)\)(\s*\{[^}]*)caminhoExecutavel\('git'\), ?\[(?:'-C', ?\w+, ?)?\.\.\.(\w+)\]/g,
+    (tudo, nome, ultimo, meio, usado) => (ultimo === usado ? (embrulhos.push(nome), meio) : tudo),
+  );
+  for (const m of semEmbrulho.matchAll(/caminhoExecutavel\('git'\)/g)) julgar(semEmbrulho.slice(m.index + m[0].length), m[0]);
+  for (const nome of embrulhos) {
+    for (const m of semEmbrulho.matchAll(new RegExp(`(?<![\\w.])${nome}\\(([^,\\[\\]]*)`, 'g'))) julgar(semEmbrulho.slice(m.index + m[0].length), m[0]);
+  }
+  for (const m of semEmbrulho.matchAll(/\b(?:spawn|exec|executar)\w*\(\s*'git\b[^)]*/g)) {
+    total += 1;
+    recusadas.push(m[0].slice(0, 80));
+  }
+  return { total, recusadas };
+}
+
 try {
   const fsm = comConfig('fsmonitor', [['core.fsmonitor', COMANDO_DA_CONFIG]]);
   const clean = repoFiltro('clean', 'dela', 'clean');
@@ -285,9 +317,8 @@ try {
   caso('achados-revisor: fetch tardio nao roda o programa', !rodou(), 'rodou');
 
   // Fora do gitDeHook só fica o comando que não lê objeto, índice nem árvore. Quem precisar de outro
-  // usa o gitDeHook, ou entra aqui com o motivo.
+  // usa o gitDeHook, ou entra nas EXCECOES com o motivo.
   console.log('== nenhum hook chama o git direto para ler o repositorio ==');
-  const SEM_LEITURA = /^'(rev-parse|symbolic-ref|worktree)'(?!.*(superproject|\^\{|:))/;
   const EXCECOES = {
     'resolver-executavel.cjs': 'e o proprio gitDeHook',
     'gate-verificador-staged.cjs': 'existe para rodar os verificadores do repositorio',
@@ -296,19 +327,31 @@ try {
   let chamadas = 0;
   for (const pasta of [__dirname, path.join(__dirname, 'lib')]) {
     for (const nome of fs.readdirSync(pasta).filter((n) => n.endsWith('.cjs') && !n.startsWith('testa-') && !EXCECOES[n])) {
-      const fonte = fs.readFileSync(path.join(pasta, nome), 'utf8').replace(/"/g, "'");
-      // O embrulho `git(dir, args)` não diz o comando: valem os argumentos de quem o chama.
-      const embrulhos = [...fonte.matchAll(/function (\w+)\([^)]*\bargs\b[^)]*\)\s*\{[^}]*caminhoExecutavel\('git'\)/g)].map((m) => m[1]);
-      const inicios = [`caminhoExecutavel\\('git'\\),`, ...embrulhos.map((n) => `(?<!function )\\b${n}\\([^\\[\\n]*,`)];
-      for (const m of fonte.matchAll(new RegExp(`(?:${inicios.join('|')})\\s*\\[([^\\]]*)\\]`, 'g'))) {
-        const args = m[1].replace(/\s+/g, ' ').replace(/^ ?(?:'-[cC]', ?[^,]+, ?)*/, '').trim();
-        if (args === '...args') continue;
-        chamadas += 1;
-        if (args !== "'--version'" && !SEM_LEITURA.test(args)) diretas.push(`${nome}: ${args}`);
-      }
+      const r = chamadasDiretas(fs.readFileSync(path.join(pasta, nome), 'utf8'));
+      chamadas += r.total;
+      diretas.push(...r.recusadas.map((c) => `${nome}: ${c}`));
     }
   }
   caso(`${chamadas} chamadas diretas, todas sem leitura`, chamadas > 20 && diretas.length === 0, diretas.join(' | '));
+  const G = "caminhoExecutavel('git')";
+  const formas = [
+    ['lista literal', `execFileSync(${G}, ['status'])`],
+    ['aspas duplas e -C', 'execFileSync(caminhoExecutavel("git"), ["-C", dir, "log", "-1"])'],
+    ['caminho em variavel', `const g = ${G};\nspawnSync(g, ['merge-base', 'HEAD', 'x'])`],
+    ['lista em variavel', `execFileSync(${G}, lista)`],
+    ['lista montada', `execFileSync(${G}, ['rev-parse', ...resto])`],
+    ['lista que continua', `execFileSync(${G}, ['rev-parse'].concat(resto))`],
+    ['git pelo nome', "execFileSync('git', ['status'])"],
+    ['linha de shell', 'execSync(`git status`)'],
+    ['executar pelo nome', "executar('git', ['status'])"],
+    ['embrulho com leitura', `function roda(dir, cmd) { return execFileSync(${G}, ['-C', dir, ...cmd]); }\nroda(d, ['status']);`],
+    ['embrulho com lista em variavel', `function roda(dir, cmd) { return execFileSync(${G}, ['-C', dir, ...cmd]); }\nroda(d, lista);`],
+    ['rev-parse de revisao', `execFileSync(${G}, ['rev-parse', 'HEAD~1'])`],
+    ['worktree add', `execFileSync(${G}, ['worktree', 'add', 'x'])`],
+  ];
+  for (const [rotulo, fonte] of formas) caso(`acusa ${rotulo}`, chamadasDiretas(fonte).recusadas.length > 0, 'passou');
+  const aceita = chamadasDiretas(`function roda(dir, cmd) { return execFileSync(${G}, ['-C', dir, ...cmd]); }\nroda(d, ['rev-parse', '--show-toplevel']);\nexecFileSync(${G}, ['worktree', 'list', '--porcelain']);`);
+  caso('aceita rev-parse por embrulho e worktree list', aceita.total === 2 && aceita.recusadas.length === 0, JSON.stringify(aceita));
 
   console.log('== gate: a config do repositorio medido nao roda programa ==');
   const commit = bash("git commit -m 'Ajusta o arquivo de teste'");
