@@ -22,23 +22,18 @@
     "em": "2026-12-22"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-22",
-    "tarefas_ok": 3,
+    "tarefas_ok": 5,
     "tarefas": 5,
-    "em_voo": [
-      {
-        "agente": "executor-t3",
-        "tarefa": "3 gate",
-        "desde": "2026-12-22T09:54:20-03:00",
-        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646"
-      }
-    ],
+    "em_voo": [],
     "em": "2026-12-22",
     "integradas": [
       1,
       2,
-      4
+      3,
+      4,
+      5
     ],
     "carimbos": [
       {
@@ -61,6 +56,49 @@
         "iteracao": 1,
         "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
         "ts": "2026-12-22T12:54:20.633Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "a1ea9dfa",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T13:14:42.136Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "a1ea9dfa",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T13:14:42.136Z"
+      }
+    ],
+    "comando": "node hooks/testa-gate-orquestrador.cjs",
+    "saida": "26 ok, 0 falha(s)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "(e) orquestrador-trava padrao ligada"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "mensagem em curso com dois comandos paralelos é descontada pelo primeiro e pelo segundo id"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "repetir a chamada depois da recusa passa"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto de frontmatter que so o modelo le"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao"
       }
     ]
   },
