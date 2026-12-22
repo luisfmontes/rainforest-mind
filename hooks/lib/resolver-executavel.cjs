@@ -126,12 +126,71 @@ function executar(nome, args, opts = {}) {
   });
 }
 
-// Git de hook roda ANTES da aprovação do comando, e a config do repositório medido não pode rodar
-// programa nele. `core.fsmonitor` roda no diff e no status; num clone parcial com objeto faltando,
-// o git busca o objeto e a busca roda `core.sshCommand` (ou o transporte do remote).
-const GIT_SEM_FSMONITOR = ['-c', 'core.fsmonitor=false'];
-function ambienteGitDeHook(env = process.env) {
-  return { ...env, GIT_NO_LAZY_FETCH: '1' };
+// Git de hook roda ANTES da aprovação do comando, no repositório para onde o comando aponta, e a config
+// desse repositório não pode rodar programa nele. O que roda programa, medido em 2026-12-22:
+//   - `core.fsmonitor`: diff, status e check-ignore;
+//   - `filter.<nome>.clean`/`process`: diff e status que comparam o arquivo do disco, e hash-object;
+//   - hook `post-index-change`: diff e status que regravam o índice;
+//   - busca de objeto que falta em clone parcial (`core.sshCommand` ou o transporte do remote);
+//   - `diff.external`, `diff.<nome>.command` e `textconv`: diff com conteúdo;
+//   - config de um submódulo: o status e o diff entram nele, daí o `--ignore-submodules=dirty`.
+const COMPARA_O_DISCO = new Set(['diff', 'status', 'hash-object']);
+
+function rodarGitDeHook(dir, args, env, opcoes) {
+  return spawnSync(caminhoExecutavel('git'), ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', dir, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    windowsHide: true,
+    maxBuffer: 256 * 1024 * 1024,
+    ...opcoes,
+    env,
+  });
 }
 
-module.exports = { lerPath, resolverExecutavel, caminhoExecutavel, executar, GIT_SEM_FSMONITOR, ambienteGitDeHook };
+// O nome do filtro é do dono da config e aceita `=`, que o `-c` cortaria: por isso vai por variável.
+// null quando a config não pôde ser lida.
+function ambienteSemFiltros(dir, env, opcoes) {
+  const r = rodarGitDeHook(dir, ['config', '-z', '--name-only', '--get-regexp', '^filter[.]'], env, opcoes);
+  if (r.status === 1) return env; // nenhum filtro
+  if (r.status !== 0) return null;
+  const nomes = new Set();
+  for (const chave of r.stdout.split('\0')) {
+    const m = /^filter[.]([^]*)[.][^.]+$/.exec(chave);
+    if (m) nomes.add(m[1]);
+  }
+  const novo = { ...env };
+  let n = Number.parseInt(env.GIT_CONFIG_COUNT, 10) || 0;
+  for (const nome of nomes) {
+    for (const [campo, valor] of [['clean', ''], ['smudge', ''], ['process', ''], ['required', 'false']]) {
+      novo[`GIT_CONFIG_KEY_${n}`] = `filter.${nome}.${campo}`;
+      novo[`GIT_CONFIG_VALUE_${n}`] = valor;
+      n += 1;
+    }
+  }
+  novo.GIT_CONFIG_COUNT = String(n);
+  return novo;
+}
+
+/**
+ * Roda o git em `dir` sem deixar a config de lá rodar programa. Devolve a saída, ou null se falhar.
+ * Com o filtro desligado, arquivo filtrado (LFS) com data mexida aparece como modificado.
+ */
+function gitDeHook(dir, args, opcoes = {}) {
+  let env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0' };
+  let i = 0;
+  while (args[i] === '-c') i += 2;
+  const sub = args[i];
+  const extras = [];
+  if (sub === 'diff') extras.push('--no-ext-diff', '--no-textconv');
+  if ((sub === 'diff' || sub === 'status') && !args.some((a) => a.startsWith('--ignore-submodules'))) {
+    extras.push('--ignore-submodules=dirty');
+  }
+  if (COMPARA_O_DISCO.has(sub)) {
+    env = ambienteSemFiltros(dir, env, opcoes);
+    if (env === null) return null;
+  }
+  const r = rodarGitDeHook(dir, [...args.slice(0, i + 1), ...extras, ...args.slice(i + 1)], env, opcoes);
+  return r.status === 0 ? r.stdout : null;
+}
+
+module.exports = { lerPath, resolverExecutavel, caminhoExecutavel, executar, gitDeHook };

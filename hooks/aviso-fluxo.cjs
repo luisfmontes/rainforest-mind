@@ -23,8 +23,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { caminhoExecutavel, GIT_SEM_FSMONITOR } = require('./lib/resolver-executavel.cjs');
+const { gitDeHook } = require('./lib/resolver-executavel.cjs');
 const { leveDaBranch } = require('./lib/caminho-leve.cjs');
 const { caminhoReal } = require('./lib/caminho-real.cjs');
 
@@ -36,14 +35,7 @@ const {
 // Sem --no-index: arquivo rastreado que casa com o .gitignore sai 1 e continua barrado,
 // porque entra no próximo commit. Erro do git (128) também barra: a trava fecha na dúvida.
 function ignoradoPeloGit(gitTop, relPath) {
-  try {
-    execFileSync(caminhoExecutavel('git'), [...GIT_SEM_FSMONITOR, '-C', gitTop, 'check-ignore', '-q', '--', relPath], {
-      stdio: 'ignore',
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  return gitDeHook(gitTop, ['check-ignore', '-q', '--', relPath]) !== null;
 }
 
 function main() {

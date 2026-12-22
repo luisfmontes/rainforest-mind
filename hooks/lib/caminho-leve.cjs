@@ -19,7 +19,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { caminhoExecutavel } = require('./resolver-executavel.cjs');
+const { caminhoExecutavel, gitDeHook } = require('./resolver-executavel.cjs');
 const { casaSlugComBranch } = require('./slug-branch.cjs');
 
 // Estágios que fazem um arquivo de estado ser fluxo. Espelha os de scripts/estado.cjs;
@@ -125,10 +125,7 @@ function pastasDePlans(gitTop) {
     .map((e) => path.join(gitTop, e.name, 'docs', 'plans'));
 }
 
-function gitEm(gitTop, args) {
-  const r = spawnSync(caminhoExecutavel('git'), ['-C', gitTop, ...args], { encoding: 'utf8', stdio: 'pipe' });
-  return r.status === 0 ? r.stdout : null;
-}
+const gitEm = gitDeHook;
 
 /** Recência dos `.gates.json` pelo git (zerar-issues-21 D1). `commitados`: caminhos que algum
  *  commit das últimas 24 h tocou. `sujos`: modificados, não rastreados ou ignorados, que o

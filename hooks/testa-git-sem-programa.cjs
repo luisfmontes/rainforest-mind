@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 // Bateria: a config do repositório medido não roda programa dentro de um gate.
 //
-// O PreToolUse roda antes da aprovação do comando. Um repositório clonado com `core.fsmonitor` ou
-// com `core.sshCommand` e um objeto faltando num clone parcial rodava o programa da config quando o
-// gate media o diff. Achado da revisão de segurança de 2026-12-22, reproduzido em três gates.
+// O PreToolUse roda antes da aprovação do comando, e o `cd` do comando escolhe o repositório. Uma pasta
+// que chegou com o `.git` dentro (zip, cópia, disco compartilhado) traz a config de outra pessoa: com
+// `core.fsmonitor`, um filtro, um hook de índice ou um objeto faltando em clone parcial, o git rodava o
+// programa dela quando o gate media o diff. Achados das revisões de segurança de 2026-12-22.
 //
-// Cada vetor tem controle positivo: o mesmo git, sem a proteção, tem de rodar o programa. Sem ele, a
-// marca ausente não provaria nada.
+// Cada vetor tem controle positivo: o git comum, com os mesmos argumentos, tem de rodar o programa. Sem
+// ele, a marca ausente não provaria nada.
 'use strict';
 
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { gitDeHook } = require('./lib/resolver-executavel.cjs');
 
 const norm = (p) => p.replace(/\\/g, '/');
 const CAIXA = norm(fs.mkdtempSync(path.join(os.tmpdir(), 'git-sem-programa-')));
@@ -30,7 +32,7 @@ function caso(nome, passou, detalhe) {
   }
 }
 
-const AMBIENTE = { ...process.env, HOME: CAIXA, USERPROFILE: CAIXA, RAINFOREST_HOME: `${CAIXA}/dados` };
+const AMBIENTE = { ...process.env, HOME: CAIXA, USERPROFILE: CAIXA, RAINFOREST_HOME: `${CAIXA}/dados`, RAINFOREST_GATE_SEM_REDE: '1' };
 for (const v of ['GIT_NO_LAZY_FETCH', 'RAINFOREST_GATE_OFF', 'GIT_DIR', 'GIT_WORK_TREE']) delete AMBIENTE[v];
 
 function git(dir, args) {
@@ -61,19 +63,47 @@ function repo(nome) {
   return { dir, blob };
 }
 
-// O git entrega estes dois valores ao shell dele, e o node existe em todo runner.
+// O git entrega estes valores ao shell dele, e o node existe em todo runner.
 const PROGRAMA = `${CAIXA}/programa.cjs`;
 fs.writeFileSync(PROGRAMA, `require('fs').appendFileSync(${JSON.stringify(MARCA)}, 'rodou\\n');\nprocess.exit(1);\n`);
 const COMANDO_DA_CONFIG = `node "${PROGRAMA}"`;
 
-function repoFsmonitor() {
-  const { dir } = repo('fsmonitor');
-  gitOk(dir, ['config', 'core.fsmonitor', COMANDO_DA_CONFIG]);
+function comConfig(nome, pares) {
+  const { dir } = repo(nome);
+  for (const [chave, valor] of pares) gitOk(dir, ['config', chave, valor]);
   return dir;
 }
 
-function repoParcial() {
-  const { dir, blob } = repo('parcial');
+/** O nome do filtro é de quem escreveu a config: `=` e `.` são válidos e cortariam um `-c`. */
+function repoFiltro(nome, filtro, campo) {
+  const dir = comConfig(nome, []);
+  fs.writeFileSync(`${dir}/.git/info/attributes`, `*.txt filter=${filtro}\n`);
+  fs.appendFileSync(`${dir}/.git/config`, `[filter "${filtro}"]\n\t${campo} = ${JSON.stringify(COMANDO_DA_CONFIG)}\n`);
+  fs.writeFileSync(`${dir}/a.txt`, 'um\ndois\ntres\ncinco!\n'); // mesmo tamanho do índice: obriga a comparar
+  return dir;
+}
+
+function repoHookDeIndice() {
+  const dir = comConfig('hook', []);
+  fs.mkdirSync(`${dir}/.git/hooks`, { recursive: true });
+  fs.writeFileSync(`${dir}/.git/hooks/post-index-change`, `#!/bin/sh\necho rodou >> "${MARCA}"\n`, { mode: 0o755 });
+  return dir;
+}
+
+function repoSubmodulo() {
+  const { dir: origem } = repo('origem-do-submodulo');
+  const { dir } = repo('com-submodulo');
+  gitOk(dir, ['-c', 'protocol.file.allow=always', '-c', 'core.autocrlf=false', 'submodule', '--quiet', 'add', origem, 'sub']);
+  gitOk(dir, ['commit', '-qm', 'submodulo']);
+  // Filtro, e não fsmonitor: o `-c core.fsmonitor=false` de fora chega ao git do submódulo.
+  fs.writeFileSync(`${dir}/.git/modules/sub/info/attributes`, '*.txt filter=dela\n');
+  gitOk(`${dir}/sub`, ['config', 'filter.dela.clean', COMANDO_DA_CONFIG]);
+  fs.writeFileSync(`${dir}/sub/a.txt`, 'UM\ndois\ntres\n');
+  return dir;
+}
+
+/** Clone parcial com um objeto faltando; a busca dele roda o `core.sshCommand`. */
+function tornarParcial(dir, blob) {
   fs.rmSync(`${dir}/.git/objects/${blob.slice(0, 2)}/${blob.slice(2)}`, { force: true });
   const config = [
     ['core.repositoryformatversion', '1'],
@@ -83,14 +113,25 @@ function repoParcial() {
     ['core.sshCommand', COMANDO_DA_CONFIG],
   ];
   for (const [chave, valor] of config) gitOk(dir, ['config', chave, valor]);
+}
+
+function repoParcial() {
+  const { dir, blob } = repo('parcial');
+  tornarParcial(dir, blob);
   return dir;
 }
 
 const rodou = () => fs.existsSync(MARCA);
-const limpar = () => fs.rmSync(MARCA, { force: true });
+
+/** Apaga a marca e muda a data dos arquivos: com a data igual à do índice, o git nem compara. */
+function preparar(dir) {
+  fs.rmSync(MARCA, { force: true });
+  const antes = new Date(Date.now() - 1000 * (3600 + Math.floor(Math.random() * 1e6)));
+  for (const f of ['a.txt', 'sub/a.txt']) if (fs.existsSync(`${dir}/${f}`)) fs.utimesSync(`${dir}/${f}`, antes, antes);
+}
 
 function gate(arquivo, dir, payload) {
-  limpar();
+  preparar(dir);
   return spawnSync(process.execPath, [path.join(__dirname, arquivo)], {
     input: JSON.stringify({ session_id: 's', hook_event_name: 'PreToolUse', cwd: dir, ...payload }),
     encoding: 'utf8',
@@ -104,36 +145,83 @@ function gate(arquivo, dir, payload) {
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 
 try {
-  const fsm = repoFsmonitor();
+  const fsm = comConfig('fsmonitor', [['core.fsmonitor', COMANDO_DA_CONFIG]]);
+  const clean = repoFiltro('clean', 'dela', 'clean');
+  const processo = repoFiltro('processo', 'dela', 'process');
+  const igual = repoFiltro('igual', 'a=b.c', 'clean');
+  const hook = repoHookDeIndice();
   const parcial = repoParcial();
+  const submodulo = repoSubmodulo();
+  const textconv = comConfig('textconv', [['diff.dela.textconv', COMANDO_DA_CONFIG]]);
+  fs.writeFileSync(`${textconv}/.git/info/attributes`, '*.txt diff=dela\n');
+  const externo = comConfig('externo', [['diff.external', COMANDO_DA_CONFIG]]);
 
-  console.log('== controle: sem a protecao, o git roda o programa da config ==');
-  const controles = [
-    ['fsmonitor no diff', fsm, ['diff', '--cached', '--numstat']],
-    ['fsmonitor no status', fsm, ['status', '--porcelain']],
-    ['fsmonitor no check-ignore', fsm, ['check-ignore', 'a.txt']],
-    ['fetch tardio no diff', parcial, ['diff', '--cached', '--numstat']],
+  console.log('== gitDeHook: o git comum roda o programa da config, e ele nao ==');
+  const STATUS = ['status', '--porcelain', '-uall'];
+  const NOMES = ['diff', '--name-only'];
+  const vetores = [
+    ['fsmonitor', fsm, [['diff', '--cached', '--numstat'], STATUS, ['check-ignore', 'a.txt']]],
+    ['filtro clean', clean, [NOMES, ['diff', '--name-only', 'HEAD'], STATUS, ['hash-object', '--', 'a.txt'],
+      ['-c', 'core.quotepath=false', ...STATUS]]],
+    ['filtro process', processo, [NOMES, STATUS]],
+    ['filtro de nome com = e ponto', igual, [NOMES, STATUS]],
+    ['hook de indice', hook, [NOMES, STATUS]],
+    ['fetch tardio', parcial, [['diff', '--cached', '--numstat']]],
+    ['filtro no submodulo', submodulo, [NOMES, STATUS]],
+    ['textconv', textconv, [['diff', '-U0', 'HEAD']]],
+    ['diff externo', externo, [['diff', '-U0', 'HEAD']]],
   ];
-  for (const [nome, dir, args] of controles) {
-    limpar();
-    git(dir, args);
-    caso(`controle: ${nome} roda o programa`, rodou(), 'o programa nao rodou; o caso abaixo nao mede nada');
+  process.env.HOME = CAIXA;
+  process.env.USERPROFILE = CAIXA;
+  for (const [vetor, dir, comandos] of vetores) {
+    for (const args of comandos) {
+      preparar(dir);
+      git(dir, args);
+      const comum = rodou();
+      preparar(dir);
+      gitDeHook(dir, args);
+      caso(`${vetor}: git ${args.join(' ')}`, comum && !rodou(), `git comum rodou=${comum}; gitDeHook rodou=${rodou()}`);
+    }
   }
+  const nomes = gitDeHook(clean, NOMES);
+  caso('a saida segue valendo com o filtro desligado', nomes === 'a.txt\n', JSON.stringify(nomes));
 
   console.log('== gate: a config do repositorio medido nao roda programa ==');
   const commit = bash("git commit -m 'Ajusta o arquivo de teste'");
+  const commitTudo = bash("git commit -am 'Ajusta o arquivo de teste'");
   const casos = [
     ['gate-mensagem-commit.cjs', 'fsmonitor', fsm, commit, 0],
     ['gate-mensagem-commit.cjs', 'fetch tardio', parcial, commit, 0],
     ['gate-publicacao-destino.cjs', 'fsmonitor', fsm, commit, 0],
     ['gate-publicacao-destino.cjs', 'fetch tardio', parcial, commit, 0],
+    ['gate-publicacao-destino.cjs', 'filtro clean', clean, commitTudo, 0],
+    ['gate-publicacao-destino.cjs', 'hook de indice', hook, commitTudo, 0],
     ['gate-staging-total.cjs', 'fsmonitor', fsm, bash('git add -A'), 2],
+    ['gate-staging-total.cjs', 'filtro clean', clean, bash('git add -A'), 2],
+    ['aviso-fluxo-shell.cjs', 'filtro clean', clean, { ...bash('ls'), hook_event_name: 'PostToolUse' }, 0],
   ];
   for (const [arquivo, vetor, dir, payload, saida] of casos) {
     const r = gate(arquivo, dir, payload);
     caso(`${arquivo}: ${vetor} nao roda o programa`, !rodou() && r.status === saida,
       `rodou=${rodou()}; exit ${r.status}, esperado ${saida}; ${r.stderr}`);
   }
+
+  console.log('== publicacao-destino: o que o git nao entrega nao passa como limpo ==');
+  const PESSOAL = ['contato: joao.pereira', 'gmail.com\n'].join('@');
+  const alvos = [['nome comum', 'b.txt'], ['nome com acento', 'gestão.txt']];
+  for (const [rotulo, arquivo] of alvos) {
+    const { dir } = repo(`leitura-${arquivo === 'b.txt' ? 1 : 2}`);
+    fs.writeFileSync(`${dir}/${arquivo}`, PESSOAL);
+    gitOk(dir, ['add', arquivo]);
+    const lido = gate('gate-publicacao-destino.cjs', dir, commit);
+    caso(`${rotulo}: conteudo lido e barrado`, lido.status === 2 && !/nao foi conferido/.test(lido.stderr), `exit ${lido.status}; ${lido.stderr}`);
+    tornarParcial(dir, gitOk(dir, ['rev-parse', `:${arquivo}`]));
+    const cego = gate('gate-publicacao-destino.cjs', dir, commit);
+    caso(`${rotulo}: objeto faltando barra e nao busca`, cego.status === 2 && !rodou() && /nao foi conferido/.test(cego.stderr),
+      `rodou=${rodou()}; exit ${cego.status}; ${cego.stderr}`);
+  }
+  const sub = gate('gate-publicacao-destino.cjs', submodulo, commitTudo);
+  caso('submodulo com conteudo mexido nao barra o commit', sub.status === 0 && !rodou(), `rodou=${rodou()}; exit ${sub.status}; ${sub.stderr}`);
 } finally {
   fs.rmSync(CAIXA, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

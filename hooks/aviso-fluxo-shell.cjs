@@ -25,8 +25,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { execFileSync } = require('node:child_process');
-const { caminhoExecutavel } = require(path.join(__dirname, 'lib', 'resolver-executavel.cjs'));
+const { gitDeHook } = require(path.join(__dirname, 'lib', 'resolver-executavel.cjs'));
 const { leveDaBranch } = require('./lib/caminho-leve.cjs');
 const {
   EXTENSOES_CODIGO, toplevel, branchAtual, ehBranchPadraoDoRepo,
@@ -39,16 +38,7 @@ function ehCodigo(caminho) {
   return caminho.split('/')[0] !== 'docs' && EXTENSOES_CODIGO.has(path.extname(caminho).toLowerCase());
 }
 
-function git(gitTop, args) {
-  try {
-    return execFileSync(caminhoExecutavel('git'), ['-C', gitTop, ...args], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  } catch {
-    return null;
-  }
-}
+const git = gitDeHook;
 
 // Código criado e commitado na mesma chamada deixa a árvore limpa: contam os commits que a
 // própria sessão fez desde a última foto, lidos no reflog do HEAD. Só as entradas `commit` e
@@ -113,15 +103,8 @@ function igualNaFoto(gitTop, headFoto, caminho) {
 // Caminhos de código sujos (modificados, novos ou não rastreados) fora de docs/.
 // `-z` evita o escape de caminho com acento; renomeado traz o destino e depois a origem.
 function codigoSujo(gitTop) {
-  let saida;
-  try {
-    saida = execFileSync(caminhoExecutavel('git'), ['-C', gitTop, 'status', '--porcelain', '-z', '--untracked-files=all'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  } catch {
-    return null;
-  }
+  const saida = git(gitTop, ['status', '--porcelain', '-z', '--untracked-files=all']);
+  if (saida === null) return null;
   const partes = saida.split('\0');
   const caminhos = new Set();
   for (let i = 0; i < partes.length; i++) {
