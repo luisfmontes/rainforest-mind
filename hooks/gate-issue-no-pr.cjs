@@ -26,8 +26,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { caminhoExecutavel } = require('./lib/resolver-executavel.cjs');
+const { gitDeHook } = require('./lib/resolver-executavel.cjs');
 const { tokensComAspas } = require('./lib/tokens-comando.cjs');
 const { normalizarMsys } = require('./lib/cwd-efetivo.cjs');
 
@@ -44,14 +43,7 @@ function bloqueia(motivo) {
 }
 
 function git(cwd, args) {
-  const r = spawnSync(caminhoExecutavel('git'), args, {
-    cwd,
-    encoding: 'utf8',
-    timeout: 5000,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  return r.status === 0 ? r.stdout : null;
+  return gitDeHook(cwd, args, { timeout: 5000 });
 }
 
 function linhas(texto) {

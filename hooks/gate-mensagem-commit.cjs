@@ -68,10 +68,9 @@
  * nunca perda de trabalho, entao nao ha necessidade de escape dedicado.
  */
 
-const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const {
   segmentosComAspas, dialetoDoWrapper, emLeituraAntiga, cwdPorSegmento,
   CD, PUSHD, SET_LOCATION, PUSH_LOCATION,
@@ -91,17 +90,9 @@ const LIMITE_ASSUNTO = 72;
 const LIMITE_ARQUIVOS = 3;
 const LIMITE_LINHAS = 150;
 
-// `core.fsmonitor=false`: o repositorio medido vem do `cd` do comando (enxertos-fork D5), e a
-// config dele nao pode rodar programa dentro do hook, antes da aprovacao do comando.
-function git(dir, args) {
-  try {
-    return execFileSync(caminhoExecutavel("git"), ["-c", "core.fsmonitor=false", "-C", dir, ...args], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return null;
-  }
-}
+// `gitDeHook`: o repositorio medido vem do `cd` do comando (enxertos-fork D5), e a config dele nao
+// pode rodar programa dentro do hook, antes da aprovacao do comando.
+const git = gitDeHook;
 
 /**
  * `null` se o segmento tokenizado nao e uma chamada `git commit`; senao os

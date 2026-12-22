@@ -1,0 +1,41 @@
+{
+  "slug": "2026-12-22-gate-lazy-fetch",
+  "titulo": "fluxo/gate-lazy-fetch",
+  "criado_em": "2026-12-22",
+  "leve": {
+    "motivo": "gates rodam programa da config do repositório medido antes da aprovação (fsmonitor e fetch tardio)",
+    "data": "2026-12-22"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2f6635bdc6787972",
+        "veredito": "reprovado",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a2f6635bdc6787972.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a3f08c1ee1f48f545",
+        "veredito": "reprovado",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a3f08c1ee1f48f545.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a4043fc2b1a3bc294",
+        "veredito": "reprovado",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a4043fc2b1a3bc294.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a021e0a30802b1efb",
+        "veredito": "ok",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a021e0a30802b1efb.jsonl"
+      }
+    ]
+  }
+}

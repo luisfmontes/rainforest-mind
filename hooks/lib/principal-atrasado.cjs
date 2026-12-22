@@ -10,7 +10,7 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
-const { caminhoExecutavel } = require('./resolver-executavel.cjs');
+const { caminhoExecutavel, gitDeHook } = require('./resolver-executavel.cjs');
 
 // Teto de linhas "<caminho> já em origin/main" na injeção; o resto vira uma
 // única linha de resumo (mesmo tratamento que o bloco de sessões já dá aos
@@ -94,31 +94,16 @@ function resolverPrincipal(cwd) {
 /**
  * Obtém o conjunto de branches já merged em origin/main.
  *
- * Roda uma única vez `git branch --merged origin/main` e devolve um Set dos
- * nomes de branch. Em caso de erro, devolve Set vazio.
+ * Roda uma única vez `git for-each-ref --merged=origin/main` e devolve um Set dos
+ * nomes de branch. Em caso de erro, devolve Set vazio. Não usa `git branch`: ele obedece ao
+ * `branch.sort` da config, que com `signature` roda o `gpg.program` dela.
  *
  * @param {string} principal diretório do repositório principal
  * @returns {Set<string>} nomes de branches (sem prefixo refs/heads/)
  */
 function branchesMergeadas(principal) {
-  try {
-    const output = execFileSync(caminhoExecutavel('git'), ['branch', '--merged', 'origin/main', '--format=%(refname:short)'], {
-      cwd: principal,
-      encoding: 'utf8',
-      timeout: 3000,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-
-    const nomes = output
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-
-    return new Set(nomes);
-  } catch {
-    // sem origin/main ou erro, devolve Set vazio
-    return new Set();
-  }
+  const saida = gitDeHook(principal, ['for-each-ref', '--merged=origin/main', '--format=%(refname:lstrip=2)', 'refs/heads'], { timeout: 3000 });
+  return new Set((saida || '').split('\n').map((l) => l.trim()).filter(Boolean));
 }
 
 /**
@@ -141,20 +126,8 @@ function linhas({ cwd }) {
     const principal = resolverPrincipal(cwd);
     if (!principal) return resultado;
 
-    // Contar commits atrás de origin/main (sem fetch)
-    let atras = 0;
-    try {
-      const countOutput = execFileSync(caminhoExecutavel('git'), ['rev-list', '--count', 'HEAD..origin/main'], {
-        cwd: principal,
-        encoding: 'utf8',
-        timeout: 3000,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim();
-
-      atras = parseInt(countOutput, 10) || 0;
-    } catch {
-      // sem origin/main ou erro, continua
-    }
+    // Contar commits atrás de origin/main (sem fetch, nem o de objeto que falta); sem origin/main, 0
+    const atras = parseInt(gitDeHook(principal, ['rev-list', '--count', 'HEAD..origin/main'], { timeout: 3000 }), 10) || 0;
 
     // O bloco de `mutacao:` do plano aponta para a comparação abaixo. NAO repita
     // o literal dela em comentário nenhum deste arquivo: conferir-mutacao.cjs

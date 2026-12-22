@@ -54,10 +54,9 @@
  * O arquivo `.rainforest-gate-off` deixou de ser lido (#417).
  */
 
-const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, emLeituraAntiga } = require("./lib/cwd-efetivo.cjs");
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
@@ -81,14 +80,9 @@ const PATHSPEC_TOTAL = new Set([".", "./", ":/", "*"]);
  * primeira linha, que nao tem espaco a esquerda e nao expunha o defeito.
  */
 function git(dir, args, { cru = false } = {}) {
-  try {
-    const s = execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    });
-    return cru ? s.replace(/\r?\n+$/, "") : s.trim();
-  } catch {
-    return null;
-  }
+  const s = gitDeHook(dir, args);
+  if (s === null) return null;
+  return cru ? s.replace(/\r?\n+$/, "") : s.trim();
 }
 
 /**

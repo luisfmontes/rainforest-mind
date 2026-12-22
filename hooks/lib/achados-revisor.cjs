@@ -27,7 +27,7 @@
 
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { caminhoExecutavel } = require(path.join(__dirname, 'resolver-executavel.cjs'));
+const { caminhoExecutavel, gitDeHook } = require(path.join(__dirname, 'resolver-executavel.cjs'));
 
 const ABERTURA = /^\s*(?:[-*>]\s+|#{1,6}\s+)?(?:\*\*)?(?:(?:[A-Z]|Achado\s+)?\d+[.):]?\s*)?(?:\*\*)?\s*((?:(?:\*\*)?\[(?:alta|m[eé]dia|media|baixa|design|preexistente)\](?:\*\*)?\s*)+)/i;
 const SEVERIDADE = /\[(alta|m[eé]dia|media|baixa)\]/i;
@@ -120,14 +120,12 @@ function listarAchados(texto) {
  * caminho -> Set de números de linha adicionados ou alterados; null se o git falhar.
  */
 function linhasAdicionadas(cwd, base) {
-  const r = spawnSync(caminhoExecutavel('git'), ['-c', 'core.quotepath=off', 'diff', '-U0', `${base}..HEAD`], {
-    cwd, encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 * 1024 * 1024,
-  });
-  if (r.status !== 0 || typeof r.stdout !== 'string') return null;
+  const saida = gitDeHook(cwd, ['-c', 'core.quotepath=off', 'diff', '-U0', `${base}..HEAD`]);
+  if (saida === null) return null;
   const mapa = new Map();
   let arquivo = null;
   let cabecalho = false;
-  for (const linha of r.stdout.split('\n')) {
+  for (const linha of saida.split('\n')) {
     if (linha.startsWith('diff --git ')) { cabecalho = true; arquivo = null; continue; }
     if (cabecalho && linha.startsWith('+++ ')) {
       arquivo = linha === '+++ /dev/null' ? null : caminhoDoCabecalho(linha);
@@ -158,13 +156,9 @@ function caminhoDoCabecalho(linha) {
 
 /** Base da entrega: merge-base(HEAD, origin/<padrão>). null se não resolver. */
 function baseDoDiff(cwd) {
-  const git = caminhoExecutavel('git');
-  const opts = { cwd, encoding: 'utf8', stdio: 'pipe' };
-  const sym = spawnSync(git, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], opts);
-  const padrao = sym.status === 0 && sym.stdout.trim() ? sym.stdout.trim().replace(/^origin\//, '') : 'main';
-  const mb = spawnSync(git, ['merge-base', 'HEAD', `origin/${padrao}`], opts);
-  if (mb.status !== 0) return null;
-  return mb.stdout.trim() || null;
+  const sym = (gitDeHook(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']) || '').trim();
+  const padrao = sym ? sym.replace(/^origin\//, '') : 'main';
+  return (gitDeHook(cwd, ['merge-base', 'HEAD', `origin/${padrao}`]) || '').trim() || null;
 }
 
 /**
@@ -174,11 +168,9 @@ function baseDoDiff(cwd) {
 function arquivosTocadosPeloDiff(cwd) {
   const base = baseDoDiff(cwd);
   if (!base) return null;
-  const r = spawnSync(caminhoExecutavel('git'), ['-c', 'core.quotepath=off', 'diff', '--name-only', '--no-renames', base, 'HEAD'], {
-    cwd, encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 * 1024 * 1024,
-  });
-  if (r.status !== 0 || typeof r.stdout !== 'string') return null;
-  return new Set(r.stdout.split(/\r?\n/).filter(Boolean));
+  const saida = gitDeHook(cwd, ['-c', 'core.quotepath=off', 'diff', '--name-only', '--no-renames', base, 'HEAD']);
+  if (saida === null) return null;
+  return new Set(saida.split(/\r?\n/).filter(Boolean));
 }
 
 /**

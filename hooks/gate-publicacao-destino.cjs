@@ -38,7 +38,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { caminhoExecutavel } = require("./lib/resolver-executavel.cjs");
+const { caminhoExecutavel, gitDeHook } = require("./lib/resolver-executavel.cjs");
 const { resolverRaiz } = require("./lib/raiz.cjs");
 const { temMarcadorNoConteudo } = require("./lib/marcador-dados.cjs");
 
@@ -317,27 +317,15 @@ function visibilidadeDeUmRepo(ownerRepo) {
 }
 
 function git(dir, args) {
-  try {
-    return execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return null;
-  }
+  const saida = gitDeHook(dir, args);
+  return saida === null ? null : saida.trim();
 }
 
 /**
  * Tenta rodar git check-ignore no arquivo. Se não está ignorado, retorna false.
  */
 function estaGitignorado(dir, arquivo) {
-  try {
-    execFileSync(caminhoExecutavel("git"), ["-C", dir, "check-ignore", arquivo], {
-      stdio: "ignore",
-    });
-    return true; // arquivo está ignorado (exit 0 de check-ignore)
-  } catch {
-    return false; // arquivo NÃO está ignorado (exit 1 de check-ignore)
-  }
+  return gitDeHook(dir, ["check-ignore", arquivo]) !== null;
 }
 
 /**
@@ -645,7 +633,8 @@ function paiJaPublicado(dir, sha) {
   // o merge seguinte tratava o segredo como "já publicado". Nenhum gate deste
   // lote olha `remote add` ou `push`, então essa era uma porta de uma linha.
   const remoto = remotoDeDestino(dir);
-  const r = git(dir, ["branch", "-r", "--contains", sha, "--list", `${remoto}/*`]);
+  // `for-each-ref`, e não `git branch`: este obedece ao `branch.sort` da config, que pode rodar programa.
+  const r = git(dir, ["for-each-ref", `--contains=${sha}`, "--format=%(refname)", `refs/remotes/${remoto}`]);
   return !!(r && r.trim());
 }
 
@@ -720,6 +709,21 @@ function achadoJaEstaNoPai(dir, nome, a, conteudo) {
 }
 
 /**
+ * O git não entregou o que o commit leva, e sem ler não dá para dizer que está limpo. O caso
+ * conhecido é o clone parcial com objeto faltando: o gate não busca, porque a busca roda programa
+ * da config do repositório.
+ */
+function bloqueiaSemLeitura(dir, oQue) {
+  if (visibilidadeDoRepo(dir) === "privada") process.exit(0);
+  process.stderr.write(
+    `GATE DE PUBLICACAO: o git nao entregou ${oQue} em '${dir}', e o commit nao foi conferido.\n` +
+    `Confira com \`git status\` e \`git fsck\`. Em clone parcial, baixe os objetos que faltam com\n` +
+    `\`git fetch --refetch --no-filter\` e repita o commit.\n`
+  );
+  process.exit(2);
+}
+
+/**
  * O que ESTE commit levaria, e o conteúdo exato que iria para o objeto.
  *
  * A distinção índice-vs-worktree não é preciosismo: `git commit` leva o que
@@ -730,13 +734,16 @@ function achadoJaEstaNoPai(dir, nome, a, conteudo) {
  */
 function arquivosQueVaoParaOCommit(dir, cmd) {
   const levaWorktree = RE_COMMIT_TUDO.test(cmd);
-  const lista = git(dir, ["diff", "--cached", "--name-only", "--diff-filter=ACMR"]);
-  const nomes = new Set((lista || "").split("\n").map((s) => s.trim()).filter(Boolean));
-
-  if (levaWorktree) {
-    const modificados = git(dir, ["diff", "--name-only", "--diff-filter=ACMR"]);
-    for (const n of (modificados || "").split("\n").map((s) => s.trim()).filter(Boolean)) nomes.add(n);
-  }
+  // `-z`: nome com acento sai citado sem ele, e o `git show` abaixo não o acha. `--no-renames`:
+  // procurar renomeado lê o conteúdo de objetos, que um clone parcial pode não ter. Submódulo fica
+  // fora porque é um ponteiro, sem conteúdo a conferir.
+  const listar = (...onde) => {
+    const saida = gitDeHook(dir, ["diff", ...onde, "--name-only", "-z", "--no-renames", "--ignore-submodules=all", "--diff-filter=ACMR"]);
+    if (saida === null) bloqueiaSemLeitura(dir, "a lista de arquivos do commit");
+    return saida.split("\0").filter(Boolean);
+  };
+  const nomes = new Set(listar("--cached"));
+  if (levaWorktree) for (const n of listar()) nomes.add(n);
 
   const saida = [];
   for (const nome of nomes) {
@@ -747,6 +754,7 @@ function arquivosQueVaoParaOCommit(dir, cmd) {
       // `git show :<caminho>` devolve o conteúdo do ÍNDICE, que é o que o commit
       // vai gravar. Não é o mesmo que ler o arquivo do disco.
       conteudo = git(dir, ["show", `:${nome}`]);
+      if (conteudo === null) bloqueiaSemLeitura(dir, nome);
     }
     if (conteudo === null) continue;
     // Binário não passa por regex de telefone sem gerar ruído; o \0 é o teste
@@ -755,6 +763,18 @@ function arquivosQueVaoParaOCommit(dir, cmd) {
     saida.push({ nome, conteudo });
   }
   return saida;
+}
+
+/**
+ * O filtro da config fica desligado na medição, então arquivo de LFS com só a data mexida entra na
+ * lista do `-a` sem ir para o commit. Quem é barrado por isso precisa saber como sair.
+ */
+function avisoDeFiltro(dir, nome) {
+  const partes = (gitDeHook(dir, ["check-attr", "-z", "filter", "--", nome]) || "").split("\0");
+  const filtro = partes[2];
+  if (!filtro || filtro === "unspecified" || filtro === "unset") return "";
+  return `\nO arquivo passa por um filtro do git (LFS, por exemplo). Se voce nao mexeu nele, so a\n` +
+    `data mudou: rode \`git status\`, que atualiza o indice, e repita o commit.\n`;
 }
 
 /**
@@ -805,7 +825,8 @@ function conferirCommit(ev, cwdDoEvento, agente) {
         bloqueia(achadosAbloquear, absoluto, agente, gitTop,
           `\nEste conteudo entraria no COMMIT, e o gate de escrita nao o viu —\n` +
           `ele cobre Write/Edit, e este arquivo pode ter sido escrito por script\n` +
-          `(node, sed, heredoc). Issue #165.\n`
+          `(node, sed, heredoc). Issue #165.\n` +
+          (RE_COMMIT_TUDO.test(cmd) ? avisoDeFiltro(gitTop, nome) : "")
         );
       }
     }

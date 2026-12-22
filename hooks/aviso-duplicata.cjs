@@ -22,7 +22,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { caminhoExecutavel } = require(path.join(__dirname, 'lib', 'resolver-executavel.cjs'));
+const { caminhoExecutavel, gitDeHook } = require(path.join(__dirname, 'lib', 'resolver-executavel.cjs'));
 const { caminhoReal } = require(path.join(__dirname, 'lib', 'caminho-real.cjs'));
 const { EXTENSOES, casar } = require(path.join(__dirname, 'lib', 'definicoes.cjs'));
 
@@ -82,23 +82,12 @@ function relativoAoTopo(gitTop, absoluto) {
 }
 
 function acharDefinicoes(gitTop, nomes, tipo, editados, restante) {
-  const args = ['-c', 'core.fsmonitor=false', '-c', 'core.quotePath=false', 'grep', '-z', '-n', '-w', '-F',
+  const args = ['-c', 'core.quotePath=false', 'grep', '-z', '-n', '-w', '-F',
     ...(tipo === 'advpl' ? ['-i'] : []), `--max-count=${MAX_POR_ARQUIVO}`];
   for (const nome of nomes) args.push('-e', nome);
   args.push('--');
-  let saida;
-  try {
-    saida = execFileSync(caminhoExecutavel('git'), args, {
-      cwd: gitTop,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: restante,
-      maxBuffer: MAX_BUFFER,
-      windowsHide: true,
-    });
-  } catch {
-    return new Map();
-  }
+  const saida = gitDeHook(gitTop, args, { timeout: restante, maxBuffer: MAX_BUFFER });
+  if (saida === null) return new Map();
   const chave = (n) => (tipo === 'advpl' ? n.toLowerCase() : n);
   const pedidos = new Map(nomes.map((n) => [chave(n), n]));
   const achados = new Map();

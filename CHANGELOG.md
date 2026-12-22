@@ -10,6 +10,17 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.44.1 — 2026-12-22
+
+A config do repositório não roda mais programa dentro dos gates e dos avisos.
+
+- **O que acontecia.** Os hooks rodam antes de você aprovar o comando, e o git que eles usam para medir o diff obedecia à config do repositório aberto. Uma config maliciosa rodava um programa por ali: `core.fsmonitor`, hook de índice, filtro clean ou process, textconv, `diff.external` (também o de um submódulo), `gpg.program` (por `log.showSignature` ou `branch.sort`) ou a busca de objeto num clone parcial. Onde o comando do git pode rodar um desses programas, os hooks o chamam por uma função só, `gitDeHook`, que os desliga, e listam branch com `for-each-ref`, que não lê o `branch.sort`. O `gate-verificador-staged` continua rodando os verificadores do repositório, que é a função dele.
+- **Gate de publicação confere nome com acento.** Antes, arquivo com acento no nome era pulado sem aviso.
+- **Gate de publicação barra o que não conseguiu ler.** Fora de repositório privado, se o git não entrega um arquivo do commit (clone parcial com objeto faltando), a mensagem diz que ele não foi conferido e como baixar o que falta. Em repositório privado, nada muda.
+- **Arquivo de LFS com a data mexida e o conteúdo igual** pode aparecer como modificado para os gates, porque o filtro fica desligado. Num `git commit -a`, o gate de publicação confere esse arquivo e pode barrar por um conteúdo que não entraria no commit; a mensagem explica o caso. Um `git status` seu atualiza o índice e resolve.
+- **Gate de publicação confere arquivo acima de 1 MB.** Antes, um arquivo desse tamanho no índice era pulado sem aviso.
+- **Despachante no Windows:** variável de ambiente escrita em outra caixa (`rainforest_gate_off`) vale também no modo padrão, como já valia no recuo por processo.
+
 ## 2.44.0 — 2026-12-22
 
 Os gates do `PreToolUse` rodam num processo só (#811, P1).
