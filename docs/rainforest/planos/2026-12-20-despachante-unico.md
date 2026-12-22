@@ -25,7 +25,7 @@ O despachante protege contra ele próprio mudar o veredito de algum gate. Fica f
 ## Tarefas
 
 ### 1. Despachante, tabela dos gates e bateria de equivalência [tipo: implementar]
-atende: D1, D3, D4, D5, D6, D7, D8
+atende: D1, D3, D4, D5, D6, D7, D8, D10
 arquivos: `hooks/despachante.cjs`, `hooks/despachante-gates.json`, `hooks/testa-despachante.cjs`
 depende de: nenhuma
 busca:
@@ -117,7 +117,7 @@ prova: `node hooks/testa-despachante.cjs`
 pronto quando: com o payload que o harness manda num PreToolUse de `Bash` com `pkill node` no stdin de `node hooks/despachante.cjs`, a saída é exit 2 com stderr contendo `BLOQUEADO pelo gate matar-por-nome`; com `git status`, exit 0 — provado por `node -e "process.stdout.write(JSON.stringify({session_id:'s',hook_event_name:'PreToolUse',tool_name:'Bash',cwd:process.cwd(),tool_input:{command:'pkill node'},permission_mode:'default',transcript_path:''}))" | node hooks/despachante.cjs; echo "exit $?"` devolvendo a mensagem do gate e `exit 2`, o mesmo com `git status` devolvendo `exit 0`, e por `node hooks/testa-despachante.cjs; echo "exit $?"` devolvendo as 16 linhas `cobertura`, `0 falha(s)` e `exit 0`. Contornos: gate que barra e o despachante libera (seções 1–3), gate que lança (5), gate preso (5), falha escondendo bloqueio (5), payload ilegível (6), recusa escrita por `fs.writeSync(2)` (caso do `aviso-fluxo`). Legítimos vizinhos: `git status` libera; `ferramentas-consulta` sai 0 com aviso e o despachante devolve 0 com o aviso.
 
 ### 2. Registro no hooks.json e baterias que leem o registro [tipo: configurar]
-atende: D2, D3, D6, D8
+atende: D2, D3, D6, D8, D10
 arquivos: `hooks/hooks.json`, `hooks/testa-gates-matcher.cjs`, `hooks/testa-config.sh`, `hooks/testa-gate-issue-no-pr.cjs`, `hooks/testa-titulo-sessao-registro.sh`
 depende de: 1
 As quatro baterias quebram assim que o `hooks.json` muda, por isso vão na mesma tarefa.
@@ -142,7 +142,7 @@ mutacao:
 pronto quando: com o `hooks/hooks.json` que o harness carrega, o `PreToolUse` de `Bash` sobe um só hook do plugin, o de `Task` os mesmos 3, e os outros eventos e os blocos `Task|Agent` são os de `origin/main` — provado por `node -e "const p=require('./hooks/hooks.json').hooks.PreToolUse;for(const f of ['Bash','Write','Task','Read']){const n=p.filter(b=>b.matcher===undefined||new RegExp('^(?:'+b.matcher+')$').test(f)).flatMap(b=>b.hooks).length;console.log(f,n)}"` devolvendo `Bash 1`, `Write 1`, `Task 3`, `Read 0`; por `node -e "const a=JSON.parse(require('child_process').execFileSync('git',['show','origin/main:hooks/hooks.json'],{encoding:'utf8'})).hooks,b=require('./hooks/hooks.json').hooks;const t=h=>JSON.stringify(h.PreToolUse.filter(x=>x.matcher==='Task|Agent'));const o=h=>JSON.stringify(Object.keys(h).filter(k=>k!=='PreToolUse').map(k=>h[k]));console.log(t(a)===t(b)&&o(a)===o(b)?'iguais':'DIFEREM')"` devolvendo `iguais`; e por `node hooks/testa-gates-matcher.cjs`, `bash hooks/testa-config.sh`, `node hooks/testa-gate-issue-no-pr.cjs` e `bash hooks/testa-titulo-sessao-registro.sh` saindo 0, com `ok   teto Bash: 1` e as 16 direções `casa`.
 
 ### 3. Peças e sensores leem a tabela do despachante [tipo: implementar]
-atende: D3
+atende: D3, D10
 arquivos: `scripts/conferir-categoria.cjs`, `scripts/testa-conferir-categoria.sh`
 depende de: 1, 2
 busca:
@@ -161,7 +161,7 @@ prova-na-base: verde — na base o hooks.json ainda registra os 16 gates, então
 pronto quando: com o repositório real depois da tarefa 2, o conferidor varre 72 peças, entre elas `hooks/gate-worktree.cjs` e `hooks/despachante.cjs` — provado por `node scripts/conferir-categoria.cjs` imprimindo `Total de peças varridas: 72` e exit 0, por `node -e "console.log(require('./scripts/conferir-categoria.cjs').hooksDoManifesto('.').filter(p=>/gate-worktree|despachante/.test(p)).join(' '))"` devolvendo `hooks/despachante.cjs hooks/gate-worktree.cjs`, e por `bash scripts/testa-conferir-categoria.sh; echo "exit $?"` devolvendo `exit 0`.
 
 ### 4. README, CHANGELOG e versão [tipo: docs]
-atende: D9, D7
+atende: D9, D7, D10
 arquivos: `README.md`, `CHANGELOG.md`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`
 depende de: 1, 2, 3
 - Versão 2.39.0 → 2.40.0 nos dois `plugin.json` e no selo do `README.md` (linha 7). O `README.en.md` é um snapshot congelado em 2.5.2 (aviso na linha 12) e fica fora.
