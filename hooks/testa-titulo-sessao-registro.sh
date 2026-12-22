@@ -91,7 +91,8 @@ echo "contagem: $RES3"
 # hooks/aviso-termo-recusado.cjs (grupo novo ao fim do evento).
 # Em 2026-12-15 (forma-aceita): SessionStart 8 -> 9 com hooks/forma-gates.cjs (grupo
 # novo ao fim do evento; ele tambem entra em SubagentStart, que esta bateria nao conta).
-# Em 2026-12-20 (#811 P1, despachante-unico): PreToolUse 19 -> 4. Os 16 gates de shell e
+# Em 2026-12-22 (trava-orquestrador): PreToolUse 19 -> 20 com hooks/gate-orquestrador.cjs (matcher Bash|PowerShell, no fim do grupo).
+# Em 2026-12-22 (#811 P1, despachante-unico): PreToolUse 20 -> 4. Os 17 gates de shell e
 # escrita saíram do hooks.json e rodam dentro de hooks/despachante.cjs, um hook só (matcher
 # Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit); os 3 do Task|Agent ficam como estavam.
 if [ "$RES3" = '{"SessionStart":9,"PreToolUse":4,"Stop":7,"UserPromptSubmit":3}' ]; then

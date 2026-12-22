@@ -3503,7 +3503,7 @@ function main() {
             stdio: 'inherit',
           });
           if (mutacoes.status !== 0) {
-            console.error('RECUSADO: catraca de mutações não passou. Revise as tarefas com mutante sobrevivente acima.');
+            console.error('RECUSADO: catraca de mutações não passou. O motivo está nas linhas "mutações:" acima.');
             process.exit(2);
           }
           // O diff que o `revisar` aprovou não tira teste do caminho sem declarar

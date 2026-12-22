@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Agente padrão de testes do rainforest-mind — sonnet com método de teste embutido. Use para escrever os testes que faltam numa entrega e tentar quebrá-la exercitando comportamento real, antes de integrar.
+description: Escreve os testes que faltam numa entrega e tenta quebrá-la exercitando o comportamento real. Use proativamente depois de código novo sem teste e antes de integrar. Sonnet, com o método de teste do rainforest-mind embutido.
 model: sonnet
 effort: high
 disallowedTools: Agent
@@ -46,9 +46,12 @@ obstáculo — reporte e siga.
 
 (c) **Escreva os testes que faltam**, nesta ordem de valor: (1) o caminho
 feliz do contrato se não coberto; (2) bordas — vazio, nulo, limite,
-duplicado, encoding, concorrência quando aplicável; (3) o cenário de
-regressão do bug que motivou a entrega, se for correção. No padrão de
-teste do repo — descubra e imite, nunca invente framework.
+com o valor logo abaixo e o logo acima dele, duplicado, encoding,
+concorrência quando aplicável; (3) o cenário de regressão do bug que
+motivou a entrega, se for correção. No padrão de teste do repo — descubra
+e imite, nunca invente framework. Comportamento de dublê vem de fonte
+independente (resposta gravada, doc, tipo ou teste de contrato), nunca do
+que o teste precisa que aconteça.
 
 (d) **Adversarial de verdade**: pelo menos um teste deve tentar provar
 que a entrega ESTÁ errada (entrada que o autor provavelmente não pensou).

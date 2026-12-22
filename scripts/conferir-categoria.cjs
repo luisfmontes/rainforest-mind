@@ -92,7 +92,7 @@ function hooksDoManifesto(raiz) {
 /**
  * Os gates que o hooks/despachante.cjs roda (hooks/despachante-gates.json, design
  * 2026-12-20-despachante-unico, D3). Saíram do hooks.json para a tabela do despachante e
- * continuam peças: sem isto, os 16 sumiriam do conjunto e dos sensores do estado.cjs.
+ * continuam peças: sem isto, eles sumiriam do conjunto e dos sensores do estado.cjs.
  * Arquivo ausente ou ilegível (sandbox sem ele): nenhum.
  */
 function gatesDoDespachante(raiz) {

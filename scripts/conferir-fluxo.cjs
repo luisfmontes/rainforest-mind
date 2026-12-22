@@ -1089,14 +1089,17 @@ function cmdMutacoes() {
   }
 
   // Processa cada tarefa
-  let algumSobreviveu = false;
+  // enxertos-fork D2: uma lista por causa de recusa, em vez de booleanos. O fechamento
+  // imprime uma linha por lista não vazia e o exit continua 1 se alguma tiver item.
+  const sobreviventes = [];
+  const semMedicao = [];
+  const ambiente = [];
   // Issue #281: exit 1/3/4/5/outros (mutação não aplicada, baseline
   // não-verde, corte de shell, etc.) são "não medi", não "medi e passou".
   // Antes só exit === 2 (mutante sobreviveu de fato) recusava o subcomando;
   // qualquer outra falha de medição saía como `pulada` e não pesava no exit
   // final, então um plano com `de:` todo em prosa fechava `mutacoes` com
   // exit 0 sem ter aplicado mutação nenhuma.
-  let algumaFalhaDeMedicao = false;
   const CONFERIR_MUTACAO = path.join(__dirname, 'conferir-mutacao.cjs');
   // D6 (#606): `baselines` guarda, por chave `(bateria, raiz, timeout)`, o arquivo do baseline
   // verde já medido nesta execução. Os arquivos moram numa pasta temporária própria, que sai
@@ -1251,39 +1254,51 @@ function cmdMutacoes() {
     } else if (exit === 2) {
       // Bateria VERDE com mutação — mutante sobreviveu
       console.log(`tarefa ${numero}: mutante sobreviveu`);
-      algumSobreviveu = true;
+      sobreviventes.push(numero);
     } else if (exit === 3) {
       // MUTACAO NAO APLICADA — trecho não existe. Falha de medição (#281):
       // ninguém provou que a bateria morde, então não pode fechar como se
       // tivesse medido.
       console.log(`tarefa ${numero}: pulada (de não encontrado)${razao()}`);
-      algumaFalhaDeMedicao = true;
+      semMedicao.push(numero);
     } else if (exit === 4) {
       // Não dá para medir — baseline já falha ou --de ambíguo
       console.log(`tarefa ${numero}: pulada (não mensurável)${razao()}`);
-      algumaFalhaDeMedicao = true;
+      semMedicao.push(numero);
     } else if (exit === 5) {
       // Suspeita de corte de shell
       console.log(`tarefa ${numero}: pulada (suspeita de corte de shell)${razao()}`);
-      algumaFalhaDeMedicao = true;
+      semMedicao.push(numero);
     } else if (exit === 1) {
       // Erro de uso ou bateria sem veredito
       console.log(`tarefa ${numero}: pulada (erro de execução)${razao()}`);
-      algumaFalhaDeMedicao = true;
+      semMedicao.push(numero);
     } else {
       // Qualquer outro exit (inclusive o 6 de "bateria colapsou") é a mesma
-      // coisa: a catraca não conseguiu medir esta tarefa.
-      console.log(`tarefa ${numero}: pulada (exit ${exit})${razao()}`);
-      algumaFalhaDeMedicao = true;
+      // coisa: a catraca não conseguiu medir esta tarefa. enxertos-fork D2: se o
+      // processo nem chegou a rodar (sinal, 0xC0000xxx), a causa vai na linha e a
+      // tarefa vai para a lista de ambiente, não para a de sem medição.
+      const causa = require(CONFERIR_MUTACAO).causaDeAmbiente(exit, resultado.signal);
+      if (causa) {
+        console.log(`tarefa ${numero}: pulada (ambiente: ${causa})`);
+        ambiente.push(numero);
+      } else {
+        console.log(`tarefa ${numero}: pulada (exit ${exit})${razao()}`);
+        semMedicao.push(numero);
+      }
     }
   }
 
-  // Exit code do subcomando. `algumaFalhaDeMedicao` cobre o caso que a Issue
-  // #281 registrou: nove tarefas, sete com mutação declarada, nenhuma
-  // aplicada, e o exit saía 0 porque só `algumSobreviveu` (mutante realmente
-  // sobrevivendo) derrubava o subcomando.
+  // Exit code do subcomando. `semMedicao` cobre o caso que a Issue #281 registrou:
+  // nove tarefas, sete com mutação declarada, nenhuma aplicada, e o exit saía 0
+  // porque só `sobreviventes` (mutante realmente sobrevivendo) derrubava o subcomando.
   fs.rmSync(dirBaselines, { recursive: true, force: true });
-  process.exit((algumSobreviveu || algumaFalhaDeMedicao) ? 1 : 0);
+  // O require fica aqui, e nao no topo do subcomando: plano so com `mutacao: n/a` nao usa a
+  // catraca, e as caixas das baterias desse caso nao copiam o conferir-mutacao.cjs.
+  if (!sobreviventes.length && !semMedicao.length && !ambiente.length) process.exit(0);
+  const { fechamentoDaCatraca } = require(CONFERIR_MUTACAO);
+  for (const linha of fechamentoDaCatraca({ sobreviventes, semMedicao, ambiente })) console.log(linha);
+  process.exit(1);
 }
 
 // ================================================================ main

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Bateria da #811, P2 e P3 (design 2026-12-18-gates-matcher).
+// 2026-12-22 (trava-orquestrador, D4): Bash 14 -> 15 e PowerShell 8 -> 9 com gate-orquestrador.cjs; leitura e busca seguem em 0.
 // Teto: quantos hooks do plugin o PreToolUse sobe por ferramenta (um processo node cada).
 // Direção: toda ferramenta que um gate examina casa o matcher dele (matcher estreito abre brecha).
 // Segurança do corte: cada gate sai 0 e mudo nas ferramentas que o matcher deixou de fora.
@@ -13,7 +14,7 @@ const { caminhoExecutavel } = require('./lib/resolver-executavel.cjs');
 
 const HOOKS = __dirname;
 const pre = JSON.parse(fs.readFileSync(path.join(HOOKS, 'hooks.json'), 'utf8')).hooks.PreToolUse || [];
-// Desde 2026-12-20 os 16 gates de shell e escrita não estão no hooks.json: rodam dentro de
+// Desde a 2.44.0 os 17 gates de shell e escrita não estão no hooks.json: rodam dentro de
 // hooks/despachante.cjs, e a lista de cada um com o matcher mora em despachante-gates.json.
 const REGISTRO = JSON.parse(fs.readFileSync(path.join(HOOKS, 'despachante-gates.json'), 'utf8'));
 
@@ -65,6 +66,7 @@ const EXAMINA = {
   'gate-subagente-sem-instalar.cjs': SHELL,
   'gate-matar-por-nome.cjs': SHELL,
   'aviso-fluxo.cjs': ESCRITA,
+  'gate-orquestrador.cjs': SHELL,
 };
 // Casa quando o gate está no registro com matcher que casa a ferramenta E o bloco do
 // despachante no hooks.json casa a ferramenta: as duas pontas precisam estar certas.

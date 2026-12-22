@@ -2,6 +2,14 @@
 
 Design: docs/rainforest/design/2026-12-20-despachante-unico.md
 
+## Emenda de 2026-12-22 (D10)
+A `main` andou da 2.39.0 à 2.43.0 e trouxe o `hooks/gate-orquestrador.cjs` no `PreToolUse`. Os números abaixo valem no lugar dos do texto das tarefas:
+- tabela com 17 gates, `{"arquivo": "hooks/gate-orquestrador.cjs", "matcher": "Bash|PowerShell", "prazoMs": 5000}` em primeiro; `prazoMs` da entrada vale para aquele gate, limitado ao `prazoMs` da chamada;
+- 17 linhas `cobertura` e 17 gates em `EXAMINA`;
+- 74 peças, 30 guia, 41 sensor e 3 dado; a linha do caso 1 é "conta as 74 pecas";
+- Bash de 15 processos para 1; versão 2.44.0;
+- casos novos em `hooks/testa-despachante.cjs`: a trava recusa, libera com 9 chamadas, barra junto de outro gate e não repete a recusa na chamada seguinte ("uma vez: a chamada seguinte passa"); `prazoMs` da entrada vale.
+
 ## O que não pode quebrar
 - O veredito de cada um dos 16 gates (exit e stderr) é o mesmo rodando como processo e rodando pelo despachante.
 - Nenhum gate dos 16 é editado: `git diff --stat origin/main -- hooks/gate-*.cjs hooks/ferramentas-consulta.cjs hooks/aviso-fluxo.cjs` sai vazio no fim do fluxo.
@@ -148,7 +156,7 @@ mutacao:
   de: `for (const g of gatesDoDespachante(raiz)) achados.add(g);`
   para: `void gatesDoDespachante;`
   bateria: `bash scripts/testa-conferir-categoria.sh`
-  fixture: testa-conferir-categoria.sh, caso "1. repositorio real na base", linha "conta as 72 pecas"
+  fixture: testa-conferir-categoria.sh, caso "1. repositorio real na base", linha "conta as 74 pecas"
 prova-na-base: verde — na base o hooks.json ainda registra os 16 gates, então o conjunto de peças já está completo; a perda só existe depois da tarefa 2
 pronto quando: com o repositório real depois da tarefa 2, o conferidor varre 72 peças, entre elas `hooks/gate-worktree.cjs` e `hooks/despachante.cjs` — provado por `node scripts/conferir-categoria.cjs` imprimindo `Total de peças varridas: 72` e exit 0, por `node -e "console.log(require('./scripts/conferir-categoria.cjs').hooksDoManifesto('.').filter(p=>/gate-worktree|despachante/.test(p)).join(' '))"` devolvendo `hooks/despachante.cjs hooks/gate-worktree.cjs`, e por `bash scripts/testa-conferir-categoria.sh; echo "exit $?"` devolvendo `exit 0`.
 

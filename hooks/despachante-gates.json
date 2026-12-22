@@ -1,4 +1,5 @@
 [
+  {"arquivo": "hooks/gate-orquestrador.cjs", "matcher": "Bash|PowerShell", "prazoMs": 5000},
   {"arquivo": "hooks/gate-worktree.cjs", "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"},
   {"arquivo": "hooks/gate-staging-total.cjs", "matcher": "Bash|PowerShell"},
   {"arquivo": "hooks/gate-verificador-staged.cjs", "matcher": "Bash|PowerShell"},

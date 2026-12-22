@@ -1,6 +1,7 @@
 ---
 name: vigiar
 description: Use para acompanhar uma conversa de WhatsApp e avisar quando a pessoa responder, sem gastar token esperando. Uma conversa, nesta sessão — não é vigia agendado de `vigias/`.
+argument-hint: '<contato> [--conta pessoal|trabalho] [--auto [--chamado <chave>] [--com-aviso|--sem-aviso]]'
 ---
 
 # Vigiar
@@ -47,3 +48,11 @@ a espera fica cega.
 
 Se o contato resolvido no passo 1 do `vigiar.md` for de **outra** conta que
 não a checada, volte ao passo 2 desta skill com essa conta antes de armar.
+
+## Ao ser chamada por /rainforest-mind:vigiar
+
+Siga esta skill para o argumento recebido.
+
+A checagem de arme é
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/vigiar-checar.cjs" --conta <conta>` —
+com exit ≠ 0, repasse a linha e pare.

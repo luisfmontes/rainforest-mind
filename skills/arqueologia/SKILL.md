@@ -1,6 +1,7 @@
 ---
 name: arqueologia
 description: Use antes do `brainstorm` quando a área que a demanda toca é código que ninguém daqui escreveu e ainda não tem mapa. Mapeia a FATIA — nunca a base inteira — e grava na pasta de mapas do repo com escala de confiança. Não gera código.
+argument-hint: '[a fatia: módulo, rotina, tabela ou processo que a demanda toca]'
 ---
 
 # Arqueologia
@@ -239,3 +240,27 @@ node scripts/estado.cjs marcar --slug <slug> --estagio arqueologia --status disp
 
 **Condição de parada**: o mapa não cabe numa sessão → o escopo está errado, e a
 saída é reduzir a fatia, não ler mais rápido nem resumir mais.
+
+## Ao ser chamada por /rainforest-mind:arqueologia
+
+Mapeie o argumento recebido.
+
+Antes de ler o primeiro arquivo, duas coisas:
+
+1. **Confirme a fatia com o usuário.** Escopo é o que a demanda toca, nunca a base
+   inteira — mapa que não cabe numa sessão significa escopo errado, e a saída é
+   reduzir, não resumir mais.
+2. **Olhe o `COBERTURA.md` da pasta de mapas** (`node scripts/pastas-docs.cjs caminho --tipo mapas`). Fatia com linha lá não é
+   extração nova: é **conferência**, e o método muda inteiro.
+
+Toda afirmação sai rotulada — `CONFIRMADO` com `arquivo:linha`, `INFERIDO` dito
+como tal, `LACUNA` quando não descobriu. `LACUNA` é resposta boa; `INFERIDO`
+disfarçado de fato é o defeito que o mapa existe para não ter.
+
+A leitura é despachada (regra 10): a janela precisa do mapa, não do conteúdo.
+
+No fim, marque o estágio — `ok` com o caminho do mapa, ou `dispensada` com o
+motivo se não houver legado a mapear. **Registrar `dispensada` importa**: silêncio
+não distingue "não precisa" de "ninguém olhou".
+
+Esta skill não gera código e não modifica fonte nenhum.

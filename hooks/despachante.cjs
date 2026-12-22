@@ -14,7 +14,11 @@
  * mesmos conjuntos que o hooks.json tinha. Todos os gates que casam rodam em paralelo (D4):
  * algum sai 2, o despachante sai 2 com as recusas na ordem da tabela. Gate que lança exceção,
  * sai com outro código ou estoura o prazo não barra, como o harness faz com hook que falha
- * (D5); o despachante sai 1 e diz o nome dele.
+ * (D5); o despachante sai 1 e diz o nome dele. `prazoMs` na entrada da tabela encurta o prazo
+ * daquele gate (D10).
+ *
+ * A ordem da tabela é a ordem das recusas na mensagem. gate-orquestrador fica em primeiro (D10):
+ * ele acha a própria recusa nos primeiros 500 caracteres do resultado gravado no transcrito.
  *
  * Recuo (D7): `RAINFOREST_DESPACHANTE_OFF=1` roda cada gate como processo filho, com a mesma
  * composição.
@@ -137,7 +141,7 @@ async function rodarGates(entrada, tabela, opcoes = {}) {
   const rodar = modo === 'processo' ? rodarNoProcesso : rodarNoWorker;
   const resultados = await Promise.all(escolhidos.map((g) => {
     const arquivo = path.isAbsolute(g.arquivo) ? g.arquivo : path.resolve(RAIZ_PLUGIN, g.arquivo);
-    return rodar(arquivo, entrada, prazoMs);
+    return rodar(arquivo, entrada, Math.min(g.prazoMs || prazoMs, prazoMs));
   }));
 
   const barraram = resultados.filter((r) => r.codigo === 2);

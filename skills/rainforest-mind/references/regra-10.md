@@ -5,6 +5,7 @@
 
 - Regra permanente, sem precisar ativar
 - Quando despachar — 3.000 tokens.
+- Quando despachar — 8 chamadas.
 - A portaria — admissão por manifesto (fluxo 9)
 - Agente despachado é folha
 - Fechamento de rodada.
@@ -12,11 +13,12 @@
 <!-- /indice -->
 
 Regra permanente, sem precisar ativar
-nada: toda task mecânica (implementar, editar, configurar, pesquisar e
-agir) é despachada no agente **`rainforest-mind:executor`** (subagent_type
+nada: task mecânica (implementar, editar, configurar, pesquisar e
+agir) que passa de um dos limiares abaixo (3.000 tokens ou 8 chamadas) é
+despachada no agente **`rainforest-mind:executor`** (subagent_type
 do Agent tool) — haiku com o método de trabalho embutido no system prompt
 (`agents/executor.md`, destilado do fable-method, MIT; os itens do método
-moram lá, e mudam lá). Review/QA em sonnet via **`rainforest-mind:revisor`**
+moram lá, e mudam lá). Abaixo dos dois, a janela principal faz. Review/QA em sonnet via **`rainforest-mind:revisor`**
 (`agents/revisor.md` — julga o código e reporta, não conserta). Testes de
 uma entrega → **`rainforest-mind:tester`** (`agents/tester.md`, sonnet —
 escreve os testes que faltam e commita os testes, não conserta o código).
@@ -89,6 +91,8 @@ prompt e o briefing dele inteiros, ordem de grandeza acima de uma edição
 pequena. Não despachar pra tirar diff da tela do usuário; pra isso o limiar já
 decide. A forma do briefing e o encadeamento de vários despachos moram na skill
 `modo-dev`.
+
+**Quando despachar — 8 chamadas.** O limiar de tokens não vê a tarefa que se faz em muitas chamadas pequenas: cada leitura ou busca devolve pouco, e o custo está em reler o contexto inteiro a cada chamada (com 250 mil de contexto, cerca de 25 mil tokens novos por chamada, seja qual for o tamanho do resultado). Por isso a conta de chamadas vale ao lado da de tokens, e se faz sobre a tarefa inteira, antes do primeiro comando: a que vai pedir umas 8 chamadas ou mais, **inclusive de leitura e busca**, vai para agente — leitura e busca para o agente nativo `Explore`, execução mecânica para `rainforest-mind:executor`. Perto do fim, terminar uma ou duas chamadas que faltam é aceitável: despachar sai mais caro que fazer, como no limiar de tokens. O hook `hooks/aviso-orquestrador.cjs` (`PostToolBatch`) conta as mensagens distintas à API, e não as ferramentas, e avisa quando a janela principal passa de 10 chamadas seguidas sem despachar com 120 mil tokens de contexto ou mais; despacho de `Agent` e pedido novo do usuário zeram a conta, notificação de tarefa e lembrete do sistema não; repete a cada 10 chamadas. No mesmo ponto, o `hooks/gate-orquestrador.cjs` (`PreToolUse` em `Bash` e `PowerShell`) recusa uma vez o comando e pede a decisão: despachar, ou repetir a chamada, que passa. Recusa não é pergunta ao usuário: quem decide é a janela. As chaves `orquestrador-chamadas` e `orquestrador-contexto-tokens` ajustam os dois números, e `0` desliga os dois hooks; `orquestrador-trava` em `false` deixa só o aviso. Medição de origem: `docs/rainforest/relatorios/2026-12-21-orquestrador-vs-agentes.md`.
 
 ## A portaria — admissão por manifesto (fluxo 9)
 

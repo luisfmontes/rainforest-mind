@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-22-regra-10-limiar",
+  "titulo": "fluxo/regra-10-limiar",
+  "criado_em": "2026-12-22",
+  "leve": {
+    "motivo": "Hotfix de CI: prazo DD/MM na virada de ano, uma linha na statusline",
+    "data": "2026-12-22"
+  }
+}

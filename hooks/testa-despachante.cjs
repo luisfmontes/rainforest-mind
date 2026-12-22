@@ -140,10 +140,28 @@ fs.mkdirSync(`${F}/docs/rainforest/estado`, { recursive: true });
 git(F, 'checkout', '-q', '-b', 'test');
 escrever(`${F}/scripts/x.cjs`, 'console.log("test");\n');
 
+// Transcritos do gate-orquestrador (testa-gate-orquestrador.cjs): um pedido e 10 chamadas
+// seguidas com 126 mil tokens de contexto, sem despacho.
+function linhasOrquestrador(n = 10) {
+  const linhas = [{ type: 'user', isSidechain: false, origin: { kind: 'human' }, message: { role: 'user', content: 'x' } }];
+  for (let i = 0; i < n; i++) {
+    linhas.push({ type: 'assistant', isSidechain: false, uuid: `u${i}`, message: { id: `m${i}`, role: 'assistant',
+      content: [{ type: 'tool_use', id: `t${i}`, name: 'Read', input: {} }], usage: { input_tokens: 126000, output_tokens: 5 } } });
+    linhas.push({ type: 'user', isSidechain: false, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `t${i}`, content: 'ok' }] } });
+  }
+  return linhas;
+}
+function transcrito(nome, linhas) {
+  const arq = `${CAIXA}/transcritos/${nome}.jsonl`;
+  escrever(arq, linhas.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  return arq;
+}
+
 // ---------------------------------------------------------------------------------------
 // Payloads
 // ---------------------------------------------------------------------------------------
 const principal = (tool, input, cwd) => ({ session_id: 's1', cwd, hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input });
+const daTrava = (tool, command, arq) => ({ ...principal(tool, { command }, PROJ), tool_use_id: 'toolu_curso', transcript_path: arq });
 const subagente = (tool, input, cwd) => ({ ...BASE_SUB, cwd, tool_name: tool, tool_input: input });
 // dado de exemplo montado em pedacos: o arquivo inteiro leva o marcador de dados-de-exemplo
 const JID = ['5500900000001', '@s.whatsapp.net'].join('');
@@ -269,6 +287,16 @@ c('equivalencia: gate-matar-por-nome Stop-Process -Name pelo PowerShell', 'testa
   subagente('PowerShell', { command: 'Stop-Process -Name node' }, PROJ), ['gate-matar-por-nome']);
 c('equivalencia: gate-matar-por-nome kill por PID libera', 'testa-gate-matar-por-nome.cjs',
   subagente('Bash', { command: 'kill 4242' }, PROJ), []);
+
+// --- gate-orquestrador (testa-gate-orquestrador.cjs)
+c('equivalencia: gate-orquestrador recusa a 11a chamada seguida', 'testa-gate-orquestrador.cjs',
+  daTrava('Bash', 'git status', transcrito('dez', linhasOrquestrador())), ['gate-orquestrador']);
+c('equivalencia: gate-orquestrador recusa pelo PowerShell', 'testa-gate-orquestrador.cjs',
+  daTrava('PowerShell', 'git status', transcrito('dez-ps', linhasOrquestrador())), ['gate-orquestrador']);
+c('equivalencia: gate-orquestrador barra junto de gate-matar-por-nome, em primeiro', 'testa-gate-orquestrador.cjs + testa-gate-matar-por-nome.cjs',
+  daTrava('Bash', 'pkill node', transcrito('dez-pkill', linhasOrquestrador())), ['gate-orquestrador', 'gate-matar-por-nome']);
+c('equivalencia: gate-orquestrador com 9 chamadas libera', 'testa-gate-orquestrador.cjs',
+  daTrava('Bash', 'git status', transcrito('nove', linhasOrquestrador(9))), []);
 
 // --- aviso-fluxo (testa-aviso-fluxo.cjs)
 c('equivalencia: aviso-fluxo Edit de codigo sem fluxo aberto', 'testa-aviso-fluxo.cjs',
@@ -420,6 +448,13 @@ async function falhaEPrazo() {
       r.codigo === 1 && r.stderr.toString('utf8').includes('estourou o prazo') && dt < 10000,
       `codigo ${r.codigo}; ${dt} ms; stderr ${r.stderr.toString('utf8')}`);
 
+    const t1 = Date.now();
+    r = await rodarGates(entrada, [{ ...preso, prazoMs: 1500 }], { modo });
+    const dt1 = Date.now() - t1;
+    caso(`prazo: prazoMs da entrada da tabela vale para o gate [${modo}]`,
+      r.codigo === 1 && r.stderr.toString('utf8').includes('preso estourou o prazo de 1500 ms') && dt1 < 10000,
+      `codigo ${r.codigo}; ${dt1} ms; stderr ${r.stderr.toString('utf8')}`);
+
     r = await rodarGates(entrada, [barra, lanca], { modo });
     caso(`falha nao esconde bloqueio [${modo}]`,
       r.codigo === 2 && r.stderr.toString('utf8').includes('barrei'),
@@ -429,6 +464,25 @@ async function falhaEPrazo() {
       r.codigo === 2 && r.stderr.toString('utf8') === 'barrei\n',
       `codigo ${r.codigo}; stderr ${r.stderr.toString('utf8')}`);
   }
+}
+
+// A equivalencia nao ve isto: a referencia dela usa a mesma ordem da tabela. O gate-orquestrador
+// so reconhece a propria recusa nos primeiros 500 caracteres do tool_result; atras da recusa de
+// outro gate, ele recusaria de novo a repeticao da chamada.
+async function recusaUmaVez() {
+  console.log('== trava do orquestrador: uma recusa so, mesmo junto da de outro gate ==');
+  const linhas = linhasOrquestrador();
+  const barrada = await rodarProcesso([DESPACHANTE], JSON.stringify({ ...daTrava('Bash', 'git add -A && pkill node', transcrito('uma-vez', linhas)), cwd: R }));
+  const texto = barrada.stderr.toString('utf8');
+  caso('uma vez: a primeira chamada e barrada pela trava e por outro gate',
+    barrada.codigo === 2 && texto.includes('trava do orquestrador:') && texto.includes('BLOQUEADO pelo gate matar-por-nome')
+      // a recusa dos outros gates, na frente, empurraria a marca para fora do trecho lido
+      && texto.length - texto.indexOf('BLOQUEADO') > 500,
+    `codigo ${barrada.codigo}; ${texto.length} caracteres; stderr ${texto}`);
+  linhas.push({ type: 'user', isSidechain: false, message: { role: 'user', content: [{ type: 'tool_result', is_error: true, tool_use_id: 'toolu_antes',
+    content: `PreToolUse:Bash hook error: [node "${norm(DESPACHANTE)}"]: ${texto.trim()}` }] } });
+  const repetida = await rodarProcesso([DESPACHANTE], JSON.stringify(daTrava('Bash', 'git status', transcrito('uma-vez-2', linhas))));
+  caso('uma vez: a chamada seguinte passa', repetida.codigo === 0, `codigo ${repetida.codigo}; stderr ${repetida.stderr.toString('utf8')}`);
 }
 
 async function payloadIlegivel() {
@@ -445,6 +499,7 @@ async function payloadIlegivel() {
   await corpus();
   secaoCobertura();
   await falhaEPrazo();
+  await recusaUmaVez();
   await payloadIlegivel();
   console.log(`\n== resultado: ${ok} ok, ${falhas} falha(s) ==`);
   process.exitCode = falhas === 0 ? 0 : 1;

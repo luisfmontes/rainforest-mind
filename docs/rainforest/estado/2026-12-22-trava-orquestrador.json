@@ -1,0 +1,154 @@
+{
+  "slug": "2026-12-22-trava-orquestrador",
+  "titulo": "Trava de chamadas seguidas sem despachar e gatilho nos agentes",
+  "criado_em": "2026-12-22",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-22-trava-orquestrador.md",
+    "em": "2026-12-22"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-22-trava-orquestrador.md",
+    "tarefas": 5,
+    "paralelas": [
+      1,
+      2,
+      4
+    ],
+    "em": "2026-12-22"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-22",
+    "tarefas_ok": 5,
+    "tarefas": 5,
+    "em_voo": [],
+    "em": "2026-12-22",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "carimbos": [
+      {
+        "tarefa": 4,
+        "hash_base": "d7db1213",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T12:50:21.362Z"
+      },
+      {
+        "tarefa": 1,
+        "hash_base": "d7db1213",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T12:51:38.130Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "d7db1213",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T12:54:20.633Z"
+      },
+      {
+        "tarefa": 3,
+        "hash_base": "a1ea9dfa",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T13:14:42.136Z"
+      },
+      {
+        "tarefa": 5,
+        "hash_base": "a1ea9dfa",
+        "iteracao": 1,
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646",
+        "ts": "2026-12-22T13:14:42.136Z"
+      }
+    ],
+    "comando": "node hooks/testa-gate-orquestrador.cjs",
+    "saida": "26 ok, 0 falha(s)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "(e) orquestrador-trava padrao ligada"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "mensagem em curso com dois comandos paralelos é descontada pelo primeiro e pelo segundo id"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "repetir a chamada depois da recusa passa"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto de frontmatter que so o modelo le"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao"
+      }
+    ]
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "a70597ad1c4b44192be27c2cf1aad6d13d36d3eb",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a8ce7f6436e4282ab",
+        "veredito": "ok",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind--claude-worktrees-trava-orquestrador/b8bf8ae4-32a1-473e-bcd4-c2dc96a73646/subagents/agent-a8ce7f6436e4282ab.jsonl"
+      }
+    ],
+    "achados": 4,
+    "base": "141e46f12d0838582a8ee4efc28e2e155cb851c4",
+    "head": "a70597ad1c4b44192be27c2cf1aad6d13d36d3eb",
+    "em": "2026-12-22"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-gate-orquestrador.cjs; node hooks/testa-sequencia-orquestrador.cjs; node hooks/testa-aviso-orquestrador.cjs; bash hooks/testa-config.sh; node scripts/conferir-setup.cjs; node hooks/testa-gates-matcher.cjs; bash scripts/testa-conferir-categoria.sh; node scripts/conferir-caixas.cjs --base origin/main; node scripts/conferir-versao.cjs",
+    "saida": "26 ok, 0 falha(s); 12 ok, 0 falha(s); 35 ok, 0 falha(s); 88 ok, 0 falha(s); ok: 56 chaves conferidas; 78 ok, 0 falha(s); 14 ok, 0 falha(s); 0 achado(s) novo(s); ok versao 2.43.0. Todos exit 0. Sonda real no harness: 3a chamada recusada uma vez, a repeticao passou",
+    "em": "2026-12-22",
+    "head": "88846ab0b04d06a862fe82597f440cf6ab9ec479"
+  },
+  "fechar": {
+    "status": "ok",
+    "acao": "merge",
+    "pr": 841,
+    "em": "2026-12-22"
+  },
+  "decididos": [
+    {
+      "pergunta": "Quais ferramentas a trava olha?",
+      "escolha": "Só Bash e PowerShell",
+      "porque": "hook em toda ferramenta criaria um processo a cada Read e Edit; mesmo assim são cerca de 10,5 mil processos a mais por semana, com mediana de 129 ms cada",
+      "estagio": "fechar",
+      "em": "2026-12-22T13:33:43.872Z"
+    },
+    {
+      "pergunta": "Consertar os quatro achados baixos do revisor agora?",
+      "escolha": "Não; ficam descritos no PR",
+      "porque": "todos falham para o lado de deixar passar, e nenhum trava trabalho",
+      "estagio": "fechar",
+      "em": "2026-12-22T13:33:44.099Z"
+    }
+  ]
+}

@@ -80,8 +80,8 @@ console.log("[]");
 JS
 
 echo "== 1. varrer le o arquivo de ideias =="
-caso "varrer sai 0 com o termo so no arquivo" em "$REPO" env RFM_ESTADO_ROOT="$(m "$REPO")" RFM_VARRER_GH="$(m "$GH_MOCK")" node "$SRC_M/scripts/varrer.cjs" --slug t zarabatana
-caso "varrer grava o id arquivado na varredura" grep -qF "ideia-zarabatana-colhida" "$REPO/docs/rainforest/varredura/t.txt"
+contem "varrer mostra o id arquivado no terminal" "ideia-zarabatana-colhida" em "$REPO" env RFM_ESTADO_ROOT="$(m "$REPO")" RFM_VARRER_GH="$(m "$GH_MOCK")" node "$SRC_M/scripts/varrer.cjs" --slug t zarabatana
+caso "varrer conta a ideia arquivada na varredura" grep -qF "1 ideia(s) casaram" "$REPO/docs/rainforest/varredura/t.txt"
 
 echo "== 2. sugerir-elaboracoes conta a observacao so do arquivo =="
 contem "sugerir conta uma observacao (so no arquivo)" "observacoes: 1" node "$SRC_M/scripts/sugerir-elaboracoes.cjs" "$RFM_ROOT/ideias.jsonl"
