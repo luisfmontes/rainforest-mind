@@ -15,6 +15,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { gitDeHook } = require('./lib/resolver-executavel.cjs');
+const { linhas: linhasPrincipal } = require('./lib/principal-atrasado.cjs');
 
 const norm = (p) => p.replace(/\\/g, '/');
 const CAIXA = norm(fs.mkdtempSync(path.join(os.tmpdir(), 'git-sem-programa-')));
@@ -95,13 +96,38 @@ function repoFiltroByte() {
 }
 
 /** Commit com cabeçalho de assinatura: com `log.showSignature`, o git chama o `gpg.program` para conferir. */
-function repoAssinado() {
-  const dir = comConfig('assinado', [['log.showSignature', 'true'], ['gpg.program', `${CAIXA}/gpg.sh`]]);
+function repoAssinado(nome = 'assinado', chave = 'log.showSignature', valor = 'true') {
+  const dir = comConfig(nome, [[chave, valor], ['gpg.program', `${CAIXA}/gpg.sh`]]);
   fs.writeFileSync(`${CAIXA}/gpg.sh`, `#!/bin/sh\necho rodou >> "${MARCA}"\n`, { mode: 0o755 });
   const assinatura = 'gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----\n';
   const corpo = `${gitOk(dir, ['cat-file', 'commit', 'HEAD'])}\n`.replace('\n\n', () => `\n${assinatura}\n`);
   fs.writeFileSync(`${dir}/.git/commit-assinado`, corpo);
   gitOk(dir, ['update-ref', 'HEAD', gitOk(dir, ['hash-object', '-t', 'commit', '-w', '.git/commit-assinado'])]);
+  return dir;
+}
+
+const PESSOAL = ['contato: joao.pereira', 'gmail.com\n'].join('@');
+
+/** Merge em andamento de um commit já publicado: o gate pergunta que ramo remoto o contém. */
+function repoOrdenado() {
+  const dir = repoAssinado('ordenado', 'branch.sort', 'signature');
+  const sha = gitOk(dir, ['rev-parse', 'HEAD']);
+  for (const ref of ['refs/remotes/origin/main', 'refs/remotes/origin/outra', 'refs/heads/outra']) gitOk(dir, ['update-ref', ref, sha]);
+  fs.writeFileSync(`${dir}/.git/MERGE_HEAD`, `${sha}\n`);
+  fs.writeFileSync(`${dir}/b.txt`, PESSOAL);
+  gitOk(dir, ['add', 'b.txt']);
+  return dir;
+}
+
+/** Submódulo com commit novo: com `diff.submodule=diff`, o diff do pai obedece ao `diff.external` dele. */
+function repoDiffNoSubmodulo() {
+  const dir = repoSubmodulo('do-diff');
+  gitOk(`${dir}/sub`, ['config', '--unset', 'filter.dela.clean']);
+  gitOk(`${dir}/sub`, ['config', 'user.name', 'teste']);
+  gitOk(`${dir}/sub`, ['config', 'user.email', 'teste@example.invalid']);
+  gitOk(`${dir}/sub`, ['commit', '-qam', 'novo']);
+  gitOk(`${dir}/sub`, ['config', 'diff.external', COMANDO_DA_CONFIG]);
+  gitOk(dir, ['config', 'diff.submodule', 'diff']);
   return dir;
 }
 
@@ -184,6 +210,14 @@ try {
   fs.writeFileSync(`${textconv}/.git/info/attributes`, '*.txt diff=dela\n');
   const pai = repoSubmodulo('do-pai');
   gitOk(pai, ['config', 'core.fsmonitor', COMANDO_DA_CONFIG]);
+  const ordenado = repoOrdenado();
+  const diffNoSubmodulo = repoDiffNoSubmodulo();
+  // Arquivo renomeado: procurar a origem lê o objeto que falta.
+  const { dir: renomeado, blob: blobRenomeado } = repo('renomeado');
+  gitOk(renomeado, ['mv', 'a.txt', 'b.txt']);
+  tornarParcial(renomeado, blobRenomeado);
+  const comTrilho = repoFiltro('com-trilho', 'dela', 'clean');
+  fs.mkdirSync(`${comTrilho}/docs/rainforest/estado`, { recursive: true });
   const externo = comConfig('externo', [['diff.external', COMANDO_DA_CONFIG]]);
 
   console.log('== gitDeHook: o git comum roda o programa da config, e ele nao ==');
@@ -204,6 +238,7 @@ try {
     ['fsmonitor do repositorio pai', `${pai}/sub`, [['rev-parse', '--show-superproject-working-tree']]],
     ['textconv', textconv, [['diff', '-U0', 'HEAD']]],
     ['diff externo', externo, [['diff', '-U0', 'HEAD']]],
+    ['diff externo do submodulo', diffNoSubmodulo, [['diff', '-U0', 'HEAD']]],
   ];
   process.env.HOME = CAIXA;
   process.env.USERPROFILE = CAIXA;
@@ -220,6 +255,13 @@ try {
   const nomes = gitDeHook(clean, NOMES);
   caso('a saida segue valendo com o filtro desligado', nomes === 'a.txt\n', JSON.stringify(nomes));
 
+  preparar(ordenado);
+  git(ordenado, ['branch', '-r', '--contains', 'HEAD', '--list', 'origin/*']);
+  caso('controle: branch.sort=signature roda o programa no git branch', rodou(), 'a marca nao apareceu');
+  preparar(ordenado);
+  linhasPrincipal({ cwd: ordenado });
+  caso('principal-atrasado: branch.sort nao roda o programa', !rodou(), 'rodou');
+
   console.log('== gate: a config do repositorio medido nao roda programa ==');
   const commit = bash("git commit -m 'Ajusta o arquivo de teste'");
   const commitTudo = bash("git commit -am 'Ajusta o arquivo de teste'");
@@ -227,14 +269,15 @@ try {
     ['gate-mensagem-commit.cjs', 'fsmonitor', fsm, commit, 0],
     ['gate-mensagem-commit.cjs', 'fetch tardio', parcial, commit, 0],
     ['gate-publicacao-destino.cjs', 'fsmonitor', fsm, commit, 0],
-    ['gate-publicacao-destino.cjs', 'fetch tardio', parcial, commit, 0],
+    ['gate-publicacao-destino.cjs', 'fetch tardio', renomeado, commit, 0],
+    ['gate-publicacao-destino.cjs', 'branch.sort', ordenado, commit, 2],
     ['gate-publicacao-destino.cjs', 'filtro clean', clean, commitTudo, 0],
     ['gate-publicacao-destino.cjs', 'hook de indice', hook, commitTudo, 0],
     ['gate-staging-total.cjs', 'fsmonitor', fsm, bash('git add -A'), 2],
     ['gate-staging-total.cjs', 'filtro clean', clean, bash('git add -A'), 2],
     ['gate-worktree.cjs', 'fsmonitor do repositorio pai', `${pai}/sub`,
       { tool_name: 'Write', tool_input: { file_path: `${pai}/sub/b.txt`, content: 'x' }, agent_id: 'a' }, 2],
-    ['aviso-fluxo-shell.cjs', 'filtro clean', clean, { ...bash('ls'), hook_event_name: 'PostToolUse' }, 0],
+    ['aviso-fluxo-shell.cjs', 'filtro clean', comTrilho, { ...bash('ls'), hook_event_name: 'PostToolUse' }, 0],
   ];
   for (const [arquivo, vetor, dir, payload, saida] of casos) {
     const r = gate(arquivo, dir, payload);
@@ -243,7 +286,6 @@ try {
   }
 
   console.log('== publicacao-destino: o que o git nao entrega nao passa como limpo ==');
-  const PESSOAL = ['contato: joao.pereira', 'gmail.com\n'].join('@');
   const alvos = [['nome comum', 'b.txt'], ['nome com acento', 'gestão.txt']];
   for (const [rotulo, arquivo] of alvos) {
     const { dir } = repo(`leitura-${arquivo === 'b.txt' ? 1 : 2}`);
@@ -256,6 +298,11 @@ try {
     caso(`${rotulo}: objeto faltando barra e nao busca`, cego.status === 2 && !rodou() && /nao foi conferido/.test(cego.stderr),
       `rodou=${rodou()}; exit ${cego.status}; ${cego.stderr}`);
   }
+  const filtrado = repoFiltro('filtrado', 'dela', 'clean');
+  fs.writeFileSync(`${filtrado}/a.txt`, PESSOAL);
+  const comFiltro = gate('gate-publicacao-destino.cjs', filtrado, commitTudo);
+  caso('arquivo filtrado barrado diz como sair', comFiltro.status === 2 && !rodou() && /rode `git status`/.test(comFiltro.stderr),
+    `rodou=${rodou()}; exit ${comFiltro.status}; ${comFiltro.stderr}`);
   const sub = gate('gate-publicacao-destino.cjs', submodulo, commitTudo);
   caso('submodulo com conteudo mexido nao barra o commit', sub.status === 0 && !rodou(), `rodou=${rodou()}; exit ${sub.status}; ${sub.stderr}`);
 } finally {

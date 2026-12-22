@@ -184,7 +184,7 @@ As baterias dos gates rodam em Windows + Git Bash (ambiente do CI: `runs-on: win
 
 Os 17 gates de shell e de escrita listados em `hooks/despachante-gates.json` rodam num processo só, o `hooks/despachante.cjs`, com um `worker_thread` por gate; a tabela abaixo traz os principais, mais `portaria` e `gate-teto-despachos`, que cuidam de `Task` e `Agent` e seguem em processo próprio. Uma chamada de `Bash` passou de 15 processos do plugin para 1. Esse arquivo guarda o `matcher` de cada gate e aceita um prazo por gate (`prazoMs`), que vale também para o gate parado num programa externo. Gate que quebra ou estoura o prazo não barra, como o harness faz com hook que falha, e o despachante diz o nome dele. `RAINFOREST_DESPACHANTE_OFF=1` volta a rodar cada gate num processo próprio.
 
-O git que esses gates e os avisos rodam para medir o diff ignora os programas da config do repositório medido (`core.fsmonitor`, hooks, filtros clean e process, textconv, `diff.external`, `gpg.program`, busca de objeto em clone parcial), porque o hook roda antes de você aprovar o comando. A exceção é `gate-verificador-staged.cjs`, que existe para rodar os verificadores do próprio repositório.
+O git que esses gates e os avisos rodam para medir o diff ignora os programas da config do repositório medido (`core.fsmonitor`, hooks, filtros clean e process, textconv, `diff.external`, `gpg.program`, inclusive por `branch.sort`, e a busca de objeto em clone parcial), porque o hook roda antes de você aprovar o comando. A exceção é `gate-verificador-staged.cjs`, que existe para rodar os verificadores do próprio repositório.
 
 | Hook (`PreToolUse`, exit 2) | Barra |
 |---|---|

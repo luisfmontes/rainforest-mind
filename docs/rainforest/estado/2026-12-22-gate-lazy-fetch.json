@@ -5,5 +5,16 @@
   "leve": {
     "motivo": "gates rodam programa da config do repositório medido antes da aprovação (fsmonitor e fetch tardio)",
     "data": "2026-12-22"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2f6635bdc6787972",
+        "veredito": "reprovado",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a2f6635bdc6787972.jsonl"
+      }
+    ]
   }
 }

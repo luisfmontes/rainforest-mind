@@ -133,7 +133,10 @@ function executar(nome, args, opts = {}) {
 //   - hook `post-index-change`: diff e status que regravam o índice;
 //   - busca de objeto que falta em clone parcial (`core.sshCommand` ou o transporte do remote);
 //   - `diff.external`, `diff.<nome>.command` e `textconv`: diff com conteúdo;
-//   - config de um submódulo: o status e o diff entram nele, daí o `--ignore-submodules=dirty`.
+//   - config de um submódulo: o status e o diff entram nele, daí o `--ignore-submodules=dirty`. Com
+//     `diff.submodule=diff`, o diff com conteúdo roda outro git lá dentro, daí o `--submodule=short`;
+//   - `branch.sort`/`tag.sort=signature` com `gpg.program`: listar com `branch` ou `tag`. A config soma
+//     com o `-c`, então ele não desliga: para listar ref, use `for-each-ref`, que não lê essas chaves.
 const COMPARA_O_DISCO = new Set(['diff', 'status', 'hash-object']);
 
 const SEM_PROGRAMA = ['core.fsmonitor=false', 'core.hooksPath=/dev/null', 'log.showSignature=false'].flatMap((par) => ['-c', par]);
@@ -185,7 +188,7 @@ function gitDeHook(dir, args, opcoes = {}) {
   while (args[i] === '-c') i += 2;
   const sub = args[i];
   const extras = [];
-  if (sub === 'diff') extras.push('--no-ext-diff', '--no-textconv');
+  if (sub === 'diff') extras.push('--no-ext-diff', '--no-textconv', '--submodule=short');
   if ((sub === 'diff' || sub === 'status') && !args.some((a) => a.startsWith('--ignore-submodules'))) {
     extras.push('--ignore-submodules=dirty');
   }

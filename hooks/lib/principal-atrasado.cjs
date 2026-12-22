@@ -10,7 +10,7 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
-const { caminhoExecutavel } = require('./resolver-executavel.cjs');
+const { caminhoExecutavel, gitDeHook } = require('./resolver-executavel.cjs');
 
 // Teto de linhas "<caminho> já em origin/main" na injeção; o resto vira uma
 // única linha de resumo (mesmo tratamento que o bloco de sessões já dá aos
@@ -94,31 +94,16 @@ function resolverPrincipal(cwd) {
 /**
  * Obtém o conjunto de branches já merged em origin/main.
  *
- * Roda uma única vez `git branch --merged origin/main` e devolve um Set dos
- * nomes de branch. Em caso de erro, devolve Set vazio.
+ * Roda uma única vez `git for-each-ref --merged=origin/main` e devolve um Set dos
+ * nomes de branch. Em caso de erro, devolve Set vazio. Não usa `git branch`: ele obedece ao
+ * `branch.sort` da config, que com `signature` roda o `gpg.program` dela.
  *
  * @param {string} principal diretório do repositório principal
  * @returns {Set<string>} nomes de branches (sem prefixo refs/heads/)
  */
 function branchesMergeadas(principal) {
-  try {
-    const output = execFileSync(caminhoExecutavel('git'), ['branch', '--merged', 'origin/main', '--format=%(refname:short)'], {
-      cwd: principal,
-      encoding: 'utf8',
-      timeout: 3000,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-
-    const nomes = output
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-
-    return new Set(nomes);
-  } catch {
-    // sem origin/main ou erro, devolve Set vazio
-    return new Set();
-  }
+  const saida = gitDeHook(principal, ['for-each-ref', '--merged=origin/main', '--format=%(refname:lstrip=2)', 'refs/heads'], { timeout: 3000 });
+  return new Set((saida || '').split('\n').map((l) => l.trim()).filter(Boolean));
 }
 
 /**

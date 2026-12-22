@@ -633,7 +633,8 @@ function paiJaPublicado(dir, sha) {
   // o merge seguinte tratava o segredo como "já publicado". Nenhum gate deste
   // lote olha `remote add` ou `push`, então essa era uma porta de uma linha.
   const remoto = remotoDeDestino(dir);
-  const r = git(dir, ["branch", "-r", "--contains", sha, "--list", `${remoto}/*`]);
+  // `for-each-ref`, e não `git branch`: este obedece ao `branch.sort` da config, que pode rodar programa.
+  const r = git(dir, ["for-each-ref", `--contains=${sha}`, "--format=%(refname)", `refs/remotes/${remoto}`]);
   return !!(r && r.trim());
 }
 
@@ -765,6 +766,18 @@ function arquivosQueVaoParaOCommit(dir, cmd) {
 }
 
 /**
+ * O filtro da config fica desligado na medição, então arquivo de LFS com só a data mexida entra na
+ * lista do `-a` sem ir para o commit. Quem é barrado por isso precisa saber como sair.
+ */
+function avisoDeFiltro(dir, nome) {
+  const partes = (gitDeHook(dir, ["check-attr", "-z", "filter", "--", nome]) || "").split("\0");
+  const filtro = partes[2];
+  if (!filtro || filtro === "unspecified" || filtro === "unset") return "";
+  return `\nO arquivo passa por um filtro do git (LFS, por exemplo). Se voce nao mexeu nele, so a\n` +
+    `data mudou: rode \`git status\`, que atualiza o indice, e repita o commit.\n`;
+}
+
+/**
  * A trava no COMMIT — Issue #165.
  *
  * O gate acima cobre `Write`, `Edit` e `MultiEdit`, e é o que dá o aviso cedo.
@@ -812,7 +825,8 @@ function conferirCommit(ev, cwdDoEvento, agente) {
         bloqueia(achadosAbloquear, absoluto, agente, gitTop,
           `\nEste conteudo entraria no COMMIT, e o gate de escrita nao o viu —\n` +
           `ele cobre Write/Edit, e este arquivo pode ter sido escrito por script\n` +
-          `(node, sed, heredoc). Issue #165.\n`
+          `(node, sed, heredoc). Issue #165.\n` +
+          (RE_COMMIT_TUDO.test(cmd) ? avisoDeFiltro(gitTop, nome) : "")
         );
       }
     }
