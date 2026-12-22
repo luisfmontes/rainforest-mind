@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Agente padrão de testes do rainforest-mind — sonnet com método de teste embutido. Use para escrever os testes que faltam numa entrega e tentar quebrá-la exercitando comportamento real, antes de integrar.
+description: Escreve os testes que faltam numa entrega e tenta quebrá-la exercitando o comportamento real. Use proativamente depois de código novo sem teste e antes de integrar. Sonnet, com o método de teste do rainforest-mind embutido.
 model: sonnet
 effort: high
 disallowedTools: Agent

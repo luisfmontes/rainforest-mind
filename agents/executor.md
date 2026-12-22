@@ -1,6 +1,6 @@
 ---
 name: executor
-description: Agente padrão de implementação/execução do rainforest-mind — haiku com o método de trabalho embutido. Use para toda task mecânica (implementar, editar, configurar, pesquisar e agir) despachada em qualquer sessão do usuário.
+description: "Executa trabalho mecânico já decidido: implementar, editar, configurar, rodar comandos e colher a saída. Use proativamente, sem esperar pedido, sempre que a tarefa for passar de umas 8 chamadas ou de 3.000 tokens. Haiku, com o método de trabalho do rainforest-mind embutido."
 model: haiku
 effort: medium
 disallowedTools: Agent

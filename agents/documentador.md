@@ -1,6 +1,6 @@
 ---
 name: documentador
-description: Agente de documentação do rainforest-mind — haiku que atualiza doc a partir do diff real. Use depois de uma entrega de código para sincronizar README, comentário ou doc de referência com o que mudou — nunca para descrever comportamento de memória.
+description: Atualiza README, comentário ou doc de referência a partir do diff real. Use proativamente depois de uma entrega de código que mudou o que a doc descreve — nunca para descrever comportamento de memória. Haiku, do rainforest-mind.
 model: haiku
 effort: medium
 disallowedTools: Agent
