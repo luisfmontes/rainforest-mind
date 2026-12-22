@@ -433,6 +433,7 @@ async function falhaEPrazo() {
   const lanca = gate('lanca', "throw new Error('quebrei');\n");
   const preso = gate('preso', 'setInterval(() => {}, 1000);\n');
   const barra = gate('barra', "process.stderr.write('barrei\\n');\nprocess.exit(2);\n");
+  const paradoFora = gate('parado-fora', "require('node:child_process').spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], { windowsHide: true });\nprocess.exit(0);\n");
   const entrada = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'x' }, cwd: PROJ });
 
   for (const modo of ['worker', 'processo']) {
@@ -461,6 +462,15 @@ async function falhaEPrazo() {
     caso(`prazo: prazoMs da entrada nao alarga o da chamada [${modo}]`,
       r.codigo === 1 && r.stderr.toString('utf8').includes('preso estourou o prazo de 1500 ms') && dt2 < 10000,
       `codigo ${r.codigo}; ${dt2} ms; stderr ${r.stderr.toString('utf8')}`);
+
+    r = await rodarGates(entrada, [paradoFora], { modo, prazoMs: 1500 });
+    caso(`prazo: gate parado em spawnSync e nomeado, e nao passa por gate que liberou [${modo}]`,
+      r.codigo === 1 && r.stderr.toString('utf8').includes('parado-fora estourou o prazo de 1500 ms'),
+      `codigo ${r.codigo}; stderr ${r.stderr.toString('utf8')}`);
+
+    r = await rodarGates(entrada, [{ ...barra, matcher: 'Write|Edit' }, { ...barra, matcher: 'Bas' }], { modo });
+    caso(`matcher: gate de outra ferramenta nao roda [${modo}]`, r.codigo === 0 && r.stderr.length === 0,
+      `codigo ${r.codigo}; stderr ${r.stderr.toString('utf8')}`);
 
     r = await rodarGates(entrada, [barra, lanca], { modo });
     caso(`falha nao esconde bloqueio [${modo}]`,
@@ -521,6 +531,20 @@ process.exit(2);
     r.codigo === 2 && r.stderr.toString('utf8') === '12345 ETIMEDOUT', `codigo ${r.codigo}; stderr ${r.stderr.toString('utf8')}`);
 }
 
+// A equivalencia compara os dois modos com o mesmo esperado: sozinha, ela nao ve o CLI preso num deles.
+async function modoDoCli() {
+  console.log('== modo: o CLI usa worker, e o recuo usa processo ==');
+  const dir = `${CAIXA}/cli-modo`;
+  escrever(`${dir}/despachante.cjs`, fs.readFileSync(DESPACHANTE, 'utf8'));
+  escrever(`${dir}/diz.cjs`, "process.stderr.write((require('node:worker_threads').isMainThread ? 'processo' : 'worker') + ' ' + process.env.RFM_CAIXA);\nprocess.exit(2);\n");
+  escrever(`${dir}/despachante-gates.json`, JSON.stringify([{ arquivo: `${dir}/diz.cjs`, matcher: 'Bash' }]));
+  const caixa = process.platform === 'win32' ? 'sim' : 'undefined'; // no Windows o nome vale em qualquer caixa
+  for (const [modo, env] of [['worker', {}], ['processo', { RAINFOREST_DESPACHANTE_OFF: '1' }]]) {
+    const r = await rodarProcesso([`${dir}/despachante.cjs`], JSON.stringify({ tool_name: 'Bash', cwd: PROJ, tool_input: { command: 'x' } }), { ...env, rfm_caixa: 'sim' });
+    caso(`modo: o gate roda em ${modo} e le a variavel como o processo le`, r.stderr.toString('utf8') === `${modo} ${caixa}`, r.stderr.toString('utf8'));
+  }
+}
+
 // A equivalencia nao ve isto: a referencia dela usa a mesma ordem da tabela. O gate-orquestrador
 // so reconhece a propria recusa nos primeiros 500 caracteres do tool_result; atras da recusa de
 // outro gate, ele recusaria de novo a repeticao da chamada.
@@ -555,6 +579,7 @@ async function payloadIlegivel() {
   secaoCobertura();
   await falhaEPrazo();
   await presoEmProgramaExterno();
+  await modoDoCli();
   await recusaUmaVez();
   await payloadIlegivel();
   console.log(`\n== resultado: ${ok} ok, ${falhas} falha(s) ==`);

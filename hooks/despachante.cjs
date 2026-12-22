@@ -28,7 +28,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { Worker } = require('worker_threads');
+const { Worker, SHARE_ENV } = require('worker_threads');
 
 const RAIZ_PLUGIN = path.resolve(__dirname, '..');
 const PRAZO_GATE_MS = 590000; // abaixo dos 600 s do timeout declarado no hooks.json (D6)
@@ -86,6 +86,7 @@ function rodarNoWorker(arquivo, entrada, prazoMs) {
     const worker = new Worker(BOOT, {
       eval: true,
       workerData: { entrada, arquivo, fim: Date.now() + prazoMs + FOLGA_SINCRONA_MS },
+      env: SHARE_ENV, // a cópia do ambiente diferencia maiúsculas no Windows, e a do processo não
       stderr: true,
       stdout: true,
     });
