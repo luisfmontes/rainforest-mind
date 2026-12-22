@@ -13,6 +13,7 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 ## 2.42.2 — 2026-12-22
 
 - A elaboração da regra 10 mandava despachar toda task mecânica, contra o núcleo: agora diz que só vai para agente a que passa de 3.000 tokens ou 8 chamadas, e que abaixo disso a janela principal faz.
+- A statusline volta a mostrar em dezembro o prazo que cai em janeiro: data `DD/MM` sem ano era lida sempre no ano corrente, virava data passada e o alarme não acendia.
 
 ## 2.42.1 — 2026-12-21
 

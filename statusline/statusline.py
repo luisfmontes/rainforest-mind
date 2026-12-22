@@ -335,7 +335,10 @@ def datas_de_compromisso(linha, hoje):
     # Datas DD/MM
     for m in re.finditer(r"\b(\d{2})/(\d{2})\b", linha_limpa):
         d, mo = int(m.group(1)), int(m.group(2))
-        achadas.append((hoje.year, mo, d))
+        # Sem ano escrito: mes mais de 6 meses atras e do ano que vem ("01/01" lido em
+        # dezembro). Sem isto o prazo de janeiro virava data passada e nao acendia.
+        ano = hoje.year + 1 if hoje.month - mo > 6 else hoje.year
+        achadas.append((ano, mo, d))
 
     return achadas
 

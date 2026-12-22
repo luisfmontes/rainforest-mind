@@ -168,6 +168,23 @@ for nome, corpo, esperado in CASOS:
     print(u"%s %-52s esperado=%-11r obtido=%r"
           % (u"ok  " if ok else u"FALHA", nome, esperado, obtido))
 
+# Virada de ano, com `hoje` fixo: os casos acima usam a data real e so exercitam a
+# virada em dezembro (foi assim que ela apareceu, em 22/12/2026).
+VIRADA = [
+    ("dezembro: 01/01 e do ano que vem", (2026, 12, 22), u"01/01", (2027, 1, 1)),
+    ("dezembro: 15/12 ja passou, fica neste ano", (2026, 12, 22), u"15/12", (2026, 12, 15)),
+    ("dezembro: 29/02 cai no ano bissexto seguinte", (2027, 12, 22), u"29/02", (2028, 2, 29)),
+    ("junho: 10/01 ja passou, nao vira prazo", (2026, 6, 15), u"10/01", (2026, 1, 10)),
+]
+for nome, hoje, texto, esperado in VIRADA:
+    obtido = ns["datas_de_compromisso"](u"- Entrega ate %s." % texto, datetime.date(*hoje))
+    ok = obtido == [esperado]
+    if not ok:
+        falhas += 1
+    print(u"%s %-52s esperado=%r obtido=%r"
+          % (u"ok  " if ok else u"FALHA", nome, [esperado], obtido))
+
+TOTAL = len(CASOS) + len(VIRADA)
 print("")
-print(u"%d/%d casos passaram" % (len(CASOS) - falhas, len(CASOS)))
+print(u"%d/%d casos passaram" % (TOTAL - falhas, TOTAL))
 sys.exit(1 if falhas else 0)
