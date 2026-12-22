@@ -66,24 +66,24 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
-      "head": "9a5af7437f170a68a5ed1ab00c64f97d4399cdd1",
+      "head": "c904a7c9014ea309fb52c8c16d2fbe13cd682829",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ad5fddea4f0fc7120",
-        "veredito": "reprovado",
+        "agente_id": "a71d03c317998e08d",
+        "veredito": "ok",
         "em": "2026-12-22",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ad5fddea4f0fc7120.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a71d03c317998e08d.jsonl"
       }
     ],
     "em": "2026-12-22",
     "achados": 4,
-    "base": "a1ee1031072659f558b1cf3c48ee514082b3d1c8",
-    "head": "10dc7e939740dc61c7e4c9c1fcf2cb1462af9a11",
+    "base": "1b65d47417e37378736e8cdc1eff043612e3ad48",
+    "head": "c904a7c9014ea309fb52c8c16d2fbe13cd682829",
     "residuos": [
       "[baixa] despachante descarta stdout do worker; nenhum gate escreve stdout hoje (D5, registro)",
       "[baixa] casaMatcher repetida em testa-despachante e testa-gates-matcher; deliberada para referencia independente",
@@ -103,13 +103,28 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af097d48-e740-42fd-aafa-8d6c98d07537/subagents/agent-a7d58e03e75c6cdd4.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad5fddea4f0fc7120",
+            "veredito": "reprovado",
+            "em": "2026-12-22",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ad5fddea4f0fc7120.jsonl"
+          }
+        ]
       }
-    ],
-    "tentativas": 1
+    ]
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-22"
+    "status": "ok",
+    "em": "2026-12-22",
+    "comando": "node hooks/testa-despachante.cjs",
+    "sensor_externo": "node hooks/testa-despachante.cjs",
+    "saida": "== resultado: 176 ok, 0 falha(s) == exit 0, 17 linhas cobertura. T1: pkill node exit 2, git status exit 0; T2: Bash 1 Write 1 Task 3 Read 0, iguais, testa-gates-matcher 123 ok, testa-config 88 ok, testa-gate-issue-no-pr 10 ok, testa-titulo-sessao-registro exit 0; T3: conferir-categoria 74 pecas, testa-conferir-categoria 14 ok; T4: conferir-versao exit 0, variavel nos tres arquivos",
+    "head": "c904a7c9014ea309fb52c8c16d2fbe13cd682829"
   },
   "fechar": {
     "status": "pendente",
