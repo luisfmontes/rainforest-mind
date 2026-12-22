@@ -71,7 +71,7 @@ function gate(nome, comando) {
   const r = spawnSync('node', [path.join(__dirname, `${nome}.cjs`)], {
     input: JSON.stringify(payload), encoding: 'utf8', env, cwd: repo, windowsHide: true,
   });
-  return { exit: r.status, motivo: (r.stderr.match(/^(Motivo|Razão): .*/m) || [''])[0] };
+  return { exit: r.status, motivo: (r.stderr.match(/^(Motivo|Razão): .*/m) || [''])[0], stderr: r.stderr.trim() };
 }
 
 const contexto = {};
@@ -115,7 +115,11 @@ for (const forma of formas) {
 
 // Diff grande: acima de 3 arquivos em stage o gate exige corpo.
 for (let i = 0; i < 5; i++) fs.writeFileSync(path.join(repo, `f${i}.txt`), 'x\n');
-spawnSync('git', ['-C', repo, 'add', '--', 'f0.txt', 'f1.txt', 'f2.txt', 'f3.txt', 'f4.txt'], { windowsHide: true });
+const add = spawnSync('git', ['-C', repo, 'add', '--', 'f0.txt', 'f1.txt', 'f2.txt', 'f3.txt', 'f4.txt'], { encoding: 'utf8', windowsHide: true });
+const emStage = spawnSync('git', ['-C', repo, 'diff', '--cached', '--name-only'], { encoding: 'utf8', windowsHide: true });
+// Sem isto, `git add` que falha some: os dois casos abaixo passam com o stage vazio.
+confere('os 5 arquivos estão em stage', add.status === 0 && emStage.stdout.trim().split('\n').length === 5,
+  `add exit ${add.status} ${add.stderr.trim()}; em stage: ${emStage.stdout.trim().split('\n').join(' ')}`);
 for (const forma of formas.filter((f) => f.startsWith('git commit'))) {
   const comando = forma.replace(/<[^>]+>/g, (m) => VALORES[m] ?? m);
   confere(`com 5 arquivos em stage, aceita: ${forma}`, gate('gate-mensagem-commit', comando).exit === 0);
@@ -136,7 +140,7 @@ for (const [nome, qual, comando] of [
   ['corpo de PR com variável', 'gate-fechar-issue', "gh pr create --title 't' --body-file $TMP/corpo.md"],
 ]) {
   const r = gate(qual, comando);
-  confere(`${nome} barra`, r.exit === 2, `exit ${r.exit}`);
+  confere(`${nome} barra`, r.exit === 2, `exit ${r.exit} ${r.stderr}`);
 }
 
 console.log('== registro no hooks.json ==');
