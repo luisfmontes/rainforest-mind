@@ -22,7 +22,31 @@
     "em": "2026-12-22"
   },
   "executar": {
-    "status": "pendente"
+    "status": "parcial",
+    "catraca_mutacao": "2026-12-22",
+    "tarefas_ok": 0,
+    "tarefas": 5,
+    "em_voo": [
+      {
+        "agente": "executor-t1",
+        "tarefa": "1 chave de config",
+        "desde": "2026-12-22T09:49:00-03:00",
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646"
+      },
+      {
+        "agente": "executor-t2",
+        "tarefa": "2 contagem em modulo",
+        "desde": "2026-12-22T09:49:00-03:00",
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646"
+      },
+      {
+        "agente": "executor-t4",
+        "tarefa": "4 descricoes",
+        "desde": "2026-12-22T09:49:00-03:00",
+        "sessao": "b8bf8ae4-32a1-473e-bcd4-c2dc96a73646"
+      }
+    ],
+    "em": "2026-12-22"
   },
   "revisar": {
     "status": "pendente"
