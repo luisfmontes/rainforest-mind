@@ -96,7 +96,7 @@ Forma:
 
 ### 3. Gate `gate-orquestrador.cjs`, com bateria, registro e contagens [tipo: implementar]
 atende: D1, D3, D4, D6, D7, D9, D10, D11, D12
-arquivos: `hooks/gate-orquestrador.cjs`, `hooks/testa-gate-orquestrador.cjs`, `hooks/hooks.json`, `hooks/testa-gates-matcher.cjs`, `hooks/testa-titulo-sessao-registro.sh`, `scripts/testa-conferir-categoria.sh`
+arquivos: `hooks/gate-orquestrador.cjs`, `hooks/testa-gate-orquestrador.cjs`, `hooks/hooks.json`, `hooks/testa-gates-matcher.cjs`, `hooks/testa-titulo-sessao-registro.sh`, `scripts/testa-conferir-categoria.sh`, `hooks/testa-gate-worktree.sh`, `scripts/testa-setup-entrevista.sh`
 depende de: 1, 2
 busca:
 - repo | rg "sequencia-orquestrador|orquestrador-chamadas" hooks | a contagem e as chaves já existem; nenhum gate usa histórico da sessão
@@ -142,6 +142,7 @@ Forma:
   - `transcrito de mais de 4 MiB sem ponto de zerar passa`: nesta ordem no arquivo, pedido do usuário, mais de 4 MiB de linhas de enchimento sem `tool_use` e, no fim, 10 mensagens de ferramenta. A cauda lida tem 10 chamadas, e só `truncado` segura a recusa.
   - Seção `real`, como na bateria do aviso: os 3 transcritos mais recentes, com `tool_name: 'Bash'`, `tool_use_id: 'toolu_teste'` e `cwd` na caixa temporária; exige exit 0 ou 2, stdout vazio, e stderr vazio quando 0. Sem transcritos, `real: pulada, 0 transcritos`.
 - **`hooks/testa-gates-matcher.cjs`**: em `TETOS`, `Bash: 14` vira `Bash: 15` e `PowerShell: 8` vira `PowerShell: 9`. Em `EXAMINA`, acrescente `'gate-orquestrador.cjs': SHELL,`. No comentário do topo, acrescente: `// 2026-12-22 (trava-orquestrador, D4): Bash 14 -> 15 e PowerShell 8 -> 9 com gate-orquestrador.cjs; leitura e busca seguem em 0.`. O laço "ignora" manda `agent_id`, então para este gate ele não prova nada; o controle é o caso `Read passa mesmo com a sequência cheia` da bateria própria.
+- **`hooks/testa-gate-worktree.sh` e `scripts/testa-setup-entrevista.sh`** (emenda da integração): as duas copiam `hooks/lib` inteiro sem `scripts/lib`, e o `conferir-caixas` acusa o require do módulo da tarefa 2. Nenhuma carrega o módulo; cada uma ganha uma linha `# caixa-sem: scripts/lib/uso-contexto.cjs — <motivo>` antes do `cp`.
 - **`hooks/testa-titulo-sessao-registro.sh`**: `"PreToolUse":19` vira `"PreToolUse":20`, com a linha de comentário antes do `if`: `# Em 2026-12-22 (trava-orquestrador): PreToolUse 19 -> 20 com hooks/gate-orquestrador.cjs (matcher Bash|PowerShell, no fim do grupo).`
 - **`scripts/testa-conferir-categoria.sh`**: 72 vira 73 e 28 guia vira 29 no título da seção 1, na linha `conta as 72 pecas`, no `if`, na mensagem de ok e na de falha. No histórico do topo, depois da linha `72 e 41 sensor desde 2026-12-21`, acrescente `#      73 e 29 guia desde 2026-12-22: entrou hooks/gate-orquestrador.cjs, hook de PreToolUse (recusa uma vez, antes do ato) — guia.`
 
