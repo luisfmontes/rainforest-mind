@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.44.2 — 2026-12-22
+
+Só teste; nada muda no uso.
+
+- **`hooks/testa-forma-gates.cjs` confere o `git add` da própria caixa.** Se ele falhava, a bateria seguia com o stage vazio e acusava o gate de mensagem de commit. Agora ela diz que o `git add` falhou e com que erro, e mostra o stderr do gate que deixou passar o que devia barrar.
+
 ## 2.44.1 — 2026-12-22
 
 A config do repositório não roda mais programa dentro dos gates e dos avisos.
