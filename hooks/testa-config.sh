@@ -235,15 +235,18 @@ echo "== hooks.json: o hook de ferramentas so dispara em Bash =="
 # `\` e `:` e vira sintaxe quebrada dentro de string de script.
 hjson() { node -e "$1" "$SRC/hooks/hooks.json" 2>&1; }
 
-MATCHER="$(hjson '
-  const h = require(process.argv[1]).hooks;
-  const blocos = (h.PreToolUse || []).filter(b => b.hooks.some(x => x.command.includes("ferramentas-consulta.cjs")));
-  process.stdout.write(blocos.length === 1 ? String(blocos[0].matcher) : "blocos:" + blocos.length);
-')"
+# Desde 2026-12-20 (#811 P1) os gates de shell e escrita rodam dentro de
+# hooks/despachante.cjs, e a tabela deles com o matcher de cada um mora em
+# hooks/despachante-gates.json. O caso confere a tabela, não o hooks.json.
+MATCHER="$(node -e '
+  const t = require(process.argv[1]);
+  const g = t.filter(x => x.arquivo === "hooks/ferramentas-consulta.cjs");
+  process.stdout.write(g.length === 1 ? String(g[0].matcher) : "entradas:" + g.length);
+' "$SRC/hooks/despachante-gates.json" 2>&1)"
 if [ "$MATCHER" = "Bash" ]; then
-  ok=$((ok+1)); echo "  ok   ferramentas-consulta esta em bloco proprio com matcher Bash"
+  ok=$((ok+1)); echo "  ok   ferramentas-consulta esta na tabela do despachante com matcher Bash"
 else
-  falhou=$((falhou+1)); echo "  FALHA matcher do ferramentas-consulta veio '$MATCHER', esperava 'Bash'"
+  falhou=$((falhou+1)); echo "  FALHA matcher do ferramentas-consulta na tabela veio '$MATCHER', esperava 'Bash'"
 fi
 
 OUTROS="$(hjson '

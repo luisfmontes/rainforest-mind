@@ -1,0 +1,140 @@
+{
+  "slug": "2026-12-20-despachante-unico",
+  "titulo": "Despachante único de hooks (#811 P1)",
+  "criado_em": "2026-12-20",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-20-despachante-unico.md",
+    "em": "2026-12-20"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-20-despachante-unico.md",
+    "tarefas": 4,
+    "paralelas": [],
+    "em": "2026-12-20"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-22",
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "2faf5a1e",
+        "iteracao": 1,
+        "sessao": "af097d48-e740-42fd-aafa-8d6c98d07537",
+        "ts": "2026-12-20T12:01:54.236Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "2faf5a1e",
+        "iteracao": 1,
+        "sessao": "af097d48-e740-42fd-aafa-8d6c98d07537",
+        "ts": "2026-12-20T12:01:54.236Z"
+      }
+    ],
+    "em": "2026-12-22",
+    "tarefas_ok": 4,
+    "tarefas": 4,
+    "comando": "node hooks/testa-despachante.cjs",
+    "saida": "== resultado: 176 ok, 0 falha(s) ==",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-despachante.cjs, equivalencia: pkill node barra pelo gate-matar-por-nome [worker]"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-gates-matcher.cjs, gate-worktree casa NotebookEdit"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-conferir-categoria.sh, caso 1, conta as 74 pecas"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto e versao, sem comportamento a inverter"
+      }
+    ],
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "c904a7c9014ea309fb52c8c16d2fbe13cd682829",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a71d03c317998e08d",
+        "veredito": "ok",
+        "em": "2026-12-22",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a71d03c317998e08d.jsonl"
+      }
+    ],
+    "em": "2026-12-22",
+    "achados": 4,
+    "base": "1b65d47417e37378736e8cdc1eff043612e3ad48",
+    "head": "c904a7c9014ea309fb52c8c16d2fbe13cd682829",
+    "residuos": [
+      "[baixa] despachante descarta stdout do worker; nenhum gate escreve stdout hoje (D5, registro)",
+      "[baixa] casaMatcher repetida em testa-despachante e testa-gates-matcher; deliberada para referencia independente",
+      "[baixa] CLI sem .catch em rodarGates: excecao sincrona sai 1 sem nome do gate; nao barra (D5)",
+      "[baixa] CHANGELOG 1,8 s e CPU, no contexto da frase",
+      "[baixa] composicao exit 1 so com gates sinteticos; nenhum gate real sai com outro codigo"
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7d58e03e75c6cdd4",
+            "veredito": "ok",
+            "em": "2026-12-20",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/af097d48-e740-42fd-aafa-8d6c98d07537/subagents/agent-a7d58e03e75c6cdd4.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad5fddea4f0fc7120",
+            "veredito": "reprovado",
+            "em": "2026-12-22",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ad5fddea4f0fc7120.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-22",
+    "comando": "node hooks/testa-despachante.cjs",
+    "sensor_externo": "node hooks/testa-despachante.cjs",
+    "saida": "== resultado: 176 ok, 0 falha(s) == exit 0, 17 linhas cobertura. T1: pkill node exit 2, git status exit 0; T2: Bash 1 Write 1 Task 3 Read 0, iguais, testa-gates-matcher 123 ok, testa-config 88 ok, testa-gate-issue-no-pr 10 ok, testa-titulo-sessao-registro exit 0; T3: conferir-categoria 74 pecas, testa-conferir-categoria 14 ok; T4: conferir-versao exit 0, variavel nos tres arquivos",
+    "head": "c904a7c9014ea309fb52c8c16d2fbe13cd682829"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-22"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-22",
+      "de": "revisar",
+      "motivo": "merge da main 2.43.0: a trava do orquestrador entrou como 17º gate e a entrada da tabela ganhou prazoMs (D10)"
+    }
+  ]
+}

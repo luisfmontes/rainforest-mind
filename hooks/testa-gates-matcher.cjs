@@ -14,6 +14,9 @@ const { caminhoExecutavel } = require('./lib/resolver-executavel.cjs');
 
 const HOOKS = __dirname;
 const pre = JSON.parse(fs.readFileSync(path.join(HOOKS, 'hooks.json'), 'utf8')).hooks.PreToolUse || [];
+// Desde a 2.44.0 os 17 gates de shell e escrita não estão no hooks.json: rodam dentro de
+// hooks/despachante.cjs, e a lista de cada um com o matcher mora em despachante-gates.json.
+const REGISTRO = JSON.parse(fs.readFileSync(path.join(HOOKS, 'despachante-gates.json'), 'utf8'));
 
 let ok = 0;
 let falhas = 0;
@@ -36,7 +39,7 @@ function processos(ferramenta) {
 // Teto (P3)
 const TETOS = {
   Read: 0, Grep: 0, Glob: 0, WebFetch: 0, WebSearch: 0, TodoWrite: 0, mcp__x__y: 0,
-  Bash: 15, PowerShell: 9, Write: 4, Edit: 4, MultiEdit: 4, NotebookEdit: 3, Task: 3, Agent: 3,
+  Bash: 1, PowerShell: 1, Write: 1, Edit: 1, MultiEdit: 1, NotebookEdit: 1, Task: 3, Agent: 3,
 };
 for (const [f, teto] of Object.entries(TETOS)) {
   const p = processos(f);
@@ -55,11 +58,26 @@ const EXAMINA = {
   'gate-publicacao-destino.cjs': [...SHELL, 'Write', 'Edit', 'MultiEdit'],
   'gate-repo-alheio.cjs': ESCRITA,
   'gate-fechar-issue.cjs': SHELL,
+  'ferramentas-consulta.cjs': ['Bash'],
+  'gate-busca-raiz.cjs': ['Bash'],
+  'gate-bateria-sem-timeout.cjs': ['Bash'],
+  'gate-subagente-sem-gh.cjs': ['Bash'],
+  'gate-issue-no-pr.cjs': ['Bash'],
+  'gate-subagente-sem-instalar.cjs': SHELL,
+  'gate-matar-por-nome.cjs': SHELL,
+  'aviso-fluxo.cjs': ESCRITA,
   'gate-orquestrador.cjs': SHELL,
 };
+// Casa quando o gate está no registro com matcher que casa a ferramenta E o bloco do
+// despachante no hooks.json casa a ferramenta: as duas pontas precisam estar certas.
+const casaMatcher = (m, f) => new RegExp(`^(?:${m})$`).test(f);
+const blocosDespachante = pre.filter((b) => (b.hooks || []).some((h) => String(h.command).includes('despachante.cjs')));
 for (const [gate, ferramentas] of Object.entries(EXAMINA)) {
   for (const f of ferramentas) {
-    checa(`${gate.replace(/\.cjs$/, '')} casa ${f}`, processos(f).includes(gate));
+    const noRegistro = REGISTRO.some((g) => g.arquivo === `hooks/${gate}` && casaMatcher(g.matcher, f));
+    const noDespachante = blocosDespachante.some((b) => casaMatcher(b.matcher, f));
+    checa(`${gate.replace(/\.cjs$/, '')} casa ${f}`, noRegistro && noDespachante,
+      `registro=${noRegistro} despachante=${noDespachante}`);
   }
 }
 
