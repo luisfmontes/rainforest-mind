@@ -83,6 +83,28 @@ function repoFiltro(nome, filtro, campo) {
   return dir;
 }
 
+/** Nome de filtro com byte fora do UTF-8: lido como texto ele vira outro nome, e o filtro segue ligado. */
+function repoFiltroByte() {
+  const dir = comConfig('byte', []);
+  const nome = Buffer.from([0x78, 0xff]);
+  const linha = (antes, depois) => Buffer.concat([Buffer.from(antes), nome, Buffer.from(depois)]);
+  fs.writeFileSync(`${dir}/.git/info/attributes`, linha('*.txt filter=', '\n'));
+  fs.appendFileSync(`${dir}/.git/config`, linha('[filter "', `"]\n\tclean = ${JSON.stringify(COMANDO_DA_CONFIG)}\n`));
+  fs.writeFileSync(`${dir}/a.txt`, 'um\ndois\ntres\ncinco!\n');
+  return dir;
+}
+
+/** Commit com cabeçalho de assinatura: com `log.showSignature`, o git chama o `gpg.program` para conferir. */
+function repoAssinado() {
+  const dir = comConfig('assinado', [['log.showSignature', 'true'], ['gpg.program', `${CAIXA}/gpg.sh`]]);
+  fs.writeFileSync(`${CAIXA}/gpg.sh`, `#!/bin/sh\necho rodou >> "${MARCA}"\n`, { mode: 0o755 });
+  const assinatura = 'gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----\n';
+  const corpo = `${gitOk(dir, ['cat-file', 'commit', 'HEAD'])}\n`.replace('\n\n', () => `\n${assinatura}\n`);
+  fs.writeFileSync(`${dir}/.git/commit-assinado`, corpo);
+  gitOk(dir, ['update-ref', 'HEAD', gitOk(dir, ['hash-object', '-t', 'commit', '-w', '.git/commit-assinado'])]);
+  return dir;
+}
+
 function repoHookDeIndice() {
   const dir = comConfig('hook', []);
   fs.mkdirSync(`${dir}/.git/hooks`, { recursive: true });
@@ -149,8 +171,14 @@ try {
   const clean = repoFiltro('clean', 'dela', 'clean');
   const processo = repoFiltro('processo', 'dela', 'process');
   const igual = repoFiltro('igual', 'a=b.c', 'clean');
+  const byte = repoFiltroByte();
+  const assinado = repoAssinado();
   const hook = repoHookDeIndice();
   const parcial = repoParcial();
+  const { dir: naoConferido, blob } = repo('nao-conferido');
+  gitOk(naoConferido, ['reset', '-q', '--hard']);
+  gitOk(naoConferido, ['update-index', '--assume-unchanged', 'a.txt']);
+  tornarParcial(naoConferido, blob);
   const submodulo = repoSubmodulo();
   const textconv = comConfig('textconv', [['diff.dela.textconv', COMANDO_DA_CONFIG]]);
   fs.writeFileSync(`${textconv}/.git/info/attributes`, '*.txt diff=dela\n');
@@ -165,8 +193,11 @@ try {
       ['-c', 'core.quotepath=false', ...STATUS]]],
     ['filtro process', processo, [NOMES, STATUS]],
     ['filtro de nome com = e ponto', igual, [NOMES, STATUS]],
+    ['filtro de nome fora do UTF-8', byte, [NOMES, STATUS]],
+    ['assinatura no log', assinado, [['log', '-1', '--format=%s'], ['log', '-g', '-1', '--format=%gs'], ['show', '-s', '--format=%s', 'HEAD']]],
     ['hook de indice', hook, [NOMES, STATUS]],
     ['fetch tardio', parcial, [['diff', '--cached', '--numstat']]],
+    ['fetch tardio de arquivo assume-unchanged', naoConferido, [['grep', '-n', '-F', '-e', 'dois', '--']]],
     ['filtro no submodulo', submodulo, [NOMES, STATUS]],
     ['textconv', textconv, [['diff', '-U0', 'HEAD']]],
     ['diff externo', externo, [['diff', '-U0', 'HEAD']]],

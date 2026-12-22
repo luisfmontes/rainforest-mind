@@ -136,8 +136,10 @@ function executar(nome, args, opts = {}) {
 //   - config de um submódulo: o status e o diff entram nele, daí o `--ignore-submodules=dirty`.
 const COMPARA_O_DISCO = new Set(['diff', 'status', 'hash-object']);
 
+const SEM_PROGRAMA = ['core.fsmonitor=false', 'core.hooksPath=/dev/null', 'log.showSignature=false'].flatMap((par) => ['-c', par]);
+
 function rodarGitDeHook(dir, args, env, opcoes) {
-  return spawnSync(caminhoExecutavel('git'), ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', dir, ...args], {
+  return spawnSync(caminhoExecutavel('git'), [...SEM_PROGRAMA, '-C', dir, ...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
     windowsHide: true,
@@ -148,13 +150,15 @@ function rodarGitDeHook(dir, args, env, opcoes) {
 }
 
 // O nome do filtro é do dono da config e aceita `=`, que o `-c` cortaria: por isso vai por variável.
-// null quando a config não pôde ser lida.
+// null quando a config não pôde ser lida, ou quando ela tem byte fora do UTF-8: o nome lido seria outro.
 function ambienteSemFiltros(dir, env, opcoes) {
-  const r = rodarGitDeHook(dir, ['config', '-z', '--name-only', '--get-regexp', '^filter[.]'], env, opcoes);
+  const r = rodarGitDeHook(dir, ['config', '-z', '--name-only', '--get-regexp', '^filter[.]'], env, { ...opcoes, encoding: 'buffer' });
   if (r.status === 1) return env; // nenhum filtro
   if (r.status !== 0) return null;
+  const texto = r.stdout.toString('utf8');
+  if (!Buffer.from(texto, 'utf8').equals(r.stdout)) return null;
   const nomes = new Set();
-  for (const chave of r.stdout.split('\0')) {
+  for (const chave of texto.split('\0')) {
     const m = /^filter[.]([^]*)[.][^.]+$/.exec(chave);
     if (m) nomes.add(m[1]);
   }
