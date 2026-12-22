@@ -404,6 +404,37 @@ checa('linha maior que o bloco de leitura não parte a conta', () => {
   aviso(roda(payloadDe(transcrito([humanoAb, ...lote(6), enorme, ...lote(5)]))), '11 chamadas seguidas');
 });
 
+// Recusa que o gate grava no transcrito (hooks/lib/sequencia-orquestrador.cjs, MARCA_RECUSA).
+const recusaDoGate = () => ({
+  isSidechain: false,
+  type: 'user',
+  message: {
+    role: 'user',
+    content: [{
+      type: 'tool_result',
+      content: 'PreToolUse:Bash hook error: [node "C:\\Users\\X\\.claude\\plugins\\cache\\rainforest-mind\\rainforest-mind\\2.43.0/hooks/gate-orquestrador.cjs"]: trava do orquestrador: 10 chamadas seguidas sem despachar agente, com 126 mil tokens de contexto.',
+      is_error: true,
+      tool_use_id: 'toolu_x',
+    }],
+  },
+});
+
+checa('recusa do gate na sequência cala o aviso da 11ª chamada', () => {
+  aviso(roda(payloadDe(transcrito([humanoAb, ...lote(11)]))), '11 chamadas seguidas');
+  nada(roda(payloadDe(transcrito([humanoAb, ...lote(11), recusaDoGate()]))));
+});
+
+checa('recusa só no payload cala o aviso da 11ª chamada', () => {
+  aviso(roda(payloadDe(transcrito([humanoAb, ...lote(11)]))), '11 chamadas seguidas');
+  nada(roda(payloadDe(transcrito([humanoAb, ...lote(11)]), {
+    tool_calls: [{ tool_name: 'Bash', tool_use_id: 't', tool_input: {}, tool_response: 'trava do orquestrador: 10 chamadas seguidas' }],
+  })));
+});
+
+checa('depois da recusa, o aviso da 21ª chamada continua', () => {
+  aviso(roda(payloadDe(transcrito([humanoAb, ...lote(10), recusaDoGate(), ...lote(11)]))), '21 chamadas seguidas');
+});
+
 checa('registro em hooks.json: PostToolBatch com um bloco sem matcher; PostToolUse com 2', () => {
   const h = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8')).hooks;
   const b = h.PostToolBatch;
