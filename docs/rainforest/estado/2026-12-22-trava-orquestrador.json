@@ -11,7 +11,15 @@
     "em": "2026-12-22"
   },
   "plano": {
-    "status": "pendente"
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-22-trava-orquestrador.md",
+    "tarefas": 5,
+    "paralelas": [
+      1,
+      2,
+      4
+    ],
+    "em": "2026-12-22"
   },
   "executar": {
     "status": "pendente"
