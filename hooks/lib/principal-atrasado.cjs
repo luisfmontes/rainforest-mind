@@ -126,20 +126,8 @@ function linhas({ cwd }) {
     const principal = resolverPrincipal(cwd);
     if (!principal) return resultado;
 
-    // Contar commits atrás de origin/main (sem fetch)
-    let atras = 0;
-    try {
-      const countOutput = execFileSync(caminhoExecutavel('git'), ['rev-list', '--count', 'HEAD..origin/main'], {
-        cwd: principal,
-        encoding: 'utf8',
-        timeout: 3000,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim();
-
-      atras = parseInt(countOutput, 10) || 0;
-    } catch {
-      // sem origin/main ou erro, continua
-    }
+    // Contar commits atrás de origin/main (sem fetch, nem o de objeto que falta); sem origin/main, 0
+    const atras = parseInt(gitDeHook(principal, ['rev-list', '--count', 'HEAD..origin/main'], { timeout: 3000 }), 10) || 0;
 
     // O bloco de `mutacao:` do plano aponta para a comparação abaixo. NAO repita
     // o literal dela em comentário nenhum deste arquivo: conferir-mutacao.cjs

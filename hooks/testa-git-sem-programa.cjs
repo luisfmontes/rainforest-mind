@@ -16,6 +16,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { gitDeHook } = require('./lib/resolver-executavel.cjs');
 const { linhas: linhasPrincipal } = require('./lib/principal-atrasado.cjs');
+const { arquivosTocadosPeloDiff } = require('./lib/achados-revisor.cjs');
 
 const norm = (p) => p.replace(/\\/g, '/');
 const CAIXA = norm(fs.mkdtempSync(path.join(os.tmpdir(), 'git-sem-programa-')));
@@ -131,6 +132,19 @@ function repoDiffNoSubmodulo() {
   return dir;
 }
 
+/** Clone parcial em que `origin/main` aponta para um commit que falta: contar ou comparar o histórico o busca. */
+function repoHistoricoParcial() {
+  const { dir } = repo('historico');
+  gitOk(dir, ['checkout', '-q', '-b', 'outra']);
+  gitOk(dir, ['commit', '-qm', 'publicado']);
+  const falta = gitOk(dir, ['rev-parse', 'HEAD']);
+  gitOk(dir, ['checkout', '-q', 'main']);
+  gitOk(dir, ['branch', '-qD', 'outra']);
+  gitOk(dir, ['update-ref', 'refs/remotes/origin/main', falta]);
+  tornarParcial(dir, falta);
+  return dir;
+}
+
 function repoHookDeIndice() {
   const dir = comConfig('hook', []);
   fs.mkdirSync(`${dir}/.git/hooks`, { recursive: true });
@@ -216,6 +230,7 @@ try {
   const { dir: renomeado, blob: blobRenomeado } = repo('renomeado');
   gitOk(renomeado, ['mv', 'a.txt', 'b.txt']);
   tornarParcial(renomeado, blobRenomeado);
+  const historico = repoHistoricoParcial();
   const comTrilho = repoFiltro('com-trilho', 'dela', 'clean');
   fs.mkdirSync(`${comTrilho}/docs/rainforest/estado`, { recursive: true });
   const externo = comConfig('externo', [['diff.external', COMANDO_DA_CONFIG]]);
@@ -234,6 +249,7 @@ try {
     ['hook de indice', hook, [NOMES, STATUS]],
     ['fetch tardio', parcial, [['diff', '--cached', '--numstat']]],
     ['fetch tardio de arquivo assume-unchanged', naoConferido, [['grep', '-n', '-F', '-e', 'dois', '--']]],
+    ['fetch tardio de commit', historico, [['rev-list', '--count', 'HEAD..origin/main'], ['merge-base', 'HEAD', 'origin/main']]],
     ['filtro no submodulo', submodulo, [NOMES, STATUS]],
     ['fsmonitor do repositorio pai', `${pai}/sub`, [['rev-parse', '--show-superproject-working-tree']]],
     ['textconv', textconv, [['diff', '-U0', 'HEAD']]],
@@ -261,6 +277,38 @@ try {
   preparar(ordenado);
   linhasPrincipal({ cwd: ordenado });
   caso('principal-atrasado: branch.sort nao roda o programa', !rodou(), 'rodou');
+  preparar(historico);
+  linhasPrincipal({ cwd: historico });
+  caso('principal-atrasado: fetch tardio nao roda o programa', !rodou(), 'rodou');
+  preparar(historico);
+  arquivosTocadosPeloDiff(historico);
+  caso('achados-revisor: fetch tardio nao roda o programa', !rodou(), 'rodou');
+
+  // Fora do gitDeHook só fica o comando que não lê objeto, índice nem árvore. Quem precisar de outro
+  // usa o gitDeHook, ou entra aqui com o motivo.
+  console.log('== nenhum hook chama o git direto para ler o repositorio ==');
+  const SEM_LEITURA = /^'(rev-parse|symbolic-ref|worktree)'(?!.*(superproject|\^\{|:))/;
+  const EXCECOES = {
+    'resolver-executavel.cjs': 'e o proprio gitDeHook',
+    'gate-verificador-staged.cjs': 'existe para rodar os verificadores do repositorio',
+  };
+  const diretas = [];
+  let chamadas = 0;
+  for (const pasta of [__dirname, path.join(__dirname, 'lib')]) {
+    for (const nome of fs.readdirSync(pasta).filter((n) => n.endsWith('.cjs') && !n.startsWith('testa-') && !EXCECOES[n])) {
+      const fonte = fs.readFileSync(path.join(pasta, nome), 'utf8').replace(/"/g, "'");
+      // O embrulho `git(dir, args)` não diz o comando: valem os argumentos de quem o chama.
+      const embrulhos = [...fonte.matchAll(/function (\w+)\([^)]*\bargs\b[^)]*\)\s*\{[^}]*caminhoExecutavel\('git'\)/g)].map((m) => m[1]);
+      const inicios = [`caminhoExecutavel\\('git'\\),`, ...embrulhos.map((n) => `(?<!function )\\b${n}\\([^\\[\\n]*,`)];
+      for (const m of fonte.matchAll(new RegExp(`(?:${inicios.join('|')})\\s*\\[([^\\]]*)\\]`, 'g'))) {
+        const args = m[1].replace(/\s+/g, ' ').replace(/^ ?(?:'-[cC]', ?[^,]+, ?)*/, '').trim();
+        if (args === '...args') continue;
+        chamadas += 1;
+        if (args !== "'--version'" && !SEM_LEITURA.test(args)) diretas.push(`${nome}: ${args}`);
+      }
+    }
+  }
+  caso(`${chamadas} chamadas diretas, todas sem leitura`, chamadas > 20 && diretas.length === 0, diretas.join(' | '));
 
   console.log('== gate: a config do repositorio medido nao roda programa ==');
   const commit = bash("git commit -m 'Ajusta o arquivo de teste'");

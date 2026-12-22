@@ -156,13 +156,9 @@ function caminhoDoCabecalho(linha) {
 
 /** Base da entrega: merge-base(HEAD, origin/<padrão>). null se não resolver. */
 function baseDoDiff(cwd) {
-  const git = caminhoExecutavel('git');
-  const opts = { cwd, encoding: 'utf8', stdio: 'pipe' };
-  const sym = spawnSync(git, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], opts);
-  const padrao = sym.status === 0 && sym.stdout.trim() ? sym.stdout.trim().replace(/^origin\//, '') : 'main';
-  const mb = spawnSync(git, ['merge-base', 'HEAD', `origin/${padrao}`], opts);
-  if (mb.status !== 0) return null;
-  return mb.stdout.trim() || null;
+  const sym = (gitDeHook(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']) || '').trim();
+  const padrao = sym ? sym.replace(/^origin\//, '') : 'main';
+  return (gitDeHook(cwd, ['merge-base', 'HEAD', `origin/${padrao}`]) || '').trim() || null;
 }
 
 /**

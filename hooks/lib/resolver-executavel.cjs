@@ -131,7 +131,8 @@ function executar(nome, args, opts = {}) {
 //   - `core.fsmonitor`: diff, status e check-ignore;
 //   - `filter.<nome>.clean`/`process`: diff e status que comparam o arquivo do disco, e hash-object;
 //   - hook `post-index-change`: diff e status que regravam o índice;
-//   - busca de objeto que falta em clone parcial (`core.sshCommand` ou o transporte do remote);
+//   - busca de objeto que falta em clone parcial (`core.sshCommand` ou o transporte do remote): todo
+//     comando que lê objeto, inclusive rev-list e merge-base, que só andam pelo histórico;
 //   - `diff.external`, `diff.<nome>.command` e `textconv`: diff com conteúdo;
 //   - config de um submódulo: o status e o diff entram nele, daí o `--ignore-submodules=dirty`. Com
 //     `diff.submodule=diff`, o diff com conteúdo roda outro git lá dentro, daí o `--submodule=short`;
