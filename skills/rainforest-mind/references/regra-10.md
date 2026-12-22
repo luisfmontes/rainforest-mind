@@ -13,11 +13,12 @@
 <!-- /indice -->
 
 Regra permanente, sem precisar ativar
-nada: toda task mecânica (implementar, editar, configurar, pesquisar e
-agir) é despachada no agente **`rainforest-mind:executor`** (subagent_type
+nada: task mecânica (implementar, editar, configurar, pesquisar e
+agir) que passa de um dos limiares abaixo (3.000 tokens ou 8 chamadas) é
+despachada no agente **`rainforest-mind:executor`** (subagent_type
 do Agent tool) — haiku com o método de trabalho embutido no system prompt
 (`agents/executor.md`, destilado do fable-method, MIT; os itens do método
-moram lá, e mudam lá). Review/QA em sonnet via **`rainforest-mind:revisor`**
+moram lá, e mudam lá). Abaixo dos dois, a janela principal faz. Review/QA em sonnet via **`rainforest-mind:revisor`**
 (`agents/revisor.md` — julga o código e reporta, não conserta). Testes de
 uma entrega → **`rainforest-mind:tester`** (`agents/tester.md`, sonnet —
 escreve os testes que faltam e commita os testes, não conserta o código).

@@ -10,6 +10,11 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.42.2 — 2026-12-22
+
+- A elaboração da regra 10 mandava despachar toda task mecânica, contra o núcleo: agora diz que só vai para agente a que passa de 3.000 tokens ou 8 chamadas, e que abaixo disso a janela principal faz.
+- A statusline volta a mostrar em dezembro o prazo que cai em janeiro: data `DD/MM` sem ano era lida sempre no ano corrente, virava data passada e o alarme não acendia.
+
 ## 2.42.1 — 2026-12-21
 
 - **A varredura do `brainstorm` não grava mais título de ideia em arquivo versionado (#838).** O `varrer.cjs` punha o `id` e o título das ideias que casavam em `docs/rainforest/varredura/<slug>.txt`, que vai para o git. Agora eles saem só no terminal, e o arquivo leva a contagem. As varreduras já gravadas não mudam: se o seu repositório é público, confira essa pasta.
