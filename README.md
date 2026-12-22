@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.43.0-1e5c3f?style=flat-square" alt="versão 2.43.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.44.0-1e5c3f?style=flat-square" alt="versão 2.44.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -181,6 +181,8 @@ mesmo assim**.
 > deveria travar, ela não trava nada. **Exit code não se argumenta.**
 
 As baterias dos gates rodam em Windows + Git Bash (ambiente do CI: `runs-on: windows-latest`); Linux e macOS não são medidos. Cada gate declara seu modelo de ameaça nos docblocks.
+
+Os 17 gates de shell e de escrita listados em `hooks/despachante-gates.json` rodam num processo só, o `hooks/despachante.cjs`, com um `worker_thread` por gate; a tabela abaixo traz os principais, mais `portaria` e `gate-teto-despachos`, que cuidam de `Task` e `Agent` e seguem em processo próprio. Uma chamada de `Bash` passou de 15 processos do plugin para 1. Esse arquivo guarda o `matcher` de cada gate e aceita um prazo por gate (`prazoMs`), que vale também para o gate parado num programa externo. Gate que quebra ou estoura o prazo não barra, como o harness faz com hook que falha, e o despachante diz o nome dele. `RAINFOREST_DESPACHANTE_OFF=1` volta a rodar cada gate num processo próprio.
 
 | Hook (`PreToolUse`, exit 2) | Barra |
 |---|---|

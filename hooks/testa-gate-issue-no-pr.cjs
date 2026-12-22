@@ -165,11 +165,16 @@ teste('I: chave gate-issue-no-pr desligada no projeto → exit 0', () => {
   }
 });
 
-teste('R: hooks.json registra o gate no matcher Bash do PreToolUse', () => {
+// Desde 2026-12-20 (#811 P1) o gate roda dentro de hooks/despachante.cjs: a tabela
+// hooks/despachante-gates.json diz o matcher dele, e o bloco do despachante no hooks.json
+// precisa casar Bash para o processo do despachante subir.
+teste('R: despachante-gates.json registra o gate com matcher Bash e o bloco do despachante casa Bash', () => {
+  const tabela = JSON.parse(fs.readFileSync(path.join(__dirname, 'despachante-gates.json'), 'utf8'));
+  const entrada = tabela.find((g) => g.arquivo === 'hooks/gate-issue-no-pr.cjs');
+  assert(entrada && entrada.matcher === 'Bash', 'gate-issue-no-pr.cjs não está na tabela do despachante com matcher Bash');
   const hj = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
-  const grupos = hj.hooks.PreToolUse.filter((g) => g.matcher === 'Bash');
-  const registrado = grupos.some((g) => g.hooks.some((h) => h.command.includes('gate-issue-no-pr.cjs')));
-  assert(registrado, 'gate-issue-no-pr.cjs não está no matcher Bash do PreToolUse');
+  const bloco = hj.hooks.PreToolUse.find((g) => g.hooks.some((h) => h.command.includes('despachante.cjs')));
+  assert(bloco && new RegExp(`^(?:${bloco.matcher})$`).test('Bash'), 'bloco do despachante no hooks.json não casa Bash');
 });
 
 fs.rmSync(caixa, { recursive: true, force: true });

@@ -85,7 +85,23 @@ function hooksDoManifesto(raiz) {
   const re = /\$\{CLAUDE_PLUGIN_ROOT\}\/((?:hooks|scripts)\/[A-Za-z0-9_.-]+\.cjs)/g;
   let m;
   while ((m = re.exec(texto))) achados.add(m[1]);
+  for (const g of gatesDoDespachante(raiz)) achados.add(g);
   return [...achados].sort();
+}
+
+/**
+ * Os gates que o hooks/despachante.cjs roda (hooks/despachante-gates.json, design
+ * 2026-12-20-despachante-unico, D3). Saíram do hooks.json para a tabela do despachante e
+ * continuam peças: sem isto, eles sumiriam do conjunto e dos sensores do estado.cjs.
+ * Arquivo ausente ou ilegível (sandbox sem ele): nenhum.
+ */
+function gatesDoDespachante(raiz) {
+  try {
+    const tabela = JSON.parse(fs.readFileSync(path.join(raiz, 'hooks', 'despachante-gates.json'), 'utf8'));
+    return Array.isArray(tabela) ? tabela.map((g) => g && g.arquivo).filter((a) => typeof a === 'string') : [];
+  } catch (_) {
+    return [];
+  }
 }
 
 /** Todo scripts/conferir-*.cjs presente no disco (inclui este arquivo). */
@@ -176,4 +192,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { hooksDoManifesto, conferidoresDoDisco, vigiasDoDisco, lerMarca, CATEGORIAS_VALIDAS };
+module.exports = { hooksDoManifesto, gatesDoDespachante, conferidoresDoDisco, vigiasDoDisco, lerMarca, CATEGORIAS_VALIDAS };

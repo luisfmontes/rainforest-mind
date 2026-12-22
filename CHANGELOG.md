@@ -10,6 +10,18 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.44.0 — 2026-12-22
+
+Os gates do `PreToolUse` rodam num processo só (#811, P1).
+
+- **`hooks/despachante.cjs`** substitui, no `hooks.json`, as entradas dos 17 gates de shell e de escrita. Ele lê o payload uma vez e roda cada gate num `worker_thread`, todos em paralelo. Uma chamada de `Bash` passou de 15 processos do plugin para 1; `Write` e `Edit` passaram para 1. O bloco `Task|Agent` não mudou.
+- **Nenhum gate mudou.** Cada um continua lendo o próprio stdin e saindo pelo próprio `process.exit`, e continua rodando sozinho como antes. Uma bateria de equivalência compara, caso a caso, a saída do despachante com a de cada gate rodado como processo, byte a byte.
+- **Bloqueio igual ao de antes.** Se algum gate sai 2, a chamada é barrada com as recusas de todos os que barraram. Gate que lança exceção ou estoura o prazo não barra, como o harness faz com hook que falha, e a mensagem diz o nome dele.
+- **Recuo:** `RAINFOREST_DESPACHANTE_OFF=1` faz o despachante rodar cada gate num processo próprio, com a mesma regra de bloqueio.
+- **O que não mudou:** a CPU do node. Cada worker recarrega os módulos do gate, então o custo fica perto de 1,8 s por chamada de `Bash`, como antes. O que caiu foi a criação de processos. Carregar os gates como módulo, para cortar também a CPU, ficou como a ideia `gates-como-modulo-gate-a-gate`.
+- **A trava do orquestrador é a primeira da lista e mantém o prazo de 5 s.** Ela reconhece a própria recusa pelos primeiros 500 caracteres da mensagem: atrás da recusa de outro gate, a marca sairia desse trecho e ela barraria de novo. A entrada da lista aceita `prazoMs`, um prazo por gate.
+- **O prazo alcança o gate parado num programa externo.** Dentro do worker, `spawnSync`, `execFileSync` e `execSync` ficam limitados ao que resta do prazo: um verificador do repositório que trava não segura a recusa dos outros gates.
+
 ## 2.43.0 — 2026-12-22
 
 - **A janela principal é barrada uma vez quando trabalha sozinha tempo demais (D1 a D7).** Depois de 10 chamadas seguidas sem despachar agente, com 120 mil tokens de contexto ou mais, o próximo comando de terminal é recusado e a mensagem pede a escolha: despachar, ou repetir a chamada, que passa. O aviso de antes foi seguido de despacho em 7 de 86 vezes. Custo: um processo a mais por comando `Bash` ou `PowerShell` (129 ms na mediana na máquina medida); leitura, busca e edição continuam sem ele.
@@ -27,7 +39,7 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
 ## 2.42.0 — 2026-12-21
 
-O orquestrador passa a despachar por número de chamadas, não só por tamanho. A 2.40.0 está reservada para o despachante único.
+O orquestrador passa a despachar por número de chamadas, não só por tamanho. A 2.40.0 não saiu: estava reservada para o despachante único, que saiu na 2.44.0.
 
 - **A regra 10 conta chamadas (D1, D11, D12).** Tarefa de umas 8 chamadas ou mais, inclusive de leitura e busca, vai para agente. O critério de 3.000 tokens continua. O núcleo injetado ficou 3 B menor (5918 B).
 - **Um hook avisa quando a janela principal passa de 10 chamadas seguidas sem despachar, com contexto de 120 mil tokens ou mais (D2 a D7, D9).** Ele roda no evento `PostToolBatch`, um processo por chamada ao modelo, e só avisa. Repete a cada 10 chamadas; despacho de `Agent` e pedido novo zeram a conta.
@@ -36,7 +48,7 @@ O orquestrador passa a despachar por número de chamadas, não só por tamanho. 
 
 ## 2.41.0 — 2026-12-21
 
-O que a revisita ao fork [rainforest-e](https://github.com/johnworkson/rainforest-e) e aos repositórios creditados trouxe de útil. A 2.40.0 está reservada para outro trabalho em andamento.
+O que a revisita ao fork [rainforest-e](https://github.com/johnworkson/rainforest-e) e aos repositórios creditados trouxe de útil.
 
 - **A catraca de mutação lê a linha final do pytest (D1).** Mutação que falhava rápido com `1 failed, 4 passed in 2.31s` saía como "suspeita de corte de shell".
 - **A recusa da catraca diz a causa (D2).** O fechamento separa mutante sobrevivente, tarefa sem medição e bateria que o ambiente não rodou, com o número das tarefas. O exit code não mudou.
