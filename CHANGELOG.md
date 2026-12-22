@@ -20,6 +20,7 @@ Os gates do `PreToolUse` rodam num processo só (#811, P1).
 - **Recuo:** `RAINFOREST_DESPACHANTE_OFF=1` faz o despachante rodar cada gate num processo próprio, com a mesma regra de bloqueio.
 - **O que não mudou:** a CPU do node. Cada worker recarrega os módulos do gate, então o custo fica perto de 1,8 s por chamada de `Bash`, como antes. O que caiu foi a criação de processos. Carregar os gates como módulo, para cortar também a CPU, ficou como a ideia `gates-como-modulo-gate-a-gate`.
 - **A trava do orquestrador é a primeira da lista e mantém o prazo de 5 s.** Ela reconhece a própria recusa pelos primeiros 500 caracteres da mensagem: atrás da recusa de outro gate, a marca sairia desse trecho e ela barraria de novo. A entrada da lista aceita `prazoMs`, um prazo por gate.
+- **O prazo alcança o gate parado num programa externo.** Dentro do worker, `spawnSync`, `execFileSync` e `execSync` ficam limitados ao que resta do prazo: um verificador do repositório que trava não segura a recusa dos outros gates.
 
 ## 2.43.0 — 2026-12-22
 

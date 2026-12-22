@@ -10,6 +10,12 @@ A `main` andou da 2.39.0 à 2.43.0 e trouxe o `hooks/gate-orquestrador.cjs` no `
 - Bash de 15 processos para 1; versão 2.44.0;
 - casos novos em `hooks/testa-despachante.cjs`: a trava recusa, libera com 9 chamadas, barra junto de outro gate e não repete a recusa na chamada seguinte ("uma vez: a chamada seguinte passa"); `prazoMs` da entrada vale.
 
+## Emenda de 2026-12-22 (D11)
+A revisão mostrou que gate parado numa chamada síncrona não respeitava o prazo no modo worker. Os itens abaixo valem no lugar dos do texto da tarefa 1:
+- o `BOOT` ganha, antes do `Module._load`, a troca de `spawnSync`, `execFileSync` e `execSync` do `child_process`: cada uma recebe `timeout` igual ao que falta para `workerData.fim` e `killSignal: 'SIGKILL'`, a não ser que o `timeout` do próprio gate seja menor;
+- `workerData` leva também `fim`, que é o instante da criação do worker mais `prazoMs` mais 200 ms;
+- casos novos em `hooks/testa-despachante.cjs`, pelo CLI: "prazo: gate preso em <chamada> nao segura a recusa do outro", para as três chamadas e para `spawnSync` com `timeout` maior, nos dois modos; "prazo: chamada sincrona que termina devolve a saida de sempre, e o timeout menor dela vale"; e, pelo `rodarGates`, "prazo: prazoMs da entrada nao alarga o da chamada".
+
 ## O que não pode quebrar
 - O veredito de cada um dos 16 gates (exit e stderr) é o mesmo rodando como processo e rodando pelo despachante.
 - Nenhum gate dos 16 é editado: `git diff --stat origin/main -- hooks/gate-*.cjs hooks/ferramentas-consulta.cjs hooks/aviso-fluxo.cjs` sai vazio no fim do fluxo.
@@ -25,7 +31,7 @@ O despachante protege contra ele próprio mudar o veredito de algum gate. Fica f
 ## Tarefas
 
 ### 1. Despachante, tabela dos gates e bateria de equivalência [tipo: implementar]
-atende: D1, D3, D4, D5, D6, D7, D8, D10
+atende: D1, D3, D4, D5, D6, D7, D8, D10, D11
 arquivos: `hooks/despachante.cjs`, `hooks/despachante-gates.json`, `hooks/testa-despachante.cjs`
 depende de: nenhuma
 busca:

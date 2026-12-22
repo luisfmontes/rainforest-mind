@@ -15,7 +15,8 @@
  * algum sai 2, o despachante sai 2 com as recusas na ordem da tabela. Gate que lança exceção,
  * sai com outro código ou estoura o prazo não barra, como o harness faz com hook que falha
  * (D5); o despachante sai 1 e diz o nome dele. `prazoMs` na entrada da tabela encurta o prazo
- * daquele gate (D10).
+ * daquele gate (D10). O prazo alcança também o gate parado num programa externo: o worker limita
+ * `spawnSync`, `execFileSync` e `execSync` ao que resta dele (D11).
  *
  * A ordem da tabela é a ordem das recusas na mensagem. gate-orquestrador fica em primeiro (D10):
  * ele acha a própria recusa nos primeiros 500 caracteres do resultado gravado no transcrito.
@@ -31,6 +32,7 @@ const { Worker } = require('worker_threads');
 
 const RAIZ_PLUGIN = path.resolve(__dirname, '..');
 const PRAZO_GATE_MS = 590000; // abaixo dos 600 s do timeout declarado no hooks.json (D6)
+const FOLGA_SINCRONA_MS = 200;
 
 // Roda no worker. A troca do fs.writeSync existe porque aviso-fluxo.cjs escreve a recusa com
 // fs.writeSync(2, ...), que no worker iria direto ao fd 2 do processo, fora da captura.
@@ -49,6 +51,20 @@ fs.writeSync = function (fd, dados, ...resto) {
   if (fd === 2) { process.stderr.write(dados); return Buffer.byteLength(dados); }
   return escrever.call(this, fd, dados, ...resto);
 };
+// O terminate() do worker so vale quando a chamada sincrona volta: sem limite nela, o processo
+// inteiro espera, e a recusa dos outros gates nao sai. A folga deixa o prazo do pai vencer antes.
+const cp = require('child_process');
+for (const nome of ['spawnSync', 'execFileSync', 'execSync']) {
+  const original = cp[nome];
+  cp[nome] = function (...args) {
+    while (args.length > 1 && args[args.length - 1] == null) args.pop();
+    const ultimo = args[args.length - 1];
+    const dela = args.length > 1 && !Array.isArray(ultimo) ? args.pop() : {};
+    const resta = Math.max(1, workerData.fim - Date.now());
+    const limite = dela.timeout > 0 && dela.timeout < resta ? {} : { timeout: resta, killSignal: 'SIGKILL' };
+    return original.call(this, ...args, { ...dela, ...limite });
+  };
+}
 Module._load(workerData.arquivo, null, true);
 `;
 
@@ -67,7 +83,12 @@ function rodarNoWorker(arquivo, entrada, prazoMs) {
     let codigo = null;
     let fimStderr = false;
     let resolvido = false;
-    const worker = new Worker(BOOT, { eval: true, workerData: { entrada, arquivo }, stderr: true, stdout: true });
+    const worker = new Worker(BOOT, {
+      eval: true,
+      workerData: { entrada, arquivo, fim: Date.now() + prazoMs + FOLGA_SINCRONA_MS },
+      stderr: true,
+      stdout: true,
+    });
     const acabar = (forcado) => {
       if (resolvido) return;
       if (!forcado && (codigo === null || !fimStderr)) return;

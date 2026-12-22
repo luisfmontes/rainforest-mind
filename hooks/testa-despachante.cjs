@@ -455,6 +455,13 @@ async function falhaEPrazo() {
       r.codigo === 1 && r.stderr.toString('utf8').includes('preso estourou o prazo de 1500 ms') && dt1 < 10000,
       `codigo ${r.codigo}; ${dt1} ms; stderr ${r.stderr.toString('utf8')}`);
 
+    const t2 = Date.now();
+    r = await rodarGates(entrada, [{ ...preso, prazoMs: 30000 }], { modo, prazoMs: 1500 });
+    const dt2 = Date.now() - t2;
+    caso(`prazo: prazoMs da entrada nao alarga o da chamada [${modo}]`,
+      r.codigo === 1 && r.stderr.toString('utf8').includes('preso estourou o prazo de 1500 ms') && dt2 < 10000,
+      `codigo ${r.codigo}; ${dt2} ms; stderr ${r.stderr.toString('utf8')}`);
+
     r = await rodarGates(entrada, [barra, lanca], { modo });
     caso(`falha nao esconde bloqueio [${modo}]`,
       r.codigo === 2 && r.stderr.toString('utf8').includes('barrei'),
@@ -464,6 +471,54 @@ async function falhaEPrazo() {
       r.codigo === 2 && r.stderr.toString('utf8') === 'barrei\n',
       `codigo ${r.codigo}; stderr ${r.stderr.toString('utf8')}`);
   }
+}
+
+// Pelo CLI, porque o defeito so aparece na saida do processo: o rodarGates resolve no prazo mesmo
+// com o worker parado numa chamada sincrona, e e o process.exit que fica esperando por ele.
+async function presoEmProgramaExterno() {
+  console.log('== prazo: gate parado num programa externo, pelo CLI ==');
+  const dir = `${CAIXA}/cli-preso`;
+  escrever(`${dir}/barra.cjs`, "process.stderr.write('barrei\\n');\nprocess.exit(2);\n");
+  const PARADO = "'setTimeout(() => {}, 25000)'";
+  const chamadas = {
+    'spawnSync': `cp.spawnSync(process.execPath, ['-e', ${PARADO}], { windowsHide: true })`,
+    'spawnSync-com-timeout-maior': `cp.spawnSync(process.execPath, ['-e', ${PARADO}], { windowsHide: true, timeout: 60000 })`,
+    'execFileSync': `cp.execFileSync(process.execPath, ['-e', ${PARADO}], { windowsHide: true })`,
+    'execSync': `cp.execSync('"' + process.execPath + '" -e "setTimeout(() => {}, 25000)"', { windowsHide: true })`,
+  };
+  escrever(`${dir}/despachante.cjs`, fs.readFileSync(DESPACHANTE, 'utf8'));
+  for (const [nome, chamada] of Object.entries(chamadas)) {
+    escrever(`${dir}/${nome}.cjs`, `const cp = require('node:child_process');\n${chamada};\nprocess.exit(0);\n`);
+    escrever(`${dir}/despachante-gates.json`, JSON.stringify([
+      { arquivo: `${dir}/${nome}.cjs`, matcher: 'Bash', prazoMs: 1500 }, { arquivo: `${dir}/barra.cjs`, matcher: 'Bash' }]));
+    for (const [modo, env] of [['worker', {}], ['processo', { RAINFOREST_DESPACHANTE_OFF: '1' }]]) {
+      const t0 = Date.now();
+      const r = await rodarProcesso([`${dir}/despachante.cjs`], JSON.stringify({ tool_name: 'Bash', cwd: PROJ, tool_input: { command: 'x' } }), env);
+      const dt = Date.now() - t0;
+      caso(`prazo: gate preso em ${nome} nao segura a recusa do outro [${modo}]`,
+        r.codigo === 2 && r.stderr.toString('utf8') === 'barrei\n' && dt < 10000,
+        `codigo ${r.codigo}; ${dt} ms; stderr ${r.stderr.toString('utf8')}`);
+    }
+  }
+  // O limite nao pode estragar chamada que termina: argumentos em cada formato que a API aceita.
+  escrever(`${dir}/inteiras.cjs`, `const cp = require('node:child_process');
+const no = process.execPath;
+const saidas = [
+  String(cp.execFileSync(no, ['-p', '1'])).trim(),
+  cp.execFileSync(no, ['-p', '2'], { encoding: 'utf8', timeout: 20000 }).trim(),
+  String(cp.execSync('"' + no + '" -p 3')).trim(),
+  String(cp.spawnSync(no, ['-p', '4'], undefined).stdout).trim(),
+  String(cp.spawnSync('"' + no + '" -p 5', { shell: true }).stdout).trim(),
+];
+let menor = 'nao estourou';
+try { cp.execFileSync(no, ['-e', ${PARADO}], { timeout: 300 }); } catch (e) { menor = e.code; }
+process.stderr.write(saidas.join('') + ' ' + menor);
+process.exit(2);
+`);
+  escrever(`${dir}/despachante-gates.json`, JSON.stringify([{ arquivo: `${dir}/inteiras.cjs`, matcher: 'Bash' }]));
+  const r = await rodarProcesso([`${dir}/despachante.cjs`], JSON.stringify({ tool_name: 'Bash', cwd: PROJ, tool_input: { command: 'x' } }));
+  caso('prazo: chamada sincrona que termina devolve a saida de sempre, e o timeout menor dela vale',
+    r.codigo === 2 && r.stderr.toString('utf8') === '12345 ETIMEDOUT', `codigo ${r.codigo}; stderr ${r.stderr.toString('utf8')}`);
 }
 
 // A equivalencia nao ve isto: a referencia dela usa a mesma ordem da tabela. O gate-orquestrador
@@ -499,6 +554,7 @@ async function payloadIlegivel() {
   await corpus();
   secaoCobertura();
   await falhaEPrazo();
+  await presoEmProgramaExterno();
   await recusaUmaVez();
   await payloadIlegivel();
   console.log(`\n== resultado: ${ok} ok, ${falhas} falha(s) ==`);
