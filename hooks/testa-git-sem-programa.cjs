@@ -208,10 +208,11 @@ const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 
 /**
  * Chamadas de git fora do gitDeHook num fonte: quantas são e quais podem ler o repositório.
- * A forma que não dá para ler no texto (caminho ou lista em variável) conta como recusada.
+ * A forma que não dá para ler no texto (caminho ou lista em variável, embrulho exportado ou com
+ * apelido) conta como recusada. Fica de fora a linha de shell montada em variável.
  */
 function chamadasDiretas(texto) {
-  const fonte = texto.replace(/^\s*(\/\/|\/?\*).*$/gm, '').replace(/["`]/g, "'");
+  const fonte = texto.replace(/^\s*(\/\/|\*|\/\*(?!.*\*\/)).*$/gm, '').replace(/["`]/g, "'");
   const SEM_LEITURA = /^('--version'|'rev-parse'(, ?'--(show-toplevel|git-dir|absolute-git-dir|git-common-dir|path-format=absolute|abbrev-ref)')+(, ?'HEAD')?|'symbolic-ref', ?'--short', ?'refs\/remotes\/origin\/HEAD'|'worktree', ?'list', ?'--porcelain')$/;
   const recusadas = [];
   let total = 0;
@@ -230,8 +231,13 @@ function chamadasDiretas(texto) {
   for (const m of semEmbrulho.matchAll(/caminhoExecutavel\('git'\)/g)) julgar(semEmbrulho.slice(m.index + m[0].length), m[0]);
   for (const nome of embrulhos) {
     for (const m of semEmbrulho.matchAll(new RegExp(`(?<![\\w.])${nome}\\(([^,\\[\\]]*)`, 'g'))) julgar(semEmbrulho.slice(m.index + m[0].length), m[0]);
+    // Exportado ou com apelido, o embrulho é chamado onde esta varredura não o reconhece.
+    for (const m of semEmbrulho.matchAll(new RegExp(`(?:[=(,{:[?]\\s*|\\bexports\\.|\\breturn )${nome}\\s*(?=[;,)}\\]:=]|\\n)`, 'g'))) {
+      total += 1;
+      recusadas.push(`embrulho ${nome} sai do arquivo ou ganha apelido: ${m[0].trim()}`);
+    }
   }
-  for (const m of semEmbrulho.matchAll(/\b(?:spawn|exec|executar)\w*\(\s*'git\b[^)]*/g)) {
+  for (const m of semEmbrulho.matchAll(/\b(?:spawn|exec|executar|resolverExecutavel)\w*\(\s*'git\b[^)]*/g)) {
     total += 1;
     recusadas.push(m[0].slice(0, 80));
   }
@@ -346,6 +352,10 @@ try {
     ['executar pelo nome', "executar('git', ['status'])"],
     ['embrulho com leitura', `function roda(dir, cmd) { return execFileSync(${G}, ['-C', dir, ...cmd]); }\nroda(d, ['status']);`],
     ['embrulho com lista em variavel', `function roda(dir, cmd) { return execFileSync(${G}, ['-C', dir, ...cmd]); }\nroda(d, lista);`],
+    ['embrulho exportado', `function git(dir, args) { return execFileSync(${G}, ['-C', dir, ...args]); }\nmodule.exports = { git };`],
+    ['embrulho com apelido', `function git(dir, args) { return execFileSync(${G}, ['-C', dir, ...args]); }\nconst gitEm = git;\ngitEm(d, ['status']);`],
+    ['resolverExecutavel em variavel', "const g = resolverExecutavel('git');\nspawnSync(g, ['status'])"],
+    ['comentario na mesma linha', `/* mede */ execFileSync(${G}, ['status']);`],
     ['rev-parse de revisao', `execFileSync(${G}, ['rev-parse', 'HEAD~1'])`],
     ['worktree add', `execFileSync(${G}, ['worktree', 'add', 'x'])`],
   ];
