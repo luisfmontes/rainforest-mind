@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.43.0 — 2026-12-22
+
+- **A janela principal é barrada uma vez quando trabalha sozinha tempo demais (D1 a D7).** Depois de 10 chamadas seguidas sem despachar agente, com 120 mil tokens de contexto ou mais, o próximo comando de terminal é recusado e a mensagem pede a escolha: despachar, ou repetir a chamada, que passa. O aviso de antes foi seguido de despacho em 7 de 86 vezes. Custo: um processo a mais por comando `Bash` ou `PowerShell` (129 ms na mediana na máquina medida); leitura, busca e edição continuam sem ele.
+- **Chave `orquestrador-trava` (D9).** Padrão ligada; `false` deixa só o aviso. `orquestrador-chamadas` ou `orquestrador-contexto-tokens` em `0` desligam os dois.
+- **Descrição de cinco agentes reescrita (D2, D13).** `executor`, `revisor`, `tester`, `depurador` e `documentador` dizem quando usar e pedem uso proativo, como a doc oficial recomenda.
+
 ## 2.42.2 — 2026-12-22
 
 - A elaboração da regra 10 mandava despachar toda task mecânica, contra o núcleo: agora diz que só vai para agente a que passa de 3.000 tokens ou 8 chamadas, e que abaixo disso a janela principal faz.
