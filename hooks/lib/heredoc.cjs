@@ -732,10 +732,15 @@ const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
  */
 function trechosDeListaGit(texto) {
   const achados = [];
-  const re = /(['"`])((?:[^'"`\n]*[\\/])?git(?:\.exe)?)\1/gi;
+  // #846 D3: caminho com espaco so conta se comeca por raiz (unidade, barra, ponto, til, variavel);
+  // sem isso a frase "veja a pasta docs/git" virava o programa git.
+  const re = /(['"`])((?:(?:[A-Za-z]:|[\\/.~$%{#])[^'"`\n]*[\\/]|[^\s'"`]*[\\/])?git(?:\.exe)?)\1/gi;
   // #801 D3: comentario de linha (# do Python e do Ruby, // do JS) entre os literais e separador. O
   // lookahead obriga a consumir a linha inteira: sem ele o `#[^\n]*` recuava e casava aspas do comentario.
-  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:)*(['"`])([^'"`\n]*)\1/;
+  // #846 D2: `chave: valor` com valor escalar (cwd: '.', cwd: dir, cwd: path.join(a, b)) e opcao e sai
+  // inteira; com lista ou objeto (args: [...]), so a chave sai e o valor continua lido. As duas
+  // alternativas de chave se excluem: sobrepostas, o regex recuava em tempo exponencial.
+  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:['"`]|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)))*(['"`])([^'"`\n]*)\1/;
   let m;
   while ((m = re.exec(texto)) !== null) {
     // #801 D2: do programa so o nome git fica visivel; o espaco de 'C:/Program Files/...' partia o comando.
@@ -773,7 +778,9 @@ function trechosDeListaGit(texto) {
  * (ate aspa, `;`, `|`, `&`, `)` ou fim de linha) e o comando em lista de strings
  * (D5): ali so o miolo de cada literal fica, e o resto do intervalo -- aspas,
  * virgulas, colchetes, comentario, chave de objeto, quebra de linha -- vira espaco,
- * para a analise ler um comando so. Comprimento preservado; as quebras de linha de
+ * para a analise ler um comando so. As pontas do intervalo e o caractere que encerra um
+ * trecho corrido viram `;`, para dois comandos da mesma linha nao virarem um (#846).
+ * Comprimento preservado; as quebras de linha de
  * fora da lista tambem.
  */
 function mascaraSoGit(trecho) {
@@ -782,9 +789,13 @@ function mascaraSoGit(trecho) {
   let m;
   while ((m = re.exec(trecho)) !== null) {
     for (let k = m.index; k < m.index + m[0].length; k++) chars[k] = trecho[k];
+    // #846 D1: o que encerra o trecho vira `;`. Em branco, dois comandos da mesma linha viravam um so.
+    const depois = m.index + m[0].length;
+    if (depois < trecho.length && trecho[depois] !== "\n") chars[depois] = ";";
   }
   for (const lista of trechosDeListaGit(trecho)) {
     for (let k = lista.ini; k < lista.fim; k++) chars[k] = " ";
+    chars[lista.ini] = chars[lista.fim - 1] = ";"; // #846 D1: abertura e fechamento nunca sao conteudo
     for (const [a, z] of lista.conteudos) {
       for (let k = a; k < z; k++) chars[k] = trecho[k] === "\n" ? " " : trecho[k];
     }
