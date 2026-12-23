@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.44.3 — 2026-12-23
+
+O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
+
+- **Dois comandos na mesma linha.** `s.run(['git','status']); s.run(['git','add','-A'])` passava, porque os dois eram lidos como um só. Agora barra, e também quando o `&&` está dentro da string.
+- **`cwd: '.'` não é mais caminho.** `spawnSync('git', ['add','a.txt'], {cwd: '.'})` era barrado como `git add .`. O valor de uma opção agora é pulado, e `{cwd: 'x', args: ['add','-A']}`, que passava, barra.
+- **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
+
 ## 2.44.2 — 2026-12-22
 
 Só teste; nada muda no uso.
