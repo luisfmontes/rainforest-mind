@@ -216,7 +216,8 @@ function encerraPorNome(t, tipo) {
   if (forma && (forma !== FORMA_SO_DE_SHELL || tipo !== 'codigo')) return true;
   // Comando dentro de string: execSync("kill $(pgrep node)"). A barra casa de uma forma só, senão aspa sem par
   // seguida de muitas barras não termina; a última pode vir solta antes do fecho, como em 'C:\app\' no PowerShell.
-  return [...t.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*\\?)\1/g)].some((m) => {
+  // A string não atravessa fim de linha, nem o CR sozinho e o U+2028, que a separação em linhas não corta.
+  return [...t.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\r\n\u2028\u2029])*\\?)\1/g)].some((m) => {
     const dentro = formaPorNome(m[2]);
     return dentro !== null && dentro !== FORMA_SO_DE_SHELL;
   });

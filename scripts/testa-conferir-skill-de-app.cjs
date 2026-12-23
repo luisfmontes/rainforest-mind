@@ -500,6 +500,8 @@ const EM_SCRIPT = [
   ['string de .ps1 que termina em barra', 'scripts/para.ps1', '$cmd = \'Get-Process node | Stop-Process; cd C:\\app\\\'\n', 1, '$cmd = \'Get-Process node | Stop-Process; cd C:\\app\\\''],
   ['pkill em .bash', 'scripts/para.bash', 'pkill -f node\n', 1, 'pkill -f node'],
   ['kill de pgrep em texto de .cjs', 'scripts/para.cjs', "execSync('kill $(pgrep node)');\n", 1, "execSync('kill $(pgrep node)');"],
+  ['kill de pgrep depois de aspa solta e CR sozinho', 'scripts/para.cjs', "/* don't */\rexecSync('kill $(pgrep node)');\n", 1, "/* don't */\rexecSync('kill $(pgrep node)');"],
+  ['kill de pgrep depois de aspa solta e U+2028', 'scripts/para.cjs', "/* don't */\u2028execSync('kill $(pgrep node)');\n", 1, "/* don't */\u2028execSync('kill $(pgrep node)');"],
   ['taskkill partido em argumentos', 'scripts/para.mjs', "spawn('taskkill', ['/F', '/IM', 'node.exe']);\n", 1, "spawn('taskkill', ['/F', '/IM', 'node.exe']);"],
   ['comando continuado com barra', 'scripts/para.sh', 'pgrep -f node \\\n  | xargs kill\n', 1, 'pgrep -f node \\'],
   ['comando continuado com |', 'scripts/para.ps1', 'Get-Process node |\n  Stop-Process\n', 1, 'Get-Process node |'],
