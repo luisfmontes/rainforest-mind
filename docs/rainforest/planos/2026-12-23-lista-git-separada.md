@@ -314,7 +314,7 @@ Mutações adicionais, rodadas na integração por `node scripts/conferir-mutaca
 - Custo das listas: `if (!interior[lista.ini])` → `if (!listas.some((o) => o.ini < lista.ini && lista.ini < o.fim))` — caso `846-d2`.
 - D1, aspa que fecha código interpolado: `(?![),;\]}])` → vazio — caso `846-a15`.
 - D2, argumento com outra aspa: `((?:\\\\.|(?!\\1)[^\\\\\\n])*)` → ``([^'\"`\\n]*)`` — caso `846-b18`.
-- D2, argumento opaco: `comAspa ? "_" : ` → vazio — caso `846-ctl14`.
+- D2, argumento opaco: `comAspa ? "_" : ` → vazio — caso `846-b18`.
 - D2, só mensagem é opaca: `if (comAspa && !OPCAO_DE_TEXTO.test(` → `if (false && !OPCAO_DE_TEXTO.test(` — caso `846-a17`.
 - D2, mensagem colada na opção: `s[2].startsWith("--") ? s[2].split("=")[0] : anterior` → `anterior` — caso `846-ctl16`.
 - D2, prefixo de string: `[rbfu]{0,2}` → vazio — caso `846-b19`.
