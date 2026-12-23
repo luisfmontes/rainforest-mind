@@ -31,7 +31,9 @@ mutacao:
   bateria: `node hooks/testa-sequencia-orquestrador.cjs`
   fixture: `testa-sequencia-orquestrador.cjs, caso "code mode: id interno sem isVirtual não conta"`
 prova: `node -e "process.exit(require('./hooks/lib/sequencia-orquestrador.cjs').ehChamadaInterna ? 0 : 1)"`
-pronto quando: com o transcrito real de uma sessão que usou code mode, `medirSequencia` conta só as mensagens do modelo (`REPL`, `Poll` e chamadas diretas) e nenhuma do script — provado por `node hooks/testa-sequencia-orquestrador.cjs` e `node hooks/testa-aviso-orquestrador.cjs`, os dois imprimindo `0 falha(s)` e saindo 0, e pela integração rodando a lib antiga e a nova sobre aquele transcrito, com os dois números colados.
+pronto quando: com um transcrito no formato que o code mode grava, `medirSequencia` conta só as mensagens do modelo (`REPL`, `Poll` e chamadas diretas) e nenhuma do script — provado por `node hooks/testa-sequencia-orquestrador.cjs` e `node hooks/testa-aviso-orquestrador.cjs`, os dois imprimindo zero falhas e saindo 0.
+
+O executor para nas duas baterias. Só a janela principal, na integração, roda a lib antiga (`git show origin/main:hooks/lib/sequencia-orquestrador.cjs`) e a nova sobre um transcrito real de sessão com code mode, que mora na máquina e não entra no repositório: a conta nova tem de ser igual ao número de `message.id` distintos com `tool_use` de id `toolu_` no mesmo trecho.
 
 Forma:
 
@@ -137,17 +139,22 @@ checa('code mode: mensagem só com Poll conta, e REPL com Poll na mesma mensagem
 checa('code mode: as chamadas de dentro do script não entram na conta do aviso', () => {
   const script = () => {
     const linhas = [assist(novoId(), toolUse('REPL'), U)];
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 6; i++) {
       const linha = assist(novoId(), { type: 'tool_use', id: `repl_${novoId()}`, name: 'Bash', input: {} }, U, { isVirtual: true });
       linha.message.usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }; // como no transcrito real
       linhas.push(linha);
     }
     return [...linhas, resultado()];
   };
-  const dez = [humanoAb];
-  for (let i = 0; i < 10; i++) dez.push(...script());
-  nada(roda(payloadDe(transcrito(dez), {}, 'REPL')));
-  aviso(roda(payloadDe(transcrito([...dez, assist(novoId(), toolUse('REPL'), U), resultado()]), {}, 'REPL')), '11 chamadas seguidas');
+  const scripts = (n) => {
+    const linhas = [humanoAb];
+    for (let i = 0; i < n; i++) linhas.push(...script());
+    return linhas;
+  };
+  // 6 chamadas por script: contando as de dentro, 3 scripts dariam 21 (avisaria) e 11 dariam 77 (calaria).
+  nada(roda(payloadDe(transcrito(scripts(3)), {}, 'REPL')));
+  nada(roda(payloadDe(transcrito(scripts(10)), {}, 'REPL')));
+  aviso(roda(payloadDe(transcrito(scripts(11)), {}, 'REPL')), 'aviso: 11 chamadas seguidas');
 });
 ```
 
@@ -178,7 +185,13 @@ Forma:
   if (ehChamadaInterna(payload.tool_use_id)) process.exit(0);
 ```
 
-  No cabeçalho: `PreToolUse (Bash, PowerShell) — recusa UMA vez a próxima chamada de terminal` vira `PreToolUse (Bash, PowerShell, REPL) — recusa UMA vez a próxima chamada de terminal ou script do code mode`; `Nega: a chamada de Bash/PowerShell que passaria` vira `Nega: a chamada de Bash/PowerShell/REPL que passaria`; no parágrafo final, `ferramenta que não é Bash/PowerShell` vira `ferramenta que não é Bash/PowerShell/REPL, chamada feita de dentro do script do code mode`; em `Não protege contra:`, depois de `(Read, Grep e Glob não passam por este gate)`, acrescente `, nem script longo, que conta como uma chamada`; e a linha `Design:` ganha ` e 2026-12-23-trava-code-mode.md`. Quebre as linhas perto de 105 colunas.
+  No cabeçalho: `PreToolUse (Bash, PowerShell) — recusa UMA vez a próxima chamada de terminal` vira `PreToolUse (Bash, PowerShell, REPL) — recusa UMA vez a próxima chamada de terminal ou script do code mode`; `Nega: a chamada de Bash/PowerShell que passaria` vira `Nega: a chamada de Bash/PowerShell/REPL que passaria`; no parágrafo final, `ferramenta que não é Bash/PowerShell` vira `ferramenta que não é Bash/PowerShell/REPL, chamada feita de dentro do script do code mode`; as duas linhas que começam em ` * Não protege contra:` e ` * Glob não passam por este gate).` viram as três abaixo; e a linha `Design:` ganha ` e 2026-12-23-trava-code-mode.md`. Quebre as linhas perto de 105 colunas.
+
+```
+ * Não protege contra: despacho trivial, repetição sem pensar, sequência só de leitura fora do code
+ * mode (Read, Grep e Glob não passam por este gate) e script longo do code mode, que conta como uma
+ * chamada.
+```
 
 - **`hooks/despachante-gates.json`**: na entrada do `gate-orquestrador`, `"matcher": "Bash|PowerShell|REPL"`. Só ela.
 - **`hooks/hooks.json`**: no bloco do `despachante.cjs`, `"matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|REPL"`. Só ele.
@@ -254,6 +267,8 @@ mutacao: n/a
   motivo: documentação, sem comportamento a inverter
 pronto quando: com o texto lido ao lado do design, quem usa code mode entende que cada script conta uma vez, que a recusa cai no script inteiro e que o comando de dentro dele não é barrado pela trava, e nenhum trecho diz que a trava só vê `Bash` e `PowerShell` — provado por `node scripts/conferir-indice-referencias.cjs` saindo 0 e `wc -c skills/rainforest-mind/references/regra-10.md` abaixo de 11500.
 
+`hooks/lib/config.cjs` e `skills/setup/SKILL.md` descrevem a chave `orquestrador-trava` em uma linha ("recusa uma vez o comando de terminal"). Ficam como estão: a frase segue verdadeira, e quem usa code mode acha o detalhe nos três arquivos daqui.
+
 Forma (as crases do texto entram como estão):
 
 - **`README.md`**, linha da tabela que começa em `| `gate-orquestrador.cjs` |`: troque ``o comando `Bash`/`PowerShell` da janela principal depois`` por ``o comando `Bash`/`PowerShell`, ou o script do code mode (`REPL`), da janela principal depois``; e, depois de `Subagente não é barrado, e erro deixa passar.`, insira ` No code mode, o script conta como uma chamada e é barrado inteiro, antes de começar; o comando de dentro dele não é barrado por esta trava.`
@@ -268,9 +283,9 @@ arquivos: `CHANGELOG.md`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.js
 depende de: 1, 2, 3
 mutacao: n/a
   motivo: número de versão e notas, sem comportamento a inverter
-pronto quando: com a #846 já na `main` e esta branch em cima dela, a versão é o PATCH seguinte ao da `main` nos dois `plugin.json` e no selo do `README.md`, e a nota diz o que muda para quem usa code mode e que nada muda fora dele — provado por `node scripts/conferir-versao.cjs` saindo 0.
+pronto quando: com a #846 já na `main` e esta branch em cima dela, a versão é o PATCH seguinte ao da `main` nos dois `plugin.json` e no selo do `README.md`, e a nota diz o que muda para quem usa code mode e que nada muda fora dele — provado por `node scripts/conferir-versao.cjs` e `bash scripts/testa-versao.sh`, os dois saindo 0 (o segundo confere o manifesto do Codex e o selo).
 
-Forma: roda na janela principal, só depois do merge da #846. Número lido de `git show origin/main:.claude-plugin/plugin.json`, mais um no PATCH. Nota no topo do `CHANGELOG.md`:
+Forma: roda na janela principal, nunca em agente. Antes de editar, `gh issue view 846 --json state` tem de dizer `CLOSED` e `git log origin/main --oneline` tem de mostrar o commit que a fechou; sem isso, para e não edita nada. Depois, `git merge origin/main` nesta branch (nunca rebase, a branch já foi enviada) e as três baterias da trava de novo. Número lido de `git show origin/main:.claude-plugin/plugin.json`, mais um no PATCH. Nota no `CHANGELOG.md`, em seção nova logo acima da mais recente, com título `## <versão> — <data do dia>`:
 
 ```
 A trava do orquestrador entende o code mode.
