@@ -746,6 +746,8 @@ const LEITOR_ANTES_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS + "|" + NOME_O
 const LEITOR_DEPOIS_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS);
 // Opcao do git cujo valor e prosa, nunca comando (-m, -am, --message, --grep).
 const OPCAO_DE_TEXTO = /^(?:-[a-z]*m|--message|--grep)$/;
+// A mesma opcao com o valor colado no literal: "-mtexto", "--message=texto".
+const TEXTO_COLADO = /^(?:-[a-z]*m|--(?:message|grep)=)/;
 
 /**
  * D5 (zerar-issues-17): `spawnSync('git',['add','-A'])`, `subprocess.run(["git",
@@ -780,7 +782,7 @@ function trechosDeListaGit(texto) {
       // #846 D2: literal com aspa dentro so e texto como valor de mensagem; em 'git rebase --exec "git commit -am 'x'"'
       // ou no trecho entre duas strings que sobra de "usa 'git'", encerra a leitura e o resto e lido como comando.
       const comAspa = /['"`]/.test(s[2]);
-      if (comAspa && !OPCAO_DE_TEXTO.test(s[2].startsWith("--") ? s[2].split("=")[0] : anterior)) break;
+      if (comAspa && !OPCAO_DE_TEXTO.test(anterior) && !TEXTO_COLADO.test(s[2])) break;
       anterior = s[2];
       const fimLiteral = fim + s[0].length;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
@@ -808,12 +810,13 @@ function trechosDeListaGit(texto) {
 /**
  * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que abre uma citacao dentro da
  * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
- * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString` (-1
- * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando. Aspa seguida de `)`,
- * `,`, `;`, `]` ou `}` fecha a string de um codigo interpolado ou envolto em crase; nao abre citacao.
+ * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString`
+ * (Infinity fora de string, como no heredoc de shell) ou que nao fecha encerra. So decide onde
+ * vai o `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
+ * esconder comando.
  */
 function fimDoComando(texto, p, fimDaString) {
-  const citacao = /(["'`])(?![),;\]}])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  const citacao = /(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     citacao.lastIndex = p;
     if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
@@ -839,15 +842,17 @@ function mascaraSoGit(trecho) {
   // volta de cada comando.
   const strings = /\\[\s\S]|("""|'''|`)(?:\\[\s\S]|(?!\1)[^\\])*\1|(["'])(?:\\.|(?!\2)[^\\\n])*\2/g;
   let volta = strings.exec(trecho);
+  let citado = 0;
   let m;
   while ((m = re.exec(trecho)) !== null) {
     for (let k = m.index; k < m.index + m[0].length; k++) chars[k] = trecho[k];
     while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
     const aspa = volta && volta.index < m.index ? volta[1] || volta[2] : "";
     // #846 D1: o que encerra o comando vira `;`. Em branco, dois comandos da mesma linha viravam um so.
-    const depois = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : -1);
-    if (depois < trecho.length && trecho[depois] !== "\n") chars[depois] = ";";
-    re.lastIndex = depois;
+    // Dentro da citacao de um comando anterior (`citado`) nao separa: o `git` dali e texto do argumento.
+    if (m.index < citado) continue;
+    citado = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : Infinity);
+    if (citado < trecho.length && trecho[citado] !== "\n") chars[citado] = ";";
   }
   const listas = trechosDeListaGit(trecho);
   const interior = new Uint8Array(trecho.length);

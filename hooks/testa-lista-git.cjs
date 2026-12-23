@@ -121,6 +121,17 @@ try {
   caso('846-ctl16 mensagem com apóstrofo colada na opção passa', 0, py("import subprocess", "subprocess.run(['git','commit', \"--message=don't use git add -A\"])"), repo, dados);
   caso('846-a17 git entre aspas dentro de um texto não esconde a chamada seguinte', 2, py("import os", "print(\"usando 'git'\"); os.system('git add -A'); print(\"ok\")"), repo, dados);
   caso('846-b20 comando com aspa em outra opção barra', 2, py("import subprocess", "subprocess.run(['git','rebase','--exec', \"git commit -am 'x'\"])"), repo, dados);
+  caso('846-ctl17 mensagem de commit em heredoc de shell passa', 0, ["bash <<EOF", "git commit -m \"nunca use git add -A\"", "EOF"], repo, dados);
+  caso('846-ctl18 script de shell com mensagem que cita git add -A passa', 0, ["cat > t.sh <<'EOF'", "git add a.txt", "git commit -m 'cita git add -A'", "EOF", "bash t.sh"], repo, dados);
+  caso('846-ctl19 mensagem com dois git e ponto e vírgula passa', 0, py("import os", "os.system(\"git commit -m 'veja git status; git add -A'\")"), repo, dados);
+  caso('846-ctl20 mensagem que começa por ponto e vírgula passa', 0, py("import os", "os.system(\"git commit -m '; nunca git add -A'\")"), repo, dados);
+  caso('846-ctl21 mensagem com apóstrofo colada no -m passa', 0, py("import subprocess", "subprocess.run(['git','commit', \"-mdon't use git add -A\"])"), repo, dados);
+  caso('846-ctl22 mensagem que começa por dois traços passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', \"-- don't: git add -A\"])"), repo, dados);
+  caso('846-b21 -a depois de mensagem colada no -m barra', 2, py("import subprocess", "subprocess.run(['git','commit', \"-mdon't\", '-a'])"), repo, dados);
+  caso('846-a18 quebra escapada depois de caminho entre aspas barra', 2, py("import os", "os.system(\"git add 'a.txt'\\n git add -A\")"), repo, dados);
+  caso('846-a19 apóstrofo em comentário não esconde a segunda chamada', 2, js("/* don't */ sh(\"git add a.txt\" + x); sh(\"git add -A\") /* won't */"), repo, dados);
+  caso('846-a20 crase solta e soma não escondem a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt' + x); execSync('git add .');", "// e o ` fecha"), repo, dados);
+  caso('846-a21 código dentro de string não esconde a segunda chamada', 2, py("exec(\"sh('git add a.txt' + x); sh('git add -A')\")"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');
