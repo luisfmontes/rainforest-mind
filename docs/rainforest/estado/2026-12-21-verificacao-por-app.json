@@ -64,25 +64,23 @@
     "reaberturas": 5
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "13bb6e0ac4aeb37d4de7f328a1d4d52f9e1649ca",
-      "caminhos_sujos": [
-        "docs/rainforest/estado/2026-12-21-verificacao-por-app.json"
-      ]
+      "head": "ac1868d2f823b168a8092da04cd25f9346334a15",
+      "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ace27ed62a99e77a1",
+        "agente_id": "aae6e4d7e59a4fd50",
         "veredito": "ok",
         "em": "2026-12-23",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ace27ed62a99e77a1.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-aae6e4d7e59a4fd50.jsonl"
       }
     ],
     "achados": 0,
     "base": "8d73e063bae9f50a6c1ac0a8b22101bead104d7f",
-    "head": "13bb6e0ac4aeb37d4de7f328a1d4d52f9e1649ca",
+    "head": "ac1868d2f823b168a8092da04cd25f9346334a15",
     "em": "2026-12-23",
     "voltas": [
       {
@@ -156,18 +154,30 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ace27ed62a99e77a1.jsonl"
           }
         ]
+      },
+      {
+        "volta": 7,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ace27ed62a99e77a1",
+            "veredito": "ok",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ace27ed62a99e77a1.jsonl"
+          }
+        ]
       }
     ]
   },
   "verificar": {
-    "status": "pendente",
-    "comando": "node scripts/testa-conferir-skill-de-app.cjs; node scripts/testa-aviso-prova-app.cjs; bash scripts/testa-teto-skills.sh; node scripts/conferir-skill-de-app.cjs conferir --pasta <skill gerada no piloto>; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-fluxo.cjs mutacoes",
-    "saida": "113 ok, 0 falhas; 15 casos, 0 falhas; 22 OK, 0 FALHA; ok: <skill gerada no piloto> (exit 0); ok versao 2.45.0; ok: 5 falhou: 0; tarefa 1 e 2: vermelho",
+    "status": "ok",
+    "comando": "node scripts/testa-conferir-skill-de-app.cjs; node scripts/testa-aviso-prova-app.cjs; bash scripts/testa-teto-skills.sh; bash scripts/testa-lente-no-repo.sh; node scripts/conferir-skill-de-app.cjs conferir --pasta <skill gerada no piloto>; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-fluxo.cjs mutacoes",
+    "saida": "113 ok, 0 falhas; 15 casos, 0 falhas; 22 OK, 0 FALHA; 8 ok, 0 falha(s); ok: <skill gerada no piloto> (exit 0); ok versao 2.45.0; ok: 5 falhou: 0; tarefa 1 e 2: vermelho",
     "prova_app": {
       "nao_se_aplica": "plugin sem tela; o app real foi dirigido no piloto da tarefa 5, com a prova no relatório"
     },
     "em": "2026-12-23",
-    "head": "13bb6e0ac4aeb37d4de7f328a1d4d52f9e1649ca"
+    "head": "ac1868d2f823b168a8092da04cd25f9346334a15"
   },
   "fechar": {
     "status": "pendente",
