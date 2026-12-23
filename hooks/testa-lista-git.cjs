@@ -132,6 +132,11 @@ try {
   caso('846-a19 apóstrofo em comentário não esconde a segunda chamada', 2, js("/* don't */ sh(\"git add a.txt\" + x); sh(\"git add -A\") /* won't */"), repo, dados);
   caso('846-a20 crase solta e soma não escondem a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt' + x); execSync('git add .');", "// e o ` fecha"), repo, dados);
   caso('846-a21 código dentro de string não esconde a segunda chamada', 2, py("exec(\"sh('git add a.txt' + x); sh('git add -A')\")"), repo, dados);
+  caso('846-a22 duas interpolações com git status na primeira barram', 2, js("const r = `${sh('git status' + x)} ${sh('git add -A')}`;"), repo, dados);
+  caso('846-a23 código dentro de string com git status na primeira barra', 2, py("exec(\"sh('git status' + x); sh('git add -A')\")"), repo, dados);
+  caso('846-b22 -am colado em mensagem com apóstrofo barra', 2, py("import subprocess", "subprocess.run(['git','commit', \"-amdon't\"])"), repo, dados);
+  caso('846-ctl23 -m colado na aspa em heredoc de shell passa', 0, ["bash <<'EOF'", "git commit -m\"nunca use git add -A\"", "EOF"], repo, dados);
+  caso('846-ctl24 mensagem que começa por -am passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', \"-am don't\"])"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');

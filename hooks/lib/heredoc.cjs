@@ -757,7 +757,7 @@ const TEXTO_COLADO = /^(?:-[a-z]*m|--(?:message|grep)=)/;
  * quebras de linha, virgulas, colchetes, chaves, parenteses, comentario de bloco e
  * chave de objeto (`args:`), comentario de linha inteiro (`#`, `//`), outro literal
  * completo de mesma aspa na abertura e no fechamento. Devolve `{ ini, fim, conteudos }`:
- * o intervalo inteiro e o miolo de cada literal (com `true` no fim se ele tem aspa dentro).
+ * o intervalo inteiro e o miolo de cada literal (e, por ultimo, onde comeca a mensagem com aspa dentro).
  * Do programa so as tres letras `git` ficam visiveis, o `argv[0]` repetido (`execvp('git', ['git', ...])`) sai, e a lista
  * de palavras do Ruby (`%w[git add -A]`) tambem conta, em qualquer posicao (#801).
  */
@@ -782,11 +782,13 @@ function trechosDeListaGit(texto) {
       // #846 D2: literal com aspa dentro so e texto como valor de mensagem; em 'git rebase --exec "git commit -am 'x'"'
       // ou no trecho entre duas strings que sobra de "usa 'git'", encerra a leitura e o resto e lido como comando.
       const comAspa = /['"`]/.test(s[2]);
-      if (comAspa && !OPCAO_DE_TEXTO.test(anterior) && !TEXTO_COLADO.test(s[2])) break;
+      const colado = OPCAO_DE_TEXTO.test(anterior) ? [""] : TEXTO_COLADO.exec(s[2]);
+      if (comAspa && !colado) break;
       anterior = s[2];
       const fimLiteral = fim + s[0].length;
+      const iniLiteral = fimLiteral - 1 - s[2].length;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
-      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1, comAspa]);
+      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([iniLiteral, fimLiteral - 1, comAspa ? iniLiteral + colado[0].length : Infinity]);
       primeiro = false;
       fim = fimLiteral;
     }
@@ -811,12 +813,13 @@ function trechosDeListaGit(texto) {
  * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que abre uma citacao dentro da
  * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
  * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString`
- * (Infinity fora de string, como no heredoc de shell) ou que nao fecha encerra. So decide onde
+ * (Infinity fora de string, como no heredoc de shell) ou que nao fecha encerra. So abre citacao a aspa depois de
+ * espaco, `=` ou `-m`: colada na palavra, como em sh('git status'), ela fecha a string. A citacao so decide onde
  * vai o `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
  * esconder comando.
  */
 function fimDoComando(texto, p, fimDaString) {
-  const citacao = /(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  const citacao = /(?<=[\s=]\\?|\s-[a-z]*m)(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     citacao.lastIndex = p;
     if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
@@ -862,9 +865,10 @@ function mascaraSoGit(trecho) {
     // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
     // partiria a de fora.
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
-    for (const [a, z, comAspa] of lista.conteudos) {
-      // #846 D2: mensagem com aspa dentro ("don't use git add -A") conta como um argumento, sem ser lida.
-      for (let k = a; k < z; k++) chars[k] = comAspa ? "_" : trecho[k] === "\n" ? " " : trecho[k];
+    for (const [a, z, mensagem] of lista.conteudos) {
+      // #846 D2: mensagem com aspa dentro ("don't use git add -A") conta como um argumento, sem ser lida;
+      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco.
+      for (let k = a; k < z; k++) chars[k] = k >= mensagem ? (k === mensagem && k > a ? " " : "_") : trecho[k] === "\n" ? " " : trecho[k];
     }
   }
   return chars.join("");
