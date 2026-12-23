@@ -202,7 +202,7 @@ casoConferir(
 casoConferir(
   'V07 encerrar por PID ou por Id não conta',
   (p) => {
-    escrever(p, 'scripts/parar.ps1', 'Stop-Process -Id 42\nGet-Process node | Stop-Process -Id 42\n');
+    escrever(p, 'scripts/parar.ps1', 'Stop-Process -Id 42\nGet-Process -Id 42 | Stop-Process\n');
     anexarSkill('\n```bash\ntaskkill /PID 42 /F\n```\n')(p);
   },
   OK,
@@ -265,6 +265,54 @@ casoConferir(
   OK,
 );
 
+casoConferir(
+  'V17 kill por PID, sinal 0 e job do shell não contam',
+  (p) => {
+    escrever(p, 'scripts/parar.sh', 'kill "$PID"\nkill -0 "$PID"\nkill -TERM $(cat .run/pid)\nkill %1\n');
+    anexarSkill('\n```bash\nkill "$PID"\n```\n')(p);
+  },
+  OK,
+);
+
+casoConferir(
+  'V18 kill como palavra em texto ou nome em código não conta',
+  (p) => escrever(p, 'scripts/aviso.cjs', "console.log('kill the old one');\nkill = require('tree-kill');\n"),
+  OK,
+);
+
+casoConferir(
+  'V19 comentário de .cmd e de .bat não conta',
+  (p) => {
+    escrever(p, 'scripts/a.cmd', 'REM taskkill /F /IM node.exe\n@rem taskkill /F /IM node.exe\n');
+    escrever(p, 'scripts/b.bat', ':: taskkill /F /IM node.exe\n');
+  },
+  OK,
+);
+
+casoConferir(
+  'V20 "<!--" dentro de bloco de código não esconde as seções seguintes',
+  corpoLimpar('```html\n<!-- cabeçalho\n```\n\n'),
+  OK,
+);
+
+casoConferir(
+  'V21 "<!--" num bloco e "-->" em outro não engolem o que há no meio',
+  trocarSkill((t) => t.replace('## Conferir\n', '```html\n<!-- topo\n```\n\n## Conferir\n') + '\n```mermaid\na --> b\n```\n'),
+  OK,
+);
+
+casoConferir(
+  'V22 bloco aberto dentro de comentário não é código',
+  trocarSkill((t) => t.replace('## Conferir\n', '<!--\n```bash\npkill -f node\n-->\n\n## Conferir\n')),
+  OK,
+);
+
+casoConferir(
+  'V23 link em comentário, em bloco ou entre crases não entra no índice',
+  (p) => escrever(p, 'funcionalidades/README.md', INDICE_PADRAO + '\n<!-- - [Velha](velha.md) -->\n<!--\n- [Outra](outra.md)\n-->\n```md\n- [Exemplo](exemplo.md)\n```\n\nFormato: `[Nome](nome.md)`.\n'),
+  OK,
+);
+
 // ---------------------------------------------------------------- frontmatter (item 1)
 
 casoConferir(
@@ -303,7 +351,7 @@ casoConferir(
   (p) => ({ exit: 1, erro: [`SKILL.md:${linhaDe(ler(p, 'SKILL.md'), 'description:')}: description vazia`] }),
 );
 
-for (const marca of ['>-', '|-', '|', '>+', '>2']) {
+for (const marca of ['>-', '|-', '|', '>+', '>2', '>- # resumo']) {
   casoConferir(
     `F06 description com ${marca} é recusada como vazia`,
     trocarSkill((t) => t.replace(/description: .*/, () => `description: ${marca}\n  Sobe a loja.`)),
@@ -409,6 +457,44 @@ for (const [rotulo, trecho, achado] of CERCAS_RECUADAS) {
     `F17 pkill em bloco ${rotulo} é recusado`,
     anexarSkill(`\n${trecho}`),
     (p) => ({ exit: 1, erro: [`SKILL.md:${linhaDe(ler(p, 'SKILL.md'), 'pkill -f node')}: encerra processo por nome: "${achado}"`] }),
+  );
+}
+
+// As formas que o gate-matar-por-nome barra: o que ele recusa na sessão não pode estar na skill.
+const FORMAS_DO_GATE = [
+  'taskkill -F -IM node.exe',
+  'taskkill /F /FI "IMAGENAME eq node.exe"',
+  'kill $(pgrep -f "next dev")',
+  'pgrep -f node | xargs kill -9',
+  'kill $(pidof node)',
+  'Stop-Process node -Force',
+  'Stop-Process -n node',
+  'spps node',
+  'Get-Process node | Stop-Process -Id 42',
+  '*) pkill -f node ;;',
+];
+for (const forma of FORMAS_DO_GATE) {
+  casoConferir(
+    `F17 ${forma} em bloco de código é recusado`,
+    (p) => anexarSkill(`\n\`\`\`bash\n${forma}\n\`\`\`\n`)(p),
+    (p) => ({ exit: 1, erro: [`SKILL.md:${linhaDe(ler(p, 'SKILL.md'), forma)}: encerra processo por nome: "${forma}"`] }),
+  );
+}
+
+const EM_SCRIPT = [
+  ['taskkill /IM em .cmd', 'scripts/para.cmd', '@echo off\ntaskkill /F /IM node.exe\n', 2, 'taskkill /F /IM node.exe'],
+  ['taskkill /IM em .bat', 'scripts/para.bat', 'taskkill /F /IM node.exe\n', 1, 'taskkill /F /IM node.exe'],
+  ['pkill em .bash', 'scripts/para.bash', 'pkill -f node\n', 1, 'pkill -f node'],
+  ['kill de pgrep em texto de .cjs', 'scripts/para.cjs', "execSync('kill $(pgrep node)');\n", 1, "execSync('kill $(pgrep node)');"],
+  ['taskkill partido em argumentos', 'scripts/para.mjs', "spawn('taskkill', ['/F', '/IM', 'node.exe']);\n", 1, "spawn('taskkill', ['/F', '/IM', 'node.exe']);"],
+  ['comando continuado com barra', 'scripts/para.sh', 'pgrep -f node \\\n  | xargs kill\n', 1, 'pgrep -f node \\'],
+  ['comando continuado com |', 'scripts/para.ps1', 'Get-Process node |\n  Stop-Process\n', 1, 'Get-Process node |'],
+];
+for (const [rotulo, rel, texto, linha, achado] of EM_SCRIPT) {
+  casoConferir(
+    `F17 ${rotulo} é recusado`,
+    (p) => escrever(p, rel, texto),
+    () => ({ exit: 1, erro: [`${rel}:${linha}: encerra processo por nome: "${achado}"`] }),
   );
 }
 
@@ -565,6 +651,18 @@ casoUso('U10 pasta sem SKILL.md sai 2', (r) => fs.mkdirSync(path.join(r, 'vazia'
   , ({ raiz }) => ['conferir', '--pasta', path.join(raiz, 'vazia')], false);
 
 // ---------------------------------------------------------------- o exemplo que a skill ensina
+
+casoConferir(
+  'F32 arquivo citado só em comentário está fora do índice',
+  (p) => escrever(p, 'funcionalidades/README.md', '# Funcionalidades\n\n<!-- - [Pedido](pedido.md) -->\n'),
+  () => ({ exit: 1, erro: ['funcionalidades/README.md:1: funcionalidade "pedido.md" fora do índice'] }),
+);
+
+casoConferir(
+  'F33 arquivo citado só em bloco de código está fora do índice',
+  (p) => escrever(p, 'funcionalidades/README.md', '# Funcionalidades\n\n```md\n- [Pedido](pedido.md)\n```\n'),
+  () => ({ exit: 1, erro: ['funcionalidades/README.md:1: funcionalidade "pedido.md" fora do índice'] }),
+);
 
 // Cada arquivo do exemplo é a linha "<!-- arquivo: X -->" seguida de um bloco de quatro crases.
 function extrairExemplo(texto) {

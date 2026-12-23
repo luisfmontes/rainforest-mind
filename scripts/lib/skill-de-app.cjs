@@ -7,7 +7,8 @@
 // quebrou, no meio de uma sessão. Aqui a pasta é recusada antes, com arquivo e
 // linha, e a recusa aparece no commit.
 //
-// Só fs e path: lê a pasta e devolve as recusas. Sem git e sem rede.
+// Lê a pasta e devolve as recusas. Sem git e sem rede. Quem reconhece "matar por
+// nome" é o predicado do gate-matar-por-nome, para os dois não discordarem.
 
 const fs = require('fs');
 const path = require('path');
@@ -29,15 +30,26 @@ const MARCADORES = [
   /<preencher[^>]*>/i,
 ];
 
-// Comandos que encerram processo pelo nome: podem matar o que não é deste agente.
+// Formas que valem em qualquer texto de código, inclusive com o comando partido em argumentos:
+// spawn('taskkill', ['/F', '/IM', 'node.exe']). O resto quem reconhece é o gate (formaPorNome).
 const ENCERRA_POR_NOME = [
-  /\btaskkill\b[^\n]*\/\/?im(?![a-z])/i,
+  /\btaskkill\b[^\n;&|]*(?:(?<!\w)[-/]{1,2}im(?![a-z])|\bimagename\b)/i,
   /\bpkill\b/,
   /\bkillall\b/,
-  /\bStop-Process\b[^\n]*-(Name|ProcessName)\b/i,
+  /\bStop-Process\b[^\n;&|]*-(Name|ProcessName)\b/i,
 ];
 
-const EXTENSOES_SCRIPT = ['.sh', '.cjs', '.mjs', '.js', '.ts', '.py', '.ps1'];
+// Comentário por linguagem: comando ali está desligado. No shell, "*)" é ramo de case, não comentário.
+const COMENTARIO = {
+  shell: /^\s*#/,
+  cmd: /^\s*(?:::|@?rem\b)/i,
+  codigo: /^\s*(?:#|\/\/|\*)/,
+  md: /^\s*(?:#|\/\/|\*(?!\s*\)))/,
+};
+const TIPO_DE_SCRIPT = {
+  '.sh': 'shell', '.bash': 'shell', '.ps1': 'shell', '.cmd': 'cmd', '.bat': 'cmd',
+  '.cjs': 'codigo', '.mjs': 'codigo', '.js': 'codigo', '.ts': 'codigo', '.py': 'codigo',
+};
 const ARQ_INDICE = 'funcionalidades/README.md';
 
 function ehArquivo(p) {
@@ -53,32 +65,61 @@ function lerTexto(arq) {
   return fs.readFileSync(arq, 'utf8').replace(/^\uFEFF/, '');
 }
 
-// Comentário HTML some, mas as quebras de linha ficam, para a linha dos achados não mudar.
-// Trecho entre crases na mesma linha é texto: "<!--" citado ali não abre comentário.
-function semComentarios(texto) {
-  return texto.replace(/(`+)[^`\n]+\1|<!--[\s\S]*?-->/g, (m, crases) => (crases ? m : m.replace(/[^\n]/g, '')));
-}
-
 // O que pode vir antes da cerca: recuo, citação (>) e marcador de lista, em qualquer combinação.
 const ANTES_DA_CERCA = '(?:[ \\t]|>|[-*+][ \\t]|\\d+[.)][ \\t])*';
 // Cerca de crases não tem outra crase na linha: ```x``` é código dentro do texto.
 const ABRE_CERCA = new RegExp(`^(${ANTES_DA_CERCA})(\`{3,}(?!.*\`)|~{3,})`);
 const FECHA_CERCA = /^([ \t>]*)(`{3,}|~{3,})\s*$/;
 
-// Marca cada linha como dentro de bloco de código cercado (três crases ou ~~~).
+// Apaga da linha os comentários HTML fora de crases. Devolve o que sobra e se um comentário ficou
+// aberto. "<!--" sem "-->" no resto do texto é texto.
+function tirarComentario(t, fechaDepois) {
+  let saida = '';
+  let resto = t;
+  for (;;) {
+    const m = /(`+)[^`\n]+\1|<!--/.exec(resto);
+    if (!m) return { t: saida + resto, aberto: false };
+    const antes = saida + resto.slice(0, m.index);
+    const depois = resto.slice(m.index + m[0].length);
+    if (m[1]) {
+      saida = antes + m[0];
+      resto = depois;
+      continue;
+    }
+    const fim = depois.indexOf('-->');
+    if (fim < 0) return fechaDepois ? { t: antes, aberto: true } : { t: saida + resto, aberto: false };
+    saida = antes;
+    resto = depois.slice(fim + 3);
+  }
+}
+
+// Cada linha do .md com `t` (sem comentário HTML), `cru` (como está no arquivo) e `cerca` (dentro de
+// bloco de código de três crases ou ~~~). As duas coisas saem juntas porque uma esconde a outra:
+// "<!--" dentro do bloco é código, e bloco dentro de comentário não é código.
 // A cerca fecha com o mesmo caractere, pelo menos o mesmo tamanho e recuo até 3 além do da abertura:
 // mais recuada que isso, a linha é conteúdo do bloco.
-function linhasComCerca(texto) {
+function lerLinhas(texto) {
+  const crus = texto.split(/\r?\n/);
+  const ultimoFecho = crus.reduce((u, t, i) => (t.includes('-->') ? i : u), -1);
   let aberta = null;
-  return texto.split(/\r?\n/).map((t) => {
-    if (aberta === null) {
-      const m = ABRE_CERCA.exec(t);
-      if (m) aberta = { marca: m[2], recuo: m[1].length };
-      return { t, cerca: m !== null };
+  let comentario = false;
+  return crus.map((cru, i) => {
+    if (aberta !== null) {
+      const f = FECHA_CERCA.exec(cru);
+      if (f && f[2][0] === aberta.marca[0] && f[2].length >= aberta.marca.length && f[1].length <= aberta.recuo + 3) aberta = null;
+      return { t: cru, cru, cerca: true };
     }
-    const f = FECHA_CERCA.exec(t);
-    if (f && f[2][0] === aberta.marca[0] && f[2].length >= aberta.marca.length && f[1].length <= aberta.recuo + 3) aberta = null;
-    return { t, cerca: true };
+    let t = cru;
+    if (comentario) {
+      const fim = cru.indexOf('-->');
+      if (fim < 0) return { t: '', cru, cerca: false };
+      t = cru.slice(fim + 3);
+    }
+    const limpa = tirarComentario(t, ultimoFecho > i);
+    comentario = limpa.aberto;
+    const m = ABRE_CERCA.exec(limpa.t);
+    if (m) aberta = { marca: m[2], recuo: m[1].length };
+    return { t: limpa.t, cru, cerca: m !== null };
   });
 }
 
@@ -104,7 +145,7 @@ function conferirFrontmatter(linhas, nomePasta, out) {
   }
   // Descrição só vale numa linha: > e | (também >-, |+, >2) mandam o texto para as linhas de baixo, que não são lidas.
   const desc = campos.description || { valor: '', linha: 1 };
-  if (desc.valor === '' || /^[>|][-+0-9]*$/.test(desc.valor)) {
+  if (desc.valor === '' || /^[>|][-+0-9]*(?:\s+#.*)?$/.test(desc.valor)) {
     out.push(['SKILL.md', desc.linha, 'description vazia']);
   }
 }
@@ -139,10 +180,12 @@ function conferirSecoes(linhas, nomes, arquivo, out) {
 
 // Índice: cada funcionalidade tem link, cada link aponta para arquivo que existe, e nenhum link se repete.
 // Link com :// ou que sai da pasta fica de fora. Título depois do caminho é aceito.
+// Link em comentário, em bloco de código ou entre crases não é link.
 function conferirIndice(fdir, texto, funcs, out) {
   const citados = new Map();
-  texto.split(/\r?\n/).forEach((t, i) => {
-    for (const m of t.matchAll(/\]\(([^)\s]*\.md(?:#[^)\s]*)?)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g)) {
+  lerLinhas(texto).forEach((l, i) => {
+    if (l.cerca) return;
+    for (const m of l.t.replace(/(`+)[^`\n]+\1/g, '').matchAll(/\]\(([^)\s]*\.md(?:#[^)\s]*)?)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g)) {
       if (m[1].includes('://')) continue;
       const nome = m[1].split('#')[0].replace(/^\.\//, '');
       if (nome.includes('/')) continue;
@@ -158,11 +201,33 @@ function conferirIndice(fdir, texto, funcs, out) {
   }
 }
 
-function encerraPorNome(t) {
-  // Linha de comentário de script não conta: o comando está desligado.
-  if (/^\s*(#|\/\/|\*)/.test(t)) return false;
+// O predicado do gate, carregado só quando há comando a conferir: `detectar` não precisa dele.
+function formaPorNome(comando) {
+  return require('../../hooks/gate-matar-por-nome.cjs').formaPorNome(comando);
+}
+
+// `kill <nome>` só encerra por nome no PowerShell. Em código e em texto entre aspas costuma ser prosa.
+const FORMA_SO_DE_SHELL = 'kill <nome>';
+
+function encerraPorNome(t, tipo) {
   if (ENCERRA_POR_NOME.some((re) => re.test(t))) return true;
-  return /Get-Process/i.test(t) && /\|\s*Stop-Process/i.test(t) && !/-Id\b/i.test(t);
+  // Citação (">") e prompt ("$" ou "PS ...>") não fazem parte do comando.
+  const forma = formaPorNome(t.replace(/^\s*(?:(?:>|\$|PS[^>]*>)\s+)+/, ''));
+  if (forma && (forma !== FORMA_SO_DE_SHELL || tipo !== 'codigo')) return true;
+  // Comando dentro de string: execSync("kill $(pgrep node)").
+  return [...t.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)].some((m) => {
+    const dentro = formaPorNome(m[2]);
+    return dentro !== null && dentro !== FORMA_SO_DE_SHELL;
+  });
+}
+
+// Linha que termina em \, crase, ^ ou | continua na de baixo: vira um comando só, na linha em que começa.
+function juntarContinuacao(linhas, i) {
+  let t = linhas[i].t;
+  for (let j = i + 1; j < linhas.length && linhas[j].cerca && /(?:[\\^|]|\s`)\s*$/.test(t); j++) {
+    t = `${t.replace(/[\\^`]\s*$/, '')} ${linhas[j].t.trim()}`;
+  }
+  return t;
 }
 
 function listarArquivos(pasta, rel) {
@@ -179,17 +244,22 @@ function listarArquivos(pasta, rel) {
 // Em .md só vale dentro de bloco de código: prosa pode dizer "nunca use pkill".
 function conferirArquivo(pasta, rel, out) {
   const ext = path.extname(rel).toLowerCase();
-  if (ext !== '.md' && !EXTENSOES_SCRIPT.includes(ext)) return;
-  const linhas = linhasComCerca(lerTexto(path.join(pasta, rel)));
+  const md = ext === '.md';
+  const tipo = md ? 'md' : TIPO_DE_SCRIPT[ext];
+  if (!tipo) return;
+  const texto = lerTexto(path.join(pasta, rel));
+  const linhas = md ? lerLinhas(texto) : texto.split(/\r?\n/).map((t) => ({ t, cru: t, cerca: true }));
   linhas.forEach((l, i) => {
-    if (ext === '.md') {
+    if (md) {
       for (const re of MARCADORES) {
-        const m = re.exec(l.t);
+        const m = re.exec(l.cru);
         if (m) out.push([rel, i + 1, `marcador por preencher: "${m[0]}"`]);
       }
-      if (!l.cerca) return;
     }
-    if (encerraPorNome(l.t)) out.push([rel, i + 1, `encerra processo por nome: "${l.t.trim()}"`]);
+    if (!l.cerca || COMENTARIO[tipo].test(l.t)) return;
+    if (encerraPorNome(l.t, tipo) || encerraPorNome(juntarContinuacao(linhas, i), tipo)) {
+      out.push([rel, i + 1, `encerra processo por nome: "${l.t.trim()}"`]);
+    }
   });
 }
 
@@ -214,7 +284,7 @@ function conferirPasta(pasta) {
   if (!ehArquivo(skill)) {
     out.push(['SKILL.md', 1, 'frontmatter ausente']);
   } else {
-    const linhasSkill = linhasComCerca(semComentarios(lerTexto(skill)));
+    const linhasSkill = lerLinhas(lerTexto(skill));
     conferirFrontmatter(linhasSkill.map((l) => l.t), nomePasta, out);
     conferirSecoes(linhasSkill, SECOES_SKILL, 'SKILL.md', out);
   }
@@ -230,7 +300,7 @@ function conferirPasta(pasta) {
   if (funcs.length === 0) out.push([ARQ_INDICE, 1, 'nenhuma funcionalidade mapeada']);
   if (temReadme) conferirIndice(fdir, lerTexto(readme), funcs, out);
   for (const f of funcs) {
-    const linhas = linhasComCerca(semComentarios(lerTexto(path.join(fdir, f))));
+    const linhas = lerLinhas(lerTexto(path.join(fdir, f)));
     conferirSecoes(linhas, SECOES_FUNCIONALIDADE, `funcionalidades/${f}`, out);
   }
 

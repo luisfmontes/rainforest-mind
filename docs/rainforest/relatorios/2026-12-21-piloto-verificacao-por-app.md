@@ -17,7 +17,7 @@ ok: <raiz>/.claude/skills/verificar-painel
 conferidor 0
 ```
 
-O PR da skill sai no projeto piloto e, na data deste relatório, espera o ok do dono dele.
+O PR da skill saiu no projeto piloto e foi mergeado em 23/12/2026, com o ok do dono dele.
 
 ## 2. A rodada de ponta a ponta
 

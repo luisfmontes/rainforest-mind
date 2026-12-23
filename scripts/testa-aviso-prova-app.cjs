@@ -122,8 +122,8 @@ function fluxoAte(d) {
   return { err, falha: null };
 }
 
-function verificar(d, extra, status = 'ok') {
-  return rodar(d, ['marcar', '--slug', SLUG, '--estagio', 'verificar', '--status', status, '--json', JSON.stringify({ ...VERIF_BASE, ...extra })]);
+function verificar(d, extra, status = 'ok', mais = []) {
+  return rodar(d, ['marcar', '--slug', SLUG, '--estagio', 'verificar', '--status', status, '--json', JSON.stringify({ ...VERIF_BASE, ...extra }), ...mais]);
 }
 
 function statusGravado(d, estagio) {
@@ -242,6 +242,33 @@ const AVISO_SKILL = 'aviso: o projeto tem skill de verificação (.claude/skills
   checar('11b lib: caminho completo da skill detectada é aceito',
     caminho === null,
     `retorno=${JSON.stringify(caminho)}`);
+}
+
+// 12. Lib que lança: a falha vira linha de aviso, e o marcar grava ok do mesmo jeito.
+{
+  const { d, falhaPreparo } = cenario({ skills: ['verificar-loja'] });
+  fs.writeFileSync(path.join(d, LIB), "exports.avisoProvaApp = () => { throw new Error('quebrou aqui'); };\n");
+  const v = verificar(d, {});
+  checar('12 lib que lança: avisa a falha e grava ok',
+    !falhaPreparo && v.rc === 0 && v.err.includes('aviso: conferência de prova_app falhou: quebrou aqui') && statusGravado(d, 'verificar') === 'ok',
+    `preparo=${falhaPreparo} rc=${v.rc} stderr=${v.err.trim()} status=${statusGravado(d, 'verificar')}`);
+}
+
+// 13. Com --raiz, a skill e a evidência são procuradas na árvore do código, não na do estado.
+{
+  const codigo = novaCaixa({ skills: ['verificar-loja'] });
+  const semProva = cenario({ skills: [] });
+  const a = verificar(semProva.d, {}, 'ok', ['--raiz', codigo]);
+  checar('13a skill só na árvore de --raiz: avisa e grava ok',
+    !semProva.falhaPreparo && a.rc === 0 && a.err.includes(AVISO_SKILL) && statusGravado(semProva.d, 'verificar') === 'ok',
+    `preparo=${semProva.falhaPreparo} rc=${a.rc} stderr=${a.err.trim()} status=${statusGravado(semProva.d, 'verificar')}`);
+
+  const comProva = cenario({ skills: ['verificar-loja'] });
+  fs.rmSync(path.join(comProva.d, 'evidencia'), { recursive: true, force: true });
+  const b = verificar(comProva.d, { prova_app: PROVA_COMPLETA }, 'ok', ['--raiz', codigo]);
+  checar('13b evidência só na árvore de --raiz: não avisa e grava ok',
+    !comProva.falhaPreparo && b.rc === 0 && !b.err.includes('prova_app') && statusGravado(comProva.d, 'verificar') === 'ok',
+    `preparo=${comProva.falhaPreparo} rc=${b.rc} stderr=${b.err.trim()} status=${statusGravado(comProva.d, 'verificar')}`);
 }
 
 for (const d of caixas) fs.rmSync(d, { recursive: true, force: true });
