@@ -1,0 +1,105 @@
+Data: 2026-12-23
+Termos: code mode, CODE_MODE, REPL, isVirtual, medirSequencia, orquestrador-trava
+
+$ gh issue list --state all --search "code mode" --limit 200 --json number,title,state
+[{"number":810,"state":"CLOSED","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"},{"number":581,"state":"CLOSED","title":"run-vigia -Teste: lista negra de tools deixa escrita do WhatsApp liberada"},{"number":514,"state":"CLOSED","title":"gate-worktree barra comando só de leitura quando a linha junta 2>/dev/null com expansão de chaves {a,b}"}]
+
+
+$ gh issue list --state all --search "CODE_MODE" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "REPL" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "isVirtual" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "medirSequencia" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "orquestrador-trava" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "code mode" --limit 200 --json number,title,state
+[{"number":817,"state":"MERGED","title":"Memória do subagente chega no modo automático (2.34.0)"},{"number":588,"state":"MERGED","title":"Conta e vigia: -Teste só leitura, aviso da pasta manual, estado segue o login (1.74.0)"},{"number":535,"state":"MERGED","title":"Versao 1.67.3: gate nao barra leitura com chaves (#514), buscar por bm25"},{"number":536,"state":"MERGED","title":"Estado do fluxo revisita-context-mode: fechar ok (#535, 1.67.3)"},{"number":605,"state":"MERGED","title":"Gate do worktree: alvo com expansão, mensagens do cd - e do dinâmico (2.0.4)"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"}]
+
+
+$ gh pr list --state all --search "CODE_MODE" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "REPL" --limit 200 --json number,title,state
+[{"number":389,"state":"MERGED","title":"Versao 1.39.0: relogio do mod acende jornada e janela parada"},{"number":390,"state":"MERGED","title":"Relógio do mod: #386, #387, #388 e /clear (1.39.1)"},{"number":418,"state":"MERGED","title":"Abertura inteira na conta de trabalho via session.append"},{"number":422,"state":"MERGED","title":"Versao 1.45.0: barra de sessao e painel /painel no mod (enxerto do terminal-desk)"},{"number":381,"state":"MERGED","title":"Versao 1.37.0: abertura inteira pelo mod via prompt.compose"},{"number":383,"state":"MERGED","title":"1.38.0: faixa acima do prompt com foco, fluxo e Q abertas"}]
+
+
+$ gh pr list --state all --search "isVirtual" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "medirSequencia" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "orquestrador-trava" --limit 200 --json number,title,state
+[{"number":842,"state":"MERGED","title":"Estado: fechar ok da trava-orquestrador (PR 841 mergeado)"},{"number":841,"state":"MERGED","title":"Trava do orquestrador recusa uma vez e pede despacho (2.43.0)"}]
+
+
+$ git ls-remote --heads origin | grep -F "code mode"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "CODE_MODE"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "REPL"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "isVirtual"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "medirSequencia"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "orquestrador-trava"
+(vazio)
+
+$ git log --all --grep="code mode" --oneline
+(vazio)
+
+$ git log --all --grep="CODE_MODE" --oneline
+(vazio)
+
+$ git log --all --grep="REPL" --oneline
+ff3d1b16 estado: tarefa 10 integrada, parada na medicao real
+0656db33 Abertura inteira na conta de trabalho via session.append (#418)
+64ed7b6b Versao 1.39.0: relogio do mod acende jornada e janela parada
+06c2ca98 plano relogio: tarefa 7 descreve a nota pelo prompt.submit
+f6e99901 mod: nota do relogio e limpeza das Q por prompt.submit
+f7791f58 plano relogio: tarefa 9, nota e Q por prompt.submit
+fe3694f7 estado: executar fechado com as 7 tarefas da faixa
+23b067b8 plano: emenda pos-tarefa 5 poe /tsconfig.json no .gitignore
+6ff23e25 plano: faixa do mod em 7 tarefas; D7 le as Q de e.answer
+2501348e estado: revisar e verificar fechados; tarefa 7 sem mutacao
+e6d24f4b utilidade: sessao que falha e marcada e a fila anda (Tarefa 10)
+e2343a10 tarefa 2: pontuação — nota crua das servidas e do contrafactual
+d8529b9e regua selada: o validador passa a ver o que o critico cego ve
+ad225c36 regua selada: fecha a segunda porta do selo (merge) e ganha o validar
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+
+$ git log --all --grep="isVirtual" --oneline
+(vazio)
+
+$ git log --all --grep="medirSequencia" --oneline
+(vazio)
+
+$ git log --all --grep="orquestrador-trava" --oneline
+62aa7d40 Trava do orquestrador recusa uma vez e pede despacho (2.43.0) (#841)
+
+$ cat <dados>/ideias.jsonl
+(vazio)
+

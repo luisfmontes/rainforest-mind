@@ -1,0 +1,28 @@
+{
+  "slug": "2026-12-23-trava-code-mode",
+  "titulo": "Trava do orquestrador conta cada script do code mode como uma chamada",
+  "criado_em": "2026-12-23",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-23-trava-code-mode.md",
+    "em": "2026-12-23"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
