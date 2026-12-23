@@ -770,8 +770,9 @@ function trechosDeListaGit(texto) {
     let s;
     let primeiro = true;
     while ((s = (primeiro ? LEITOR_ANTES_DO_ARGUMENTO : LEITOR_DEPOIS_DO_ARGUMENTO).exec(texto.slice(fim))) !== null) {
-      // #846 D2: outro 'git' depois do primeiro argumento comeca outro comando ([['git','status'],['git','add','-A']]).
-      if (!primeiro && NOME_GIT.test(s[2])) break;
+      // #846 D2: 'git' numa lista aberta depois do primeiro argumento comeca outro comando
+      // ([['git','status'],['git','add','-A']]); na mesma lista e argumento (['git','add','git','-A']).
+      if (!primeiro && NOME_GIT.test(s[2]) && /[[({]/.test(s[0].slice(0, -s[2].length - 2))) break;
       const fimLiteral = fim + s[0].length;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
       if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1]);
@@ -796,18 +797,16 @@ function trechosDeListaGit(texto) {
 }
 
 /**
- * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que fecha a string em volta
- * (`fimDaString`, ou -1 fora de string) encerra; a que abre uma citacao dentro dela, nao: em
- * "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue depois dela ate `;`, `|`, `&`, `)`,
- * fim de linha ou a aspa de fora. Fora de string (linha de string multilinha), so abre citacao a aspa depois de
- * espaco ou `=`. Citacao sem fechamento encerra: na duvida o texto seguinte e lido como comando.
+ * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que abre uma citacao dentro da
+ * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
+ * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString` (-1
+ * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando.
  */
 function fimDoComando(texto, p, fimDaString) {
   const citacao = /(\\?["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
-  while (/["'`]/.test(texto[p] || "") && p !== fimDaString) {
-    if (fimDaString === -1 && !/[\s=]/.test(texto[p - 1])) return p;
+  while (/["'`]/.test(texto[p] || "")) {
     citacao.lastIndex = texto[p - 1] === "\\" ? p - 1 : p;
-    if (!citacao.test(texto) || (fimDaString !== -1 && citacao.lastIndex > fimDaString)) return p;
+    if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
     p = citacao.lastIndex;
   }
   return p;
@@ -826,16 +825,17 @@ function fimDoComando(texto, p, fimDaString) {
 function mascaraSoGit(trecho) {
   const chars = trecho.replace(/[^\n]/g, " ").split("");
   const re = /\bgit\b[^'"`;|&)\n]*/g;
-  // Strings de uma linha, na ordem do texto: dizem qual aspa fecha a string em volta de cada comando.
-  const strings = /\\.|("""|'''|["'`])(?:\\.|(?!\1)[^\\\n])*\1/g;
+  // Strings na ordem do texto (so as de aspa tripla e crase atravessam linha): dizem onde fecha a string em
+  // volta de cada comando.
+  const strings = /\\[\s\S]|("""|'''|`)(?:\\[\s\S]|(?!\1)[^\\])*\1|(["'])(?:\\.|(?!\2)[^\\\n])*\2/g;
   let volta = strings.exec(trecho);
   let m;
   while ((m = re.exec(trecho)) !== null) {
     for (let k = m.index; k < m.index + m[0].length; k++) chars[k] = trecho[k];
     while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
-    const dentro = volta && volta[1] && volta.index < m.index;
+    const aspa = volta && volta.index < m.index ? volta[1] || volta[2] : "";
     // #846 D1: o que encerra o comando vira `;`. Em branco, dois comandos da mesma linha viravam um so.
-    const depois = fimDoComando(trecho, m.index + m[0].length, dentro ? strings.lastIndex - volta[1].length : -1);
+    const depois = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : -1);
     if (depois < trecho.length && trecho[depois] !== "\n") chars[depois] = ";";
     re.lastIndex = depois;
   }
