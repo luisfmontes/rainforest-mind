@@ -16,7 +16,7 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "em": "2026-12-23",
     "catraca_mutacao": "2026-12-23",
     "tarefas_ok": 2,
@@ -33,12 +33,8 @@
         "motivo": "numero de versao e nota de atualizacao, sem comportamento"
       }
     ],
-    "comando": "node hooks/testa-lista-git.cjs; 7 mutacoes por conferir-mutacao.cjs; bash hooks/testa-gate-staging-total.sh",
-    "saida": "45 ok, 0 falha(s); 7 mutacoes vermelhas nos casos nomeados; staging-total exit 0 com os 27 casos 846",
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-23"
-    },
+    "comando": "node hooks/testa-lista-git.cjs; 21 mutacoes por conferir-mutacao.cjs; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
+    "saida": "65 ok, 0 falha(s); 21 mutacoes vermelhas; 96 ok, 0 falha(s); 257 ok, 0 falha(s); 532 ok, 0 falha(s)",
     "reaberturas": 1
   },
   "revisar": {
