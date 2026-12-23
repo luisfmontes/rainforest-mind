@@ -1050,6 +1050,7 @@ gate "846-a14 aspa sem par dentro da string não esconde a chamada seguinte (#84
 gate "846-b14 pasta de nome git na mesma lista barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'add'"'"','"'"'git'"'"','"'"'-A'"'"'])' 'PY')")"
 gate "846-b15 mensagem de commit igual a git barra o -a seguinte (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"','"'"'git'"'"','"'"'-a'"'"'])' 'PY')")"
 gate "846-b16 lista de tuplas barra no segundo comando (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'for c in [('"'"'git'"'"','"'"'status'"'"'),('"'"'git'"'"','"'"'add'"'"','"'"'-A'"'"')]: roda(c)' 'PY')")"
+gate "846-b17 outra chave com split barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {cmd: '"'"'add -A'"'"'.split('"'"' '"'"')})' 'EOF' 'node t.cjs')")"
 gate "780-1 \\source t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' '\source t.sh')")"
 gate "780-2 S=source; \$S t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'S=source; $S t.sh')")"
 gate "780-3 sh -c 'eval \"\$(cat t.sh)\"' barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'sh -c '"'"'eval "$(cat t.sh)"'"'"'')")"

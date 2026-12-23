@@ -110,6 +110,7 @@ try {
   caso('846-b14 pasta de nome git na mesma lista barra', 2, py('import subprocess', "subprocess.run(['git','add','git','-A'])"), repo, dados);
   caso('846-b15 mensagem de commit igual a git barra o -a seguinte', 2, py('import subprocess', "subprocess.run(['git','commit','-m','git','-a'])"), repo, dados);
   caso('846-b16 lista de tuplas barra no segundo comando', 2, py("for c in [('git','status'),('git','add','-A')]: roda(c)"), repo, dados);
+  caso('846-b17 outra chave com split barra', 2, js("rodar('git', {cmd: 'add -A'.split(' ')})"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');

@@ -5,7 +5,7 @@ Design: `docs/rainforest/design/2026-12-23-lista-git-separada.md`
 ## O que não pode quebrar
 
 - Os 17 casos `737-*` de `node hooks/testa-lista-git.cjs`, sem mudar nome, entrada nem exit esperado.
-- `bash hooks/testa-gate-staging-total.sh` termina com `0 falha(s)` (de 220 a 290 s na main, mais com os casos novos; roda uma vez, na integração, com timeout de 900 s).
+- `bash hooks/testa-gate-staging-total.sh` termina com `0 falha(s)` (de 220 a 290 s na main, mais com os casos novos; roda uma vez, na integração, com timeout de 1800 s).
 - `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (cerca de 90 s) saem 0.
 - O texto mascarado conserva o comprimento e as quebras de linha do original.
 
@@ -26,7 +26,7 @@ mutacao:
   bateria: `node hooks/testa-lista-git.cjs`
   fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
 prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
-pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `64 ok, 0 falha(s)`. A `prova:` imprime `47` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 900 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `65 ok, 0 falha(s)`. A `prova:` imprime `48` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
 
 Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
 
@@ -79,6 +79,7 @@ Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-c
   caso('846-b14 pasta de nome git na mesma lista barra', 2, py('import subprocess', "subprocess.run(['git','add','git','-A'])"), repo, dados);
   caso('846-b15 mensagem de commit igual a git barra o -a seguinte', 2, py('import subprocess', "subprocess.run(['git','commit','-m','git','-a'])"), repo, dados);
   caso('846-b16 lista de tuplas barra no segundo comando', 2, py("for c in [('git','status'),('git','add','-A')]: roda(c)"), repo, dados);
+  caso('846-b17 outra chave com split barra', 2, js("rodar('git', {cmd: 'add -A'.split(' ')})"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');
@@ -203,7 +204,7 @@ No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comp
  * Comprimento preservado;
 ```
 
-Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `64 ok, 0 falha(s)`.
+Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `65 ok, 0 falha(s)`.
 
 **Passo 3 — espelho na bateria longa.** Em `hooks/testa-gate-staging-total.sh`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes da linha do caso `780-1`, copiadas sem mudar nada. Confira com `bash -n hooks/testa-gate-staging-total.sh` (exit 0); quem roda a bateria inteira é a integração.
 
@@ -253,12 +254,13 @@ gate "846-a14 aspa sem par dentro da string não esconde a chamada seguinte (#84
 gate "846-b14 pasta de nome git na mesma lista barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'add'"'"','"'"'git'"'"','"'"'-A'"'"'])' 'PY')")"
 gate "846-b15 mensagem de commit igual a git barra o -a seguinte (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"','"'"'git'"'"','"'"'-a'"'"'])' 'PY')")"
 gate "846-b16 lista de tuplas barra no segundo comando (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'for c in [('"'"'git'"'"','"'"'status'"'"'),('"'"'git'"'"','"'"'add'"'"','"'"'-A'"'"')]: roda(c)' 'PY')")"
+gate "846-b17 outra chave com split barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {cmd: '"'"'add -A'"'"'.split('"'"' '"'"')})' 'EOF' 'node t.cjs')")"
 ```
 
 Mutações adicionais, rodadas na integração por `node scripts/conferir-mutacao.cjs --arquivo hooks/lib/heredoc.cjs --bateria "node hooks/testa-lista-git.cjs"` (cada uma deixa vermelho o caso nomeado):
 - D1, comando corrido: `chars[depois] = ";"` → `chars[depois] = " "` — caso `846-a3`.
 - D1, aspa interna: `` while (/["'`]/.test(texto[p] || "")) { `` → `while (false) {` — caso `846-ctl8`.
-- D1, aspa escapada: `aspa ? strings.lastIndex - aspa.length : -1` → `-1` — caso `846-ctl9`.
+- D1, fim da string em volta: `aspa ? strings.lastIndex - aspa.length : -1` → `-1` — caso `846-ctl8`.
 - D1, comando depois da citação: `` [^'"`;|&)\n]*/y `` → `` [^'"`\n]*/y `` — caso `846-a9`.
 - D1, citação que passa do fim da string: `citacao.lastIndex > fimDaString` → `false` — caso `846-a14`.
 - D1, string de várias linhas: `(?!\1)[^\\])*\1|` → `(?!\1)[^\\\n])*\1|` — caso `846-ctl10`.
@@ -268,7 +270,7 @@ Mutações adicionais, rodadas na integração por `node scripts/conferir-mutaca
 - D2, valor em nome: `leitorDeLista(TEXTO_ENTRE_ASPAS + "|" + NOME_OU_CHAMADA)` → `leitorDeLista(TEXTO_ENTRE_ASPAS)` — caso `846-b2`.
 - D2, opção depois do argumento: `leitorDeLista(TEXTO_ENTRE_ASPAS);` → `leitorDeLista("NUNCA");` — caso `846-ctl3`.
 - D2, parada em valor não textual: `leitorDeLista(TEXTO_ENTRE_ASPAS);` → `LEITOR_ANTES_DO_ARGUMENTO;` — caso `846-ctl11`.
-- D2, valor composto: `+ escalar + ")" + FIM_DO_ESCALAR;` → `+ escalar + ")";` — caso `846-b7`.
+- D2, valor composto: `+ escalar + ")" + FIM_DO_ESCALAR;` → `+ escalar + ")";` — caso `846-b17`.
 - D2, chave de comando: `(?!(?:args|argv|arguments)\\b)` → vazio — caso `846-b10`.
 - D2, outro git na lista: `if (!primeiro && NOME_GIT.test(s[2]) && ` → `if (false && ` — caso `846-b12`.
 - D2, git como argumento da mesma lista: ` && /[[({]/.test(s[0].slice(0, -s[2].length - 2))` → vazio — caso `846-b14`.
@@ -279,7 +281,7 @@ Mutações adicionais, rodadas na integração por `node scripts/conferir-mutaca
 
 Os casos `846-a6` a `846-a8`, `846-b6` a `846-b9` e `846-ctl7`, o terminador do escalar e o teste de lista aninhada entraram depois da primeira entrega do executor, a partir de duas revisões de segurança do diff. Aplicados pela janela principal; precisam D1 e D2, não os mudam.
 
-Os casos `846-ctl8` a `846-ctl12`, `846-a9` a `846-a14`, `846-b10` a `846-b16` e `846-d2` entraram depois da primeira revisão do fluxo, que reprovou com cinco achados. Mudam D1 e D2, com a opção A aprovada pelo Luís em 2026-12-23.
+Os casos `846-ctl8` a `846-ctl12`, `846-a9` a `846-a14`, `846-b10` a `846-b17` e `846-d2` entraram depois da primeira revisão do fluxo, que reprovou com cinco achados. Mudam D1 e D2, com a opção A aprovada pelo Luís em 2026-12-23.
 
 O `846-d1` cobre um defeito que já existia na 2.44.2, na mesma expressão: 28 comentários `/* */` seguidos levavam 10 s e o tempo dobrava a cada comentário. A sonda de custo do terminador novo o achou.
 
