@@ -297,6 +297,10 @@ c('equivalencia: gate-orquestrador barra junto de gate-matar-por-nome, em primei
   daTrava('Bash', 'pkill node', transcrito('dez-pkill', linhasOrquestrador())), ['gate-orquestrador', 'gate-matar-por-nome']);
 c('equivalencia: gate-orquestrador com 9 chamadas libera', 'testa-gate-orquestrador.cjs',
   daTrava('Bash', 'git status', transcrito('nove', linhasOrquestrador(9))), []);
+c('equivalencia: gate-orquestrador recusa o script do code mode', 'testa-gate-orquestrador.cjs',
+  { ...daTrava('REPL', '', transcrito('dez-repl', linhasOrquestrador())), tool_input: { code: 'await Bash({ command: "git status" })' } }, ['gate-orquestrador']);
+c('equivalencia: gate-orquestrador libera o comando de dentro do script', 'testa-gate-orquestrador.cjs',
+  { ...daTrava('Bash', 'git status', transcrito('dez-interna', linhasOrquestrador())), tool_use_id: 'repl_1' }, []);
 
 // --- aviso-fluxo (testa-aviso-fluxo.cjs)
 c('equivalencia: aviso-fluxo Edit de codigo sem fluxo aberto', 'testa-aviso-fluxo.cjs',
