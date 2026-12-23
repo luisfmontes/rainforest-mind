@@ -118,6 +118,9 @@ try {
   caso('846-b19 argumento com prefixo de string barra', 2, py("import subprocess", "subprocess.run(['git', f'add', '-A'])"), repo, dados);
   caso('846-a15 duas interpolações no mesmo template barram', 2, js("x = `${execSync('git add a.txt')} ${execSync('git add .')}`;"), repo, dados);
   caso('846-a16 crase solta em comentário não esconde a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt'); execSync('git add .');", "// e o ` fecha"), repo, dados);
+  caso('846-ctl16 mensagem com apóstrofo colada na opção passa', 0, py("import subprocess", "subprocess.run(['git','commit', \"--message=don't use git add -A\"])"), repo, dados);
+  caso('846-a17 git entre aspas dentro de um texto não esconde a chamada seguinte', 2, py("import os", "print(\"usando 'git'\"); os.system('git add -A'); print(\"ok\")"), repo, dados);
+  caso('846-b20 comando com aspa em outra opção barra', 2, py("import subprocess", "subprocess.run(['git','rebase','--exec', \"git commit -am 'x'\"])"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');

@@ -744,6 +744,8 @@ function leitorDeLista(escalar) {
 // leitura para ali: seguir levava a listas que nao sao do git ({timeout: 5000, ignore: ['.']}).
 const LEITOR_ANTES_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS + "|" + NOME_OU_CHAMADA);
 const LEITOR_DEPOIS_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS);
+// Opcao do git cujo valor e prosa, nunca comando (-m, -am, --message, --grep).
+const OPCAO_DE_TEXTO = /^(?:-[a-z]*m|--message|--grep)$/;
 
 /**
  * D5 (zerar-issues-17): `spawnSync('git',['add','-A'])`, `subprocess.run(["git",
@@ -770,13 +772,19 @@ function trechosDeListaGit(texto) {
     let fim = m.index + m[0].length;
     let s;
     let primeiro = true;
+    let anterior = "";
     while ((s = (primeiro ? LEITOR_ANTES_DO_ARGUMENTO : LEITOR_DEPOIS_DO_ARGUMENTO).exec(texto.slice(fim))) !== null) {
       // #846 D2: 'git' numa lista aberta depois do primeiro argumento comeca outro comando
       // ([['git','status'],['git','add','-A']]); na mesma lista e argumento (['git','add','git','-A']).
       if (!primeiro && NOME_GIT.test(s[2]) && /[[({]/.test(s[0].slice(0, -s[2].length - 2))) break;
+      // #846 D2: literal com aspa dentro so e texto como valor de mensagem; em 'git rebase --exec "git commit -am 'x'"'
+      // ou no trecho entre duas strings que sobra de "usa 'git'", encerra a leitura e o resto e lido como comando.
+      const comAspa = /['"`]/.test(s[2]);
+      if (comAspa && !OPCAO_DE_TEXTO.test(s[2].startsWith("--") ? s[2].split("=")[0] : anterior)) break;
+      anterior = s[2];
       const fimLiteral = fim + s[0].length;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
-      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1, /['"`]/.test(s[2])]);
+      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1, comAspa]);
       primeiro = false;
       fim = fimLiteral;
     }
@@ -850,7 +858,7 @@ function mascaraSoGit(trecho) {
     // partiria a de fora.
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
     for (const [a, z, comAspa] of lista.conteudos) {
-      // #846 D2: argumento com aspa dentro ("don't use git add -A") e texto: conta como um argumento, sem ser lido.
+      // #846 D2: mensagem com aspa dentro ("don't use git add -A") conta como um argumento, sem ser lida.
       for (let k = a; k < z; k++) chars[k] = comAspa ? "_" : trecho[k] === "\n" ? " " : trecho[k];
     }
   }
