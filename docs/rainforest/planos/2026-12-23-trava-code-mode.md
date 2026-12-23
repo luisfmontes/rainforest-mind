@@ -138,7 +138,9 @@ checa('code mode: as chamadas de dentro do script não entram na conta do aviso'
   const script = () => {
     const linhas = [assist(novoId(), toolUse('REPL'), U)];
     for (let i = 0; i < 20; i++) {
-      linhas.push(assist(novoId(), { type: 'tool_use', id: `repl_${novoId()}`, name: 'Bash', input: {} }, 3, { isVirtual: true }));
+      const linha = assist(novoId(), { type: 'tool_use', id: `repl_${novoId()}`, name: 'Bash', input: {} }, U, { isVirtual: true });
+      linha.message.usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }; // como no transcrito real
+      linhas.push(linha);
     }
     return [...linhas, resultado()];
   };
@@ -148,8 +150,6 @@ checa('code mode: as chamadas de dentro do script não entram na conta do aviso'
   aviso(roda(payloadDe(transcrito([...dez, assist(novoId(), toolUse('REPL'), U), resultado()]), {}, 'REPL')), '11 chamadas seguidas');
 });
 ```
-
-  O `3` no uso do script deixa `cache_read_input_tokens` em 0, e as duas transcrições de prova terminam em mensagem do modelo ou têm uma logo antes. Se o caso falhar porque o contexto lido foi 3 e não 250000, passe a linha do script pelo `usage` zerado (`input_tokens: 0, output_tokens: 0`), como no transcrito real, em vez de mudar a lib.
 
 ### 2. A trava examina o script inteiro e não o que ele chama [tipo: implementar]
 atende: D3, D4, D6, D7
