@@ -215,7 +215,7 @@ function encerraPorNome(t, tipo) {
   const forma = formaPorNome(t.replace(/^\s*(?:(?:>|\$|PS[^>]*>)\s+)+/, ''));
   if (forma && (forma !== FORMA_SO_DE_SHELL || tipo !== 'codigo')) return true;
   // Comando dentro de string: execSync("kill $(pgrep node)").
-  return [...t.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)].some((m) => {
+  return [...t.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].some((m) => {
     const dentro = formaPorNome(m[2]);
     return dentro !== null && dentro !== FORMA_SO_DE_SHELL;
   });

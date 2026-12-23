@@ -116,7 +116,8 @@ function montarPadrao(raiz) {
 }
 
 function rodar(args) {
-  return spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', windowsHide: true });
+  // O teto de tempo faz a leitura que não termina virar falha (status null), e não bateria parada.
+  return spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
 }
 
 function linhasDe(texto) {
@@ -310,6 +311,12 @@ casoConferir(
 casoConferir(
   'V23 link em comentário, em bloco ou entre crases não entra no índice',
   (p) => escrever(p, 'funcionalidades/README.md', INDICE_PADRAO + '\n<!-- - [Velha](velha.md) -->\n<!--\n- [Outra](outra.md)\n-->\n```md\n- [Exemplo](exemplo.md)\n```\n\nFormato: `[Nome](nome.md)`.\n'),
+  OK,
+);
+
+casoConferir(
+  'V24 aspa sem par seguida de muitas barras termina a tempo',
+  (p) => escrever(p, 'scripts/abrir.cmd', `echo Can't open C:${'\\pasta'.repeat(40)}\n`),
   OK,
 );
 
