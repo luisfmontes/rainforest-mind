@@ -26,7 +26,7 @@ mutacao:
   bateria: `node hooks/testa-lista-git.cjs`
   fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
 prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
-pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `65 ok, 0 falha(s)`. A `prova:` imprime `48` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `72 ok, 0 falha(s)`. A `prova:` imprime `55` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
 
 Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
 
@@ -80,6 +80,13 @@ Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-c
   caso('846-b15 mensagem de commit igual a git barra o -a seguinte', 2, py('import subprocess', "subprocess.run(['git','commit','-m','git','-a'])"), repo, dados);
   caso('846-b16 lista de tuplas barra no segundo comando', 2, py("for c in [('git','status'),('git','add','-A')]: roda(c)"), repo, dados);
   caso('846-b17 outra chave com split barra', 2, js("rodar('git', {cmd: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-ctl13 mensagem com apóstrofo em lista passa', 0, js("require('child_process').spawnSync('git', ['commit', '-m', \"don't use git add -A\"])"), repo, dados);
+  caso('846-ctl14 mensagem com aspa e separador em lista passa', 0, py("import subprocess", "subprocess.run([\"git\",\"commit\",\"-m\",\"veja 'git add -A'; use -a\"])"), repo, dados);
+  caso('846-ctl15 mensagem em f-string passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', f'trava {x}: git add -A'])"), repo, dados);
+  caso('846-b18 -a depois de mensagem com apóstrofo barra', 2, js("require('child_process').spawnSync('git', ['commit', '-m', \"don't\", '-a'])"), repo, dados);
+  caso('846-b19 argumento com prefixo de string barra', 2, py("import subprocess", "subprocess.run(['git', f'add', '-A'])"), repo, dados);
+  caso('846-a15 duas interpolações no mesmo template barram', 2, js("x = `${execSync('git add a.txt')} ${execSync('git add .')}`;"), repo, dados);
+  caso('846-a16 crase solta em comentário não esconde a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt'); execSync('git add .');", "// e o ` fecha"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');
@@ -127,12 +134,13 @@ const FIM_DO_ESCALAR = "(?=(?:\\s|" + COMENTARIO_DE_BLOCO + "|(?:\\/\\/|#)[^\\n]
  * senao o recuo casava aspas do comentario. #846 D2: `chave: valor` com valor escalar (cwd: '.') e opcao e sai
  * inteira; nos outros casos so a chave sai e o valor continua lido. Nao sao opcao a chave que carrega o comando
  * (args, argv, arguments) nem o valor 'git', que comeca outro comando. As duas alternativas de chave se excluem.
+ * O literal lido pode trazer as outras aspas ("don't") e o prefixo de string do Python (f'...').
  */
 function leitorDeLista(escalar) {
   const opcao = "(?!(?:args|argv|arguments)\\b)\\w+\\s*:\\s*(?!['\"`]git(?:\\.exe)?['\"`])(?:"
     + escalar + ")" + FIM_DO_ESCALAR;
   return new RegExp("^(?:[\\s,[\\](){}]|" + COMENTARIO_DE_BLOCO + "|(?:#|\\/\\/)[^\\n]*(?=\\n|$)|(?!" + opcao + ")\\w+\\s*:|"
-    + opcao + ")*(['\"`])([^'\"`\\n]*)\\1", "i");
+    + opcao + ")*[rbfu]{0,2}(['\"`])((?:\\\\.|(?!\\1)[^\\\\\\n])*)\\1", "i");
 }
 // Antes do primeiro argumento, nome, numero e chamada tambem sao opcao ({cwd: dir, args: [...]}). Depois dele a
 // leitura para ali: seguir levava a listas que nao sao do git ({timeout: 5000, ignore: ['.']}).
@@ -149,6 +157,14 @@ Em `trechosDeListaGit`, o cabeçalho do laço dos literais passa a ser:
       if (!primeiro && NOME_GIT.test(s[2]) && /[[({]/.test(s[0].slice(0, -s[2].length - 2))) break;
 ```
 
+No mesmo laço, a linha que guarda o miolo do literal passa a marcar o que tem aspa dentro:
+
+```js
+      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1, /['"`]/.test(s[2])]);
+```
+
+No docblock de `trechosDeListaGit`, `o miolo de cada literal` ganha `(com `true` no fim se ele tem aspa dentro)`.
+
 Antes do docblock de `mascaraSoGit`, a função nova (D1):
 
 ```js
@@ -156,10 +172,11 @@ Antes do docblock de `mascaraSoGit`, a função nova (D1):
  * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que abre uma citacao dentro da
  * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
  * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString` (-1
- * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando.
+ * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando. Aspa seguida de `)`,
+ * `,`, `;`, `]` ou `}` fecha a string de um codigo interpolado ou envolto em crase; nao abre citacao.
  */
 function fimDoComando(texto, p, fimDaString) {
-  const citacao = /(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  const citacao = /(["'`])(?![),;\]}])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     citacao.lastIndex = p;
     if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
@@ -194,6 +211,10 @@ Em `mascaraSoGit` (D1), do `let m` até o `for` que escreve os conteúdos:
     // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
     // partiria a de fora.
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
+    for (const [a, z, comAspa] of lista.conteudos) {
+      // #846 D2: argumento com aspa dentro ("don't use git add -A") e texto: conta como um argumento, sem ser lido.
+      for (let k = a; k < z; k++) chars[k] = comAspa ? "_" : trecho[k] === "\n" ? " " : trecho[k];
+    }
 ```
 
 No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comprimento preservado;` por estas linhas, mantendo o que vem depois:
@@ -204,7 +225,7 @@ No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comp
  * Comprimento preservado;
 ```
 
-Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `65 ok, 0 falha(s)`.
+Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `72 ok, 0 falha(s)`.
 
 **Passo 3 — espelho na bateria longa.** Em `hooks/testa-gate-staging-total.sh`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes da linha do caso `780-1`, copiadas sem mudar nada. Confira com `bash -n hooks/testa-gate-staging-total.sh` (exit 0); quem roda a bateria inteira é a integração.
 
@@ -255,6 +276,13 @@ gate "846-b14 pasta de nome git na mesma lista barra (#846)" 2 "$(b "$(hd 'pytho
 gate "846-b15 mensagem de commit igual a git barra o -a seguinte (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"','"'"'git'"'"','"'"'-a'"'"'])' 'PY')")"
 gate "846-b16 lista de tuplas barra no segundo comando (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'for c in [('"'"'git'"'"','"'"'status'"'"'),('"'"'git'"'"','"'"'add'"'"','"'"'-A'"'"')]: roda(c)' 'PY')")"
 gate "846-b17 outra chave com split barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {cmd: '"'"'add -A'"'"'.split('"'"' '"'"')})' 'EOF' 'node t.cjs')")"
+gate "846-ctl13 mensagem com apóstrofo em lista passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'commit'"'"', '"'"'-m'"'"', "don'"'"'t use git add -A"])' 'EOF' 'node t.cjs')")"
+gate "846-ctl14 mensagem com aspa e separador em lista passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(["git","commit","-m","veja '"'"'git add -A'"'"'; use -a"])' 'PY')")"
+gate "846-ctl15 mensagem em f-string passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"', f'"'"'trava {x}: git add -A'"'"'])' 'PY')")"
+gate "846-b18 -a depois de mensagem com apóstrofo barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'commit'"'"', '"'"'-m'"'"', "don'"'"'t", '"'"'-a'"'"'])' 'EOF' 'node t.cjs')")"
+gate "846-b19 argumento com prefixo de string barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"', f'"'"'add'"'"', '"'"'-A'"'"'])' 'PY')")"
+gate "846-a15 duas interpolações no mesmo template barram (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'x = `${execSync('"'"'git add a.txt'"'"')} ${execSync('"'"'git add .'"'"')}`;' 'EOF' 'node t.cjs')")"
+gate "846-a16 crase solta em comentário não esconde a segunda chamada (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' '// o ` abre' 'execSync('"'"'git add a.txt'"'"'); execSync('"'"'git add .'"'"');' '// e o ` fecha' 'EOF' 'node t.cjs')")"
 ```
 
 Mutações adicionais, rodadas na integração por `node scripts/conferir-mutacao.cjs --arquivo hooks/lib/heredoc.cjs --bateria "node hooks/testa-lista-git.cjs"` (cada uma deixa vermelho o caso nomeado):
@@ -266,6 +294,10 @@ Mutações adicionais, rodadas na integração por `node scripts/conferir-mutaca
 - D1, string de várias linhas: `(?!\1)[^\\])*\1|` → `(?!\1)[^\\\n])*\1|` — caso `846-ctl10`.
 - D1, lista dentro de outra: `if (!interior[lista.ini]) ` → vazio — caso `846-a6`.
 - Custo das listas: `if (!interior[lista.ini])` → `if (!listas.some((o) => o.ini < lista.ini && lista.ini < o.fim))` — caso `846-d2`.
+- D1, aspa que fecha código interpolado: `(?![),;\]}])` → vazio — caso `846-a15`.
+- D2, argumento com outra aspa: `((?:\\\\.|(?!\\1)[^\\\\\\n])*)` → ``([^'\"`\\n]*)`` — caso `846-b18`.
+- D2, argumento opaco: `comAspa ? "_" : ` → vazio — caso `846-ctl14`.
+- D2, prefixo de string: `[rbfu]{0,2}` → vazio — caso `846-b19`.
 - D2, valor em texto: `leitorDeLista(TEXTO_ENTRE_ASPAS + "|" + NOME_OU_CHAMADA)` → `leitorDeLista("NUNCA")` — caso `846-b1`.
 - D2, valor em nome: `leitorDeLista(TEXTO_ENTRE_ASPAS + "|" + NOME_OU_CHAMADA)` → `leitorDeLista(TEXTO_ENTRE_ASPAS)` — caso `846-b2`.
 - D2, opção depois do argumento: `leitorDeLista(TEXTO_ENTRE_ASPAS);` → `leitorDeLista("NUNCA");` — caso `846-ctl3`.
@@ -283,6 +315,8 @@ Os casos `846-a6` a `846-a8`, `846-b6` a `846-b9` e `846-ctl7`, o terminador do 
 
 Os casos `846-ctl8` a `846-ctl12`, `846-a9` a `846-a14`, `846-b10` a `846-b17` e `846-d2` entraram depois da primeira revisão do fluxo, que reprovou com cinco achados. Mudam D1 e D2, com a opção A aprovada pelo Luís em 2026-12-23.
 
+Os casos `846-ctl13` a `846-ctl15`, `846-a15`, `846-a16`, `846-b18` e `846-b19` entraram depois da segunda revisão do fluxo, que reprovou com um achado: mensagem de commit em lista com aspa dentro, ou em f-string, passava e tinha virado barreira.
+
 O `846-d1` cobre um defeito que já existia na 2.44.2, na mesma expressão: 28 comentários `/* */` seguidos levavam 10 s e o tempo dobrava a cada comentário. A sonda de custo do terminador novo o achou.
 
 ### 2. Versão e CHANGELOG [tipo: docs]
@@ -298,7 +332,7 @@ pronto quando: com a `main` em 2.44.2 (quem integra reconfere no fechamento), os
 
 O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
 
-- **Dois comandos na mesma linha.** `s.run(['git','status']); s.run(['git','add','-A'])` passava, porque os dois eram lidos como um só. Agora barra, e também a lista de listas (`[['git','status'],['git','add','-A']]`) e o `&&` dentro da string. Mensagem de commit que cita `git add -A` continua passando. Em troca, um texto ou comentário que cita `git add -A` depois de outro `git` na mesma linha passa a barrar, como já barrava sozinho.
+- **Dois comandos na mesma linha.** `s.run(['git','status']); s.run(['git','add','-A'])` passava, porque os dois eram lidos como um só. Agora barra, e também a lista de listas (`[['git','status'],['git','add','-A']]`) e o `&&` dentro da string. Mensagem de commit que cita `git add -A` numa string só continua passando, na mesma linha do `git commit`. Em troca, passa a barrar o `git add -A` citado depois de outro `git` na mesma linha, como já barrava sozinho: num texto, num comentário ou numa mensagem montada por concatenação (`msg + ' (git add -A)'`).
 - **`cwd: '.'` não é mais caminho.** `spawnSync('git', ['add','a.txt'], {cwd: '.'})` era barrado como `git add .`. O valor de uma opção agora é pulado, e `{cwd: 'x', args: ['add','-A']}`, que passava, barra. Em Ruby sem parênteses (`system 'git', 'add', 'a.txt', chdir: '.'`) ainda barra; com parênteses, passa.
 - **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
 - **Comentários seguidos não travam mais o gate.** Um script com 28 comentários `/* */` em sequência levava 10 s para ser lido, e o tempo dobrava a cada comentário a mais.

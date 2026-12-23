@@ -732,12 +732,13 @@ const FIM_DO_ESCALAR = "(?=(?:\\s|" + COMENTARIO_DE_BLOCO + "|(?:\\/\\/|#)[^\\n]
  * senao o recuo casava aspas do comentario. #846 D2: `chave: valor` com valor escalar (cwd: '.') e opcao e sai
  * inteira; nos outros casos so a chave sai e o valor continua lido. Nao sao opcao a chave que carrega o comando
  * (args, argv, arguments) nem o valor 'git', que comeca outro comando. As duas alternativas de chave se excluem.
+ * O literal lido pode trazer as outras aspas ("don't") e o prefixo de string do Python (f'...').
  */
 function leitorDeLista(escalar) {
   const opcao = "(?!(?:args|argv|arguments)\\b)\\w+\\s*:\\s*(?!['\"`]git(?:\\.exe)?['\"`])(?:"
     + escalar + ")" + FIM_DO_ESCALAR;
   return new RegExp("^(?:[\\s,[\\](){}]|" + COMENTARIO_DE_BLOCO + "|(?:#|\\/\\/)[^\\n]*(?=\\n|$)|(?!" + opcao + ")\\w+\\s*:|"
-    + opcao + ")*(['\"`])([^'\"`\\n]*)\\1", "i");
+    + opcao + ")*[rbfu]{0,2}(['\"`])((?:\\\\.|(?!\\1)[^\\\\\\n])*)\\1", "i");
 }
 // Antes do primeiro argumento, nome, numero e chamada tambem sao opcao ({cwd: dir, args: [...]}). Depois dele a
 // leitura para ali: seguir levava a listas que nao sao do git ({timeout: 5000, ignore: ['.']}).
@@ -752,8 +753,8 @@ const LEITOR_DEPOIS_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS);
  * quebras de linha, virgulas, colchetes, chaves, parenteses, comentario de bloco e
  * chave de objeto (`args:`), comentario de linha inteiro (`#`, `//`), outro literal
  * completo de mesma aspa na abertura e no fechamento. Devolve `{ ini, fim, conteudos }`:
- * o intervalo inteiro e o miolo de cada literal. Do programa so as tres letras `git`
- * ficam visiveis, o `argv[0]` repetido (`execvp('git', ['git', ...])`) sai, e a lista
+ * o intervalo inteiro e o miolo de cada literal (com `true` no fim se ele tem aspa dentro).
+ * Do programa so as tres letras `git` ficam visiveis, o `argv[0]` repetido (`execvp('git', ['git', ...])`) sai, e a lista
  * de palavras do Ruby (`%w[git add -A]`) tambem conta, em qualquer posicao (#801).
  */
 function trechosDeListaGit(texto) {
@@ -775,7 +776,7 @@ function trechosDeListaGit(texto) {
       if (!primeiro && NOME_GIT.test(s[2]) && /[[({]/.test(s[0].slice(0, -s[2].length - 2))) break;
       const fimLiteral = fim + s[0].length;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
-      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1]);
+      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1, /['"`]/.test(s[2])]);
       primeiro = false;
       fim = fimLiteral;
     }
@@ -800,10 +801,11 @@ function trechosDeListaGit(texto) {
  * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que abre uma citacao dentro da
  * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
  * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString` (-1
- * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando.
+ * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando. Aspa seguida de `)`,
+ * `,`, `;`, `]` ou `}` fecha a string de um codigo interpolado ou envolto em crase; nao abre citacao.
  */
 function fimDoComando(texto, p, fimDaString) {
-  const citacao = /(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  const citacao = /(["'`])(?![),;\]}])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     citacao.lastIndex = p;
     if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
@@ -847,8 +849,9 @@ function mascaraSoGit(trecho) {
     // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
     // partiria a de fora.
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
-    for (const [a, z] of lista.conteudos) {
-      for (let k = a; k < z; k++) chars[k] = trecho[k] === "\n" ? " " : trecho[k];
+    for (const [a, z, comAspa] of lista.conteudos) {
+      // #846 D2: argumento com aspa dentro ("don't use git add -A") e texto: conta como um argumento, sem ser lido.
+      for (let k = a; k < z; k++) chars[k] = comAspa ? "_" : trecho[k] === "\n" ? " " : trecho[k];
     }
   }
   return chars.join("");

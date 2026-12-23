@@ -111,6 +111,13 @@ try {
   caso('846-b15 mensagem de commit igual a git barra o -a seguinte', 2, py('import subprocess', "subprocess.run(['git','commit','-m','git','-a'])"), repo, dados);
   caso('846-b16 lista de tuplas barra no segundo comando', 2, py("for c in [('git','status'),('git','add','-A')]: roda(c)"), repo, dados);
   caso('846-b17 outra chave com split barra', 2, js("rodar('git', {cmd: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-ctl13 mensagem com apóstrofo em lista passa', 0, js("require('child_process').spawnSync('git', ['commit', '-m', \"don't use git add -A\"])"), repo, dados);
+  caso('846-ctl14 mensagem com aspa e separador em lista passa', 0, py("import subprocess", "subprocess.run([\"git\",\"commit\",\"-m\",\"veja 'git add -A'; use -a\"])"), repo, dados);
+  caso('846-ctl15 mensagem em f-string passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', f'trava {x}: git add -A'])"), repo, dados);
+  caso('846-b18 -a depois de mensagem com apóstrofo barra', 2, js("require('child_process').spawnSync('git', ['commit', '-m', \"don't\", '-a'])"), repo, dados);
+  caso('846-b19 argumento com prefixo de string barra', 2, py("import subprocess", "subprocess.run(['git', f'add', '-A'])"), repo, dados);
+  caso('846-a15 duas interpolações no mesmo template barram', 2, js("x = `${execSync('git add a.txt')} ${execSync('git add .')}`;"), repo, dados);
+  caso('846-a16 crase solta em comentário não esconde a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt'); execSync('git add .');", "// e o ` fecha"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');
