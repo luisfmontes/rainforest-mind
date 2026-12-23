@@ -3590,6 +3590,21 @@ function main() {
           if (!i.obrigatorio && !temEvidencia(i)) console.error(`aviso: item opcional do territorio sem evidencia: ${i.id}`);
         }
       }
+      // Aviso do verificar sem prova no app (plano 2026-12-21, tarefa 2). Fica fora do `if`
+      // do território porque não depende dele. É só aviso: nunca muda exit nem grava diferente.
+      // Falha da lib vira aviso, para não sumir em silêncio.
+      if (estagio === 'verificar' && status === 'ok') {
+        const libAvisoProvaApp = path.join(__dirname, 'lib', 'aviso-prova-app.cjs');
+        if (fs.existsSync(libAvisoProvaApp)) {
+          try {
+            const { avisoProvaApp } = require(libAvisoProvaApp);
+            const textoAviso = avisoProvaApp({ raiz: raizCodigo || RAIZ, extra });
+            if (textoAviso) console.error(`aviso: ${textoAviso}`);
+          } catch (e) {
+            console.error(`aviso: conferência de prova_app falhou: ${e && e.message}`);
+          }
+        }
+      }
     }
     // Contrato de veredito (D9 — Tarefa 6): 'reprovado' so fecha 'revisar' se
     // algum veredito 'reprovado' foi gravado na janela — simetria com o 'ok'
