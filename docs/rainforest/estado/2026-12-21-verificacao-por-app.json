@@ -21,24 +21,24 @@
     "em": "2026-12-21"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-21",
     "tarefas_ok": 6,
     "tarefas": 6,
     "falta": null,
     "em": "2026-12-23",
     "comando": "node scripts/testa-conferir-skill-de-app.cjs",
-    "saida": "81 ok, 0 falhas",
+    "saida": "108 ok, 0 falhas",
     "mutacao": [
       {
         "tarefa": 1,
         "resultado": "vermelho",
-        "fixture": "sem a seção Limpar é recusada; bloco recuado, citação, link com título e comentário entre crases"
+        "fixture": "sem a seção Limpar é recusada; sem o predicado do gate, 11 casos caem; comentário × bloco e índice, cada um com a sua mutação"
       },
       {
         "tarefa": 2,
         "resultado": "vermelho",
-        "fixture": "skill no projeto e sem prova_app avisa e grava"
+        "fixture": "skill no projeto e sem prova_app avisa e grava; --raiz ignorado e falha da lib em silêncio"
       },
       {
         "tarefa": 3,
@@ -61,11 +61,7 @@
         "motivo": "documentação e número de versão"
       }
     ],
-    "reaberturas": 2,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-23"
-    }
+    "reaberturas": 2
   },
   "revisar": {
     "status": "reprovado",
