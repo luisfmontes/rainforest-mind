@@ -26,7 +26,7 @@ mutacao:
   bateria: `node hooks/testa-lista-git.cjs`
   fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
 prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
-pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `36 ok, 0 falha(s)`. Na integração, `bash hooks/testa-gate-staging-total.sh` termina com `0 falha(s)`.
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `36 ok, 0 falha(s)`. A `prova:` imprime `19` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 600 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
 
 Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
 
@@ -58,7 +58,7 @@ No cabeçalho do mesmo arquivo, troque `Bateria curta das quatro formas da #801 
 
 Rode `node hooks/testa-lista-git.cjs` antes de mexer no código: tem de sair 1 com `23 ok, 13 falha(s)`.
 
-**Passo 2 — código.** Em `hooks/lib/heredoc.cjs`, quatro edições. Nada mais muda no arquivo, e `NOME_GIT` fica como está.
+**Passo 2 — código.** Em `hooks/lib/heredoc.cjs`, quatro edições. Fora elas e a frase do docblock indicada no fim deste passo, nada muda no arquivo; `NOME_GIT` fica como está.
 
 Em `trechosDeListaGit`, a linha `const re` (D3) passa a ser, com o comentário acima dela:
 
@@ -89,6 +89,14 @@ Na mesma função, no laço das listas, logo depois do `for` que apaga o interva
 
 ```js
     chars[lista.ini] = chars[lista.fim - 1] = ";"; // #846 D1: abertura e fechamento nunca sao conteudo
+```
+
+No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comprimento preservado;` por estas linhas, mantendo o que vem depois:
+
+```js
+ * para a analise ler um comando so. As pontas do intervalo e o caractere que encerra um
+ * trecho corrido viram `;`, para dois comandos da mesma linha nao virarem um (#846).
+ * Comprimento preservado;
 ```
 
 Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `36 ok, 0 falha(s)`.
@@ -128,4 +136,14 @@ arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`
 depende de: 1
 mutacao: n/a
   motivo: número de versão e nota de atualização, sem comportamento.
-pronto quando: com a versão lida de `origin/main:.claude-plugin/plugin.json` depois de `git fetch` (hoje 2.44.2), os dois `plugin.json` e o badge do `README.md` (URL e `alt`) trazem a PATCH seguinte (2.44.3) e o `CHANGELOG.md` abre com `## 2.44.3 — 2026-12-23`, uma frase para quem usa e três marcadores, um por forma corrigida — provado por `node scripts/conferir-versao.cjs` saindo 0.
+pronto quando: com a `main` em 2.44.2 (quem integra reconfere no fechamento), os dois `plugin.json` e o badge do `README.md` (URL e `alt`) trazem 2.44.3, e o `CHANGELOG.md` ganha a seção abaixo imediatamente acima de `## 2.44.2 — 2026-12-22` — provado por `node scripts/conferir-versao.cjs` saindo 0 e por `grep -c "2\.44\.3" .claude-plugin/plugin.json .codex-plugin/plugin.json README.md CHANGELOG.md` dando 1 em cada arquivo.
+
+```markdown
+## 2.44.3 — 2026-12-23
+
+O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
+
+- **Dois comandos na mesma linha.** `s.run(['git','status']); s.run(['git','add','-A'])` passava, porque os dois eram lidos como um só. Agora barra, e também quando o `&&` está dentro da string.
+- **`cwd: '.'` não é mais caminho.** `spawnSync('git', ['add','a.txt'], {cwd: '.'})` era barrado como `git add .`. O valor de uma opção agora é pulado, e `{cwd: 'x', args: ['add','-A']}`, que passava, barra.
+- **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
+```
