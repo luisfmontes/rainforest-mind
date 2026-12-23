@@ -803,9 +803,9 @@ function trechosDeListaGit(texto) {
  * fora de string) ou que nao fecha encerra: na duvida o texto seguinte e lido como comando.
  */
 function fimDoComando(texto, p, fimDaString) {
-  const citacao = /(\\?["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  const citacao = /(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
-    citacao.lastIndex = texto[p - 1] === "\\" ? p - 1 : p;
+    citacao.lastIndex = p;
     if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
     p = citacao.lastIndex;
   }
