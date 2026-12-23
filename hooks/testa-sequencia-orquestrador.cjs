@@ -12,7 +12,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { MARCA_RECUSA, ehRecusa, medirSequencia } = require(path.join(__dirname, 'lib', 'sequencia-orquestrador.cjs'));
+const { MARCA_RECUSA, ehChamadaInterna, ehRecusa, medirSequencia } = require(path.join(__dirname, 'lib', 'sequencia-orquestrador.cjs'));
 
 let ok = 0;
 let falhas = 0;
@@ -161,6 +161,77 @@ checa('arquivo de mais de 4 MiB sem ponto de zerar devolve truncado, e o mesmo c
   assert(sem.truncado === true, `truncado sem pedido: ${sem.truncado}`);
   const com = medirSequencia(transcrito([...enchimento, humano()]));
   assert(com.truncado === false, `truncado com pedido no fim: ${com.truncado}`);
+});
+
+// Linha que o script do code mode grava: formato copiado de um transcrito real, com conteúdo trocado.
+const USO_ZERADO = { output_tokens_details: null, input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+function interna(nome, id = `repl_${novoId()}`, virtual = true) {
+  const uuid = novoId();
+  return {
+    type: 'assistant',
+    isSidechain: false,
+    uuid,
+    ...(virtual ? { isVirtual: true } : {}),
+    message: { id: uuid, model: '<synthetic>', role: 'assistant', content: [toolUse(nome, id)], usage: USO_ZERADO },
+  };
+}
+const resultadoInterno = (id, conteudo = 'ok', erro = false) => ({
+  type: 'user',
+  isSidechain: false,
+  isVirtual: true,
+  message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: conteudo, ...(erro ? { is_error: true } : {}) }] },
+});
+// Um script: a mensagem do modelo com REPL e n chamadas gravadas por ele.
+function script(n) {
+  const linhas = [assist(novoId(), toolUse('REPL', `toolu_${novoId()}`))];
+  for (let i = 0; i < n; i++) {
+    const id = `repl_${novoId()}`;
+    linhas.push(interna('Bash', id), resultadoInterno(id));
+  }
+  linhas.push(resultado());
+  return linhas;
+}
+
+checa('ehChamadaInterna só reconhece os dois prefixos do code mode', () => {
+  for (const id of ['repl_1', 'toolu_cc_1']) assert(ehChamadaInterna(id) === true, `${id} devia ser interna`);
+  for (const id of ['toolu_01', 'repl-error-1', 'x_repl_1', '', undefined, null, 5]) assert(ehChamadaInterna(id) === false, `${id} não devia ser interna`);
+});
+
+checa('code mode: script com 40 chamadas conta uma', () => {
+  const r = medirSequencia(transcrito([humano(), ...lote(9), ...script(40)]));
+  assert(r.chamadas === 10, `chamadas: ${r.chamadas}`);
+  assert(r.uso === U, `o uso zerado do script apagou o contexto: ${r.uso}`);
+});
+
+checa('code mode: id interno sem isVirtual não conta', () => {
+  for (const id of ['repl_a', 'toolu_cc_a']) {
+    const r = medirSequencia(transcrito([humano(), ...lote(3), interna('Bash', id, false), resultadoInterno(id)]));
+    assert(r.chamadas === 3, `${id}: ${r.chamadas}`);
+  }
+});
+
+checa('code mode: linha de erro do script (repl-error-) não conta', () => {
+  const r = medirSequencia(transcrito([humano(), ...lote(3), interna('REPL', 'repl-error-1'), resultadoInterno('repl-error-1', 'Error', true)]));
+  assert(r.chamadas === 3, `chamadas: ${r.chamadas}`);
+});
+
+checa('code mode: Agent despachado pelo script zera', () => {
+  const linhas = [humano(), ...lote(5), assist(novoId(), toolUse('REPL')), interna('Read'), interna('Agent'), interna('Read'), resultado(), ...lote(2)];
+  const r = medirSequencia(transcrito(linhas));
+  assert(r.chamadas === 2, `chamadas: ${r.chamadas}`);
+});
+
+checa('code mode: recusa gravada pelo script é reconhecida', () => {
+  const r = medirSequencia(transcrito([humano(), ...lote(5), interna('Bash', 'repl_r'), resultadoInterno('repl_r', TEXTO_RECUSA, true), ...lote(5)]));
+  assert(r.recusou === true, `recusou: ${r.recusou}`);
+  assert(r.chamadas === 10, `chamadas: ${r.chamadas}`);
+});
+
+checa('code mode: mensagem só com Poll conta, e REPL com Poll na mesma mensagem conta uma', () => {
+  const juntas = novoId();
+  const linhas = [humano(), ...lote(3), assist(novoId(), toolUse('Poll')), resultado(), assist(juntas, toolUse('REPL')), assist(juntas, toolUse('Poll')), resultado()];
+  const r = medirSequencia(transcrito(linhas));
+  assert(r.chamadas === 5, `chamadas: ${r.chamadas}`);
 });
 
 // Controle com dado real: procura, nos 30 transcritos mais recentes, uma recusa de outro gate
