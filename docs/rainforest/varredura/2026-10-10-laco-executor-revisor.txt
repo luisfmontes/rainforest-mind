@@ -262,10 +262,6 @@ $ git log --all --grep="ultima critica" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"reprovado-sem-diff-deixa-achado-auto-relatado","titulo":"Fechar `revisar` como reprovado nao exige diff — e ai o `achados: N` fica tao auto-relatado quanto o que a esteira existe para consertar"}
-{"id":"quebra-laco-advisory-com-argumento-canonicalizado","titulo":"Vigia que conta chamadas consecutivas identicas e da empurrao escalonado, sem vetar nada"}
-{"id":"contrato-de-veredito-de-uma-linha-no-revisar","titulo":"Veredito de revisao vira UMA linha grepavel, e o `revisar` reprovado deixa de ser prosa que ninguem consegue registrar"}
-{"id":"obs-2026-10-08-verificar-nao-roda-o-laco-inteiro","titulo":"verificar fecha ok sem o laco inteiro de baterias"}
-{"id":"executar-laco-executor-revisor","titulo":"Laco executor -> gates -> revisor com teto, redespacho sem a mao da janela"}
+5 ideia(s) casaram; id e titulo so no terminal
 
 

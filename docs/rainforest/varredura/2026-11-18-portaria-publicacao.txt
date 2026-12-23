@@ -65,6 +65,6 @@ $ git log --all --grep="termos-proibidos" --oneline
 454bce8f5 Trava contra termo que nao tem forma: lista privada fora da arvore
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-gates-nao-e-fonte-de-teste","titulo":"gates.json nao e fonte de verdade de teste"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

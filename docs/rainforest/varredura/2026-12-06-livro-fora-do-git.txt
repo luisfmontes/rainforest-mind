@@ -172,12 +172,6 @@ cbad5ae7 v0.45.0: escala de confianca obrigatoria nos tres agentes
 3277ee2e P1 do relatorio 2: o veredito da entrega sai das maos do agente
 
 $ cat <dados>/ideias.jsonl
-{"id":"batedor-vigia-de-repos-ancorado","titulo":"Vigia semanal que varre repos/skills ancorado nos problemas abertos, e relata sem plantar"}
-{"id":"rainforest-fora-do-windows","titulo":"Publicar aponta a pergunta 4 do livro-de-repos para dentro: o rainforest so foi exercitado no Windows"}
-{"id":"licenca-e-fato-nao-veredito","titulo":"Licenca deixa de reprovar repo no batedor: vira coluna de fato, com uma excecao"}
-{"id":"fila-do-livro-de-repos-e-prosa-que-ninguem-le","titulo":"A 'Fila da primeira rodada' do livro-de-repos é prosa que o apurador não lê — repo estacionado ali não está enfileirado, está esquecido com estilo"}
-{"id":"creep-isenta-relatorios","titulo":"conferir-esteira creep devia isentar relatorios/** como ja isenta docs/rainforest/**"}
-{"id":"auditar-descricao-de-ferramenta-de-terceiro-como-superficie-de-ataque","titulo":"Description de skill e de MCP de terceiro entra no contexto do agente -- envenena-la e injecao indireta pela cadeia de suprimentos, e o batedor nao mede isso"}
-{"id":"arqueologo-na-cascata-do-livro-de-repos","titulo":"Arqueólogo entra na trilha Enxertar do livro de repos, sobre a fatia que sobreviveu"}
+7 ideia(s) casaram; id e titulo so no terminal
 
 

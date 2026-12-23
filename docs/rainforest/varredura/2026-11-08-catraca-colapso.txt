@@ -64,6 +64,6 @@ f8b05c84 Fecha #88: o gate inspeciona Bash para escrita, nao so para verbo git (
 b78b8205 Fecha #88: o gate inspeciona Bash para escrita, nao so para verbo git (#97)
 
 $ cat <dados>/ideias.jsonl
-{"id":"catraca-colapso-por-erro-de-sintaxe","titulo":"Catraca: mutação que quebra a sintaxe e derruba 100% dos casos é colapso, não vermelho"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

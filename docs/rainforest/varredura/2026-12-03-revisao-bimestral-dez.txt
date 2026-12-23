@@ -151,9 +151,6 @@ b47e60d5e Vigias: JID multi-dispositivo tambem — e ali o JID E o telefone
 d73c5913c Vigias: JID multi-dispositivo tambem — e ali o JID E o telefone
 
 $ cat <dados>/ideias.jsonl
-{"id":"config-mudada-sem-reiniciar-processo","titulo":"Mudanca de config declarada pronta sem reiniciar o processo que a le"}
-{"id":"obs-2026-09-25-idioma-apos-agentes","titulo":"Respostas saíram em inglês numa sessão em português"}
-{"id":"qualidade-de-codigo-nao-e-quebrar-em-funcoes","titulo":"Pedido de qualidade de codigo virou quebra em funcoes preservando os idiomas ruins"}
-{"id":"broadcast-entre-sessoes-sem-necessidade","titulo":"Mandei a mesma pergunta para varias sessoes vivas em vez de perguntar ao Luis"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

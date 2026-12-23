@@ -554,31 +554,6 @@ b4a7bfe6 Arma o gate de worktree: v0.35.0
 4d6a1d7d P2 construido e testado, NAO armado: hooks/gate-worktree.cjs
 
 $ cat <dados>/ideias.jsonl
-{"id":"worktree-nasce-do-head-da-abertura","titulo":"Base do worktree de subagente as vezes fica no HEAD da abertura da sessao"}
-{"id":"gate-worktree-barra-quem-esta-no-lugar-certo","titulo":"O gate de worktree barra o subagente que esta no worktree CERTO"}
-{"id":"design-so-no-chat-antes-do-worktree","titulo":"Pulei do fechamento das decisoes direto pro worktree, sem gravar o design doc"}
-{"id":"radar-conta-worktree-de-subagente-como-janela","titulo":"O radar multi-janela conta sessao de subagente em worktree como se fosse janela paralela do Luis"}
-{"id":"radar-nao-viu-a-sessao-do-foco","titulo":"o radar multi-janela nao listou a sessao que estava no worktree do foco"}
-{"id":"git-em-worktree-removido-responde-pelo-repo-pai","titulo":"Worktree removido vira diretório fantasma, e `git -C` nele responde pelo repositório pai"}
-{"id":"semear-deriva-projeto-do-cwd-e-quebra-em-worktree","titulo":"O semear.cjs deriva o projeto do cwd e ignora o argumento — em worktree ele devolve acervo vazio"}
-{"id":"perguntei-worktree-que-a-regra-11-ja-fecha","titulo":"Subi como decisao (Q3) uma escolha que a regra 11 ja fecha sozinha"}
-{"id":"obs-worktree-nasce-na-main-nao-na-branch-de-trabalho","titulo":"isolation:worktree nasce na ponta da main, entao a regra 11 garante divergencia de base se voce commitar antes de despachar"}
-{"id":"limpar-remove-worktree-limpo-de-outra-sessao-sem-perguntar","titulo":"A `limpar` manda remover worktree limpo SEM PERGUNTAR, e nao pergunta de quem ele e -- em repo multi-janela isso apaga o isolamento de outra sessao"}
-{"id":"subagente-escritor-com-worktree-por-filho","titulo":"Subagente que escreve, com worktree git por filho (padrão hermes-agent)"}
-{"id":"trava-entrega-os-casos-que-ela-nao-pode-barrar","titulo":"Trava so testada pelo que ela BARRA nao sabe o que ela atrapalha - os 100 casos do gate-worktree eram todos de escrita"}
-{"id":"2026-09-02-principal-sempre-na-main","titulo":"O checkout principal do rainforest-mind fica sempre na main; trabalho vai para worktree"}
-{"id":"um-worktree-por-atividade-nao-por-estagio","titulo":"Worktree e por ATIVIDADE, nao por estagio do fluxo"}
-{"id":"worktree-de-subagente-nasce-na-main-nao-na-branch","titulo":"Worktree de subagente nasce na ponta da main, e o briefing sem autorizacao de ff-only trava o agente"}
-{"id":"2026-09-04-limpar-worktrees-tenta-remover-a-arvore-principal","titulo":"limpar-worktrees --remover tenta remover a arvore principal e avisa que falhou"}
-{"id":"obs-2026-09-08-worktree-de-agente-nasceu-na-main-e-o-plano-nao-estava-la","titulo":"O worktree do agente nasceu na main, nao na branch de trabalho -- e o agente escreveu a entrega sem o plano existir na arvore dele, sem dizer isso"}
-{"id":"obs-2026-09-08-conserto-provado-fora-da-branch","titulo":"Conserto de agente provado no worktree dele, nunca integrado na branch"}
-{"id":"abri-branch-no-checkout-principal","titulo":"Criei branch de trabalho no checkout principal em vez de worktree"}
-{"id":"enterworktree-em-voo-mata-shell-dos-subagentes","titulo":"Trocar a sessão de worktree com subagente em voo bloqueia todo Bash/PowerShell dele"}
-{"id":"revisor-precisa-de-worktree-para-mutar","titulo":"Revisor que confere por mutacao precisa de worktree: o gate impede ele de desfazer"}
-{"id":"worktree-em-uso-precisa-de-protecao-contra-limpeza-concorren","titulo":"Worktree em uso precisa de proteção contra limpeza concorrente"}
-{"id":"gate-worktree-registra-comando-barrado","titulo":"gate-worktree grava o comando exato que barrou, para o relato de agente ser reproduzivel"}
-{"id":"2026-09-17-worktree-agente-nasce-na-main","titulo":"Li limitacao do rainforest como intransponivel e ia absorver a tarefa"}
-{"id":"obs-2026-10-06-gate-off-so-por-variavel","titulo":"Desenhei bloqueio do .rainforest-gate-off sem saber que ele pediu so variavel de ambiente"}
-{"id":"obs-2026-10-06-sujo-antes-inalcancavel-de-sessao-em-worktree","titulo":"executar pede o porcelain do principal antes do despacho, mas a sessao isolada em worktree nao consegue roda-lo"}
+26 ideia(s) casaram; id e titulo so no terminal
 
 

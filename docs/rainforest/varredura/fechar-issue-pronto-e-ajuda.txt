@@ -199,11 +199,6 @@ $ git log --all --grep="ajuda do gh" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"n-implementacoes-da-mesma-tarefa-julgadas-por-criterio","titulo":"Fan-out da MESMA tarefa, e quem escolhe o vencedor e o `pronto quando:`, nao o olho"}
-{"id":"obs-2026-09-16-fechar-issue-sem-frase","titulo":"Fechar issue exige frase digitada mesmo quando o fluxo ja entregou o conserto"}
-{"id":"territorio-power-bi","titulo":"Power BI como terceiro território (o caso em que 'pronto quando' não é teste)"}
-{"id":"2026-09-29-fechar-issue-nao-planejada","titulo":"Saida do gate-fechar-issue para encerrar Issue como nao planejada"}
-{"id":"obs-2026-10-11-gate-pr-nao-le-body-file-no-tmp-do-bash","titulo":"gate-fechar-issue nao le --body-file gravado em /tmp do Git Bash"}
-{"id":"gh-intermediario-no-path","titulo":"gh intermediario no PATH para o gate-fechar-issue ver o argv real"}
+6 ideia(s) casaram; id e titulo so no terminal
 
 

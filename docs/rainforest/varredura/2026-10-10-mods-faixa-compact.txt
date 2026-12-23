@@ -149,10 +149,6 @@ $ git log --all --grep="node pelo nome" --oneline
 dc439026 /transferir claude: a sessão muda de conta com o contexto inteiro (1.42.0) (#415)
 
 $ cat <dados>/ideias.jsonl
-{"id":"poda-verbatim-de-tool-calls-na-compaction","titulo":"Enxertar a politica do fast-jev-compaction: compaction que poda pares tool_use/tool_result verbatim em vez de resumir"}
-{"id":"mods-faixa-foco-e-checkpoint","titulo":"Faixa acima do prompt com foco ativo, Q abertas e checkpoint n/total"}
-{"id":"obs-respostas-em-ingles-apos-compactacao","titulo":"Respostas em ingles depois da compactacao"}
-{"id":"mod-pr-faixa-acima-do-prompt","titulo":"Faixa do PR acima do prompt quando o pane esta fechado"}
-{"id":"mod-auto-compact-60","titulo":"Compactar sozinho a 60% de contexto"}
+5 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -142,7 +142,6 @@ ab867e8e Sessao encerrada some do radar, e o foco passa a cortar por prioridade
 b2c1be48 Desfaz o estrago do .gitignore sobrescrito no commit anterior
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-2026-08-22-perguntei-foco-que-sessoes-json-respondia","titulo":"Cobrei desvio de foco sem olhar o sessoes.json, que dizia que a janela do foco estava ativa"}
-{"id":"mods-jornada-e-janela-parada-por-relogio","titulo":"Jornada (regra 8) e janela parada (regra 17) medidas por relogio do mod, com aviso em toast/status"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

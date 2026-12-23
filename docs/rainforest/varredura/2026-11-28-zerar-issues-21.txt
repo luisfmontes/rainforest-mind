@@ -124,8 +124,6 @@ $ git log --all --grep="exigeVinculo" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-2026-09-29-demanda-fora-do-trilho","titulo":"Demanda nova escrita a mao, fora do trilho protheus"}
-{"id":"rf-desacoplar-protheus","titulo":"Tirar o conhecimento do trilho protheus de dentro do rainforest"}
-{"id":"obs-gates-nao-e-fonte-de-teste","titulo":"gates.json nao e fonte de verdade de teste"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

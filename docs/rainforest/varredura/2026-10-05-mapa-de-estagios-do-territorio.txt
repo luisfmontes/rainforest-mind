@@ -190,10 +190,6 @@ $ git log --all --grep="territorio.json" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"subtrair-deriva-de-proposito","titulo":"Subtrair as cinco pecas que nao servem ao manifesto"}
-{"id":"recomendei-rodada-que-a-portaria-negaria","titulo":"Recomendei abrir estagio e despachar sem conferir quem o manifesto admite — a rodada inteira teria batido na portaria"}
-{"id":"contrato-de-territorio-espera-o-nucleo-estavel","titulo":"Contrato de territorio: EM OBRA desde 2026-09-08 — AdvPL e o primeiro territorio; LSP via advpls (achado 2026-09-12) e a primeira peca dele"}
-{"id":"territorio-power-bi","titulo":"Power BI como terceiro território (o caso em que 'pronto quando' não é teste)"}
-{"id":"jevgrep-como-terceiro-braco-do-territorio","titulo":"jevgrep (dzhng/jevgrep, MIT) como braco de descoberta semantica do territorio AdvPL"}
+5 ideia(s) casaram; id e titulo so no terminal
 
 

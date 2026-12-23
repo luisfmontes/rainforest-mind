@@ -217,6 +217,6 @@ b6e97315 A escrita segura do ideias.jsonl vira codigo: scripts/ideias.py
 2120dba6 A escrita segura do ideias.jsonl vira codigo: scripts/ideias.py
 
 $ cat <dados>/ideias.jsonl
-{"id":"estado-flake-perdido-em-marcar-longo","titulo":"marcar e liberar-teto podem sobrescrever flake gravado durante spawnSync longo"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

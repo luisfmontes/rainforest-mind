@@ -228,31 +228,6 @@ aec60703 Vigias apontam para o bridge nativo na 3005; duas ideias plantadas do p
 5239b8d8 Vigias apontam para o bridge nativo na 3005; duas ideias plantadas do port Windows
 
 $ cat <dados>/ideias.jsonl
-{"id":"vigias-dependem-do-bridge-whatsapp","titulo":"Dependencia nao declarada: as rondas dos vigias quebram junto com o bridge do WhatsApp"}
-{"id":"vigia-de-resposta-whatsapp-sem-token","titulo":"Vigia de resposta no WhatsApp: script barato observa um chat específico, sem gastar token"}
-{"id":"batedor-vigia-de-repos-ancorado","titulo":"Vigia semanal que varre repos/skills ancorado nos problemas abertos, e relata sem plantar"}
-{"id":"hook-de-horas-sequestra-o-vigia","titulo":"O hook de apontamento de horas pergunta o chamado dentro do vigia"}
-{"id":"nivel-de-autonomia-declarado-no-briefing-do-vigia","titulo":"Vigia declara se e L1 (reporta), L2 (age com portao) ou L3 (age sozinho)"}
-{"id":"orcamento-e-run-log-por-loop-de-vigia","titulo":"Teto de gasto e diario de execucao por vigia, nao so heartbeat"}
-{"id":"recorrencia-de-vigia-com-prova-por-passo","titulo":"Separar falha persistente de intermitente no ERROS.md por prova de passo, nao por ronda de log"}
-{"id":"obs-vigia-buscar-historico-antes-de-interpretar","titulo":"Vigia: contato retomando assunto antigo exige busca no historico antes de interpretar"}
-{"id":"obs-vigiar-auto-estimativa-2026-10-08","titulo":"vigiar --auto segurou resposta pedindo aprovação"}
-{"id":"obs-vigiar-escopo-do-chat-2026-10-08","titulo":"Pendências do vigia misturaram o outro número do mesmo contato"}
-{"id":"obs-vigia-uma-conversa-por-assunto","titulo":"Vigia so na conversa do assunto da sessao"}
-{"id":"obs-2026-10-08-vigia-auto-nao-pede-ok","titulo":"Vigia em --auto nao para pra pedir ok por mudanca de escopo"}
-{"id":"executar-flaky-e-teto-de-despachos","titulo":"Estado flaky e teto de despachos por hook no executar"}
-{"id":"obs-2026-10-13-vigia-auto-codigo-advpl","titulo":"Vigia --auto mandou código ADVPL sem verificar"}
-{"id":"vigia-auto-pediu-ok-para-mensagem-simples","titulo":"Vigia em --auto pediu ok para mensagem simples"}
-{"id":"vigia-auto-dispensa-confirmar-envio-do-pedido","titulo":"Vigia --auto ativa dispensa confirmar o envio pedido no mesmo turno"}
-{"id":"pedido-po-vigia-virou-q-em-vez-de-executar","titulo":"Pedido do PO na vigia subiu como Q ao Luis em vez de ser executado"}
-{"id":"vigia-religada-perdeu-pode-ir","titulo":"Vigia religada nao avisou o pode ir do Rangel"}
-{"id":"vigia-aviso-perdido-na-compactacao","titulo":"Vigia detectou 4 mensagens do Rangel e nenhuma virou resposta"}
-{"id":"vigia-auto-ler-mensagens-do-luis-no-fio","titulo":"Vigia auto: ler as mensagens do Luis no fio antes de agir ou perguntar"}
-{"id":"vigia-auto-pode-compilar-estendeu-ambiente","titulo":"Vigia --auto estendeu a compilacao a outro ambiente do cliente pelo 'pode compilar' do testador"}
-{"id":"obs-2026-11-19-vigia-idle-conta-da-ultima-atividade","titulo":"Vigia parou cedo: --idle do watch_chat conta da ultima atividade da conversa"}
-{"id":"vigia-auto-parou-em-decisao-de-conteudo-2026-11-27","titulo":"Vigia --auto parou duas vezes para perguntar o que a recomendada já respondia"}
-{"id":"vigia-po-pergunta-de-fato-subiu-ao-dono","titulo":"Pergunta de fato do PO na vigia --auto subiu como Q ao Luis"}
-{"id":"obs-2026-12-14-q-subiu-ao-luis-em-vez-do-rangel-po","titulo":"Q de fato/decisao da STEC-120 subiu ao Luis com a vigia --auto armada"}
-{"id":"obs-2026-12-14-respondedor-diz-repassei-ao-luis-para-po","titulo":"Respondedor da vigia diz ao PO que repassou ao Luis"}
+26 ideia(s) casaram; id e titulo so no terminal
 
 

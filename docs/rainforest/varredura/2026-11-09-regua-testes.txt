@@ -126,6 +126,6 @@ $ git log --all --grep="floor-guard" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"regua-que-nao-afrouxa","titulo":"Regua que nao afrouxa: barrar edicao de config de lint/teste/CI e recusar diff que apaga ou enfraquece teste"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

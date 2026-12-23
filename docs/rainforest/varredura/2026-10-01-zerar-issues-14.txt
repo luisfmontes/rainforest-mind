@@ -245,11 +245,6 @@ ac4fdee0 O vigia ganha -Cwd: o diretorio de trabalho decide quais MCPs ele tem
 db31642c Os vigias nao rodavam: bateria matava a tarefa e o MCP estava desligado no projeto
 
 $ cat <dados>/ideias.jsonl
-{"id":"gmail-enviar-e-anexos","titulo":"Gmail completo no terminal: enviar sem rascunho e baixar anexos"}
-{"id":"gitattributes-exige-lf-mas-arquivos-estao-em-crlf-no-disco","titulo":"O .gitattributes manda LF sempre, e agents/ e parte de commands/ estao em CRLF no checkout"}
-{"id":"rainforest-varredura-contexto-apodrecido","titulo":"Varredura de contexto apodrecido no FOCO.md — a ideia serve, o mecanismo do RatosOS nao"}
-{"id":"sabia-trava-permanente-contra-segredo","titulo":"Sabia: trava permanente de segredo (pre-commit ou Action), agora que a varredura unica ja passou"}
-{"id":"obs-varredura-longa-so-em-background-do-harness","titulo":"Varredura longa roda com run_in_background, nunca com & dentro do comando"}
-{"id":"obs-2026-09-23-varredura-f3-campos-com-catalogo","titulo":"Regra de validacao por consulta so cobriu campo que ja tinha F3"}
+6 ideia(s) casaram; id e titulo so no terminal
 
 

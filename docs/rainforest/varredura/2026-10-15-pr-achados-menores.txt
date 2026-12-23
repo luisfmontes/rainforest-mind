@@ -61,6 +61,6 @@ $ git log --all --grep="gh api user" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"plugins-em-dia-recarga-multi-janela","titulo":"Recarga de plugin em todas as janelas por marcador"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

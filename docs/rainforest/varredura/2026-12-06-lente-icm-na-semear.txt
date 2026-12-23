@@ -105,8 +105,6 @@ b5645f7af Fecha #74: a causa raiz era CRLF — o corte por prioridade nunca rodo
 29b44c0ad design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
 
 $ cat <dados>/ideias.jsonl
-{"id":"facilitador-ncm-aliquota-interestadual-por-regiao","titulo":"Facilitador de aliquota por NCM: preencher a interestadual pela regiao (7 x 12), e ler MV_ESTICM por filial"}
-{"id":"semear-deriva-projeto-do-cwd-e-quebra-em-worktree","titulo":"O semear.cjs deriva o projeto do cwd e ignora o argumento — em worktree ele devolve acervo vazio"}
-{"id":"gates-novos-da-revisao-bimestral-dez","titulo":"Fluxo dos gates que o semear de 2026-12-03 propôs (S1, S3, S6, S8 e o briefing na portaria)"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 
