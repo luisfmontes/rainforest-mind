@@ -214,8 +214,9 @@ function encerraPorNome(t, tipo) {
   // Citação (">") e prompt ("$" ou "PS ...>") não fazem parte do comando.
   const forma = formaPorNome(t.replace(/^\s*(?:(?:>|\$|PS[^>]*>)\s+)+/, ''));
   if (forma && (forma !== FORMA_SO_DE_SHELL || tipo !== 'codigo')) return true;
-  // Comando dentro de string: execSync("kill $(pgrep node)").
-  return [...t.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].some((m) => {
+  // Comando dentro de string: execSync("kill $(pgrep node)"). A barra casa de uma forma só, senão aspa sem par
+  // seguida de muitas barras não termina; a última pode vir solta antes do fecho, como em 'C:\app\' no PowerShell.
+  return [...t.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*\\?)\1/g)].some((m) => {
     const dentro = formaPorNome(m[2]);
     return dentro !== null && dentro !== FORMA_SO_DE_SHELL;
   });

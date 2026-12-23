@@ -320,6 +320,12 @@ casoConferir(
   OK,
 );
 
+casoConferir(
+  'V25 comando citado dentro de aviso que termina em barra não conta',
+  (p) => escrever(p, 'scripts/aviso.ps1', `Write-Host "nunca use 'Stop-Process node' em C:\\app\\"\n`),
+  OK,
+);
+
 // ---------------------------------------------------------------- frontmatter (item 1)
 
 casoConferir(
@@ -491,6 +497,7 @@ for (const forma of FORMAS_DO_GATE) {
 const EM_SCRIPT = [
   ['taskkill /IM em .cmd', 'scripts/para.cmd', '@echo off\ntaskkill /F /IM node.exe\n', 2, 'taskkill /F /IM node.exe'],
   ['taskkill /IM em .bat', 'scripts/para.bat', 'taskkill /F /IM node.exe\n', 1, 'taskkill /F /IM node.exe'],
+  ['string de .ps1 que termina em barra', 'scripts/para.ps1', '$cmd = \'Get-Process node | Stop-Process; cd C:\\app\\\'\n', 1, '$cmd = \'Get-Process node | Stop-Process; cd C:\\app\\\''],
   ['pkill em .bash', 'scripts/para.bash', 'pkill -f node\n', 1, 'pkill -f node'],
   ['kill de pgrep em texto de .cjs', 'scripts/para.cjs', "execSync('kill $(pgrep node)');\n", 1, "execSync('kill $(pgrep node)');"],
   ['taskkill partido em argumentos', 'scripts/para.mjs', "spawn('taskkill', ['/F', '/IM', 'node.exe']);\n", 1, "spawn('taskkill', ['/F', '/IM', 'node.exe']);"],
