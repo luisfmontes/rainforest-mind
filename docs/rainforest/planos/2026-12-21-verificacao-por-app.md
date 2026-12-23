@@ -14,7 +14,7 @@ As tarefas 1 e 2 são código e vão para o `executor`. As tarefas 3 a 6 são da
 
 ### 1. Conferidor da skill de verificação [tipo: implementar]
 atende: D2, D4, D5, D11
-arquivos: `scripts/lib/skill-de-app.cjs`, `scripts/conferir-skill-de-app.cjs`, `scripts/testa-conferir-skill-de-app.cjs`, `scripts/testa-conferir-categoria.sh`
+arquivos: `scripts/lib/skill-de-app.cjs`, `scripts/conferir-skill-de-app.cjs`, `scripts/testa-conferir-skill-de-app.cjs`, `scripts/testa-conferir-categoria.sh`, `scripts/testa-backup-estado.sh`, `scripts/testa-estado-principal.sh`, `scripts/testa-importar-claude-mem.sh`, `scripts/testa-registrar-erro.sh`
 depende de: nenhuma
 busca:
 - repo | rg "verificar-|SECOES|skills/verificar" scripts hooks | nada que leia skill de projeto; conferir-glossario.cjs é o molde de CLI com exit 0/1/2
@@ -59,6 +59,8 @@ Título dentro de bloco de código cercado (três ou mais crases, ou `~~~`) não
 - Verbo desconhecido, flag desconhecida, flag repetida, flag sem valor, `--raiz` que não é pasta ou `conferir` sem `--pasta`: imprime o uso no stderr e sai 2.
 
 A bateria `scripts/testa-conferir-skill-de-app.cjs` monta cada caso em `fs.mkdtempSync(os.tmpdir())`, roda a linha de comando de verdade com `spawnSync(process.execPath, ..., { windowsHide: true })`, apaga a pasta no fim, imprime `ok  <caso>` ou `NOK <caso>: <detalhe>` por caso, fecha com `<n> ok, <m> falhas` e sai 1 se `m > 0`. Casos: a skill completa; uma completa com CRLF e BOM; cada recusa dos itens 1 a 7, conferindo exit 1 e o motivo; os vizinhos legítimos (prosa que proíbe `pkill`, `<pid>`, `Stop-Process -Id`, `taskkill /PID`, `## Limpar` dentro de bloco de código não vale como seção, seção a mais aceita); `detectar` com zero, uma e duas skills e com `.claude/skills/verificar/SKILL.md`; e os usos errados.
+
+As quatro baterias `.sh` de `estado.cjs`, `importar-claude-mem` e `registrar-erro` copiam `scripts/lib` para uma caixa sem `hooks/gate-matar-por-nome.cjs`. Cada uma leva só a linha `# caixa-sem:` com o motivo, que o `conferir-caixas` exige desde que a lib passou a reusar o predicado do gate.
 
 ### 2. Aviso do verificar sem prova no app [tipo: implementar]
 atende: D10, D11
