@@ -11,7 +11,9 @@
     "em": "2026-12-23"
   },
   "plano": {
-    "status": "pendente"
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-23-lista-git-separada.md",
+    "em": "2026-12-23"
   },
   "executar": {
     "status": "pendente"
