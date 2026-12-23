@@ -60,7 +60,7 @@ Título dentro de bloco de código cercado (três ou mais crases, ou `~~~`) não
 
 A bateria `scripts/testa-conferir-skill-de-app.cjs` monta cada caso em `fs.mkdtempSync(os.tmpdir())`, roda a linha de comando de verdade com `spawnSync(process.execPath, ..., { windowsHide: true })`, apaga a pasta no fim, imprime `ok  <caso>` ou `NOK <caso>: <detalhe>` por caso, fecha com `<n> ok, <m> falhas` e sai 1 se `m > 0`. Casos: a skill completa; uma completa com CRLF e BOM; cada recusa dos itens 1 a 7, conferindo exit 1 e o motivo; os vizinhos legítimos (prosa que proíbe `pkill`, `<pid>`, `Stop-Process -Id`, `taskkill /PID`, `## Limpar` dentro de bloco de código não vale como seção, seção a mais aceita); `detectar` com zero, uma e duas skills e com `.claude/skills/verificar/SKILL.md`; e os usos errados.
 
-As quatro baterias `.sh` de `estado.cjs`, `importar-claude-mem` e `registrar-erro` copiam `scripts/lib` para uma caixa sem `hooks/gate-matar-por-nome.cjs`. Cada uma leva só a linha `# caixa-sem:` com o motivo, que o `conferir-caixas` exige desde que a lib passou a reusar o predicado do gate.
+As quatro baterias `.sh` de `backup-estado.ps1`, `estado.cjs`, `importar-claude-mem` e `registrar-erro` copiam `scripts/lib` para uma caixa sem `hooks/gate-matar-por-nome.cjs`. Cada uma leva só a linha `# caixa-sem:` com o motivo, que o `conferir-caixas` exige desde que a lib passou a reusar o predicado do gate.
 
 ### 2. Aviso do verificar sem prova no app [tipo: implementar]
 atende: D10, D11

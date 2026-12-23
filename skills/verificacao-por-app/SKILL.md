@@ -92,8 +92,8 @@ Code a encontra):
 - `## Ajudantes`: cada script da pasta com a linha que o chama. Sem script,
   escreva "Nenhum".
 
-`funcionalidades/README.md` é o índice, com um link por arquivo. Comece com três
-a cinco, as que o usuário mais usa. Cada arquivo leva:
+O índice é o `README.md` da pasta `funcionalidades/`, com um link por arquivo.
+Comece com três a cinco, as que o usuário mais usa. Cada arquivo leva:
 
 - `## Partes`: o que a funcionalidade faz, do ponto de vista de quem usa.
 - `## Como chegar`: todos os caminhos até ela, não só o mais fácil.

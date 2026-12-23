@@ -21,7 +21,7 @@
     "em": "2026-12-21"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-21",
     "tarefas_ok": 6,
     "tarefas": 6,
@@ -64,7 +64,7 @@
     "reaberturas": 5
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "13bb6e0ac4aeb37d4de7f328a1d4d52f9e1649ca",
       "caminhos_sujos": [
@@ -160,7 +160,7 @@
     ]
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "comando": "node scripts/testa-conferir-skill-de-app.cjs; node scripts/testa-aviso-prova-app.cjs; bash scripts/testa-teto-skills.sh; node scripts/conferir-skill-de-app.cjs conferir --pasta <skill gerada no piloto>; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-fluxo.cjs mutacoes",
     "saida": "113 ok, 0 falhas; 15 casos, 0 falhas; 22 OK, 0 FALHA; ok: <skill gerada no piloto> (exit 0); ok versao 2.45.0; ok: 5 falhou: 0; tarefa 1 e 2: vermelho",
     "prova_app": {
@@ -170,6 +170,14 @@
     "head": "13bb6e0ac4aeb37d4de7f328a1d4d52f9e1649ca"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-23"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-23",
+      "de": "verificar",
+      "motivo": "CI do PR 847: testa-lente-no-repo le funcionalidades/README.md da SKILL.md como caminho quebrado deste repo"
+    }
+  ]
 }
