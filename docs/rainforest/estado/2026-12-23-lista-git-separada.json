@@ -33,28 +33,42 @@
         "motivo": "numero de versao e nota de atualizacao, sem comportamento"
       }
     ],
-    "comando": "node hooks/testa-lista-git.cjs; 21 mutacoes por conferir-mutacao.cjs; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
-    "saida": "65 ok, 0 falha(s); 21 mutacoes vermelhas; 96 ok, 0 falha(s); 257 ok, 0 falha(s); 532 ok, 0 falha(s)",
-    "reaberturas": 1
+    "comando": "node hooks/testa-lista-git.cjs; 27 mutacoes em copia de HEAD com a mesma bateria; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
+    "saida": "75 ok, 0 falha(s); 27 mutacoes vermelhas; 96 ok, 0 falha(s); custo 250 ok, 7 falha(s) so por tempo com a CPU a 95%, e a base reprova igual na mesma hora (248 ok, 9 falha(s)); 542 ok, 0 falha(s)",
+    "reaberturas": 2
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "00fee5cae1a49e51f1bba294c19b934a002bea82",
+      "head": "1126e09bb5e206fc7c35fa76195dd7443e59ec82",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a7f56c3c08435a72e",
+        "agente_id": "a4255a1e1298a2f72",
         "veredito": "reprovado",
         "em": "2026-12-23",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a7f56c3c08435a72e.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a4255a1e1298a2f72.jsonl"
       }
     ],
-    "achados": 5,
+    "achados": 1,
     "em": "2026-12-23",
-    "tentativas": 1
+    "tentativas": 2,
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7f56c3c08435a72e",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a7f56c3c08435a72e.jsonl"
+          }
+        ]
+      }
+    ]
   },
   "verificar": {
     "status": "pendente"
