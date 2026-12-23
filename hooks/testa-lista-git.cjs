@@ -137,6 +137,9 @@ try {
   caso('846-b22 -am colado em mensagem com apóstrofo barra', 2, py("import subprocess", "subprocess.run(['git','commit', \"-amdon't\"])"), repo, dados);
   caso('846-ctl23 -m colado na aspa em heredoc de shell passa', 0, ["bash <<'EOF'", "git commit -m\"nunca use git add -A\"", "EOF"], repo, dados);
   caso('846-ctl24 mensagem que começa por -am passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', \"-am don't\"])"), repo, dados);
+  caso('846-a24 interpolação com git status e espaço na primeira barra', 2, js("const r = `${sh('git status ' + x)} ${sh('git add -A')}`;"), repo, dados);
+  caso('846-a25 código dentro de string com --grep= concatenado barra', 2, py("exec(\"sh('git log --grep=' + x); sh('git add -A')\")"), repo, dados);
+  caso('846-ctl25 mensagem com aspa simples dentro de aspa tripla passa', 0, py("import os", "os.system(\"\"\"git commit -m \"veja git add -A\" \"\"\")"), repo, dados);
   // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (n) => {
     const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');

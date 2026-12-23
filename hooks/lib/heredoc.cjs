@@ -814,13 +814,14 @@ function trechosDeListaGit(texto) {
  * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
  * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString`
  * (Infinity fora de string, como no heredoc de shell) ou que nao fecha encerra. So abre citacao a aspa depois de
- * espaco, `=` ou `-m`: colada na palavra, como em sh('git status'), ela fecha a string. A citacao so decide onde
- * vai o `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
+ * espaco, `=` ou `-m`: colada na palavra, como em sh('git status'), ela fecha a string, e tambem fecha a que e igual
+ * a de antes do `git` (`abre`), como em sh('git status ' + x). A citacao so decide onde vai o `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
  * esconder comando.
  */
-function fimDoComando(texto, p, fimDaString) {
+function fimDoComando(texto, p, fimDaString, abre) {
   const citacao = /(?<=[\s=]\\?|\s-[a-z]*m)(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
+    if (texto[p] === abre && texto[p - 1] !== "\\") return p;
     citacao.lastIndex = p;
     if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
     p = citacao.lastIndex;
@@ -854,7 +855,9 @@ function mascaraSoGit(trecho) {
     // #846 D1: o que encerra o comando vira `;`. Em branco, dois comandos da mesma linha viravam um so.
     // Dentro da citacao de um comando anterior (`citado`) nao separa: o `git` dali e texto do argumento.
     if (m.index < citado) continue;
-    citado = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : Infinity);
+    // Aspa dobrada antes do `git` e a tripla do Python, que admite a simples dentro.
+    const abre = trecho[m.index - 2] === trecho[m.index - 1] ? "" : trecho[m.index - 1];
+    citado = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : Infinity, abre);
     if (citado < trecho.length && trecho[citado] !== "\n") chars[citado] = ";";
   }
   const listas = trechosDeListaGit(trecho);
