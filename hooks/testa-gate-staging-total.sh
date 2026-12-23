@@ -1079,6 +1079,7 @@ gate "846-ctl23 -m colado na aspa em heredoc de shell passa (#846)" 0 "$(b "$(hd
 gate "846-ctl24 mensagem que começa por -am passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"', "-am don'"'"'t"])' 'PY')")"
 gate "846-a24 interpolação com git status e espaço na primeira barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'const r = `${sh('"'"'git status '"'"' + x)} ${sh('"'"'git add -A'"'"')}`;' 'EOF' 'node t.cjs')")"
 gate "846-a25 código dentro de string com --grep= concatenado barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'exec("sh('"'"'git log --grep='"'"' + x); sh('"'"'git add -A'"'"')")' 'PY')")"
+gate "846-a26 interpolação com cd antes do git status na primeira barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'const r = `${sh('"'"'cd a && git status'"'"')} ${sh('"'"'git add -A'"'"')}`;' 'EOF' 'node t.cjs')")"
 gate "846-ctl25 mensagem com aspa simples dentro de aspa tripla passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system("""git commit -m "veja git add -A" """)' 'PY')")"
 gate "780-1 \\source t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' '\source t.sh')")"
 gate "780-2 S=source; \$S t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'S=source; $S t.sh')")"
