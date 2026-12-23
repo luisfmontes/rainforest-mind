@@ -2,7 +2,7 @@
 'use strict';
 // Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem
 // que chama `git add -A` por lista, lido pelo gate-staging-total num repo com arquivo sujo. A bateria
-// longa do gate (testa-gate-staging-total.sh) espelha estes casos; esta existe para a mutacao
+// longa do gate (testa-gate-staging-total.sh) espelha estes casos, menos o 846-d1, de custo; esta existe para a mutacao
 // rodar em segundos.
 const fs = require('fs');
 const os = require('os');
@@ -86,6 +86,11 @@ try {
   caso('846-b7 cwd com texto e args com split barra', 2, js("rodar('git', {cwd: 'x', args: 'add -A'.split(' ')})"), repo, dados);
   caso('846-a6 %w citado em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x] */ '-A'])"), repo, dados);
   caso('846-a7 %w dentro de literal não parte a lista de fora', 2, py('import subprocess as s', "s.run(['git', 'add', '%w[git x]', '-A'])"), repo, dados);
+  caso('846-b8 split na linha de baixo barra', 2, js("rodar('git', {args: 'add -A'", "  .split(' ')})"), repo, dados);
+  caso('846-b9 split depois de comentário barra', 2, js("rodar('git', {args: 'add -A' /* c */ .split(' ')})"), repo, dados);
+  caso('846-a8 %w sem fechar em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x */ '-A'])"), repo, dados);
+  caso('846-ctl7 cwd: ponto seguido de comentário de linha passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {", "  cwd: '.' // raiz", '})'), repo, dados);
+  caso('846-d1 quarenta comentários seguidos não travam a leitura', 2, js("require('child_process').spawnSync('git', ['add', '-A'] " + '/* */'.repeat(40) + ' .x)'), repo, dados);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }

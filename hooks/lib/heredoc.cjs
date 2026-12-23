@@ -739,9 +739,10 @@ function trechosDeListaGit(texto) {
   // lookahead obriga a consumir a linha inteira: sem ele o `#[^\n]*` recuava e casava aspas do comentario.
   // #846 D2: `chave: valor` com valor escalar (cwd: '.', cwd: dir, cwd: path.join(a, b)) e opcao e sai
   // inteira; com lista, objeto ou valor composto (args: 'add -A'.split(' ')), so a chave sai e o valor
-  // continua lido: escalar e o que termina em virgula, fechamento, comentario ou fim de linha. As duas
-  // alternativas de chave se excluem: sobrepostas, o regex recuava em tempo exponencial.
-  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=\s*(?:[,)}\]]|\/[*\/]|#|\n|$)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=\s*(?:[,)}\]]|\/[*\/]|#|\n|$)))*(['"`])([^'"`\n]*)\1/;
+  // continua lido: escalar e o que tem virgula ou fechamento logo depois, pulados espaco e comentario. As duas
+  // alternativas de chave se excluem, e o comentario de bloco so casa de um jeito: com sobreposicao, o regex
+  // recuava em tempo exponencial (28 comentarios seguidos levavam 10 s).
+  const seguinte = /^(?:[\s,[\](){}]|\/\*(?:[^*]|\*(?!\/))*\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|(?:\/\/|#)[^\n]*(?![^\n]))*(?:[,)}\]]|$)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|(?:\/\/|#)[^\n]*(?![^\n]))*(?:[,)}\]]|$)))*(['"`])([^'"`\n]*)\1/;
   let m;
   while ((m = re.exec(texto)) !== null) {
     // #801 D2: do programa so o nome git fica visivel; o espaco de 'C:/Program Files/...' partia o comando.
@@ -797,8 +798,9 @@ function mascaraSoGit(trecho) {
   const listas = trechosDeListaGit(trecho);
   for (const lista of listas) {
     for (let k = lista.ini; k < lista.fim; k++) chars[k] = " ";
-    // #846 D1: abertura e fechamento nunca sao conteudo. Lista dentro de outra nao separa: o `;` partiria a de fora.
-    const dentro = listas.some((o) => o !== lista && o.ini <= lista.ini && lista.fim <= o.fim);
+    // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
+    // partiria a de fora.
+    const dentro = listas.some((o) => o.ini < lista.ini && lista.ini < o.fim);
     if (!dentro) chars[lista.ini] = chars[lista.fim - 1] = ";";
     for (const [a, z] of lista.conteudos) {
       for (let k = a; k < z; k++) chars[k] = trecho[k] === "\n" ? " " : trecho[k];
