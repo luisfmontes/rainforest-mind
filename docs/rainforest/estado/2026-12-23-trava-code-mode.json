@@ -23,16 +23,9 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-23",
-    "tarefas_ok": 2,
+    "tarefas_ok": 3,
     "tarefas": 4,
-    "em_voo": [
-      {
-        "agente": "executor t2",
-        "tarefa": "gate e registro",
-        "desde": "2026-12-23",
-        "sessao": "ce0d57f9-a541-4ff6-94bb-cc42bc8b4340"
-      }
-    ],
+    "em_voo": [],
     "em": "2026-12-23"
   },
   "revisar": {
