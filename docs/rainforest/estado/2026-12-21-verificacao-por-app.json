@@ -1,0 +1,97 @@
+{
+  "slug": "2026-12-21-verificacao-por-app",
+  "titulo": "Verificação por app: skill que sobe, dirige e prova cada app",
+  "criado_em": "2026-12-21",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-21-verificacao-por-app.md",
+    "em": "2026-12-21"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-21-verificacao-por-app.md",
+    "tarefas": 6,
+    "paralelas": [
+      2,
+      3
+    ],
+    "em": "2026-12-21"
+  },
+  "executar": {
+    "status": "parcial",
+    "catraca_mutacao": "2026-12-21",
+    "tarefas_ok": 6,
+    "tarefas": 6,
+    "falta": null,
+    "em": "2026-12-23",
+    "comando": "node scripts/testa-conferir-skill-de-app.cjs",
+    "saida": "67 ok, 0 falhas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "sem a seção Limpar é recusada"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "skill no projeto e sem prova_app avisa e grava"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "texto de método; o mecânico mora no conferidor da tarefa 1"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto da skill; o comportamento é da tarefa 2"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "uso da peça num app real; o resultado é o relatório"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "documentação e número de versão"
+      }
+    ],
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-23"
+    },
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "reprovado",
+    "snapshot": {
+      "head": "42cbc06f2d8fc8a2aa958f6230e3a13c8bed022a",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a019cad1600822835",
+        "veredito": "reprovado",
+        "em": "2026-12-23",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a019cad1600822835.jsonl"
+      }
+    ],
+    "achados": 11,
+    "base": "8d73e063bae9f50a6c1ac0a8b22101bead104d7f",
+    "head": "42cbc06f2d8fc8a2aa958f6230e3a13c8bed022a",
+    "em": "2026-12-23",
+    "tentativas": 1
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

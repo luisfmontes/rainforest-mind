@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.45.0 — 2026-12-23
+
+Cada projeto pode ter uma skill que diz como subir o app, usá-lo e provar que funcionou.
+
+- **Skill nova `verificacao-por-app` (D1 a D9).** No modo `criar`, ela lê o projeto e gera `.claude/skills/verificar-<app>/`: como subir, conferir, dirigir, provar e limpar, mais um mapa das funcionalidades. A verificação usa banco e porta próprios, nunca os de desenvolvimento, não manda nada para fora da máquina e só encerra o que abriu. A skill gerada é executada uma vez antes da entrega. No modo `manter`, ela confere se o mapa ainda é verdade e termina em `limpo`, `mudou` ou `bloqueado`.
+- **`scripts/conferir-skill-de-app.cjs` (D5)** acha a skill do projeto e confere a forma dela: seções, índice, marcador por preencher e comando que encerra processo por nome.
+- **O `verificar` procura essa skill (D10).** Quando o projeto tem uma, `marcar --estagio verificar --status ok` sem o campo `prova_app` imprime um aviso e grava. É aviso, não trava. Projeto sem a skill não vê diferença.
+
 ## 2.44.2 — 2026-12-22
 
 Só teste; nada muda no uso.
