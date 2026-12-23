@@ -45,6 +45,8 @@ Resíduos conhecidos, medidos com o protótipo:
 - Lista `%w` dentro de interpolação, `system('git', "#{system(*%w[git add -A])}")`: sai 0 hoje e continua saindo 0.
 - Texto ou comentário que cita `git add -A` depois de outro `git` na mesma linha (`print('git status; nunca git add -A')`, `os.system('git status')  # nunca git add -A`): saía 0 porque os dois eram lidos como um só, passa a barrar. Sozinho na linha, já barrava.
 - Comando dentro de uma citação, `git submodule foreach 'git add -A'`, `git rebase --exec 'git add -A'` ou `git status "$(git add -A)"`: sai 0 hoje e continua saindo 0. Lido como comando, a mensagem de commit que cita `git add -A` voltaria a barrar.
+- Dois comandos em interpolações do mesmo template, `` `${execSync('git status')} ${execSync('git add -A')}` ``: sai 0 hoje e continua saindo 0. A string de fora é a crase, e o que fica entre as aspas simples é lido como citação.
+- Comentário com colchete no meio da lista, `['git','add', /* [ */ 'git','-A']`: hoje barra, passa a sair 0.
 - Crase sem par num comentário e outra linhas depois: entre as duas, a segunda chamada da linha pode sair 0, como hoje.
 - Ruby sem parênteses, `system 'git', 'add', 'a.txt', chdir: '.'`: continua barrando, porque o valor não tem vírgula nem fechamento depois.
 - `run('git', [cmd: 'add', '-A'])`: hoje barra, passa a sair 0; é a família do wrapper com chave escalar.
