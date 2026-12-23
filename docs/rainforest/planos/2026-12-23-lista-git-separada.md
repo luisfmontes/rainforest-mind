@@ -1,0 +1,131 @@
+# Plano: leitura de git em lista separa comandos, pula opção e não lê frase como caminho (#846)
+
+Design: `docs/rainforest/design/2026-12-23-lista-git-separada.md`
+
+## O que não pode quebrar
+
+- Os 17 casos `737-*` de `node hooks/testa-lista-git.cjs`, sem mudar nome, entrada nem exit esperado.
+- `bash hooks/testa-gate-staging-total.sh` termina com `0 falha(s)` (de 220 a 290 s; roda uma vez, na integração, com timeout de 600 s).
+- `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (cerca de 90 s) saem 0.
+- O texto mascarado conserva o comprimento e as quebras de linha do original.
+
+## Tarefas
+
+### 1. Separar comandos, pular opção escalar e exigir raiz no caminho com espaço [tipo: implementar]
+atende: D1, D2, D3, D4
+arquivos: `hooks/lib/heredoc.cjs`, `hooks/testa-lista-git.cjs`, `hooks/testa-gate-staging-total.sh`
+depende de: nenhuma
+busca:
+- repo | rg "trechosDeListaGit|mascaraSoGit" hooks | só hooks/lib/heredoc.cjs define e usa; o gate-staging-total é o único consumidor
+- catalogo | listar --raiz hooks | reaproveito trechosDeListaGit de hooks/lib/heredoc.cjs:733, que esta tarefa estende
+desfecho: estender
+mutacao:
+  arquivo: `hooks/lib/heredoc.cjs`
+  de: `chars[lista.ini] = chars[lista.fim - 1] = ";";`
+  para: `void 0;`
+  bateria: `node hooks/testa-lista-git.cjs`
+  fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
+prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `36 ok, 0 falha(s)`. Na integração, `bash hooks/testa-gate-staging-total.sh` termina com `0 falha(s)`.
+
+Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
+
+**Passo 1 — casos primeiro.** Em `hooks/testa-lista-git.cjs`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes de `} finally {`, copiadas sem mudar nada:
+
+```js
+  caso('846-a1 duas listas git na mesma linha barram', 2, py('import subprocess as s', "s.run(['git','status']); s.run(['git','add','-A'])"), repo, dados);
+  caso('846-a2 string com git e depois lista na mesma linha barram', 2, py('import os, subprocess', "os.system('git status'); subprocess.run(['git','add','-A'])"), repo, dados);
+  caso('846-a3 && dentro da string barra', 2, py('import os', "os.system('git status && git add -A')"), repo, dados);
+  caso('846-a4 %w depois de git na mesma linha barra', 2, rb("system 'git status'; system(*%w[git add -A])"), repo, dados);
+  caso('846-a5 segunda lista com commit -am barra', 2, py('import subprocess as s', "s.run(['git','status']); s.run(['git','commit','-am','x'])"), repo, dados);
+  caso('846-ctl1 duas listas sem staging em massa passam', 0, py('import subprocess as s', "s.run(['git','add','a.txt']); s.run(['git','status'])"), repo, dados);
+  caso('846-ctl2 mensagem de commit que cita git add -A passa', 0, py('import subprocess as s', "s.run(['git','add','a.txt']); s.run(['git','commit','-m','usa git add -A no texto'])"), repo, dados);
+  caso('846-b1 cwd com texto e args depois barra', 2, js("rodar('git', {cwd: 'x', args: ['add', '-A']})"), repo, dados);
+  caso('846-b2 cwd com variável e args depois barra', 2, js("rodar('git', {", '  cwd: dir,', "  args: ['add', '-A'],", '})'), repo, dados);
+  caso('846-b3 cwd com chamada e args depois barra', 2, js("rodar('git', {cwd: path.join(a, 'b'), args: ['add', '-A']})"), repo, dados);
+  caso('846-b4 comentário terminado em dois-pontos não esconde o literal', 2, js("require('child_process').spawnSync('git', ['add', // todos:", "  '-A'])"), repo, dados);
+  caso('846-b5 args antes de cwd barra', 2, js("rodar('git', {args: ['add', '-A'], cwd: 'x'})"), repo, dados);
+  caso('846-ctl3 cwd: \'.\' depois da lista passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {cwd: '.'})"), repo, dados);
+  caso('846-ctl4 opções com stdio em lista e cwd: \'.\' passam', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], cwd: '.'})"), repo, dados);
+  caso('846-ctl5 env com valor ponto passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {env: {HOME: '.'}})"), repo, dados);
+  caso('846-c1 caminho absoluto com espaço barra', 2, py('import subprocess', "subprocess.run(['/opt/meus programas/git', 'add', '-A'])"), repo, dados);
+  caso('846-c2 caminho com variável e espaço barra', 2, js("require('child_process').spawnSync(`${raiz}/meu dir/git`, ['add', '-A'])"), repo, dados);
+  caso('846-c3 caminho relativo sem espaço barra', 2, py('import subprocess', "subprocess.run(['bin/git', 'add', '-A'])"), repo, dados);
+  caso('846-ctl6 frase que termina em barra git passa', 0, py("print('veja a pasta docs/git', ['add','-A'])"), repo, dados);
+```
+
+No cabeçalho do mesmo arquivo, troque `Bateria curta das quatro formas da #801 (design 2026-12-18-lista-git): script de outra linguagem` por `Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem`, e `tem os mesmos sete casos; esta existe` por `espelha estes casos; esta existe`.
+
+Rode `node hooks/testa-lista-git.cjs` antes de mexer no código: tem de sair 1 com `23 ok, 13 falha(s)`.
+
+**Passo 2 — código.** Em `hooks/lib/heredoc.cjs`, quatro edições. Nada mais muda no arquivo, e `NOME_GIT` fica como está.
+
+Em `trechosDeListaGit`, a linha `const re` (D3) passa a ser, com o comentário acima dela:
+
+```js
+  // #846 D3: caminho com espaco so conta se comeca por raiz (unidade, barra, ponto, til, variavel);
+  // sem isso a frase "veja a pasta docs/git" virava o programa git.
+  const re = /(['"`])((?:(?:[A-Za-z]:|[\\/.~$%{#])[^'"`\n]*[\\/]|[^\s'"`]*[\\/])?git(?:\.exe)?)\1/gi;
+```
+
+Na mesma função, a linha `const seguinte` (D2) passa a ser, com o comentário acima dela e depois do comentário da #801 D3 que já está lá:
+
+```js
+  // #846 D2: `chave: valor` com valor escalar (cwd: '.', cwd: dir, cwd: path.join(a, b)) e opcao e sai
+  // inteira; com lista ou objeto (args: [...]), so a chave sai e o valor continua lido. As duas
+  // alternativas de chave se excluem: sobrepostas, o regex recuava em tempo exponencial.
+  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:['"`]|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)))*(['"`])([^'"`\n]*)\1/;
+```
+
+Em `mascaraSoGit` (D1), dentro do `while`, logo depois do `for` que copia o trecho:
+
+```js
+    // #846 D1: o que encerra o trecho vira `;`. Em branco, dois comandos da mesma linha viravam um so.
+    const depois = m.index + m[0].length;
+    if (depois < trecho.length && trecho[depois] !== "\n") chars[depois] = ";";
+```
+
+Na mesma função, no laço das listas, logo depois do `for` que apaga o intervalo e antes do que escreve os conteúdos:
+
+```js
+    chars[lista.ini] = chars[lista.fim - 1] = ";"; // #846 D1: abertura e fechamento nunca sao conteudo
+```
+
+Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `36 ok, 0 falha(s)`.
+
+**Passo 3 — espelho na bateria longa.** Em `hooks/testa-gate-staging-total.sh`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes da linha do caso `780-1`, copiadas sem mudar nada. Confira com `bash -n hooks/testa-gate-staging-total.sh` (exit 0); quem roda a bateria inteira é a integração.
+
+```bash
+gate "846-a1 duas listas git na mesma linha barram (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess as s' 's.run(['"'"'git'"'"','"'"'status'"'"']); s.run(['"'"'git'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "846-a2 string com git e depois lista na mesma linha barram (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os, subprocess' 'os.system('"'"'git status'"'"'); subprocess.run(['"'"'git'"'"','"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "846-a3 && dentro da string barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git status && git add -A'"'"')' 'PY')")"
+gate "846-a4 %w depois de git na mesma linha barra (#846)" 2 "$(b "$(hd 'ruby - <<'"'"'RB'"'"'' 'system '"'"'git status'"'"'; system(*%w[git add -A])' 'RB')")"
+gate "846-a5 segunda lista com commit -am barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess as s' 's.run(['"'"'git'"'"','"'"'status'"'"']); s.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-am'"'"','"'"'x'"'"'])' 'PY')")"
+gate "846-ctl1 duas listas sem staging em massa passam (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess as s' 's.run(['"'"'git'"'"','"'"'add'"'"','"'"'a.txt'"'"']); s.run(['"'"'git'"'"','"'"'status'"'"'])' 'PY')")"
+gate "846-ctl2 mensagem de commit que cita git add -A passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess as s' 's.run(['"'"'git'"'"','"'"'add'"'"','"'"'a.txt'"'"']); s.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"','"'"'usa git add -A no texto'"'"'])' 'PY')")"
+gate "846-b1 cwd com texto e args depois barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {cwd: '"'"'x'"'"', args: ['"'"'add'"'"', '"'"'-A'"'"']})' 'EOF' 'node t.cjs')")"
+gate "846-b2 cwd com variável e args depois barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {' '  cwd: dir,' '  args: ['"'"'add'"'"', '"'"'-A'"'"'],' '})' 'EOF' 'node t.cjs')")"
+gate "846-b3 cwd com chamada e args depois barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {cwd: path.join(a, '"'"'b'"'"'), args: ['"'"'add'"'"', '"'"'-A'"'"']})' 'EOF' 'node t.cjs')")"
+gate "846-b4 comentário terminado em dois-pontos não esconde o literal (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'add'"'"', // todos:' '  '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
+gate "846-b5 args antes de cwd barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {args: ['"'"'add'"'"', '"'"'-A'"'"'], cwd: '"'"'x'"'"'})' 'EOF' 'node t.cjs')")"
+gate "846-ctl3 cwd: '.' depois da lista passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'add'"'"', '"'"'a.txt'"'"'], {cwd: '"'"'.'"'"'})' 'EOF' 'node t.cjs')")"
+gate "846-ctl4 opções com stdio em lista e cwd: '.' passam (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'add'"'"', '"'"'a.txt'"'"'], {encoding: '"'"'utf8'"'"', stdio: ['"'"'ignore'"'"', '"'"'pipe'"'"', '"'"'pipe'"'"'], cwd: '"'"'.'"'"'})' 'EOF' 'node t.cjs')")"
+gate "846-ctl5 env com valor ponto passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'add'"'"', '"'"'a.txt'"'"'], {env: {HOME: '"'"'.'"'"'}})' 'EOF' 'node t.cjs')")"
+gate "846-c1 caminho absoluto com espaço barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'/opt/meus programas/git'"'"', '"'"'add'"'"', '"'"'-A'"'"'])' 'PY')")"
+gate "846-c2 caminho com variável e espaço barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync(`${raiz}/meu dir/git`, ['"'"'add'"'"', '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
+gate "846-c3 caminho relativo sem espaço barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'bin/git'"'"', '"'"'add'"'"', '"'"'-A'"'"'])' 'PY')")"
+gate "846-ctl6 frase que termina em barra git passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'print('"'"'veja a pasta docs/git'"'"', ['"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+```
+
+Mutações adicionais, rodadas na integração por `node scripts/conferir-mutacao.cjs --arquivo hooks/lib/heredoc.cjs --bateria "node hooks/testa-lista-git.cjs"` (cada uma deixa vermelho o caso nomeado):
+- D1, trecho corrido: `chars[depois] = ";"` → `chars[depois] = " "` — caso `846-a3`.
+- D2: `|\w+\s*:\s*(?:'` → `|NUNCA\w+\s*:\s*(?:'` — caso `846-b1`.
+- D3: `(?:[A-Za-z]:|` → `(?:[A-Za-z]|` — caso `846-ctl6`.
+
+### 2. Versão e CHANGELOG [tipo: docs]
+atende: D5
+arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`, `CHANGELOG.md`
+depende de: 1
+mutacao: n/a
+  motivo: número de versão e nota de atualização, sem comportamento.
+pronto quando: com a versão lida de `origin/main:.claude-plugin/plugin.json` depois de `git fetch` (hoje 2.44.2), os dois `plugin.json` e o badge do `README.md` (URL e `alt`) trazem a PATCH seguinte (2.44.3) e o `CHANGELOG.md` abre com `## 2.44.3 — 2026-12-23`, uma frase para quem usa e três marcadores, um por forma corrigida — provado por `node scripts/conferir-versao.cjs` saindo 0.

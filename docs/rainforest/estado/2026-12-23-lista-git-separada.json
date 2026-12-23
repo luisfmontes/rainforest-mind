@@ -1,0 +1,28 @@
+{
+  "slug": "2026-12-23-lista-git-separada",
+  "titulo": "Lista git: separar comandos, cwd e frase com barra (#846)",
+  "criado_em": "2026-12-23",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-23-lista-git-separada.md",
+    "em": "2026-12-23"
+  },
+  "plano": {
+    "status": "pendente"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}
