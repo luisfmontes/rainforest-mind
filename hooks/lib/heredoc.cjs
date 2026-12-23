@@ -718,6 +718,32 @@ function ehRedirecionamentoDeEntrada(t) {
 // #801 (D1 do design 2026-12-18-lista-git): literal que e nome de git, com caminho ou sem.
 const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
 
+// Pecas do leitor de lista (#846 D2). O comentario de bloco so casa de um jeito: com sobreposicao, o regex
+// recuava em tempo exponencial (28 comentarios seguidos levavam 10 s).
+const COMENTARIO_DE_BLOCO = /\/\*(?:[^*]|\*(?!\/))*\*\//.source;
+const TEXTO_ENTRE_ASPAS = /'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`/.source;
+const NOME_OU_CHAMADA = /[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)/.source;
+// Escalar e o valor com virgula ou fechamento logo depois, pulados espaco e comentario: 'add -A'.split(' ') nao e.
+const FIM_DO_ESCALAR = "(?=(?:\\s|" + COMENTARIO_DE_BLOCO + "|(?:\\/\\/|#)[^\\n]*(?![^\\n]))*(?:[,)}\\]]|$))";
+
+/**
+ * Regex que vai do fim de um literal ao fim do proximo da mesma lista. #801 D3: comentario de linha (# do
+ * Python e do Ruby, // do JS) entre os literais e separador; o lookahead obriga a consumir a linha inteira,
+ * senao o recuo casava aspas do comentario. #846 D2: `chave: valor` com valor escalar (cwd: '.') e opcao e sai
+ * inteira; nos outros casos so a chave sai e o valor continua lido. Nao sao opcao a chave que carrega o comando
+ * (args, argv, arguments) nem o valor 'git', que comeca outro comando. As duas alternativas de chave se excluem.
+ */
+function leitorDeLista(escalar) {
+  const opcao = "(?!(?:args|argv|arguments)\\b)\\w+\\s*:\\s*(?!['\"`]git(?:\\.exe)?['\"`])(?:"
+    + escalar + ")" + FIM_DO_ESCALAR;
+  return new RegExp("^(?:[\\s,[\\](){}]|" + COMENTARIO_DE_BLOCO + "|(?:#|\\/\\/)[^\\n]*(?=\\n|$)|(?!" + opcao + ")\\w+\\s*:|"
+    + opcao + ")*(['\"`])([^'\"`\\n]*)\\1", "i");
+}
+// Antes do primeiro argumento, nome, numero e chamada tambem sao opcao ({cwd: dir, args: [...]}). Depois dele a
+// leitura para ali: seguir levava a listas que nao sao do git ({timeout: 5000, ignore: ['.']}).
+const LEITOR_ANTES_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS + "|" + NOME_OU_CHAMADA);
+const LEITOR_DEPOIS_DO_ARGUMENTO = leitorDeLista(TEXTO_ENTRE_ASPAS);
+
 /**
  * D5 (zerar-issues-17): `spawnSync('git',['add','-A'])`, `subprocess.run(["git",
  * "add", "-A"])` e `new Deno.Command('git', {args: ['add', '-A']})` -- o comando em
@@ -735,14 +761,6 @@ function trechosDeListaGit(texto) {
   // #846 D3: caminho com espaco so conta se comeca por raiz (unidade, barra, ponto, til, variavel);
   // sem isso a frase "veja a pasta docs/git" virava o programa git.
   const re = /(['"`])((?:(?:[A-Za-z]:|[\\/.~$%{#])[^'"`\n]*[\\/]|[^\s'"`]*[\\/])?git(?:\.exe)?)\1/gi;
-  // #801 D3: comentario de linha (# do Python e do Ruby, // do JS) entre os literais e separador. O
-  // lookahead obriga a consumir a linha inteira: sem ele o `#[^\n]*` recuava e casava aspas do comentario.
-  // #846 D2: `chave: valor` com valor escalar (cwd: '.', cwd: dir, cwd: path.join(a, b)) e opcao e sai
-  // inteira; com lista, objeto ou valor composto (args: 'add -A'.split(' ')), so a chave sai e o valor
-  // continua lido: escalar e o que tem virgula ou fechamento logo depois, pulados espaco e comentario. As duas
-  // alternativas de chave se excluem, e o comentario de bloco so casa de um jeito: com sobreposicao, o regex
-  // recuava em tempo exponencial (28 comentarios seguidos levavam 10 s).
-  const seguinte = /^(?:[\s,[\](){}]|\/\*(?:[^*]|\*(?!\/))*\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|(?:\/\/|#)[^\n]*(?![^\n]))*(?:[,)}\]]|$)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|(?:\/\/|#)[^\n]*(?![^\n]))*(?:[,)}\]]|$)))*(['"`])([^'"`\n]*)\1/;
   let m;
   while ((m = re.exec(texto)) !== null) {
     // #801 D2: do programa so o nome git fica visivel; o espaco de 'C:/Program Files/...' partia o comando.
@@ -751,7 +769,9 @@ function trechosDeListaGit(texto) {
     let fim = m.index + m[0].length;
     let s;
     let primeiro = true;
-    while ((s = seguinte.exec(texto.slice(fim))) !== null) {
+    while ((s = (primeiro ? LEITOR_ANTES_DO_ARGUMENTO : LEITOR_DEPOIS_DO_ARGUMENTO).exec(texto.slice(fim))) !== null) {
+      // #846 D2: outro 'git' depois do primeiro argumento comeca outro comando ([['git','status'],['git','add','-A']]).
+      if (!primeiro && NOME_GIT.test(s[2])) break;
       const fimLiteral = fim + s[0].length;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
       if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([fimLiteral - 1 - s[2].length, fimLiteral - 1]);
@@ -776,32 +796,57 @@ function trechosDeListaGit(texto) {
 }
 
 /**
+ * Onde acaba o comando git que parou numa aspa em `p` (#846 D1). A aspa que fecha a string em volta
+ * (`fimDaString`, ou -1 fora de string) encerra; a que abre uma citacao dentro dela, nao: em
+ * "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue depois dela ate `;`, `|`, `&`, `)`,
+ * fim de linha ou a aspa de fora. Fora de string (linha de string multilinha), so abre citacao a aspa depois de
+ * espaco ou `=`. Citacao sem fechamento encerra: na duvida o texto seguinte e lido como comando.
+ */
+function fimDoComando(texto, p, fimDaString) {
+  const citacao = /(\\?["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  while (/["'`]/.test(texto[p] || "") && p !== fimDaString) {
+    if (fimDaString === -1 && !/[\s=]/.test(texto[p - 1])) return p;
+    citacao.lastIndex = texto[p - 1] === "\\" ? p - 1 : p;
+    if (!citacao.test(texto) || (fimDaString !== -1 && citacao.lastIndex > fimDaString)) return p;
+    p = citacao.lastIndex;
+  }
+  return p;
+}
+
+/**
  * Corpo de script nao-shell: tudo fica em branco, exceto os trechos `git ...`
  * (ate aspa, `;`, `|`, `&`, `)` ou fim de linha) e o comando em lista de strings
  * (D5): ali so o miolo de cada literal fica, e o resto do intervalo -- aspas,
  * virgulas, colchetes, comentario, chave de objeto, quebra de linha -- vira espaco,
  * para a analise ler um comando so. As pontas do intervalo e o caractere que encerra um
- * trecho corrido viram `;`, para dois comandos da mesma linha nao virarem um (#846).
+ * comando corrido (`fimDoComando`) viram `;`, para dois comandos da mesma linha nao virarem um (#846).
  * Comprimento preservado; as quebras de linha de
  * fora da lista tambem.
  */
 function mascaraSoGit(trecho) {
   const chars = trecho.replace(/[^\n]/g, " ").split("");
   const re = /\bgit\b[^'"`;|&)\n]*/g;
+  // Strings de uma linha, na ordem do texto: dizem qual aspa fecha a string em volta de cada comando.
+  const strings = /\\.|("""|'''|["'`])(?:\\.|(?!\1)[^\\\n])*\1/g;
+  let volta = strings.exec(trecho);
   let m;
   while ((m = re.exec(trecho)) !== null) {
     for (let k = m.index; k < m.index + m[0].length; k++) chars[k] = trecho[k];
-    // #846 D1: o que encerra o trecho vira `;`. Em branco, dois comandos da mesma linha viravam um so.
-    const depois = m.index + m[0].length;
+    while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
+    const dentro = volta && volta[1] && volta.index < m.index;
+    // #846 D1: o que encerra o comando vira `;`. Em branco, dois comandos da mesma linha viravam um so.
+    const depois = fimDoComando(trecho, m.index + m[0].length, dentro ? strings.lastIndex - volta[1].length : -1);
     if (depois < trecho.length && trecho[depois] !== "\n") chars[depois] = ";";
+    re.lastIndex = depois;
   }
   const listas = trechosDeListaGit(trecho);
+  const interior = new Uint8Array(trecho.length);
+  for (const lista of listas) interior.fill(1, lista.ini + 1, lista.fim);
   for (const lista of listas) {
     for (let k = lista.ini; k < lista.fim; k++) chars[k] = " ";
     // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
     // partiria a de fora.
-    const dentro = listas.some((o) => o.ini < lista.ini && lista.ini < o.fim);
-    if (!dentro) chars[lista.ini] = chars[lista.fim - 1] = ";";
+    if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
     for (const [a, z] of lista.conteudos) {
       for (let k = a; k < z; k++) chars[k] = trecho[k] === "\n" ? " " : trecho[k];
     }

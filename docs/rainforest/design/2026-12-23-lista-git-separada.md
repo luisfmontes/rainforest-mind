@@ -12,25 +12,25 @@ O `gate-staging-total` erra em três formas de script de outra linguagem que cha
 
 A mesma medição achou um furo que a issue dava como coberto: `{cwd: 'x', args: ['add','-A']}` já sai 0 hoje (lido como `git x add -A`), e também com `cwd: dir` e `cwd: path.join(a, 'b')`. A e2 também aparece dentro de uma string só: `os.system('git status && git add -A')` sai 0.
 
-O pedido veio de outra sessão do Luís, em modo autônomo. Toda decisão abaixo é **decidida pela sessão** e fica marcada no PR para veto.
+O pedido veio de outra sessão do Luís, em modo autônomo. Toda decisão abaixo é **decidida pela sessão** e fica marcada no PR para veto, menos a emenda de D1 e D2, que o Luís aprovou em 2026-12-23 (opção A), depois de a primeira revisão reprovar com cinco achados.
 
 ## Contra quem protege, e o que fica fora
 
 Protege do agente distraído que escreve um script com `git add -A` no corpo do heredoc. Não protege de quem quer esconder o comando: concatenar strings, montar o argv em variável ou usar base64 passa, como já passava.
 
-**Parada:** o leitor é um punhado de expressões regulares, não um parser de Python, Ruby ou JS. Se um caso novo pedir contar parênteses ou aspas aninhadas, ele vira resíduo declarado ou volta ao design; não se soma um parser.
+**Parada:** o leitor é um punhado de expressões regulares, não um parser de Python, Ruby ou JS. Se um caso novo pedir contar parênteses ou aspas aninhadas, ele vira resíduo declarado ou volta ao design; não se soma um parser. Uma exceção, aprovada pelo Luís em 2026-12-23: `fimDoComando` lê um nível de citação dentro da string (D1), porque sem isso a mensagem de um `git commit -m` barrava à toa.
 
 ## Decisões fechadas
 
-- **D1 — Cada trecho de git lido no corpo vira um comando separado por `;`** — em `mascaraSoGit`, o caractere que encerra um trecho corrido (aspa, `;`, `|`, `&`, `)`) sai como `;`, e a primeira e a última posição de uma lista também. O comprimento do texto não muda. Porquê: o que fica entre dois comandos virava espaço, e a análise lia os dois como um só. O mesmo defeito colava a mensagem de um `git commit -m` no `git add` anterior e barrava à toa.
-- **D2 — Valor escalar de chave é opção e sai do comando lido; valor em lista ou objeto continua sendo lido** — texto entre aspas, nome, número ou chamada simples logo depois de `chave:` é pulado inteiro, e a leitura segue. Porquê: resolve o `cwd: '.'` sem lista de nomes de opção, e faz `{cwd: 'x', args: [...]}` chegar ao `args`.
+- **D1 — Cada trecho de git lido no corpo vira um comando separado por `;`** — em `mascaraSoGit`, o caractere que encerra um trecho corrido (aspa, `;`, `|`, `&`, `)`) sai como `;`, e a primeira e a última posição de uma lista também. O comprimento do texto não muda. Porquê: o que fica entre dois comandos virava espaço, e a análise lia os dois como um só. O mesmo defeito colava a mensagem de um `git commit -m` no `git add` anterior e barrava à toa. **Emenda:** a aspa que abre uma citação dentro da string não encerra o comando. `os.system("git commit -m 'veja git add -A'")` é um commit só; o que vem depois da citação, até `;`, `|`, `&`, `)` ou a aspa de fora, ainda é o mesmo comando.
+- **D2 — Valor escalar de chave é opção e sai do comando lido; valor em lista ou objeto continua sendo lido** — texto entre aspas, nome, número ou chamada simples logo depois de `chave:` é pulado inteiro, e a leitura segue. Porquê: resolve o `cwd: '.'` sem lista de nomes de opção, e faz `{cwd: 'x', args: [...]}` chegar ao `args`. **Emenda:** três limites. `args`, `argv` e `arguments` carregam o comando, então o valor delas é lido mesmo quando é texto. Nome, número e chamada só são pulados antes do primeiro argumento; depois dele a leitura para ali, senão chega a listas que não são do git (`{timeout: 5000, ignore: ['.']}`). E `'git'` depois do primeiro argumento começa outro comando, o que separa `[['git','status'],['git','add','-A']]`.
 - **D3 — Caminho do programa com espaço só vale se começa por raiz** — letra de unidade, `/`, `\`, `.`, `~`, ou variável (`$`, `%`, `{`, `#`). Caminho sem espaço continua valendo com qualquer começo. Porquê: separa `'C:/Program Files/Git/cmd/git.exe'` de `'veja a pasta docs/git'`. Substitui o item "Recortar o caminho do programa só quando o literal não tem espaço" descartado no design `2026-12-18-lista-git`: ali a alternativa era proibir todo espaço, o que perderia o Program Files.
 - **D4 — Os casos novos entram em `hooks/testa-lista-git.cjs` e se repetem na seção `#737` de `hooks/testa-gate-staging-total.sh`, sem mexer nos 17 que já existem** — porquê: é a convenção da #801, e a bateria curta serve à mutação.
 - **D5 — Versão PATCH sobre a versão da `main` no fechamento, com CHANGELOG** — porquê: conserto de trava existente, sem contrato novo.
 
 ## Avaliado e descartado
 
-- **Lista de nomes de opção (`cwd`, `encoding`, `env`, `shell`):** descartado. Precisa de manutenção a cada opção e não cobre `env: {HOME: '.'}`.
+- **Lista de nomes de opção (`cwd`, `encoding`, `env`, `shell`):** descartado. Precisa de manutenção a cada opção e não cobre `env: {HOME: '.'}`. A lista de D2 é o contrário e é fechada: as três chaves que carregam o comando.
 - **Encerrar a leitura na primeira chave:** descartado. Perde `{cwd: 'x', args: ['add','-A']}`, que a issue pede para não perder.
 - **Contar parênteses para achar o fim da chamada:** descartado. É o começo de um parser, e a parada acima o proíbe.
 - **Separar com quebra de linha em vez de `;`:** descartado. O corpo mascarado conserva as linhas do original, e a análise e as mensagens do gate dependem disso.
@@ -43,6 +43,9 @@ Resíduos conhecidos, medidos com o protótipo:
 - Objeto de um wrapper próprio com o comando em chaves escalares, `{cmd: 'git', sub: 'add', flag: '-A'}`: hoje barra, passa a sair 0. Nenhuma API padrão tem essa forma.
 - Chave entre aspas (`{"cwd": "x", "args": [...]}`) e valor composto (concatenação, chamada aninhada) encerram a leitura, como hoje.
 - Lista `%w` dentro de interpolação, `system('git', "#{system(*%w[git add -A])}")`: sai 0 hoje e continua saindo 0.
+- Texto ou comentário que cita `git add -A` depois de outro `git` na mesma linha (`print('git status; nunca git add -A')`, `os.system('git status')  # nunca git add -A`): saía 0 porque os dois eram lidos como um só, passa a barrar. Sozinho na linha, já barrava.
+- Ruby sem parênteses, `system 'git', 'add', 'a.txt', chdir: '.'`: continua barrando, porque o valor não tem vírgula nem fechamento depois.
+- `run('git', [cmd: 'add', '-A'])`: hoje barra, passa a sair 0; é a família do wrapper com chave escalar.
 - `stdio: ['ignore','pipe']` é lista e entra como argumento, como hoje; não muda o veredito.
 
 ## Varredura

@@ -2,12 +2,13 @@
 'use strict';
 // Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem
 // que chama `git add -A` por lista, lido pelo gate-staging-total num repo com arquivo sujo. A bateria
-// longa do gate (testa-gate-staging-total.sh) espelha estes casos, menos o 846-d1, de custo; esta existe para a mutacao
-// rodar em segundos.
+// longa do gate (testa-gate-staging-total.sh) espelha estes casos, menos o 846-d1 e o 846-d2, de custo;
+// esta existe para a mutacao rodar em segundos.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { mascararCorposDeHeredoc } = require('./lib/heredoc.cjs');
 
 const GATE = path.join(__dirname, 'gate-staging-total.cjs');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'testa-lista-git-'));
@@ -91,6 +92,33 @@ try {
   caso('846-a8 %w sem fechar em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x */ '-A'])"), repo, dados);
   caso('846-ctl7 cwd: ponto seguido de comentário de linha passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {", "  cwd: '.' // raiz", '})'), repo, dados);
   caso('846-d1 quarenta comentários seguidos não travam a leitura', 2, js("require('child_process').spawnSync('git', ['add', '-A'] " + '/* */'.repeat(40) + ' .x)'), repo, dados);
+  caso('846-ctl8 mensagem de commit entre aspas dentro da string passa', 0, py('import os', 'os.system("git commit -m \'veja git add -A\'")'), repo, dados);
+  caso('846-ctl9 mensagem com aspa escapada passa', 0, js('require(\'child_process\').execSync("git commit -m \\"veja git add -A\\"")'), repo, dados);
+  caso('846-ctl10 mensagem de commit em string multilinha passa', 0, py('import os', 'os.system("""', "git commit -m 'veja git add -A'", '""")'), repo, dados);
+  caso('846-a9 comando depois da mensagem entre aspas barra', 2, py('import os', 'os.system("git commit -m \'x\' && git add -A")'), repo, dados);
+  caso('846-a10 comando depois da mensagem em string multilinha barra', 2, py('import os', 'os.system("""', "git commit -m 'x' && git add -A", '""")'), repo, dados);
+  caso('846-a11 segunda string com git add -A na mesma linha barra', 2, py('import os', "os.system('git status'); os.system('git add -A')"), repo, dados);
+  caso('846-a12 template multilinha e segunda chamada na mesma linha barram', 2, js('x(`', 'git status`); b(`git add -A`)'), repo, dados);
+  caso('846-ctl11 lista de outra opção depois do git passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {timeout: 5000, ignore: ['.']})"), repo, dados);
+  caso('846-b10 args com texto inteiro barra', 2, js("rodar('git', {args: 'add -A'})"), repo, dados);
+  caso('846-b11 argv com texto inteiro depois de cwd barra', 2, js("rodar('git', {cwd: 'x', argv: 'add -A'})"), repo, dados);
+  caso('846-b12 lista de listas barra no segundo comando', 2, py("for c in [['git','status'],['git','add','-A']]: roda(c)"), repo, dados);
+  caso('846-b13 dois objetos com cmd git barram no segundo', 2, js("rodar([{cmd: 'git', args: ['status']}, {cmd: 'git', args: ['add', '-A']}])"), repo, dados);
+  caso('846-ctl12 lista de listas sem staging em massa passa', 0, py("for c in [['git','add','a.txt'],['git','status']]: roda(c)"), repo, dados);
+  // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
+  const tempoDe = (n) => {
+    const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');
+    let menor = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const t = process.hrtime.bigint();
+      mascararCorposDeHeredoc(corpo, { scriptNaoShell: true, soGitNoAnalisado: true });
+      menor = Math.min(menor, Number(process.hrtime.bigint() - t) / 1e6);
+    }
+    return menor;
+  };
+  const razao = tempoDe(40000) / tempoDe(5000);
+  if (razao < 24) { ok++; console.log('ok   846-d2 custo de milhares de listas cresce em linha reta'); }
+  else { falha++; console.log(`FALHA 846-d2 custo de milhares de listas: 8x mais listas levou ${razao.toFixed(0)}x mais tempo`); }
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }
