@@ -82,6 +82,10 @@ try {
   caso('846-c2 caminho com variável e espaço barra', 2, js("require('child_process').spawnSync(`${raiz}/meu dir/git`, ['add', '-A'])"), repo, dados);
   caso('846-c3 caminho relativo sem espaço barra', 2, py('import subprocess', "subprocess.run(['bin/git', 'add', '-A'])"), repo, dados);
   caso('846-ctl6 frase que termina em barra git passa', 0, py("print('veja a pasta docs/git', ['add','-A'])"), repo, dados);
+  caso('846-b6 args com split depois da string barra', 2, js("rodar('git', {args: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-b7 cwd com texto e args com split barra', 2, js("rodar('git', {cwd: 'x', args: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-a6 %w citado em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x] */ '-A'])"), repo, dados);
+  caso('846-a7 %w dentro de literal não parte a lista de fora', 2, py('import subprocess as s', "s.run(['git', 'add', '%w[git x]', '-A'])"), repo, dados);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }

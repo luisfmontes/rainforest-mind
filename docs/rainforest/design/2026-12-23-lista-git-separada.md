@@ -42,6 +42,7 @@ Resíduos conhecidos, medidos com o protótipo:
 - Caminho relativo com espaço, `['meu dir/git','add','-A']`: hoje barra, passa a sair 0. É indistinguível da frase do f3.
 - Objeto de um wrapper próprio com o comando em chaves escalares, `{cmd: 'git', sub: 'add', flag: '-A'}`: hoje barra, passa a sair 0. Nenhuma API padrão tem essa forma.
 - Chave entre aspas (`{"cwd": "x", "args": [...]}`) e valor composto (concatenação, chamada aninhada) encerram a leitura, como hoje.
+- Lista `%w` dentro de interpolação, `system('git', "#{system(*%w[git add -A])}")`: sai 0 hoje e continua saindo 0.
 - `stdio: ['ignore','pipe']` é lista e entra como argumento, como hoje; não muda o veredito.
 
 ## Varredura

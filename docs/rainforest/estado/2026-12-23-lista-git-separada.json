@@ -16,7 +16,16 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "pendente"
+    "status": "parcial",
+    "em_voo": [
+      {
+        "agente": "executor",
+        "tarefa": "tarefas 1 e 2",
+        "desde": "2026-12-23T11:58:42.065Z",
+        "sessao": "a9321af3-3d29-48c5-8783-55c23ce3b88b"
+      }
+    ],
+    "em": "2026-12-23"
   },
   "revisar": {
     "status": "pendente"

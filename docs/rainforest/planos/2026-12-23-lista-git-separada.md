@@ -26,7 +26,7 @@ mutacao:
   bateria: `node hooks/testa-lista-git.cjs`
   fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
 prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
-pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `36 ok, 0 falha(s)`. A `prova:` imprime `19` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 600 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `40 ok, 0 falha(s)`. A `prova:` imprime `23` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 600 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
 
 Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
 
@@ -52,6 +52,10 @@ Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-c
   caso('846-c2 caminho com variável e espaço barra', 2, js("require('child_process').spawnSync(`${raiz}/meu dir/git`, ['add', '-A'])"), repo, dados);
   caso('846-c3 caminho relativo sem espaço barra', 2, py('import subprocess', "subprocess.run(['bin/git', 'add', '-A'])"), repo, dados);
   caso('846-ctl6 frase que termina em barra git passa', 0, py("print('veja a pasta docs/git', ['add','-A'])"), repo, dados);
+  caso('846-b6 args com split depois da string barra', 2, js("rodar('git', {args: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-b7 cwd com texto e args com split barra', 2, js("rodar('git', {cwd: 'x', args: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-a6 %w citado em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x] */ '-A'])"), repo, dados);
+  caso('846-a7 %w dentro de literal não parte a lista de fora', 2, py('import subprocess as s', "s.run(['git', 'add', '%w[git x]', '-A'])"), repo, dados);
 ```
 
 No cabeçalho do mesmo arquivo, troque `Bateria curta das quatro formas da #801 (design 2026-12-18-lista-git): script de outra linguagem` por `Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem`, e `tem os mesmos sete casos; esta existe` por `espelha estes casos; esta existe`.
@@ -72,9 +76,10 @@ Na mesma função, a linha `const seguinte` (D2) passa a ser, com o comentário 
 
 ```js
   // #846 D2: `chave: valor` com valor escalar (cwd: '.', cwd: dir, cwd: path.join(a, b)) e opcao e sai
-  // inteira; com lista ou objeto (args: [...]), so a chave sai e o valor continua lido. As duas
+  // inteira; com lista, objeto ou valor composto (args: 'add -A'.split(' ')), so a chave sai e o valor
+  // continua lido: escalar e o que termina em virgula, fechamento, comentario ou fim de linha. As duas
   // alternativas de chave se excluem: sobrepostas, o regex recuava em tempo exponencial.
-  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:['"`]|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)))*(['"`])([^'"`\n]*)\1/;
+  const seguinte = /^(?:[\s,[\](){}]|\/\*[\s\S]*?\*\/|#[^\n]*(?=\n|$)|\/\/[^\n]*(?=\n|$)|\w+\s*:(?!\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=\s*(?:[,)}\]]|\/[*\/]|#|\n|$)))|\w+\s*:\s*(?:'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`|[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:))(?=\s*(?:[,)}\]]|\/[*\/]|#|\n|$)))*(['"`])([^'"`\n]*)\1/;
 ```
 
 Em `mascaraSoGit` (D1), dentro do `while`, logo depois do `for` que copia o trecho:
@@ -88,7 +93,16 @@ Em `mascaraSoGit` (D1), dentro do `while`, logo depois do `for` que copia o trec
 Na mesma função, no laço das listas, logo depois do `for` que apaga o intervalo e antes do que escreve os conteúdos:
 
 ```js
-    chars[lista.ini] = chars[lista.fim - 1] = ";"; // #846 D1: abertura e fechamento nunca sao conteudo
+    // #846 D1: abertura e fechamento nunca sao conteudo. Lista dentro de outra nao separa: o `;` partiria a de fora.
+    const dentro = listas.some((o) => o !== lista && o.ini <= lista.ini && lista.fim <= o.fim);
+    if (!dentro) chars[lista.ini] = chars[lista.fim - 1] = ";";
+```
+
+Para isso a lista de trechos vira variável, e o cabeçalho do laço passa a ser:
+
+```js
+  const listas = trechosDeListaGit(trecho);
+  for (const lista of listas) {
 ```
 
 No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comprimento preservado;` por estas linhas, mantendo o que vem depois:
@@ -99,7 +113,7 @@ No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comp
  * Comprimento preservado;
 ```
 
-Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `36 ok, 0 falha(s)`.
+Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `40 ok, 0 falha(s)`.
 
 **Passo 3 — espelho na bateria longa.** Em `hooks/testa-gate-staging-total.sh`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes da linha do caso `780-1`, copiadas sem mudar nada. Confira com `bash -n hooks/testa-gate-staging-total.sh` (exit 0); quem roda a bateria inteira é a integração.
 
@@ -123,12 +137,20 @@ gate "846-c1 caminho absoluto com espaço barra (#846)" 2 "$(b "$(hd 'python - <
 gate "846-c2 caminho com variável e espaço barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync(`${raiz}/meu dir/git`, ['"'"'add'"'"', '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
 gate "846-c3 caminho relativo sem espaço barra (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'bin/git'"'"', '"'"'add'"'"', '"'"'-A'"'"'])' 'PY')")"
 gate "846-ctl6 frase que termina em barra git passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'print('"'"'veja a pasta docs/git'"'"', ['"'"'add'"'"','"'"'-A'"'"'])' 'PY')")"
+gate "846-b6 args com split depois da string barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {args: '"'"'add -A'"'"'.split('"'"' '"'"')})' 'EOF' 'node t.cjs')")"
+gate "846-b7 cwd com texto e args com split barra (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'rodar('"'"'git'"'"', {cwd: '"'"'x'"'"', args: '"'"'add -A'"'"'.split('"'"' '"'"')})' 'EOF' 'node t.cjs')")"
+gate "846-a6 %w citado em comentário não parte a lista de fora (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', ['"'"'add'"'"', /* %w[git x] */ '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
+gate "846-a7 %w dentro de literal não parte a lista de fora (#846)" 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess as s' 's.run(['"'"'git'"'"', '"'"'add'"'"', '"'"'%w[git x]'"'"', '"'"'-A'"'"'])' 'PY')")"
 ```
 
 Mutações adicionais, rodadas na integração por `node scripts/conferir-mutacao.cjs --arquivo hooks/lib/heredoc.cjs --bateria "node hooks/testa-lista-git.cjs"` (cada uma deixa vermelho o caso nomeado):
 - D1, trecho corrido: `chars[depois] = ";"` → `chars[depois] = " "` — caso `846-a3`.
 - D2: `|\w+\s*:\s*(?:'` → `|NUNCA\w+\s*:\s*(?:'` — caso `846-b1`.
 - D3: `(?:[A-Za-z]:|` → `(?:[A-Za-z]|` — caso `846-ctl6`.
+- D2, valor composto: `(?!\s*:))(?=\s*(?:[,)}\]]|\/[*\/]|#|\n|$)))*([` → `(?!\s*:)))*([` — caso `846-b7`.
+- D1, lista dentro de outra: `if (!dentro) ` → vazio — casos `846-a6` e `846-a7`.
+
+Os casos `846-a6`, `846-a7`, `846-b6` e `846-b7`, o terminador do escalar e o teste de lista aninhada entraram depois da primeira entrega do executor, a partir de uma revisão de segurança do diff. Aplicados pela janela principal; precisam D1 e D2, não os mudam.
 
 ### 2. Versão e CHANGELOG [tipo: docs]
 atende: D5
