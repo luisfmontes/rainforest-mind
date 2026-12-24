@@ -379,7 +379,8 @@ echo "== MUTACAO embutida: o exit final e quem garante o exit 0 =="
 # abaixo, quem inverter a linha no futuro roda a bateria verde. Achado da
 # revisao independente de 2026-08-25.
 MUT="$(novo_sandbox)"
-cp "$HOOK" "$MUT/mutado.cjs"; cp -r "$SRC/hooks/lib" "$MUT/lib"
+cp "$HOOK" "$MUT/mutado.cjs"; mkdir -p "$MUT/lib"
+cp "$SRC/hooks/lib/raiz.cjs" "$SRC/hooks/lib/heredoc.cjs" "$SRC/hooks/lib/tokens-comando.cjs" "$SRC/hooks/lib/cwd-efetivo.cjs" "$SRC/hooks/lib/resolver-executavel.cjs" "$SRC/hooks/lib/palavra-bash.cjs" "$MUT/lib/"
 node -e '
   const fs = require("fs"), p = process.argv[1], NL = String.fromCharCode(10);
   const linhas = fs.readFileSync(p, "utf8").split(NL);
