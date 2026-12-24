@@ -83,14 +83,16 @@
     "head": "be60dffd4c2194fed031136dbf9e64fab9db70e4"
   },
   "fechar": {
-    "status": "pendente",
-    "pendentes": [],
+    "status": "ok",
     "destinos": [
       {
         "pendente": "O stderr de gate que sai 0 não aparece na sessão; o despachante precisa mostrar o aviso na tela",
         "destino": "plantada",
         "ref": "#851"
       }
-    ]
+    ],
+    "acao": "merge",
+    "pr": 852,
+    "em": "2026-12-23"
   }
 }
