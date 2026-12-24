@@ -33,8 +33,8 @@
         "motivo": "numero de versao e nota de atualizacao, sem comportamento"
       }
     ],
-    "comando": "node hooks/testa-lista-git.cjs; 61 mutacoes em copia com a mesma bateria (54 em heredoc.cjs, 7 em gate-staging-total.cjs); node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
-    "saida": "132 ok, 0 falha(s); 61 mutacoes vermelhas no caso nomeado; 96 ok, 0 falha(s); 257 ok, 0 falha(s); 596 ok, 0 falha(s)",
+    "comando": "node hooks/testa-lista-git.cjs; 66 mutacoes em copia com a mesma bateria (54 em heredoc.cjs, 12 em gate-staging-total.cjs); bash hooks/testa-gate-staging-total.sh em clone com os mesmos arquivos",
+    "saida": "137 ok, 0 falha(s); 66 mutacoes vermelhas no caso nomeado; 602 ok, 0 falha(s)",
     "reaberturas": 6
   },
   "revisar": {
