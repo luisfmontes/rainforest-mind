@@ -33,6 +33,7 @@ cp "$SRC/scripts/estado.cjs" "$REPO/scripts/"
 # estado.cjs faz require duro de scripts/lib/ e hooks/lib/ (trava-jsonl,
 # extrair-veredito, primeiro-prompt-jsonl, config). Copia as pastas inteiras:
 # lista irmao a irmao quebrou aqui e em testa-importar-claude-mem (2026-09-23).
+# caixa-sem: hooks/gate-matar-por-nome.cjs — require tardio de scripts/lib/skill-de-app.cjs, usado só ao conferir uma skill de app; esta bateria não confere skill
 cp -r "$SRC/scripts/lib/." "$REPO/scripts/lib/"
 cp -r "$SRC/hooks/lib/." "$REPO/hooks/lib/"
 touch "$REPO/FOCO.md"

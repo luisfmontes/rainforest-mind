@@ -95,9 +95,6 @@ $ git log --all --grep="nucleo das regras" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"mods-regras-inteiras-via-prompt-compose","titulo":"Entregar as 17 regras inteiras como secao do system prompt (prompt.compose), furando o teto de 3000 B do SessionStart"}
-{"id":"mods-gates-em-tool-call","titulo":"Portar os gates PreToolUse para um hook tool.call em processo"}
-{"id":"mods-faixa-foco-e-checkpoint","titulo":"Faixa acima do prompt com foco ativo, Q abertas e checkpoint n/total"}
-{"id":"mods-jornada-e-janela-parada-por-relogio","titulo":"Jornada (regra 8) e janela parada (regra 17) medidas por relogio do mod, com aviso em toast/status"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

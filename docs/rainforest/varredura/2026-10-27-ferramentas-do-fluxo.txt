@@ -90,6 +90,6 @@ e5981bdc Conserto do revisar — segunda opinião r5: PATH determinístico e fix
 3cb952cf Conserto do revisar — segunda opinião r5: PATH determinístico e fixtures órfãs
 
 $ cat <dados>/ideias.jsonl
-{"id":"esperar-ci-rede-vs-vermelho","titulo":"esperar-ci: separar falha de rede (69) de CI vermelho (5)"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -110,7 +110,6 @@ d485d55c Revalidacao contra os originais rebaixados: fluxo 1 restaurado, fluxos 
 3727df50 Revalidacao contra os originais rebaixados: fluxo 1 restaurado, fluxos 2-8 instalados, plano do fluxo 9
 
 $ cat <dados>/ideias.jsonl
-{"id":"handover-nao-deve-congelar-o-head-que-ele-mesmo-altera","titulo":"Handover não deve congelar o HEAD que ele mesmo altera"}
-{"id":"aviso-de-contexto-alto-pelo-uso-real","titulo":"Sensor de contexto alto lendo o usage do transcript, para sugerir handover/compact em fronteira de estagio"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

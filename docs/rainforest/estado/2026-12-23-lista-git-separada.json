@@ -1,0 +1,194 @@
+{
+  "slug": "2026-12-23-lista-git-separada",
+  "titulo": "Lista git: separar comandos, cwd e frase com barra (#846)",
+  "criado_em": "2026-12-23",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-23-lista-git-separada.md",
+    "em": "2026-12-23"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-23-lista-git-separada.md",
+    "em": "2026-12-23"
+  },
+  "executar": {
+    "status": "ok",
+    "em": "2026-12-24",
+    "catraca_mutacao": "2026-12-24",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-lista-git.cjs, caso \"846-a1 duas listas git na mesma linha barram\""
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "numero de versao e nota de atualizacao, sem comportamento"
+      }
+    ],
+    "comando": "node hooks/testa-lista-git.cjs; 71 mutacoes em clone com a mesma bateria (54 em heredoc.cjs, 17 em gate-staging-total.cjs e cwd-efetivo.cjs); em clone com os mesmos arquivos: bash hooks/testa-gate-staging-total.sh; bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-worktree.sh",
+    "saida": "142 ok, 0 falha(s); 71 mutacoes vermelhas no caso nomeado; 608 ok, 0 falha(s); 131 ok, 0 falha(s); 939 ok, 0 falha(s)",
+    "reaberturas": 7
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "959201a8dde489a764ba570bcd5e938f4867bca5",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a15b37d759ac8fd36",
+        "veredito": "ok",
+        "em": "2026-12-24",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a15b37d759ac8fd36.jsonl"
+      }
+    ],
+    "achados": 0,
+    "em": "2026-12-24",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a7f56c3c08435a72e",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a7f56c3c08435a72e.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a4255a1e1298a2f72",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a4255a1e1298a2f72.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a52e2d25fa8789c62",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a52e2d25fa8789c62.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a8169d662a2e0eeb5",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a8169d662a2e0eeb5.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ac76222bdc78b960a",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-ac76222bdc78b960a.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 6,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a415baab975f8e502",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a415baab975f8e502.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 7,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ab0e792b6d4d1f502",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-ab0e792b6d4d1f502.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a69463528af59ca3e",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a69463528af59ca3e.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 8,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aaf8abe8e591b6310",
+            "veredito": "ok",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-aaf8abe8e591b6310.jsonl"
+          }
+        ]
+      }
+    ],
+    "rodadas_extra": [
+      {
+        "texto": "Q1 A: libero a 9ª revisão, e ela é a última. Use a regra de parada que a outra sessão passou. Se aprovar, siga até o merge com CI verde. Se reprovar, pare e me traga o achado, sem outro conserto. Q2: vira Issue depois do merge, sem outro PR agora.",
+        "em": "2026-12-24"
+      }
+    ],
+    "base": "857f94729c8da980fd668c1658e2cef5aeb76f7d",
+    "head": "959201a8dde489a764ba570bcd5e938f4867bca5",
+    "nota": "revisao restrita ao ajuste do ctl45, liberada pelo Luis; os 4 achados baixos da 9a vao para Issue depois do merge"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-lista-git.cjs; bash hooks/testa-gate-staging-total.sh; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash scripts/testa-dependencias-de-bateria.sh; node scripts/conferir-fluxo.cjs mutacoes; node scripts/conferir-versao.cjs",
+    "saida": "142 ok, 0 falha(s); 608 ok, 0 falha(s) (com o ajuste do ctl45); 96 ok, 0 falha(s); custo 257 ok em 4 de 5 execucoes, 1 falha em uma, por tempo provavel: a 2.45.3 cai igual em 1 de 2 (5227 ms, limite 5000); 6 ok, 0 falha(s); tarefa 1: vermelho (sensor: mutacao em hooks/lib/heredoc.cjs derruba testa-lista-git.cjs); versao 2.45.4 ok; CI do PR 858 verde nos 4 shards em c763bda0",
+    "prova_app": {
+      "nao_se_aplica": "gate de linha de comando, sem tela"
+    },
+    "em": "2026-12-24",
+    "head": "959201a8dde489a764ba570bcd5e938f4867bca5"
+  },
+  "fechar": {
+    "status": "ok",
+    "em": "2026-12-24",
+    "acao": "pr"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-24",
+      "de": "verificar",
+      "motivo": "CI do PR 858: caso 846-ctl45 da bateria testa-gate-staging-total.sh cita python pelo nome depois de &&, e testa-dependencias-de-bateria.sh recusa. So a linha do teste muda."
+    }
+  ]
+}

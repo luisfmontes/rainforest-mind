@@ -266,7 +266,6 @@ fc133403 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 sae
 68d788d5 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
 
 $ cat <dados>/ideias.jsonl
-{"id":"prazo-data-de-contexto-em-linha-com-marcador","titulo":"Falso positivo residual do segmento de prazo: data de contexto em linha que ja tem marcador"}
-{"id":"obs-2026-09-29-mascara-assumi-um-segmento-por-nivel","titulo":"Assumi que o ponto da mascara separa grupo/rubrica/item"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

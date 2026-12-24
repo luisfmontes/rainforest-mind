@@ -301,11 +301,6 @@ ecfc868e Checagem de plugins le o escopo de projeto, nao so o do usuario; v0.22.
 0a928770 Checagem de plugins le o escopo de projeto, nao so o do usuario; v0.22.1
 
 $ cat <dados>/ideias.jsonl
-{"id":"gate-worktree-barra-quem-esta-no-lugar-certo","titulo":"O gate de worktree barra o subagente que esta no worktree CERTO"}
-{"id":"publicar-o-rainforest-separando-codigo-de-dado","titulo":"Publicar o rainforest: e UM repo de codigo mais uma pasta de dados - a variavel que faz isso ja existe, com o caminho do Luis chumbado como default"}
-{"id":"recomendei-variavel-de-ambiente-sem-ler-o-que-ela-faz","titulo":"Confirmar que o binario conhece o NOME da variavel nao e confirmar o que ela FAZ"}
-{"id":"trava-entrega-os-casos-que-ela-nao-pode-barrar","titulo":"Trava so testada pelo que ela BARRA nao sabe o que ela atrapalha - os 100 casos do gate-worktree eram todos de escrita"}
-{"id":"gate-worktree-registra-comando-barrado","titulo":"gate-worktree grava o comando exato que barrou, para o relato de agente ser reproduzivel"}
-{"id":"obs-2026-10-06-gate-off-so-por-variavel","titulo":"Desenhei bloqueio do .rainforest-gate-off sem saber que ele pediu so variavel de ambiente"}
+6 ideia(s) casaram; id e titulo so no terminal
 
 

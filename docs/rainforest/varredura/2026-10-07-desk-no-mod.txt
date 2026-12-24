@@ -200,8 +200,6 @@ $ git log --all --grep="left undone" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"mods-faixa-foco-e-checkpoint","titulo":"Faixa acima do prompt com foco ativo, Q abertas e checkpoint n/total"}
-{"id":"mods-jornada-e-janela-parada-por-relogio","titulo":"Jornada (regra 8) e janela parada (regra 17) medidas por relogio do mod, com aviso em toast/status"}
-{"id":"escopo-de-as-issues-encolhido-sem-perguntar","titulo":"'Corrigir as issues' virou as 3 do relogio, sem confirmar"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

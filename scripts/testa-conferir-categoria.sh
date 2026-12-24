@@ -64,6 +64,8 @@
 #      74 e 30 guia desde 2026-12-22: entrou hooks/despachante.cjs, hook de PreToolUse que
 #      roda os 17 gates de shell e escrita (antes do ato) — guia; os 17 gates saíram do
 #      hooks.json e passam a vir de hooks/despachante-gates.json, e o total não os perde.
+#      75 e 42 sensor desde 2026-12-23: entrou scripts/conferir-skill-de-app.cjs,
+#      que confere a forma da skill de verificação de um projeto.
 #   2. peca REAL copiada para arvore temporaria, com a linha de marca apagada,
 #      reprova (exit 1) e NOMEIA o caminho na saida;
 #   3. peca REAL copiada com valor de marca fora do vocabulario (nem guia, nem
@@ -106,17 +108,17 @@ montar_copia() {
   cp "$RAIZ"/vigias/*.md "$destino/vigias/" 2>/dev/null
 }
 
-echo "== 1. repositorio real na base — exit 0, 74 pecas, distribuicao 30/41/3 =="
+echo "== 1. repositorio real na base — exit 0, 75 pecas, distribuicao 30/42/3 =="
 S1="$(roda --raiz "$RAIZ")"
 saiu "repositorio real passa (exit 0)" "$(codigo --raiz "$RAIZ")" "0"
-tem  "conta as 74 pecas"               "$S1" "Total de peças varridas: 74"
+tem  "conta as 75 pecas"               "$S1" "Total de peças varridas: 75"
 N_GUIA="$(printf '%s' "$S1" | grep -cF '>  guia')"
 N_SENSOR="$(printf '%s' "$S1" | grep -cF '>  sensor')"
 N_DADO="$(printf '%s' "$S1" | grep -cF '>  dado')"
-if [ "$N_GUIA" = "30" ] && [ "$N_SENSOR" = "41" ] && [ "$N_DADO" = "3" ]; then
-  ok=$((ok+1)); echo "  ok   distribuicao 30 guia / 41 sensor / 3 dado confere"
+if [ "$N_GUIA" = "30" ] && [ "$N_SENSOR" = "42" ] && [ "$N_DADO" = "3" ]; then
+  ok=$((ok+1)); echo "  ok   distribuicao 30 guia / 42 sensor / 3 dado confere"
 else
-  falhou=$((falhou+1)); echo "  FALHA distribuicao: guia=$N_GUIA sensor=$N_SENSOR dado=$N_DADO (esperava 30/41/3)"
+  falhou=$((falhou+1)); echo "  FALHA distribuicao: guia=$N_GUIA sensor=$N_SENSOR dado=$N_DADO (esperava 30/42/3)"
 fi
 
 echo

@@ -48,6 +48,6 @@ dd2aa020 Zerar as Issues #409-#414, #417, #419 (1.46.0) (#426)
 454bce8f Trava contra termo que nao tem forma: lista privada fora da arvore
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-2026-10-11-gate-pr-nao-le-body-file-no-tmp-do-bash","titulo":"gate-fechar-issue nao le --body-file gravado em /tmp do Git Bash"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

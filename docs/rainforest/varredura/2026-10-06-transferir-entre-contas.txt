@@ -140,8 +140,6 @@ d5261da4 Regua de orcamento de token: medir a abertura antes de comprimir qualqu
 9b493ecf P1: a escotilha do gate para de ser revelada a quem esta sendo bloqueado
 
 $ cat <dados>/ideias.jsonl
-{"id":"skill-pessoal-vive-em-duas-config-dirs-e-ja-divergiu","titulo":"As duas copias da message-standards ja estavam divergentes antes de qualquer edicao: a de trabalho nao tem o fundo do vault"}
-{"id":"busca-de-sessao-esqueceu-o-config-dir-pessoal","titulo":"Buscar sessao do usuario so em ~/.claude/projects da resposta errada: existe o config dir pessoal"}
-{"id":"obs-2026-09-04-listagents-nao-cruza-config-dir","titulo":"Lista de sessoes incompleta tratada como prova de janela parada — o radar cobra desvio, e eu declaro sessao morta"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -147,6 +147,9 @@ que produz o veredito, e sai **um** anúncio só, com uma das três formas:
     [ferramentas-consulta] executável não encontrado: 'nao-existe' — task vai falhar ao tentar usá-la.
     (executável já no ledger: silêncio, e nenhum subprocesso)
 
+O despachante leva o anúncio à tela e ao Claude (#851). Palavra do shell, função da própria
+linha e caminho relativo saem calados; caminho absoluto se confere no disco (#853).
+
 **A afirmação de ausência nunca sai de "o ledger não tem a entrada"** — só de uma
 checagem que olhou o ambiente. Foi exatamente esse o defeito da primeira versão,
 em 2026-08-25: ela anunciava `ferramenta ausente: 'git'` numa máquina onde o `git`

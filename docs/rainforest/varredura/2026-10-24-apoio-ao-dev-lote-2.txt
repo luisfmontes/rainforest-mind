@@ -407,13 +407,6 @@ $ git log --all --grep="zero-run" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"guarda-saude-worker-claude-mem","titulo":"Guarda de saude do worker do claude-mem acoplado ao rainforest-mind"}
-{"id":"testa-saude-quebra-com-historico-nao-linear","titulo":"testa-saude.sh situacao A falha em qualquer repo com merge commit — conta pelo DAG e espera contagem de primeiro pai"}
-{"id":"bateria-de-saude-muta-o-saude-cjs-do-repo-de-verdade","titulo":"A bateria de saude muta o saude.cjs do REPO e so restaura no fim — interrompida, deixa o produto corrompido"}
-{"id":"conclui-sobre-o-saude-por-grep-no-mesmo-dia-em-que-escrevi-a-regra-contra-isso","titulo":"Afirmei que o saude.cjs era cego para a defasagem sem nunca ter rodado o saude.cjs"}
-{"id":"aviso-de-defasagem-do-runtime-na-abertura-da-sessao","titulo":"O aviso de runtime atrasado so alcanca quem roda /saude — e da para ele chegar na abertura, pelo clone do marketplace"}
-{"id":"o-comando-que-o-saude-manda-rodar-falha-como-esta-escrito","titulo":"A acao impressa pelo saude.cjs para atualizar o plugin recusa com 'not found' — falta o sufixo do marketplace"}
-{"id":"2026-09-04-limpar-worktrees-tenta-remover-a-arvore-principal","titulo":"limpar-worktrees --remover tenta remover a arvore principal e avisa que falhou"}
-{"id":"estado-flake-perdido-em-marcar-longo","titulo":"marcar e liberar-teto podem sobrescrever flake gravado durante spawnSync longo"}
+8 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 'use strict';
-// Bateria curta das quatro formas da #801 (design 2026-12-18-lista-git): script de outra linguagem
+// Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem
 // que chama `git add -A` por lista, lido pelo gate-staging-total num repo com arquivo sujo. A bateria
-// longa do gate (testa-gate-staging-total.sh) tem os mesmos sete casos; esta existe para a mutacao
-// rodar em segundos.
+// longa do gate (testa-gate-staging-total.sh) espelha estes casos, menos os 846-d*, de custo;
+// esta existe para a mutacao rodar em segundos.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { mascararCorposDeHeredoc } = require('./lib/heredoc.cjs');
 
 const GATE = path.join(__dirname, 'gate-staging-total.cjs');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'testa-lista-git-'));
@@ -23,7 +24,7 @@ function caso(nome, esperado, linhas, repo, dados) {
   const payload = JSON.stringify({ cwd: repo, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } });
   const env = { ...process.env, RFM_ROOT: dados };
   delete env.CLAUDE_PROJECT_DIR;
-  const r = spawnSync(process.execPath, [GATE], { input: payload, env, encoding: 'utf8', timeout: 20000, windowsHide: true });
+  const r = spawnSync(process.execPath, [GATE], { input: payload, cwd: repo, env, encoding: 'utf8', timeout: 20000, windowsHide: true });
   if (r.status === esperado) { ok++; console.log(`ok   ${nome} (exit ${r.status})`); }
   else { falha++; console.log(`FALHA ${nome}: esperava ${esperado}, veio ${r.status}`); }
 }
@@ -63,6 +64,152 @@ try {
   caso('737-ctl1 lista com status passa', 0, py('import os', "os.execvp('git',['git','status'])"), repo, dados);
   caso('737-ctl2 %w[gitlab add -A] passa', 0, rb('exec(*%w[gitlab add -A])'), repo, dados);
   caso('737-ctl3 prosa que cita git passa', 0, py("print('use git para versionar', ['a','b'])"), repo, dados);
+  caso('846-a1 duas listas git na mesma linha barram', 2, py('import subprocess as s', "s.run(['git','status']); s.run(['git','add','-A'])"), repo, dados);
+  caso('846-a2 string com git e depois lista na mesma linha barram', 2, py('import os, subprocess', "os.system('git status'); subprocess.run(['git','add','-A'])"), repo, dados);
+  caso('846-a3 && dentro da string barra', 2, py('import os', "os.system('git status && git add -A')"), repo, dados);
+  caso('846-a4 %w depois de git na mesma linha barra', 2, rb("system 'git status'; system(*%w[git add -A])"), repo, dados);
+  caso('846-a5 segunda lista com commit -am barra', 2, py('import subprocess as s', "s.run(['git','status']); s.run(['git','commit','-am','x'])"), repo, dados);
+  caso('846-ctl1 duas listas sem staging em massa passam', 0, py('import subprocess as s', "s.run(['git','add','a.txt']); s.run(['git','status'])"), repo, dados);
+  caso('846-ctl2 mensagem de commit que cita git add -A passa', 0, py('import subprocess as s', "s.run(['git','add','a.txt']); s.run(['git','commit','-m','usa git add -A no texto'])"), repo, dados);
+  caso('846-b1 cwd com texto e args depois barra', 2, js("rodar('git', {cwd: 'x', args: ['add', '-A']})"), repo, dados);
+  caso('846-b2 cwd com variável e args depois barra', 2, js("rodar('git', {", '  cwd: dir,', "  args: ['add', '-A'],", '})'), repo, dados);
+  caso('846-b3 cwd com chamada e args depois barra', 2, js("rodar('git', {cwd: path.join(a, 'b'), args: ['add', '-A']})"), repo, dados);
+  caso('846-b4 comentário terminado em dois-pontos não esconde o literal', 2, js("require('child_process').spawnSync('git', ['add', // todos:", "  '-A'])"), repo, dados);
+  caso('846-b5 args antes de cwd barra', 2, js("rodar('git', {args: ['add', '-A'], cwd: 'x'})"), repo, dados);
+  caso('846-ctl3 cwd: \'.\' depois da lista passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {cwd: '.'})"), repo, dados);
+  caso('846-ctl4 opções com stdio em lista e cwd: \'.\' passam', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], cwd: '.'})"), repo, dados);
+  caso('846-ctl5 env com valor ponto passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {env: {HOME: '.'}})"), repo, dados);
+  caso('846-c1 caminho absoluto com espaço barra', 2, py('import subprocess', "subprocess.run(['/opt/meus programas/git', 'add', '-A'])"), repo, dados);
+  caso('846-c2 caminho com variável e espaço barra', 2, js("require('child_process').spawnSync(`${raiz}/meu dir/git`, ['add', '-A'])"), repo, dados);
+  caso('846-c3 caminho relativo sem espaço barra', 2, py('import subprocess', "subprocess.run(['bin/git', 'add', '-A'])"), repo, dados);
+  caso('846-ctl6 frase que termina em barra git passa', 0, py("print('veja a pasta docs/git', ['add','-A'])"), repo, dados);
+  caso('846-b6 args com split depois da string barra', 2, js("rodar('git', {args: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-b7 cwd com texto e args com split barra', 2, js("rodar('git', {cwd: 'x', args: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-a6 %w citado em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x] */ '-A'])"), repo, dados);
+  caso('846-a7 %w dentro de literal não parte a lista de fora', 2, py('import subprocess as s', "s.run(['git', 'add', '%w[git x]', '-A'])"), repo, dados);
+  caso('846-b8 split na linha de baixo barra', 2, js("rodar('git', {args: 'add -A'", "  .split(' ')})"), repo, dados);
+  caso('846-b9 split depois de comentário barra', 2, js("rodar('git', {args: 'add -A' /* c */ .split(' ')})"), repo, dados);
+  caso('846-a8 %w sem fechar em comentário não parte a lista de fora', 2, js("require('child_process').spawnSync('git', ['add', /* %w[git x */ '-A'])"), repo, dados);
+  caso('846-ctl7 cwd: ponto seguido de comentário de linha passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {", "  cwd: '.' // raiz", '})'), repo, dados);
+  caso('846-d1 quarenta comentários seguidos não travam a leitura', 2, js("require('child_process').spawnSync('git', ['add', '-A'] " + '/* */'.repeat(40) + ' .x)'), repo, dados);
+  caso('846-ctl8 mensagem de commit entre aspas dentro da string passa', 0, py('import os', 'os.system("git commit -m \'veja git add -A\'")'), repo, dados);
+  caso('846-ctl9 mensagem com aspa escapada passa', 0, js('require(\'child_process\').execSync("git commit -m \\"veja git add -A\\"")'), repo, dados);
+  caso('846-ctl10 mensagem de commit em string multilinha passa', 0, py('import os', 'os.system("""', "git commit -m 'veja git add -A'", '""")'), repo, dados);
+  caso('846-a9 comando depois da mensagem entre aspas barra', 2, py('import os', 'os.system("git commit -m \'x\' && git add -A")'), repo, dados);
+  caso('846-a10 comando depois da mensagem em string multilinha barra', 2, py('import os', 'os.system("""', "git commit -m 'x' && git add -A", '""")'), repo, dados);
+  caso('846-a11 segunda string com git add -A na mesma linha barra', 2, py('import os', "os.system('git status'); os.system('git add -A')"), repo, dados);
+  caso('846-a12 template multilinha e segunda chamada na mesma linha barram', 2, js('x(`', 'git status`); b(`git add -A`)'), repo, dados);
+  caso('846-ctl11 lista de outra opção depois do git passa', 0, js("require('child_process').spawnSync('git', ['add', 'a.txt'], {timeout: 5000, ignore: ['.']})"), repo, dados);
+  caso('846-b10 args com texto inteiro barra', 2, js("rodar('git', {args: 'add -A'})"), repo, dados);
+  caso('846-b11 argv com texto inteiro depois de cwd barra', 2, js("rodar('git', {cwd: 'x', argv: 'add -A'})"), repo, dados);
+  caso('846-b12 lista de listas barra no segundo comando', 2, py("for c in [['git','status'],['git','add','-A']]: roda(c)"), repo, dados);
+  caso('846-b13 dois objetos com cmd git barram no segundo', 2, js("rodar([{cmd: 'git', args: ['status']}, {cmd: 'git', args: ['add', '-A']}])"), repo, dados);
+  caso('846-ctl12 lista de listas sem staging em massa passa', 0, py("for c in [['git','add','a.txt'],['git','status']]: roda(c)"), repo, dados);
+  caso('846-a13 template multilinha com espaço antes da crase barra', 2, js('x(`', 'git status `); b(`git add -A`)'), repo, dados);
+  caso('846-a14 aspa sem par dentro da string não esconde a chamada seguinte', 2, py('import os', 'os.system(\'git log --grep=" x\'); os.system("git add -A")'), repo, dados);
+  caso('846-b14 pasta de nome git na mesma lista barra', 2, py('import subprocess', "subprocess.run(['git','add','git','-A'])"), repo, dados);
+  caso('846-b15 mensagem de commit igual a git barra o -a seguinte', 2, py('import subprocess', "subprocess.run(['git','commit','-m','git','-a'])"), repo, dados);
+  caso('846-b16 lista de tuplas barra no segundo comando', 2, py("for c in [('git','status'),('git','add','-A')]: roda(c)"), repo, dados);
+  caso('846-b17 outra chave com split barra', 2, js("rodar('git', {cmd: 'add -A'.split(' ')})"), repo, dados);
+  caso('846-ctl13 mensagem com apóstrofo em lista passa', 0, js("require('child_process').spawnSync('git', ['commit', '-m', \"don't use git add -A\"])"), repo, dados);
+  caso('846-ctl14 mensagem com aspa e separador em lista passa', 0, py("import subprocess", "subprocess.run([\"git\",\"commit\",\"-m\",\"veja 'git add -A'; use -a\"])"), repo, dados);
+  caso('846-ctl15 mensagem em f-string passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', f'trava {x}: git add -A'])"), repo, dados);
+  caso('846-b18 -a depois de mensagem com apóstrofo barra', 2, js("require('child_process').spawnSync('git', ['commit', '-m', \"don't\", '-a'])"), repo, dados);
+  caso('846-b19 argumento com prefixo de string barra', 2, py("import subprocess", "subprocess.run(['git', f'add', '-A'])"), repo, dados);
+  caso('846-a15 duas interpolações no mesmo template barram', 2, js("x = `${execSync('git add a.txt')} ${execSync('git add .')}`;"), repo, dados);
+  caso('846-a16 crase solta em comentário não esconde a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt'); execSync('git add .');", "// e o ` fecha"), repo, dados);
+  caso('846-ctl16 mensagem com apóstrofo colada na opção passa', 0, py("import subprocess", "subprocess.run(['git','commit', \"--message=don't use git add -A\"])"), repo, dados);
+  caso('846-a17 git entre aspas dentro de um texto não esconde a chamada seguinte', 2, py("import os", "print(\"usando 'git'\"); os.system('git add -A'); print(\"ok\")"), repo, dados);
+  caso('846-b20 comando com aspa em outra opção barra', 2, py("import subprocess", "subprocess.run(['git','rebase','--exec', \"git commit -am 'x'\"])"), repo, dados);
+  caso('846-ctl17 mensagem de commit em heredoc de shell passa', 0, ["bash <<EOF", "git commit -m \"nunca use git add -A\"", "EOF"], repo, dados);
+  caso('846-ctl18 script de shell com mensagem que cita git add -A passa', 0, ["cat > t.sh <<'EOF'", "git add a.txt", "git commit -m 'cita git add -A'", "EOF", "bash t.sh"], repo, dados);
+  caso('846-ctl19 mensagem com dois git e ponto e vírgula passa', 0, py("import os", "os.system(\"git commit -m 'veja git status; git add -A'\")"), repo, dados);
+  caso('846-ctl20 mensagem que começa por ponto e vírgula passa', 0, py("import os", "os.system(\"git commit -m '; nunca git add -A'\")"), repo, dados);
+  caso('846-ctl21 mensagem com apóstrofo colada no -m passa', 0, py("import subprocess", "subprocess.run(['git','commit', \"-mdon't use git add -A\"])"), repo, dados);
+  caso('846-ctl22 mensagem que começa por dois traços passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', \"-- don't: git add -A\"])"), repo, dados);
+  caso('846-b21 -a depois de mensagem colada no -m barra', 2, py("import subprocess", "subprocess.run(['git','commit', \"-mdon't\", '-a'])"), repo, dados);
+  caso('846-a18 quebra escapada depois de caminho entre aspas barra', 2, py("import os", "os.system(\"git add 'a.txt'\\n git add -A\")"), repo, dados);
+  caso('846-a19 apóstrofo em comentário não esconde a segunda chamada', 2, js("/* don't */ sh(\"git add a.txt\" + x); sh(\"git add -A\") /* won't */"), repo, dados);
+  caso('846-a20 crase solta e soma não escondem a segunda chamada', 2, js("// o ` abre", "execSync('git add a.txt' + x); execSync('git add .');", "// e o ` fecha"), repo, dados);
+  caso('846-a21 código dentro de string não esconde a segunda chamada', 2, py("exec(\"sh('git add a.txt' + x); sh('git add -A')\")"), repo, dados);
+  caso('846-a22 duas interpolações com git status na primeira barram', 2, js("const r = `${sh('git status' + x)} ${sh('git add -A')}`;"), repo, dados);
+  caso('846-a23 código dentro de string com git status na primeira barra', 2, py("exec(\"sh('git status' + x); sh('git add -A')\")"), repo, dados);
+  caso('846-b22 -am colado em mensagem com apóstrofo barra', 2, py("import subprocess", "subprocess.run(['git','commit', \"-amdon't\"])"), repo, dados);
+  caso('846-ctl23 -m colado na aspa em heredoc de shell passa', 0, ["bash <<'EOF'", "git commit -m\"nunca use git add -A\"", "EOF"], repo, dados);
+  caso('846-ctl24 mensagem que começa por -am passa', 0, py("import subprocess", "subprocess.run(['git','commit','-m', \"-am don't\"])"), repo, dados);
+  caso('846-a24 interpolação com git status e espaço na primeira barra', 2, js("const r = `${sh('git status ' + x)} ${sh('git add -A')}`;"), repo, dados);
+  caso('846-a25 código dentro de string com --grep= concatenado barra', 2, py("exec(\"sh('git log --grep=' + x); sh('git add -A')\")"), repo, dados);
+  caso('846-a26 interpolação com cd antes do git status na primeira barra', 2, js("const r = `${sh('cd a && git status')} ${sh('git add -A')}`;"), repo, dados);
+  caso('846-ctl25 mensagem com aspa simples dentro de aspa tripla passa', 0, py("import os", "os.system(\"\"\"git commit -m \"veja git add -A\" \"\"\")"), repo, dados);
+  caso('846-ctl26 mensagem com aspa escapada em heredoc de shell passa', 0, ["bash <<'EOF'", 'git commit -m "o \\"modo\\" nao usa git add -A"', 'EOF'], repo, dados);
+  caso('846-ctl27 mensagem com apóstrofo emendado por barra passa', 0, ["bash <<'EOF'", "git commit -m 'don'\\''t use git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl28 mensagem com apóstrofo emendado por aspas passa', 0, ["bash <<'EOF'", "git commit -m 'don'\"'\"'t use git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl29 apóstrofo emendado com barra dobrada numa string passa', 0, js("execSync(\"git commit -m 'don'\\\\''t use git add -A'\")"), repo, dados);
+  caso("846-ctl30 mensagem em $'...' passa", 0, ["bash <<'EOF'", "git commit -m $'nunca git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl31 texto colado no -S passa', 0, ["bash <<'EOF'", "git log -S'git add -A' --oneline", 'EOF'], repo, dados);
+  caso('846-ctl32 texto depois de dois-pontos no --pretty passa', 0, ["bash <<'EOF'", "git log --pretty=format:'%h git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl33 mensagem com aspa escapada dentro da string passa', 0, js("execSync('git commit -m \"o \\\"x\\\" nao usa git add -A\"')"), repo, dados);
+  caso('846-ctl34 mensagem com aspa escapada e texto depois do -A passa', 0, js('require(\'child_process\').execSync("git commit -m \\"nao use o git add -A nunca\\" a.txt")'), repo, dados);
+  caso('846-a27 comando depois da mensagem emendada barra', 2, ["bash <<'EOF'", "git commit -m 'don'\\''t' -m 'x'; git add -A", 'EOF'], repo, dados);
+  caso('846-a28 barra dobrada antes da aspa não esconde o comando seguinte', 2, js("x('git log --grep=\"\\\\\"\"; git add -A; echo \"x\"')"), repo, dados);
+  caso('846-b23 comentários de bloco e de linha entre os literais barram', 2, js("require('child_process').spawnSync('git', /* [a] */ ['add', // x", "  /* b */ '-A'])"), repo, dados);
+  caso('846-a29 interpolação do Ruby antes do -A barra', 2, rb('system("git add #{path} -A")'), repo, dados);
+  caso('846-a30 interpolação do Ruby entre crases barra', 2, rb('`git add #{f} -A`'), repo, dados);
+  caso('846-a31 bloco com git entre chaves dentro da string barra', 2, py('import os', 'os.system(\'pwsh -c if (1) {git status} else {git add -A}\')'), repo, dados);
+  caso('846-a32 mensagem com git depois de separador e shell=True barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'x; git add -A\'], shell=True)'), repo, dados);
+  caso('846-a33 && como argumento da lista com shell: true barra', 2, js('require(\'child_process\').spawnSync(\'git\', [\'status\', \'&&\', \'git\', \'add\', \'-A\'], {shell: true})'), repo, dados);
+  caso('846-b24 interpolação na mensagem em lista não esconde o -a', 2, rb('system(\'git\', \'commit\', \'-m\', "release #{version}", \'-a\')'), repo, dados);
+  caso('846-b25 separador na mensagem em lista não esconde o -a', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'notas (v2); fim\',\'-a\'])'), repo, dados);
+  caso('846-b26 interpolação em argumento da lista antes do -A barra', 2, rb('system(\'git\', \'add\', "#{dir}", \'-A\')'), repo, dados);
+  caso('846-ctl35 apóstrofo emendado por aspas escapadas numa string passa', 0, py('import os', 'os.system("git commit -m \'don\'\\"\'\\"\'t git add -A\'")'), repo, dados);
+  caso('846-a34 -C com interpolação que não resolve não esconde o comando seguinte', 2, py('import os', 'for d in r:', '    os.system(f"git -C {d} add -A")', 'os.system("git add -A")'), repo, dados);
+  caso('846-a35 interpolação colada no -A barra', 2, py('import os', 'os.system(f"git add -A{x}")'), repo, dados);
+  caso('846-a36 -C que não resolve não esconde o comando da linha seguinte', 2, py('import os', 'os.system("git -C nao_existe add -A")', 'os.system("git add -A")'), repo, dados);
+  caso('846-a37 -C que não resolve não esconde o comando seguinte no shell', 2, ['git -C nao_existe add -A; git add -A'], repo, dados);
+  caso('846-a38 GIT maiúsculo na mensagem com shell=True barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'x && GIT add -A\'], shell=True)'), repo, dados);
+  caso('846-a39 doze -C que não resolvem não escondem o git add -A da sessão', 2, ['git -C nao1 add -A; git -C nao2 add -A; git -C nao3 add -A; git -C nao4 add -A; git -C nao5 add -A; git -C nao6 add -A; git -C nao7 add -A; git -C nao8 add -A; git -C nao9 add -A; git -C nao10 add -A; git -C nao11 add -A; git -C nao12 add -A; git add -A'], repo, dados);
+  caso('846-b27 interpolação colada no -A em lista barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'add\',\'-A{}\'.format(x)])'), repo, dados);
+  caso('846-b28 chave colada no -A em script de Lua barra', 2, ['lua - <<\'LUA\'', 'os.execute("git add -A{}")', 'LUA'], repo, dados);
+  caso('846-b29 parêntese no nome do arquivo não esconde o -A', 2, py('import subprocess', 'subprocess.run([\'git\',\'add\',\'a(1).txt\',\'-A\'])'), repo, dados);
+  caso('846-ctl36 caminho relativo com interpolação em lista passa', 0, py('import subprocess', 'subprocess.run([\'git\',\'add\',f\'./{d}\'])'), repo, dados);
+  caso('846-ctl37 -C com interpolação que não resolve sozinho passa', 0, py('import os', 'os.system(f"git -C {d} add -A")'), repo, dados);
+  caso('846-ctl38 caminho que começa por interpolação passa', 0, py('import os', 'os.system(f"git add {d}/a.txt")'), repo, dados);
+  caso('846-ctl39 mensagem em f-string que cita git add -A passa', 0, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',f\'x {a}; git add -A\'])'), repo, dados);
+  // Worktree isolado: o segmento seguinte de diretorio incerto (grupo, variavel) nao volta para o da sessao.
+  const wt = path.join(tmp, 'wt').split(path.sep).join('/'), novo = path.join(tmp, 'novo').split(path.sep).join('/');
+  const principal = repo.split(path.sep).join('/');
+  git(repo, 'worktree', 'add', '-q', '-b', 'trabalho', wt);
+  caso('846-ctl40 grupo depois do add em worktree isolado passa', 0, [`cd ${wt} && git add -A && (git commit -am x || true)`], repo, dados);
+  caso('846-ctl41 worktree isolado em variável passa', 0, [`W=${wt}; git -C "$W" add -A; cd "$W"; git commit -am x`], repo, dados);
+  caso('846-ctl42 worktree criado no próprio comando passa', 0, [`git worktree add ${novo} && git -C ${novo} add -A && (cd ${novo} && git commit -am x)`], repo, dados);
+  caso('846-a40 voltar do worktree isolado para o principal barra', 2, [`cd ${wt} && git add -A && cd ${principal} && git add -A`], repo, dados);
+  caso('846-a41 -C em worktree isolado não esconde o add no principal', 2, [`git -C ${wt} add -A; git add -A`], repo, dados);
+  fs.mkdirSync(path.join(repo, 'sub'), { recursive: true });
+  caso('846-ctl44 -C relativo depois do add em worktree isolado passa', 0, [`cd ${wt} && git add -A && git -C . commit -am x`], repo, dados);
+  caso('846-ctl45 -C relativo em script depois do cd para o worktree passa', 0, [`cd ${wt} && python - <<'PY'`, 'import subprocess', "subprocess.run(['git','add','-A'])", "subprocess.run(['git','-C','.','commit','-am','x'])", 'PY'], repo, dados);
+  caso('846-a42 -C relativo do principal depois do worktree isolado barra', 2, [`git -C ${wt} add -A; git -C sub add -A`], repo, dados);
+  caso('846-a43 -C do principal em grupo depois do worktree isolado barra', 2, [`cd ${wt} && git add -A; (git -C ${principal} add -A)`], repo, dados);
+  caso('846-a44 primeiro alvo com -C relativo é julgado na pasta da sessão, como na 2.45.3', 2, [`cd ${wt} && git -C . add -A`], repo, dados);
+  // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
+  const tempoDe = (trecho, n) => {
+    const corpo = py(trecho.repeat(n)).join('\n');
+    let menor = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const t = process.hrtime.bigint();
+      mascararCorposDeHeredoc(corpo, { scriptNaoShell: true, soGitNoAnalisado: true });
+      menor = Math.min(menor, Number(process.hrtime.bigint() - t) / 1e6);
+    }
+    return menor;
+  };
+  const custo = (nome, trecho, n) => {
+    const razao = tempoDe(trecho, 8 * n) / tempoDe(trecho, n);
+    if (razao < 24) { ok++; console.log('ok   ' + nome); }
+    else { falha++; console.log(`FALHA ${nome}: 8x mais texto levou ${razao.toFixed(0)}x mais tempo`); }
+  };
+  custo('846-d2 custo de milhares de listas cresce em linha reta', "['git','x'];", 3000);
+  custo('846-d3 custo de git em linhas comentadas cresce em linha reta', "#'git'\n", 1000);
+  custo('846-d4 custo de chave e comentario na mesma linha cresce em linha reta', "'git',a:1 #", 1000);
+  custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }

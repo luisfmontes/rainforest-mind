@@ -274,13 +274,6 @@ eb6251b7 agenda a manutencao diaria (reconciliar+consolidar) no SessionStart
 413525e1 memoria: reconciliar store/update/merge/skip do acervo pendente
 
 $ cat <dados>/ideias.jsonl
-{"id":"mods-ferramenta-buscar-memoria","titulo":"Ferramenta buscar_memoria do mod (via $.tool.register) no lugar de 'node scripts/memoria.cjs buscar' pelo Bash"}
-{"id":"obs-vigia-buscar-historico-antes-de-interpretar","titulo":"Vigia: contato retomando assunto antigo exige busca no historico antes de interpretar"}
-{"id":"issue-a-partir-de-observacao-sem-buscar-fechadas","titulo":"Rascunho de Issue saido de observacao antiga quase duplicou Issue ja resolvida"}
-{"id":"rf-memoria-filtro-de-lixo","titulo":"Filtrar resumos-lixo na captura da memoria"}
-{"id":"memoria-snippet-por-highlight","titulo":"Memória: snippet do buscar pela posição do termo (highlight() do FTS5), não pelos 100 primeiros caracteres"}
-{"id":"memoria-utilidade-dentro-do-bm25","titulo":"Memória: utilidade como prior só dentro do conjunto que o bm25 já aprovou"}
-{"id":"memoria-busca-por-sentido-embeddings","titulo":"Busca por sentido (embeddings) no memoria.cjs, hibrida com o bm25"}
-{"id":"afirmei-senha-nunca-vazou-sem-buscar-memoria","titulo":"Afirmei 'nunca vazou nada' sobre senha do Protheus sem buscar na memoria"}
+8 ideia(s) casaram; id e titulo so no terminal
 
 

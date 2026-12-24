@@ -1,0 +1,220 @@
+Data: 2026-12-21
+Termos: verificacao-por-app, skill-de-verificacao, pstack, test-web, harness, tela
+
+$ gh issue list --state all --search "verificacao-por-app" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "skill-de-verificacao" --limit 200 --json number,title,state
+[{"number":299,"state":"CLOSED","title":"Rota com emoji de status por etapa: formato de acompanhamento que a regra 4 nao tem"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":180,"state":"CLOSED","title":"Fluxo: o estagio que despacha agente aposta que o turno dura mais que o agente"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"},{"number":101,"state":"CLOSED","title":"P6 da #61: verificacao comparativa tem de declarar ONDE rodou — o cwd do shell persiste entre chamadas"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"},{"number":76,"state":"CLOSED","title":"A regra 14 descobre ferramenta ausente tropecando: falta um catalogo do que existe na maquina"}]
+
+
+$ gh issue list --state all --search "pstack" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "test-web" --limit 200 --json number,title,state
+[{"number":795,"state":"CLOSED","title":"Portaria: barrar agentes do fluxo rainforest em repositorio Protheus"}]
+
+
+$ gh issue list --state all --search "harness" --limit 200 --json number,title,state
+[{"number":810,"state":"CLOSED","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"},{"number":608,"state":"CLOSED","title":"saude: alerta falso com clone raso e com config dirs de bench"},{"number":565,"state":"CLOSED","title":"Sessão fora de repo git: regra 10 sem saída para agente que escreve"},{"number":641,"state":"CLOSED","title":"veredito-revisor nao grava quando o fluxo mora em outro repositorio que o da sessao"},{"number":612,"state":"CLOSED","title":"gate-teto-despachos: padrão fixo de 40 trava plano com 40+ tarefas por construção"},{"number":435,"state":"CLOSED","title":"memória: nome duplicado de projeto no banco (nome curto e slug de caminho)"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":564,"state":"CLOSED","title":"aviso-fluxo não vê escrita pelo Bash: código entra sem fluxo aberto"},{"number":206,"state":"CLOSED","title":"Design e doc de uso se contradizem sobre o mesmo mecanismo, e nada mede isso: dois revisores discordaram lendo o mesmo commit"},{"number":207,"state":"CLOSED","title":"poda-estagio.cjs devolve null em toda branch fluxo/<slug>: copia divergente do resolvedor canonico, bateria verde"},{"number":266,"state":"CLOSED","title":"conferir-mutacao muta a arvore compartilhada: quem ler naquela janela mede o mutante"},{"number":21,"state":"CLOSED","title":"Criterio 'a bateria sai 0' e satisfazivel por fora, e tres instrumentos de conferencia falharam junto"},{"number":73,"state":"CLOSED","title":"As 16 skills sao arquivo unico e plano: consultar o detalhe de UMA regra custa ~16,8k tokens"},{"number":173,"state":"CLOSED","title":"O gate de publicacao barra merge de conteudo que ja esta na main — e engole o git add da mesma chamada"},{"number":182,"state":"CLOSED","title":"conferir-mutacao.cjs deixa worktree temporario travado a cada rodada, e o acumulo quebra o despacho de subagente"},{"number":241,"state":"CLOSED","title":"Decisao pendente: a portaria vale so neste repo, mas a regra 10 promete portao em toda sessao"},{"number":278,"state":"CLOSED","title":"gate-verificador-staged barra merge por arquivo que ja passou na main"},{"number":261,"state":"CLOSED","title":"gate-staging-total: mensagem citaria o repo errado com -C — nao reproduz, falta a linha exata"},{"number":180,"state":"CLOSED","title":"Fluxo: o estagio que despacha agente aposta que o turno dura mais que o agente"},{"number":239,"state":"CLOSED","title":"gate-fechar-issue bloqueia heredoc cujo texto fecha frase com parentese: \").\" e lido como subshell + source"},{"number":221,"state":"CLOSED","title":"saude.cjs quebra com 'path argument undefined' quando ha duas config dirs e a versao do repo esta a frente da instalada"},{"number":192,"state":"CLOSED","title":"Proibir background no briefing falhou duas vezes, com a proibicao escrita duas vezes no mesmo texto — falta checar a FORMA do retorno"},{"number":185,"state":"CLOSED","title":"gate-publicacao: hash de commit vira 'telefone', e a saída de emergência não vale no mesmo comando"},{"number":4,"state":"CLOSED","title":"Worktree de agente nasce na base velha em pelo menos 2 de 8 despachos, e conferir-entrega.cjs nao ve arquivo autoexcluido por gitignore"},{"number":93,"state":"CLOSED","title":"A regua do batedor mede INSTALAR, mas o que a gente faz e ENXERTAR — 29 de 40 vereditos sao 'nao acopla'"},{"number":378,"state":"CLOSED","title":"conferir-mutacao.cjs sai 1 sem veredito no Windows quando a raiz tem node_modules como junction"},{"number":215,"state":"CLOSED","title":"Vermelho largo passa por prova: a catraca de mutacao le o exit code da bateria, nunca quantas assercoes cairam"},{"number":1,"state":"CLOSED","title":"Briefing nao diz o ato de entregar: subagente nomeado termina o trabalho e nao devolve (3 de 3)"},{"number":63,"state":"CLOSED","title":"O foco não chega na injeção, e a isenção da regra 17 é cega para a segunda pasta — 10ª vez que o radar cobra desvio onde não devia"},{"number":51,"state":"CLOSED","title":"As tres travas de isolamento falharam na borda: retomada de agente, janela principal, e o rastro da propria esteira"}]
+
+
+$ gh issue list --state all --search "tela" --limit 200 --json number,title,state
+[{"number":825,"state":"CLOSED","title":"Agente auditor-de-ui: usabilidade de app sem Playwright"},{"number":796,"state":"CLOSED","title":"Colheita fecha família como 'coberta pelo texto' e ela volta 9 vezes em 8 semanas"},{"number":3,"state":"CLOSED","title":"conferir esta vermelho desde 11/08 e nao tem como ficar verde: 35 abertas sem gancho, e o reparar recusa sem texto a mao"},{"number":63,"state":"CLOSED","title":"O foco não chega na injeção, e a isenção da regra 17 é cega para a segunda pasta — 10ª vez que o radar cobra desvio onde não devia"},{"number":21,"state":"CLOSED","title":"Criterio 'a bateria sai 0' e satisfazivel por fora, e tres instrumentos de conferencia falharam junto"}]
+
+
+$ gh pr list --state all --search "verificacao-por-app" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "skill-de-verificacao" --limit 200 --json number,title,state
+[{"number":823,"state":"MERGED","title":"Gates do PreToolUse só nas ferramentas que examinam (2.36.0)"},{"number":601,"state":"MERGED","title":"Versão 2.0.1: a skill diz o papel de apoio ao desenvolvimento"},{"number":391,"state":"MERGED","title":"Mapa de estagios do territorio: contrato v0"},{"number":406,"state":"MERGED","title":"Revisao bimestral 2026-10-05: 214 observacoes triadas, v1.41.0"},{"number":484,"state":"MERGED","title":"Laco executor -> revisor com teto e parada por [design] (1.58.0)"},{"number":426,"state":"MERGED","title":"Zerar as Issues #409-#414, #417, #419 (1.46.0)"},{"number":315,"state":"MERGED","title":"Adapta o Rainforest Mind para o Codex (multihost, 1.25.0)"},{"number":324,"state":"MERGED","title":"prompts: tira arqueologia datada e drift da regra 10"},{"number":334,"state":"MERGED","title":"Skill vigiar: acompanhar conversa de WhatsApp sem gastar token"},{"number":327,"state":"MERGED","title":"Contrato de veredito de uma linha no revisar (1.23.9)"},{"number":347,"state":"MERGED","title":"gate-bateria-sem-timeout: subagente nao deixa bateria ir para segundo plano (1.26.0)"},{"number":304,"state":"MERGED","title":"Notas de atualizacao (CHANGELOG) e o adendo que mede o D2 do contrato de territorio"},{"number":256,"state":"MERGED","title":"repo: ignora o cache de marketplace e registra o erro do sentinela de 11/09"},{"number":186,"state":"MERGED","title":"R1 (frente 2) + R8: o fluxo nao mente sobre ter terminado, e o executor nao pula verificacao"},{"number":224,"state":"MERGED","title":"Enxerta os sete mecanismos do ponytail, e fecha a fronteira que o gate de código de modelo não tinha"},{"number":105,"state":"MERGED","title":"CI: so no PR, e run superado se cancela — a cota de Actions bateu 90%"},{"number":102,"state":"MERGED","title":"Fecha #77: catraca da ponte — e a ponte passa a gerar saida deterministica"},{"number":98,"state":"MERGED","title":"Fecha a P5 da #61: enlace bidirecional entre as regras 16 e 17"},{"number":13,"state":"MERGED","title":"Conferencia de entrega e teste de saude sobrevivem a despacho paralelo"},{"number":205,"state":"MERGED","title":"Issue #189: conferir-versao olha o numero declarado e nao sai 0 sem ter medido"},{"number":15,"state":"MERGED","title":"A limpeza que nao limpava: squash com remoto vivo, --base <ref>, e um nome de branch que virava comando"},{"number":108,"state":"MERGED","title":"Fecha #101: catraca de comparação — ela RODA os dois lados em vez de ler o relato"},{"number":204,"state":"MERGED","title":"Issue #187: o vazamento e do transporte, nao da bateria — matarDescendencia no rodarCli"}]
+
+
+$ gh pr list --state all --search "pstack" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "test-web" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "harness" --limit 200 --json number,title,state
+[{"number":597,"state":"MERGED","title":"Apoio ao dev, lote 5: harness (1.79.0)"},{"number":806,"state":"MERGED","title":"Teto de despachos não conta o respondedor da vigia do WhatsApp (2.31.0)"},{"number":749,"state":"MERGED","title":"Recência do .gates.json pelo git e repositório misto (2.18.0)"},{"number":823,"state":"MERGED","title":"Gates do PreToolUse só nas ferramentas que examinam (2.36.0)"},{"number":643,"state":"MERGED","title":"Órfão da /conta, Repo: no revisor e vigias no /saude (2.3.2)"},{"number":720,"state":"MERGED","title":"Gate de publicação confere gh api, gh release e gh gist (2.16.1)"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"},{"number":360,"state":"MERGED","title":"Batedor: strands e reef enxertam, flowsint vale voltar"},{"number":655,"state":"MERGED","title":"Leitor cego no plano e diagnóstico cego no depurar (2.6.0)"},{"number":753,"state":"MERGED","title":"cd isolado em pipeline e segundo plano nos gates (2.18.2)"},{"number":590,"state":"MERGED","title":"Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0)"},{"number":492,"state":"MERGED","title":"Versao 1.60.0: recarga do plugin em todas as janelas"},{"number":370,"state":"MERGED","title":"zerar-issues-13: #362 #363 #364 (1.34.0)"},{"number":476,"state":"MERGED","title":"Agentes fixam effort por papel no frontmatter (1.57.0)"},{"number":596,"state":"MERGED","title":"Apoio ao dev, lote 4: busca com trecho, resumo invalidado, posicao servida (1.78.0)"},{"number":621,"state":"MERGED","title":"Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0)"},{"number":229,"state":"MERGED","title":"fix(statusline): barra sumiu dos dois perfis — cwd faltando no segmento da escada"},{"number":415,"state":"MERGED","title":"/transferir claude: a sessão muda de conta com o contexto inteiro (1.42.0)"},{"number":365,"state":"MERGED","title":"Seis travas semeadas do historico (1.32.0)"},{"number":593,"state":"MERGED","title":"Apoio ao dev, lote 2: veredito coerente, prova que roda, limpeza com prova (1.76.0)"},{"number":595,"state":"MERGED","title":"Apoio ao dev, lote 3: baterias pelo diff, duplicata, regras com id, co-mudanca (1.77.0)"},{"number":332,"state":"MERGED","title":"Veredito fora da linha: hook devolve a vez uma vez; negrito aceito"},{"number":90,"state":"MERGED","title":"Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo"},{"number":190,"state":"MERGED","title":"Inventario do acervo parado: tres mapas, e o manifesto que admite os cinco agentes negados"},{"number":347,"state":"MERGED","title":"gate-bateria-sem-timeout: subagente nao deixa bateria ir para segundo plano (1.26.0)"},{"number":103,"state":"MERGED","title":"Legenda: o teto estava em BYTES, e quem corta na tela conta CARACTERE"},{"number":256,"state":"MERGED","title":"repo: ignora o cache de marketplace e registra o erro do sentinela de 11/09"},{"number":94,"state":"MERGED","title":"Versao 0.76.0: a abertura passa a aparecer, e o \"somente leitura\" passa a ser verdade"},{"number":119,"state":"MERGED","title":"Edicoes de regra dos cachos: a regra 12 parte em duas, mais regra 16, regra 3 e o cacho dos pequenos"},{"number":267,"state":"MERGED","title":"portaria: deixa de admitir agente e passa a registrar (ver #264)"},{"number":304,"state":"MERGED","title":"Notas de atualizacao (CHANGELOG) e o adendo que mede o D2 do contrato de territorio"},{"number":37,"state":"MERGED","title":"A triagem de inbox do sentinela-foco tinha duas causas, nao uma"},{"number":117,"state":"MERGED","title":"Tres defeitos achados apurando as observacoes abertas da regra 13"},{"number":191,"state":"MERGED","title":"Plano da camada Obsidian: a skill montar-corpus, com dois cortes de escopo"},{"number":49,"state":"MERGED","title":"A memoria volta a ler o que ela mesma escreve"},{"number":91,"state":"MERGED","title":"Livro: ChristopherKahler/base nao acopla — reprova em 2, 3 e 5, com peca forte"},{"number":78,"state":"MERGED","title":"design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao"},{"number":32,"state":"MERGED","title":"O criterio apontava para o instrumento (#21)"},{"number":141,"state":"MERGED","title":"Fluxo 9 — Portaria: admissao de subagente por manifesto"},{"number":213,"state":"MERGED","title":"Skill montar-corpus: wiki em markdown vira acervo, com o grafo tratado como entrada nao confiavel"},{"number":87,"state":"MERGED","title":"auditor-de-seguranca: audita codigo existente contra a OWASP Top 10 2025, mais a de API quando ha API"},{"number":255,"state":"MERGED","title":"A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241)"},{"number":186,"state":"MERGED","title":"R1 (frente 2) + R8: o fluxo nao mente sobre ter terminado, e o executor nao pula verificacao"}]
+
+
+$ gh pr list --state all --search "tela" --limit 200 --json number,title,state
+[{"number":830,"state":"MERGED","title":"Agente auditor-de-ui: usabilidade de app que só aponta (2.38.0)"},{"number":798,"state":"MERGED","title":"Medição: semana de 01-08/12 custou 2,5x por volume, não pelo plugin (#794)"},{"number":756,"state":"MERGED","title":"Livro de repos: obscura e harness2 avaliados"},{"number":481,"state":"MERGED","title":"Versao 1.58.0: compactar a 60%, linha do PR na barra, node absoluto"},{"number":384,"state":"MERGED","title":"1.38.1: Q da faixa somem no envio e cabem na linha"},{"number":103,"state":"MERGED","title":"Legenda: o teto estava em BYTES, e quem corta na tela conta CARACTERE"},{"number":90,"state":"MERGED","title":"Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo"},{"number":94,"state":"MERGED","title":"Versao 0.76.0: a abertura passa a aparecer, e o \"somente leitura\" passa a ser verdade"},{"number":383,"state":"MERGED","title":"1.38.0: faixa acima do prompt com foco, fluxo e Q abertas"},{"number":104,"state":"MERGED","title":"Versao 0.77.0: o dia das sete issues, e as cinco provas que nao provavam"},{"number":7,"state":"MERGED","title":"Decisao ganha namespace proprio: nasce o Q, e o que nao tem Q nao pede nada"},{"number":217,"state":"MERGED","title":"Contrato de territorio: AdvPL vira o primeiro, e o repo publico perde os identificadores de trabalho"},{"number":52,"state":"MERGED","title":"Agente arqueologo: triagem, tres passadas e fatia dentro de um arquivo"}]
+
+
+$ git ls-remote --heads origin | grep -F "verificacao-por-app"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "skill-de-verificacao"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "pstack"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "test-web"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "harness"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "tela"
+(vazio)
+
+$ git log --all --grep="verificacao-por-app" --oneline
+(vazio)
+
+$ git log --all --grep="skill-de-verificacao" --oneline
+(vazio)
+
+$ git log --all --grep="pstack" --oneline
+(vazio)
+
+$ git log --all --grep="test-web" --oneline
+(vazio)
+
+$ git log --all --grep="harness" --oneline
+9b44016a Estado: fechar ok do enxerto-harness2-obscura (PR #759 mergeado) (#760)
+8ffe435d Enxerto harness2 e obscura: licao com evidencia, regua com manter, corte que diz quanto saiu (2.20.0) (#759)
+4bafac9b Livro de repos: obscura e harness2 avaliados (#756)
+fe0cace2 cd isolado em pipeline e segundo plano nos gates (2.18.2) (#753)
+471aea8f Recência do .gates.json pelo git e repositório misto (2.18.0) (#749)
+1a87ee94 Gate de publicação confere gh api, gh release e gh gist (2.16.1) (#720)
+1d5782b9 Leitor cego no plano e diagnóstico cego no depurar (2.6.0) (#655)
+00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
+89dbf3b8 Apoio ao dev, lote 5: harness (1.79.0) (#597)
+148c4ba0 Apoio ao dev, lote 1: captura limpa, memória moldurada, busca antes de construir (1.75.0) (#590)
+e83d3122 Portaria fora de repo e aviso de fluxo pelo shell (#565, #564, 1.71.0) (#574)
+54e3c00d Versao 1.60.0: recarga do plugin em todas as janelas (#492)
+0d46c7b3 Worktree do agente segue worktree.baseRef (1.55.1) (#468)
+658b2c8a Um nome por projeto no banco de memoria (#435), versao 1.53.0 (#453)
+64d5e301 memoria: injecao pelo assunto no pedido e no subagente (1.49.0) (#437)
+dd2aa020 Zerar as Issues #409-#414, #417, #419 (1.46.0) (#426)
+0656db33 Abertura inteira na conta de trabalho via session.append (#418)
+99c5e5b7 Zerar as 12 Issues da revisao bimestral (1.43.0) (#416)
+5bdb4bd1 E17 regra 15: processo de fundo se confere na lista e sem & no Bash
+603dff0c veredito-revisor: grava no worktree do fluxo, nao no do revisor (#363)
+f9cb568e pesquisa: SubagentStop bloqueia e libera ao vivo, isolado do plugin real
+6bfa8f95 docs: regra 10 e briefing — agente despachado é folha (tarefa 5)
+4aed1052 utilidade: bateria hermetica, sem banco/transcrito reais (Tarefa 13, Emenda 4)
+e1b87680 integra tarefa 3: o bloco de memoria corta por observacao e avisa no topo
+78f2edc0 guias-sensores: tira marca indevida do testa-* e documenta a forma no cabecalho
+63db97b6 design: guias e sensores, cinco enxertos do Harness Engineering
+14c471ed repo: ignora o cache de marketplace e registra o erro do sentinela de 11/09 (#256)
+ef77e1e2 A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241) (#255)
+aa7ff34b Timeout do exportador: 60 s como em producao, e estouro que se anuncia
+82ab605c Espaco a mais e erro de digitacao, nao mudanca de sentido
+69ef22bf Catraca de cobertura por fixture, versionada
+48c2c805 Corrigir os tres avisos da revisao do lote absorver-plugin-terceiro
+2a164e16 fix(statusline): passar cwd para o segmento da escada, e bateria do main()
+84eddec1 Revisão rodada 1: NaN/Infinity não derrubam a barra; trava do iniciar olha o cwd real; núcleo cita a chave
+0beec0f3 testa-cli-externo: separa "nao deu para medir" de "o codigo errou"
+b4b70793 Merge pull request #213 from luisfmontes/fluxo/camada-obsidian-para-o-harness
+e8b35d47 Merge remote-tracking branch 'origin/main' into fluxo/camada-obsidian-para-o-harness
+ff4e8a17 Merge remote-tracking branch 'origin/main' into fluxo/camada-obsidian-para-o-harness
+c1e09499 Merge pull request #191 from luisfmontes/fluxo/camada-obsidian-para-o-harness
+b6a58245 Conferencia da integracao: corrige a atribuicao do mecanismo no mapa do git
+fdfe3464 Fluxo: verificar ok (4/4 criterios no artefato real) + emenda de criterio
+268d3ce8 Vigias T4+T5: campo vazio nao e campo ok, e erro registrado que ninguem le
+cc1dc7a7 Vigias T4+T5: campo vazio nao e campo ok, e erro registrado que ninguem le
+4bd05dbb Fluxo 9: falha interna da portaria NEGA — o critico da rodada 6 era meu
+d9aee5e0 Fluxo 9: falha interna da portaria NEGA — o critico da rodada 6 era meu
+b2582e39 Edicoes de regra dos cachos: a regra 12 parte em duas, mais regra 16, regra 3 e o cacho dos pequenos (#119)
+ea9d0286 Edicoes de regra dos cachos: a regra 12 parte em duas, mais regra 16, regra 3 e o cacho dos pequenos (#119)
+6a9811d4 Tres defeitos achados apurando as observacoes abertas da regra 13 (#117)
+ba19dbed Tres defeitos achados apurando as observacoes abertas da regra 13 (#117)
+889ff9c9 Fecha #76: a janela sabe que a ferramenta falta antes de tentar (#116)
+56ea03cc Fecha #76: a janela sabe que a ferramenta falta antes de tentar (#116)
+cc9de8ee Legenda: o teto estava em BYTES, e quem corta na tela conta CARACTERE (#103)
+1c7133b0 Legenda: o teto estava em BYTES, e quem corta na tela conta CARACTERE (#103)
+980d99fb Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+11d72093 Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+f6d4552c Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+3ee8b32f Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+e939525f Livro: ChristopherKahler/base nao acopla — reprova em 2, 3 e 5, com peca forte (#91)
+e4bfe530 Livro: ChristopherKahler/base nao acopla — reprova em 2, 3 e 5, com peca forte (#91)
+30ec700a batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish (#84)
+5d557997 batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish (#84)
+c3ab6cf1 design: a elaboracao sai do SKILL.md e vira arquivo por regra, com o parser intocado (#80)
+62ca78d5 design: a elaboracao sai do SKILL.md e vira arquivo por regra, com o parser intocado (#80)
+4fd6d9e0 design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
+29b44c0a design: a camada de conhecimento sai do Obsidian e vira rota, nao migracao (#78)
+2a1f6f5f A memoria volta a ler o que ela mesma escreve (#49)
+e26ba7e0 A memoria volta a ler o que ela mesma escreve (#49)
+40e3f3bd Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+2cc8788c Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+89a53f4b O criterio apontava para o instrumento, e o instrumento e escrito por quem precisa dele verde (#21) (#32)
+83d61946 O criterio apontava para o instrumento, e o instrumento e escrito por quem precisa dele verde (#21) (#32)
+e1d2592c A captura passa a ser nossa, e a memoria passa a ter projeto (#24)
+bfc034d2 A captura passa a ser nossa, e a memoria passa a ter projeto (#24)
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+fc133403 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+68d788d5 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+5e576099 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
+d5261da4 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
+b50c42a7 Catraca nos nucleos: crescer regra passa a doer na hora de escrever
+351bd806 Catraca nos nucleos: crescer regra passa a doer na hora de escrever
+5443bc0e A limpeza enxerga a branch que sobrevive ao worktree, e as config dirs param de divergir em silencio
+acc85203 A limpeza enxerga a branch que sobrevive ao worktree, e as config dirs param de divergir em silencio
+3848ff5d /setup: a pasta de dados nasce, e o que incomoda em repo de terceiro pode ser desligado
+0539c6c8 /setup: a pasta de dados nasce, e o que incomoda em repo de terceiro pode ser desligado
+d8a9f709 v0.49.0: o cache e indexado por VERSAO, e por isso nada de hoje carregava
+5216c2b6 v0.49.0: o cache e indexado por VERSAO, e por isso nada de hoje carregava
+7945fdd3 /saude: so o que o doctor oficial nao sabe, e ponteiro para ele no resto
+6da760f3 /saude: so o que o doctor oficial nao sabe, e ponteiro para ele no resto
+b76f04f7 v0.48.0: a regra passa a chegar — JSON no emissor e orcamento de 8 KB
+67364007 v0.48.0: a regra passa a chegar — JSON no emissor e orcamento de 8 KB
+801f78bd Passo de citacao completo nas 17 regras: injecao -11%, v0.37.0
+0b181f28 Passo de citacao completo nas 17 regras: injecao -11%, v0.37.0
+62c206b6 Colhe o lote que dava pra fechar hoje: entrega antes de capacidade, e build cruzado; v0.29.0
+e72f1bf8 Colhe o lote que dava pra fechar hoje: entrega antes de capacidade, e build cruzado; v0.29.0
+
+$ git log --all --grep="tela" --oneline
+14924470 Medição: semana de 01-08/12 custou 2,5x por volume, não pelo plugin (#794) (#798)
+4bafac9b Livro de repos: obscura e harness2 avaliados (#756)
+f29d4dde Versao 1.58.0: compactar a 60%, linha do PR na barra, node absoluto (#481)
+2c1a5a76 E7: brainstorm pergunta alvo, convive-ou-substitui e cenario do dominio
+b848b2ee faixa: Q respondida sai no envio e todas as Q cabem na linha
+197a147a design: faixa acima do prompt com foco, fluxos e Q abertas
+df0ab018 fix(abertura): sonda uma bridge WhatsApp por conta
+d8529b9e regua selada: o validador passa a ver o que o critico cego ve
+0beec0f3 testa-cli-externo: separa "nao deu para medir" de "o codigo errou"
+454bce8f Trava contra termo que nao tem forma: lista privada fora da arvore
+1047cb80 Versao 0.77.0: o dia das sete issues, e as cinco provas que nao provavam (#104)
+f45d1971 Versao 0.77.0: o dia das sete issues, e as cinco provas que nao provavam (#104)
+cc9de8ee Legenda: o teto estava em BYTES, e quem corta na tela conta CARACTERE (#103)
+1c7133b0 Legenda: o teto estava em BYTES, e quem corta na tela conta CARACTERE (#103)
+980d99fb Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+11d72093 Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+f6d4552c Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+3ee8b32f Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+d9cb884f Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79) (#85)
+9b7ee00d Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79) (#85)
+5fecde19 Fecha a #38: a regra 11 prescreve worktree, e o radar marca a janela co-locada (#56)
+0142888c Fecha a #38: a regra 11 prescreve worktree, e o radar marca a janela co-locada (#56)
+e1d2592c A captura passa a ser nossa, e a memoria passa a ter projeto (#24)
+bfc034d2 A captura passa a ser nossa, e a memoria passa a ter projeto (#24)
+fc133403 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+68d788d5 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+0982cd56 Decisao ganha namespace proprio: nasce o Q, e o que nao tem Q nao pede nada
+b3f2b37a Decisao ganha namespace proprio: nasce o Q, e o que nao tem Q nao pede nada
+1b9bf045 Issue #3: o gate podia ficar verde, e o reparar estava morto desde 11/08
+d4546e8f Issue #3: o gate podia ficar verde, e o reparar estava morto desde 11/08
+d8a9f709 v0.49.0: o cache e indexado por VERSAO, e por isso nada de hoje carregava
+5216c2b6 v0.49.0: o cache e indexado por VERSAO, e por isso nada de hoje carregava
+33f1788c O /saude mede o claude-mem pela PORTA, e colhe a ideia que o Luis plantou
+0463af59 O /saude mede o claude-mem pela PORTA, e colhe a ideia que o Luis plantou
+4e055f1c A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+12ca0281 A orquestracao sai da CLAUDE.md duplicada e vira regra do plugin
+
+$ cat <dados>/ideias.jsonl
+25 ideia(s) casaram; id e titulo so no terminal
+
+

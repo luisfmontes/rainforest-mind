@@ -1,0 +1,195 @@
+{
+  "slug": "2026-12-21-verificacao-por-app",
+  "titulo": "Verificação por app: skill que sobe, dirige e prova cada app",
+  "criado_em": "2026-12-21",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-21-verificacao-por-app.md",
+    "em": "2026-12-21"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-21-verificacao-por-app.md",
+    "tarefas": 6,
+    "paralelas": [
+      2,
+      3
+    ],
+    "em": "2026-12-21"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-21",
+    "tarefas_ok": 6,
+    "tarefas": 6,
+    "falta": null,
+    "em": "2026-12-23",
+    "comando": "node scripts/testa-conferir-skill-de-app.cjs",
+    "saida": "113 ok, 0 falhas",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "sem a seção Limpar é recusada; sem o predicado do gate, 11 casos caem; comentário × bloco e índice, cada um com a sua mutação; aspa sem par com muitas barras termina a tempo"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "skill no projeto e sem prova_app avisa e grava; --raiz ignorado e falha da lib em silêncio"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "texto de método; o mecânico mora no conferidor da tarefa 1"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "texto da skill; o comportamento é da tarefa 2"
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "uso da peça num app real; o resultado é o relatório"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "documentação e número de versão"
+      }
+    ],
+    "reaberturas": 5
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "ac1868d2f823b168a8092da04cd25f9346334a15",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aae6e4d7e59a4fd50",
+        "veredito": "ok",
+        "em": "2026-12-23",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-aae6e4d7e59a4fd50.jsonl"
+      }
+    ],
+    "achados": 0,
+    "base": "8d73e063bae9f50a6c1ac0a8b22101bead104d7f",
+    "head": "ac1868d2f823b168a8092da04cd25f9346334a15",
+    "em": "2026-12-23",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a019cad1600822835",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a019cad1600822835.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a9a9c287e0f37f216",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a9a9c287e0f37f216.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aca222ba8d7799665",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-aca222ba8d7799665.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a58cfcb9d2fb33c40",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a58cfcb9d2fb33c40.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a385c5b9e40e83953",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a385c5b9e40e83953.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 6,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ace27ed62a99e77a1",
+            "veredito": "ok",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ace27ed62a99e77a1.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 7,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ace27ed62a99e77a1",
+            "veredito": "ok",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-ace27ed62a99e77a1.jsonl"
+          }
+        ]
+      }
+    ]
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node scripts/testa-conferir-skill-de-app.cjs; node scripts/testa-aviso-prova-app.cjs; bash scripts/testa-teto-skills.sh; bash scripts/testa-lente-no-repo.sh; node scripts/conferir-skill-de-app.cjs conferir --pasta <skill gerada no piloto>; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-fluxo.cjs mutacoes",
+    "saida": "113 ok, 0 falhas; 15 casos, 0 falhas; 22 OK, 0 FALHA; 8 ok, 0 falha(s); ok: <skill gerada no piloto> (exit 0); ok versao 2.45.0; ok: 5 falhou: 0; tarefa 1 e 2: vermelho",
+    "prova_app": {
+      "nao_se_aplica": "plugin sem tela; o app real foi dirigido no piloto da tarefa 5, com a prova no relatório"
+    },
+    "em": "2026-12-23",
+    "head": "ac1868d2f823b168a8092da04cd25f9346334a15"
+  },
+  "fechar": {
+    "status": "ok",
+    "em": "2026-12-23",
+    "acao": "merge",
+    "pr": 847
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-23",
+      "de": "verificar",
+      "motivo": "CI do PR 847: testa-lente-no-repo le funcionalidades/README.md da SKILL.md como caminho quebrado deste repo"
+    }
+  ]
+}

@@ -137,8 +137,6 @@ $ git log --all --grep="teto de despacho" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"despachos-jsonl-rotacao-e-cli","titulo":"despachos.jsonl: rotacao/teto e CLI de leitura"}
-{"id":"recorrencia-de-vigia-com-prova-por-passo","titulo":"Separar falha persistente de intermitente no ERROS.md por prova de passo, nao por ronda de log"}
-{"id":"executar-flaky-e-teto-de-despachos","titulo":"Estado flaky e teto de despachos por hook no executar"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

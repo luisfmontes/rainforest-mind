@@ -291,9 +291,6 @@ c1973a6e Fecha #83 (P2): gate de destino — pergunta para onde o arquivo vai an
 5ad90b23 Arma o gate de staging total (v0.39.0) e fecha o PT vs EN com token real
 
 $ cat <dados>/ideias.jsonl
-{"id":"comentario-antigo-lido-como-estado-atual","titulo":"Comentario de Jira de 9 dias atras tratado como estado atual do git"}
-{"id":"obs-2026-09-03-transformei-comentario-solto-em-bloqueio","titulo":"Peguei um comentario solto do Luis e transformei em bloqueio, e cobrei quatro vezes"}
-{"id":"degrau-posicional-nas-skills-de-acao","titulo":"Degrau posicional para as invariantes das skills de acao: fechar a frase preservada em comentario HTML"}
-{"id":"revisao-de-plano-anotada-por-artifact","titulo":"Plano revisado como pagina com anotacao ancorada e veredito aprovar/pedir mudanca, via Artifact e comentarios"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

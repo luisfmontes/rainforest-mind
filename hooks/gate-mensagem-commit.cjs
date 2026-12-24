@@ -71,8 +71,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
 const {
-  segmentosComAspas, dialetoDoWrapper, emLeituraAntiga, cwdPorSegmento,
+  segmentosComAspas, dialetoDoWrapper, emLeituraAntiga, cwdPorSegmento, normalizarMsys,
   CD, PUSHD, SET_LOCATION, PUSH_LOCATION,
 } = require("./lib/cwd-efetivo.cjs");
 const {
@@ -93,6 +94,13 @@ const LIMITE_LINHAS = 150;
 // `gitDeHook`: o repositorio medido vem do `cd` do comando (enxertos-fork D5), e a config dele nao
 // pode rodar programa dentro do hook, antes da aprovacao do comando.
 const git = gitDeHook;
+
+// O `main` roda duas vezes por comando liberado (duas-leituras): o aviso sai uma vez so.
+let avisouInativo = false;
+function avisaInativo(texto) {
+  if (!avisouInativo) process.stderr.write(`[gate-mensagem-commit] ${texto} — gate INATIVO nesta chamada.\n`);
+  avisouInativo = true;
+}
 
 /**
  * `null` se o segmento tokenizado nao e uma chamada `git commit`; senao os
@@ -438,12 +446,13 @@ function main() {
   const cwdDoRepo = cwdDoCommit(cmdParaAnalise, achado.seg, ev.tool_name, cwdDoEvento);
   const partes = [...mParts];
   if (fFile !== null && fFile !== "-") {
-    const caminho = path.isAbsolute(fFile) ? fFile : path.join(cwdDoRepo, fFile);
+    const arquivo = normalizarMsys(fFile); // `/c/x` do Git Bash: o Node leria `C:\c\x`
+    const caminho = path.isAbsolute(arquivo) ? arquivo : path.join(cwdDoRepo, arquivo);
     let conteudo;
     try {
       conteudo = fs.readFileSync(caminho, "utf8");
     } catch {
-      process.stderr.write(`[gate-mensagem-commit] nao consegui ler '${caminho}' — gate INATIVO nesta chamada.\n`);
+      avisaInativo(`nao consegui ler '${caminho}' (para a mensagem ser conferida, grave o arquivo num comando anterior e passe o caminho absoluto, sem variavel e fora de /tmp)`);
       process.exit(0);
     }
     partes.push(conteudo);
@@ -462,12 +471,16 @@ function main() {
   }
   if (assunto.endsWith(".")) bloqueia("assunto termina em ponto final");
 
-  const numstatRaw = git(cwdDoRepo, ["diff", "--cached", "--numstat"]);
+  let falha = null;
+  const numstatRaw = git(cwdDoRepo, ["diff", "--cached", "--numstat"], { aoFalhar: (f) => { falha = f; } });
   if (numstatRaw === null) {
-    // Sem resposta do git: ou o cwd nao e repo (silencioso — nao ha o que
-    // avisar), ou o proprio git esta quebrado (avisa e libera mesmo assim).
+    // Sem resposta do git: ou o proprio git esta quebrado, ou so este diff falhou num
+    // repositorio (#849), e nos dois avisa e libera; ou o cwd nao e repo, e nao ha o que
+    // avisar. Quem diz se e repo e o disco: o git ja falhou aqui.
     if (git(cwdDoRepo, ["--version"]) === null && git(process.cwd(), ["--version"]) === null) {
-      process.stderr.write(`[gate-mensagem-commit] git nao respondeu para '${cwdDoRepo}' — gate INATIVO nesta chamada.\n`);
+      avisaInativo(`git nao respondeu para '${cwdDoRepo}'`);
+    } else if (fs.existsSync(cwdDoRepo) && acharGitAcima(cwdDoRepo)) {
+      avisaInativo(`nao consegui medir o stage de '${cwdDoRepo}' (etapa ${falha.etapa}, status ${falha.status}, sinal ${falha.sinal}, erro ${falha.erro})`);
     }
     process.exit(0);
   }

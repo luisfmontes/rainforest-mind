@@ -680,43 +680,6 @@ b2d5e1afa A fila do batedor fecha, e duas das tres ancoras estavam erradas
 db31642c9 Os vigias nao rodavam: bateria matava a tarefa e o MCP estava desligado no projeto
 
 $ cat <dados>/ideias.jsonl
-{"id":"segunda-opiniao-cross-model-no-revisor","titulo":"Segunda opiniao cross-model como prova de entrega: quem audita nao pode ser o modelo que produziu"}
-{"id":"licenca-e-fato-nao-veredito","titulo":"Licenca deixa de reprovar repo no batedor: vira coluna de fato, com uma excecao"}
-{"id":"observacao-radar-foco-trabalho-vs-estudo","titulo":"Radar de escopo cobrou desvio de foco [trabalho] em tempo de estudo"}
-{"id":"media-de-vetores-apagou-a-pessoa-e-eu-quase-contradisse-o-luis","titulo":"Usei a media de um grupo misturado como veredito e quase disse ao Luis que ele tinha ouvido errado"}
-{"id":"observacao-2026-08-20-aviso-de-regra-10-bloqueada-nao-parou-o-turno","titulo":"Regra 10 bloqueada pela config: eu anunciei e segui, mas a regra 14 manda PARAR o turno"}
-{"id":"observacao-2026-08-20-cd-do-bash-vaza-para-o-powershell","titulo":"As ferramentas Bash e PowerShell compartilham o diretorio de trabalho — um `cd` numa vaza para a outra"}
-{"id":"observacao-vendi-mecanismo-que-nao-li","titulo":"Vendi o /atualizar do RatosOS como deteccao de obsolescencia antes de ler o mecanismo"}
-{"id":"observacao-usei-roubar-depois-de-corrigido","titulo":"Usei 'roubar' para descrever adotar mecanismo de terceiro, depois de ja ter sido corrigido nisso"}
-{"id":"observacao-mcp-ausente-sem-diagnosticar-porque","titulo":"Reportei 'MCP nao existe nesta sessao' e mandei ele ligar algo que ja estava ligado"}
-{"id":"regua-owasp-agentic-skills-para-auditar-o-proprio-plugin","titulo":"Usar o OWASP Agentic Skills Top 10 como regua para auditar o proprio rainforest-mind"}
-{"id":"obs-2026-08-25-a-regua-encolheu-o-escopo-do-pedido","titulo":"Ancorar numa regua externa fez a entrega virar a INTERSECAO do pedido com a regua"}
-{"id":"grep-em-vez-de-veredito-le-falha-onde-ha-verde","titulo":"Grep na saida em vez do veredito: li FALHA onde a suite estava verde"}
-{"id":"observacao-de-metodo-nao-reaparece-em-sessao-nenhuma","titulo":"Observacao de metodo nao reaparece em sessao nenhuma — nem em solta, nem sob projeto"}
-{"id":"contrato-de-veredito-de-uma-linha-no-revisar","titulo":"Veredito de revisao vira UMA linha grepavel, e o `revisar` reprovado deixa de ser prosa que ninguem consegue registrar"}
-{"id":"prompt-da-segunda-opiniao-nao-pede-o-raciocinio","titulo":"O prompt da segunda opiniao so pede a linha de veredito, e o Codex obedece ao pe da letra — o parecer vem vazio"}
-{"id":"observacao-texto-injetado-em-hook-ambiguo","titulo":"Frase ambigua em texto injetado como prompt instrui errado sem gerar erro"}
-{"id":"revisor-que-despacha-sub-revisores-nomeados","titulo":"Revisor despachou quatro sub-revisores nomeados, esperou 8 min sem retorno e entregou sozinho"}
-{"id":"despacho-sem-plano-sem-regua","titulo":"Despachei executores sem passar pelo fluxo, e a entrega ficou sem regua para comparar"}
-{"id":"revisor-precisa-de-worktree-para-mutar","titulo":"Revisor que confere por mutacao precisa de worktree: o gate impede ele de desfazer"}
-{"id":"memoria-encurta-antes-de-cortar-e-superada-sai-primeiro","titulo":"Bloco de memoria do SessionStart encurta cada observacao antes de cortar alguma, e a superada sai antes da so antiga"}
-{"id":"rodar-relatorio-de-utilidade-da-memoria","titulo":"Rodar o relatorio de utilidade da memoria e decidir pela regua D9"}
-{"id":"veredito-em-negrito-vira-invalido","titulo":"Contrato de veredito: revisor escreve o veredito fora da ultima linha exata (negrito, primeira linha) e grava invalido"}
-{"id":"mods-registro-de-observacao-por-fork","titulo":"Registrar observacao por $.model.fork em vez de 'claude -p' relendo o transcrito"}
-{"id":"fecho-sem-balanco-na-mesma-sessao-que-escreveu-a-regra","titulo":"Fechei a revisao perguntando 'alguma observacao?' sem trazer o balanco da propria sessao"}
-{"id":"issue-a-partir-de-observacao-sem-buscar-fechadas","titulo":"Rascunho de Issue saido de observacao antiga quase duplicou Issue ja resolvida"}
-{"id":"obs-2026-10-06-perguntei-observacao-ao-fechar-estagio-nao-sessao","titulo":"Fechei o brainstorm com 'alguma observacao desta sessao?' como se fosse fim de sessao"}
-{"id":"regua-d7-memoria-por-assunto","titulo":"Colher a régua D7 da memória pelo assunto (canal fica ou sai)"}
-{"id":"executar-laco-executor-revisor","titulo":"Laco executor -> gates -> revisor com teto, redespacho sem a mao da janela"}
-{"id":"commit-de-estado-antes-de-marcar-revisar","titulo":"Commitar o estado entre a volta do revisor e o marcar revisar ok invalida o snapshot"}
-{"id":"abri-repo-por-veredito-nao-pela-ideia","titulo":"Abri analise de repo pelo veredito (nao le AdvPL) em vez da ideia e do mecanismo"}
-{"id":"regua-que-nao-afrouxa","titulo":"Regua que nao afrouxa, parte 1: barrar edicao de config de lint/teste/CI"}
-{"id":"revisao-de-plano-anotada-por-artifact","titulo":"Plano revisado como pagina com anotacao ancorada e veredito aprovar/pedir mudanca, via Artifact e comentarios"}
-{"id":"veredito-do-revisor-por-campos-fechados-e-linha-do-hunk","titulo":"Revisor devolve veredito por campos fechados (analise antes dos ids), assunto protegido nunca filtrado, arquivo:linha resolvido contra o hunk real"}
-{"id":"memoria-superada-sai-antes-da-so-antiga","titulo":"Na abertura, observacao superada por outra mais nova do mesmo projeto e assunto sai antes da que e so antiga"}
-{"id":"obs-revisor-sem-slug-no-prompt","titulo":"Briefing de revisor sem 'Slug:' na primeira linha: duas revisoes sem veredito gravado"}
-{"id":"obs-2026-11-06-revisor-achou-jsx-tres-vezes","titulo":"Revisor achou a mesma classe (regex em JSX) três vezes"}
-{"id":"obs-2026-11-15-revisor-abre-issue-da-mesma-familia","titulo":"Revisões dos fluxos de gate abriram 10 Issues de defeito pré-existente da mesma família"}
-{"id":"obs-2026-12-01-revisor-abre-consoles-em-paralelo","titulo":"Revisor abre janelas de console em lote"}
+38 ideia(s) casaram; id e titulo so no terminal
 
 

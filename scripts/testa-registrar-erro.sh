@@ -82,6 +82,7 @@ montar() {
   # deixou estas duas baterias vermelhas, e nomear so o arquivo de hoje
   # repete o defeito na proxima lib.
   mkdir -p "$SB/plugin/scripts/lib"
+  # caixa-sem: hooks/gate-matar-por-nome.cjs — require tardio de scripts/lib/skill-de-app.cjs, usado só ao conferir uma skill de app; esta bateria não confere skill
   cp -r "$SRC/scripts/lib/." "$SB/plugin/scripts/lib/"
   cp "$SRC/scripts/foco.cjs"                 "$SB/plugin/scripts/foco.cjs"
   cp "$SRC/hooks/lib/raiz.cjs"               "$SB/plugin/hooks/lib/raiz.cjs"

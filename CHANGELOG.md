@@ -10,6 +10,45 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.45.4 — 2026-12-24
+
+O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
+
+- **Dois comandos na mesma linha.** `s.run(['git','status']); s.run(['git','add','-A'])` passava, porque os dois eram lidos como um só. Agora barra, e também a lista de listas (`[['git','status'],['git','add','-A']]`) e o `&&` dentro da string. Mensagem de commit que cita `git add -A` numa string só continua passando, na mesma linha do `git commit`, também com aspa escapada ou apóstrofo emendado (`'don'\''t'`). Em troca, passa a barrar o `git add -A` citado depois de outro `git` na mesma linha, como já barrava sozinho: num texto, num comentário ou numa mensagem montada por concatenação (`msg + ' (git add -A)'`). A f-string do Python dentro de lista, que não era lida, agora é.
+- **Interpolação e pontuação não escondem o que vem depois.** `git add {dir} -A` dentro de um script e `['git','commit','-m','notas; fim','-a']` passavam, porque a chave e o `;` partiam o comando. Agora barram.
+- **Alvo que não conta não encerra mais a busca.** Em `git -C pasta_que_nao_existe add -A; git add -A` o gate parava no primeiro, que falha sozinho, e não via o segundo. Agora barra, e também quando o primeiro é num worktree isolado (`git -C <worktree> add -A; git add -A`). O grupo ou bloco depois do worktree, `cd <worktree> && git add -A && (git commit -am x)`, continua passando, e o `git -C .` depois dele também. Depois de dez alvos que não contam, só a pasta da sessão ainda é conferida, e o gate avisa.
+- **`cwd: '.'` não é mais caminho.** `spawnSync('git', ['add','a.txt'], {cwd: '.'})` era barrado como `git add .`. O valor de uma opção agora é pulado, e `{cwd: 'x', args: ['add','-A']}`, que passava, barra. Em Ruby sem parênteses (`system 'git', 'add', 'a.txt', chdir: '.'`) ainda barra; com parênteses, passa.
+- **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
+- **Comentários seguidos não travam mais o gate.** Um script com 28 comentários `/* */` em sequência levava 10 s para ser lido, e o tempo dobrava a cada comentário a mais. Também ficou em linha reta o custo de um script com milhares de `git` antes ou dentro de comentários de linha, que levava 9 s ou mais em 128 KB.
+
+## 2.45.3 — 2026-12-23
+
+O aviso de um gate que deixa o comando passar agora aparece.
+
+- **Aviso com exit 0 chega à tela e ao Claude (#851).** O harness descarta o stderr de hook que libera, então avisos como `gate INATIVO nesta chamada` não eram lidos por ninguém. O despachante agora também os entrega em JSON, em `systemMessage` e `additionalContext`. O veredito e a permissão do comando não mudam.
+- **`ferramentas-consulta` não confunde mais palavra do shell com executável (#853).** `for`, `n=1;`, `$((...))`, `[[ ... ]]`, lista `a=(...)`, função da própria linha e corpo de heredoc saem calados, e o comando de dentro deles é o conferido. Caminho absoluto se confere no disco, e caminho relativo não gera aviso. Medido sobre os cerca de 21 mil comandos dos últimos 7 dias, extraídos de novo com o código novo: de 1.637 avisos para 22.
+- **`gate-mensagem-commit` lê `-F /c/...` do Git Bash.** No Windows ele não achava o arquivo e ficava inativo. Quando o arquivo não existe mesmo, o aviso sai uma vez só e diz o que fazer.
+
+## 2.45.2 — 2026-12-23
+
+O gate de mensagem de commit não desiste mais em silêncio.
+
+- **`gate-mensagem-commit` avisa quando não consegue medir o stage (#849).** Se o `git diff --cached` falha dentro de um repositório (índice corrompido, config inválida, git interrompido), o commit passa como antes, mas o stderr diz `gate INATIVO nesta chamada`, com a etapa, o status, o sinal e o código da falha ao rodar o git (ex.: `ETIMEDOUT`). Fora de repositório ele continua mudo.
+
+## 2.45.1 — 2026-12-23
+
+Só registro; nada muda no uso.
+
+- **As varreduras antigas em `docs/rainforest/varredura/` levam só a contagem de ideias.** Elas traziam id e título de ideias do registro pessoal. A forma é a que o `varrer.cjs` grava desde a 2.42.1.
+
+## 2.45.0 — 2026-12-23
+
+Cada projeto pode ter uma skill que diz como subir o app, usá-lo e provar que funcionou.
+
+- **Skill nova `verificacao-por-app` (D1 a D9).** No modo `criar`, ela lê o projeto e gera `.claude/skills/verificar-<app>/`: como subir, conferir, dirigir, provar e limpar, mais um mapa das funcionalidades. A verificação usa banco e porta próprios, nunca os de desenvolvimento, não manda nada para fora da máquina e só encerra o que abriu. A skill gerada é executada uma vez antes da entrega. No modo `manter`, ela confere se o mapa ainda é verdade e termina em `limpo`, `mudou` ou `bloqueado`.
+- **`scripts/conferir-skill-de-app.cjs` (D5)** acha a skill do projeto e confere a forma dela: seções, índice, marcador por preencher e comando que encerra processo por nome.
+- **O `verificar` procura essa skill (D10).** Quando o projeto tem uma, `marcar --estagio verificar --status ok` sem o campo `prova_app` imprime um aviso e grava. É aviso, não trava. Projeto sem a skill não vê diferença.
+
 ## 2.44.2 — 2026-12-22
 
 Só teste; nada muda no uso.

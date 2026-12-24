@@ -88,7 +88,6 @@ b0d17caa2 Memoria e dados do rainforest saem de dependencia fragil (#22)
 d5261da4f Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-worktree-nasce-na-main-nao-na-branch-de-trabalho","titulo":"isolation:worktree nasce na ponta da main, entao a regra 11 garante divergencia de base se voce commitar antes de despachar"}
-{"id":"memoria-decisao-do-askuserquestion","titulo":"Memória: capturar a resposta do AskUserQuestion como decisão Q→A no PostToolUse"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

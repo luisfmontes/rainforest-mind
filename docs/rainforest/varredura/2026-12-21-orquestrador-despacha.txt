@@ -124,18 +124,6 @@ $ git log --all --grep="contexto-alto" --oneline
 e915e785 Exigir avisa quando o contexto da sessão está alto (2.11.0) (#676)
 
 $ cat <dados>/ideias.jsonl
-{"id":"timestamp-de-log-e-utc-nao-local","titulo":"Timestamp lido de log ou JSON e UTC; os limiares das regras sao hora local"}
-{"id":"design-nao-nasce-na-main","titulo":"Regra 11 mandava commitar antes de despachar, sem dizer em que branch"}
-{"id":"carimbo-de-data-tambem-le-utc","titulo":"A regra do UTC cobriu o limiar e esqueceu o carimbo: plantada_em, colhida_em e nome de relatorio"}
-{"id":"limiar-de-despacho-nao-ve-tarefa-multi-etapa","titulo":"executei inline o que passava do limiar de despacho"}
-{"id":"limiar-calibrado-em-fatia-nao-vale-na-gravacao-inteira","titulo":"Calibrei o limiar de diarizacao numa fatia de 5 min e apliquei nas 3h14: deu 5 falantes na fatia e 61 na gravacao inteira"}
-{"id":"esperei-permissao-para-despachar-em-vez-de-despachar","titulo":"Esperei permissao explicita para usar subagente, e o Luis teve que interromper para dar"}
-{"id":"obs-worktree-nasce-na-main-nao-na-branch-de-trabalho","titulo":"isolation:worktree nasce na ponta da main, entao a regra 11 garante divergencia de base se voce commitar antes de despachar"}
-{"id":"janela-parou-de-despachar-em-silencio","titulo":"A janela parou de despachar sem dizer, e o Luis reautorizou subagentes tres vezes"}
-{"id":"anuncio-de-despacho-sem-despacho-no-mesmo-turno","titulo":"Descrevi o despacho dos agentes e encerrei o turno sem despachar — o Luis teve de perguntar se eu estava executando"}
-{"id":"recomendei-rodada-que-a-portaria-negaria","titulo":"Recomendei abrir estagio e despachar sem conferir quem o manifesto admite — a rodada inteira teria batido na portaria"}
-{"id":"obs-limiar-regra10-nao-vale-em-repo-protheus","titulo":"Limiar de 3.000 tokens da regra 10 nao vale para fonte ADVPL em repo com fluxo protheus"}
-{"id":"aviso-de-contexto-alto-pelo-uso-real","titulo":"Sensor de contexto alto lendo o usage do transcript, para sugerir handover/compact em fronteira de estagio"}
-{"id":"despacho-barrado-virou-pergunta-em-vez-de-receita","titulo":"Portaria barrou o despacho e eu subi Q em vez de aplicar a receita conhecida (abrir wt de fluxo e despachar)"}
+13 ideia(s) casaram; id e titulo so no terminal
 
 
