@@ -26,8 +26,8 @@
     "tarefas_ok": 4,
     "tarefas": 4,
     "em": "2026-12-24",
-    "comando": "node hooks/testa-gate-orquestrador.cjs; node hooks/testa-sequencia-orquestrador.cjs; node hooks/testa-aviso-orquestrador.cjs; node hooks/testa-gates-matcher.cjs; node hooks/testa-despachante.cjs; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
-    "saida": "29 ok, 0 falha(s); 19 ok, 0 falha(s); 36 ok, 0; 126 ok, 0; resultado: 198 ok, 0 falha(s); ok versao 2.45.5; ok: 5 falhou: 0",
+    "comando": "node hooks/testa-aviso-orquestrador.cjs (depois do ajuste de comentario; as demais da rodada anterior nao leem o cabecalho)",
+    "saida": "36 ok, 0 falha(s)",
     "mutacao": [
       {
         "tarefa": 1,
@@ -52,12 +52,38 @@
     ]
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "af8b14728e629c39b82788112b7c8da61af2951b",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a87a64cef5b9eec23",
+        "veredito": "ok",
+        "em": "2026-12-24",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a87a64cef5b9eec23.jsonl"
+      }
+    ],
+    "achados": 1,
+    "base": "57974ebb",
+    "head": "af8b14728e629c39b82788112b7c8da61af2951b",
+    "em": "2026-12-24"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "pendente",
+    "em": "2026-12-24"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-24"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-24",
+      "de": "revisar",
+      "motivo": "Achado baixo da revisao 1: cabecalho de hooks/aviso-orquestrador.cjs nao diz que a chamada do script do code mode fica fora da conta"
+    }
+  ]
 }

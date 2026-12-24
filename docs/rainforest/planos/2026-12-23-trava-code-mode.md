@@ -18,7 +18,7 @@ Modelo de ameaça e parada (D7): hábito, não adversário. Script que despacha 
 
 ### 1. A conta ignora o que o script grava [tipo: implementar]
 atende: D1, D2, D5
-arquivos: `hooks/lib/sequencia-orquestrador.cjs`, `hooks/testa-sequencia-orquestrador.cjs`, `hooks/testa-aviso-orquestrador.cjs`
+arquivos: `hooks/lib/sequencia-orquestrador.cjs`, `hooks/aviso-orquestrador.cjs`, `hooks/testa-sequencia-orquestrador.cjs`, `hooks/testa-aviso-orquestrador.cjs`
 depende de: nenhuma
 busca:
 - catalogo | listar --raiz hooks | nada que reconheça chamada do code mode; estendo medirSequencia de hooks/lib/sequencia-orquestrador.cjs:68
@@ -133,6 +133,7 @@ checa('code mode: mensagem só com Poll conta, e REPL com Poll na mesma mensagem
 });
 ```
 
+- **`hooks/aviso-orquestrador.cjs`**, só o cabeçalho (emenda da revisão 1): depois da frase que diz o que se conta, acrescente que a chamada gravada por script do code mode fica fora, e o script conta uma vez.
 - **`hooks/testa-aviso-orquestrador.cjs`**. Logo depois do caso `chamadas paralelas na mesma mensagem contam uma`, insira:
 
 ```

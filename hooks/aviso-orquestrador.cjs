@@ -5,7 +5,8 @@
  *
  * PostToolBatch: roda depois de um lote de ferramentas e antes da próxima chamada ao modelo.
  * Lê o transcrito de trás para frente e conta as mensagens distintas com tool_use desde o último
- * pedido do usuário ou o último despacho de Agent/Task. Com `orquestrador-contexto-tokens` (padrão
+ * pedido do usuário ou o último despacho de Agent/Task. No code mode, o script (`REPL`) conta uma vez, e
+ * as chamadas que ele grava ficam fora da conta. Com `orquestrador-contexto-tokens` (padrão
  * 120000) de contexto e a conta em `orquestrador-chamadas` (padrão 10), devolve `additionalContext`
  * de uma linha, e repete a cada 10 chamadas.
  *
