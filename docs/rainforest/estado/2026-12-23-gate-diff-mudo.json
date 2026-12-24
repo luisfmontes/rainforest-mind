@@ -1,0 +1,96 @@
+{
+  "slug": "2026-12-23-gate-diff-mudo",
+  "titulo": "Gate de mensagem avisa quando so o git diff falha",
+  "criado_em": "2026-12-23",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-23-gate-diff-mudo.md",
+    "em": "2026-12-23"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-23-gate-diff-mudo.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-23"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-23",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "bash hooks/testa-gate-mensagem-commit.sh",
+    "saida": "== resultado: 219 ok, 0 falha(s) ==",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-mensagem-commit.sh, caso indice corrompido -> exit 0 com aviso"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao"
+      }
+    ],
+    "em": "2026-12-23"
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "be60dffd4c2194fed031136dbf9e64fab9db70e4",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2508a8d4d912df0e",
+        "veredito": "ok",
+        "em": "2026-12-23",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a2508a8d4d912df0e.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "af0fb6877bb751d93",
+            "veredito": "ok",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-af0fb6877bb751d93.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 3,
+    "base": "2d6652fc239fb364e49f673ae0fbebf5ed5befbd",
+    "head": "be60dffd4c2194fed031136dbf9e64fab9db70e4",
+    "em": "2026-12-23"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "bash hooks/testa-gate-mensagem-commit.sh; prova da tarefa 1 (indice corrompido); node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
+    "saida": "== resultado: 219 ok, 0 falha(s) ==; prova 0; ok versao 2.45.2 (origin/main: 2.45.1); ok: 5 falhou: 0",
+    "prova_app": {
+      "nao_se_aplica": "hook de linha de comando, sem tela"
+    },
+    "em": "2026-12-23",
+    "head": "be60dffd4c2194fed031136dbf9e64fab9db70e4"
+  },
+  "fechar": {
+    "status": "pendente",
+    "pendentes": [],
+    "destinos": [
+      {
+        "pendente": "O stderr de gate que sai 0 não aparece na sessão; o despachante precisa mostrar o aviso na tela",
+        "destino": "plantada",
+        "ref": "#851"
+      }
+    ]
+  }
+}
