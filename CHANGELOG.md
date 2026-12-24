@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.45.5 — 2026-12-24
+
+A trava do orquestrador entende o code mode.
+
+- **Cada script conta como uma chamada.** Antes, cada `Bash` ou `Read` de dentro do script contava como uma chamada ao modelo: a trava disparava cedo e recusava comandos no meio do script, várias vezes seguidas. Agora a conta é a de mensagens do modelo, e o aviso usa a mesma conta.
+- **A recusa cai no script inteiro**, antes de ele começar, uma vez por sequência; repetir passa. Um script só de leitura também pode ser recusado uma vez.
+- Fora do code mode, nada muda.
+
 ## 2.45.4 — 2026-12-24
 
 O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
