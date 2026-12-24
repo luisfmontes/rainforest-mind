@@ -13,6 +13,9 @@
  *     linha do despachante, que a comparacao descarta);
  *   - senao: esperado 0, stderr = concat de todos, na ordem da tabela.
  *
+ * O stdout (#851): JSON com o texto do stderr quando sai 0 com aviso, vazio no resto. O
+ * esperado tambem e escrito aqui (`stdoutCerto`), e vale para cada caso do corpus.
+ *
  * Corpus: payloads e arranjos (repo git, worktree linkado, agent_id de subagente, arquivo de
  * config) copiados das baterias de cada gate; cada caso cita o arquivo de origem. As baterias
  * `testa-gate-*` rodam cada gate como processo e ficariam verdes com o despachante quebrado:
@@ -319,15 +322,16 @@ function rodarProcesso(args, entrada, extraEnv) {
   return new Promise((resolve) => {
     const filho = spawn(process.execPath, args, { env: { ...ENV, ...extraEnv }, cwd: CAIXA, windowsHide: true });
     const partes = [];
+    const saida = [];
     let feito = false;
     const fim = (codigo) => {
       if (feito) return;
       feito = true;
       clearTimeout(timer);
-      resolve({ codigo, stderr: Buffer.concat(partes) });
+      resolve({ codigo, stderr: Buffer.concat(partes), stdout: Buffer.concat(saida).toString('utf8') });
     };
     const timer = setTimeout(() => { try { filho.kill(); } catch (_) { /* ja saiu */ } fim(-1); }, 180000);
-    filho.stdout.resume();
+    filho.stdout.on('data', (d) => saida.push(d));
     filho.stderr.on('data', (d) => partes.push(d));
     filho.on('error', () => fim(-2));
     filho.on('close', (cod) => fim(cod === null ? -3 : cod));
@@ -361,6 +365,18 @@ function esperado(res) {
   return { codigo: 0, stderr: Buffer.concat(res.map((r) => r.stderr)) };
 }
 
+// O que o harness le: no exit 0 com aviso, um JSON com o texto nos dois campos e sem decisao de
+// permissao; nos outros casos, nada.
+function stdoutCerto({ codigo, stderr, stdout }) {
+  const texto = stderr.toString('utf8').trim();
+  if (codigo !== 0 || texto === '') return stdout === '';
+  let j;
+  try { j = JSON.parse(stdout); } catch (_) { return false; }
+  const h = j.hookSpecificOutput || {};
+  return j.systemMessage === texto && h.additionalContext === texto && h.hookEventName === 'PreToolUse'
+    && !stdout.includes('permissionDecision');
+}
+
 const MARCA_FALHA = Buffer.from('despachante: falhou sem barrar:');
 function compara(titulo, obtido, esp) {
   let stderr = obtido.stderr;
@@ -369,9 +385,10 @@ function compara(titulo, obtido, esp) {
     if (i < 0) { caso(titulo, false, `esperava a linha "despachante: falhou sem barrar:"; stderr: ${stderr.toString('utf8')}`); return; }
     stderr = stderr.subarray(0, i);
   }
-  const igual = obtido.codigo === esp.codigo && Buffer.compare(stderr, esp.stderr) === 0;
+  const certo = stdoutCerto(obtido);
+  const igual = obtido.codigo === esp.codigo && Buffer.compare(stderr, esp.stderr) === 0 && certo;
   caso(titulo, igual,
-    `exit esperado ${esp.codigo}, obtido ${obtido.codigo}; stderr ${Buffer.compare(stderr, esp.stderr) === 0 ? 'igual' : `DIFERENTE\n--- esperado:\n${esp.stderr.toString('utf8')}\n--- obtido:\n${stderr.toString('utf8')}`}`);
+    `exit esperado ${esp.codigo}, obtido ${obtido.codigo}; stderr ${Buffer.compare(stderr, esp.stderr) === 0 ? 'igual' : `DIFERENTE\n--- esperado:\n${esp.stderr.toString('utf8')}\n--- obtido:\n${stderr.toString('utf8')}`}; stdout ${certo ? 'certo' : `ERRADO: ${obtido.stdout.slice(0, 400)}`}`);
 }
 
 const cobertura = new Map(TABELA.map((g) => [nomeDe(g), { barra: 0, libera: 0 }]));
@@ -545,6 +562,46 @@ async function modoDoCli() {
   }
 }
 
+// #851: o texto de gate que libera so chega a alguem pelo stdout.
+async function avisoNoStdout() {
+  console.log('== aviso: gate que libera com texto, pelo CLI ==');
+  const dir = `${CAIXA}/cli-aviso`;
+  escrever(`${dir}/despachante.cjs`, fs.readFileSync(DESPACHANTE, 'utf8'));
+  const gate = (nome, codigo) => { escrever(`${dir}/${nome}.cjs`, codigo); return { arquivo: `${dir}/${nome}.cjs`, matcher: 'Bash' }; };
+  const avisa = gate('avisa', "process.stderr.write('[a] aviso com acento: não\\n');\nprocess.exit(0);\n");
+  const avisa2 = gate('avisa2', "process.stderr.write('[b] outro\\n');\nprocess.exit(0);\n");
+  const calado = gate('calado', 'process.exit(0);\n');
+  const barra = gate('barra', "process.stderr.write('barrei\\n');\nprocess.exit(2);\n");
+  const lanca = gate('lanca', "throw new Error('quebrei');\n");
+  // o emoji fica com a metade alta na posicao 9000, que e onde o texto e cortado
+  const enorme = gate('enorme', "process.stderr.write('x'.repeat(8999) + '😀'.repeat(10000));\nprocess.exit(0);\n");
+  for (const [modo, env] of [['worker', {}], ['processo', { RAINFOREST_DESPACHANTE_OFF: '1' }]]) {
+    const roda = (tabela) => {
+      escrever(`${dir}/despachante-gates.json`, JSON.stringify(tabela));
+      return rodarProcesso([`${dir}/despachante.cjs`], JSON.stringify({ tool_name: 'Bash', cwd: PROJ, tool_input: { command: 'x' } }), env);
+    };
+    let r = await roda([avisa, calado, avisa2]);
+    let j = {};
+    try { j = JSON.parse(r.stdout); } catch (_) { /* o caso acusa */ }
+    caso(`aviso: exit 0 com aviso leva o texto nos dois campos [${modo}]`,
+      r.codigo === 0 && stdoutCerto(r) && j.systemMessage === '[a] aviso com acento: não\n[b] outro', `codigo ${r.codigo}; stdout ${r.stdout}`);
+    r = await roda([calado]);
+    caso(`aviso: sem texto o stdout sai vazio [${modo}]`, r.codigo === 0 && r.stdout === '', `codigo ${r.codigo}; stdout ${r.stdout}`);
+    r = await roda([avisa, barra]);
+    caso(`aviso: com recusa o stdout sai vazio [${modo}]`, r.codigo === 2 && r.stdout === '', `codigo ${r.codigo}; stdout ${r.stdout}`);
+    r = await roda([avisa, lanca]);
+    caso(`aviso: com gate que lanca o stdout sai vazio [${modo}]`, r.codigo === 1 && r.stdout === '', `codigo ${r.codigo}; stdout ${r.stdout}`);
+    r = await roda([enorme]);
+    j = {};
+    try { j = JSON.parse(r.stdout); } catch (_) { /* o caso acusa */ }
+    const t = j.systemMessage || '';
+    caso(`aviso: texto enorme sai cortado e sem meio emoji [${modo}]`,
+      r.codigo === 0 && t.startsWith('xxx') && t.endsWith('x\n[aviso cortado]') && t.length < 10000
+        && (j.hookSpecificOutput || {}).additionalContext === t && r.stderr.length === 8999 + 40000,
+      `codigo ${r.codigo}; ${t.length} caracteres, fim ${JSON.stringify(t.slice(-20))}; stderr ${r.stderr.length} bytes`);
+  }
+}
+
 // A equivalencia nao ve isto: a referencia dela usa a mesma ordem da tabela. O gate-orquestrador
 // so reconhece a propria recusa nos primeiros 500 caracteres do tool_result; atras da recusa de
 // outro gate, ele recusaria de novo a repeticao da chamada.
@@ -580,6 +637,7 @@ async function payloadIlegivel() {
   await falhaEPrazo();
   await presoEmProgramaExterno();
   await modoDoCli();
+  await avisoNoStdout();
   await recusaUmaVez();
   await payloadIlegivel();
   console.log(`\n== resultado: ${ok} ok, ${falhas} falha(s) ==`);

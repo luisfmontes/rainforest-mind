@@ -1,0 +1,118 @@
+{
+  "slug": "2026-12-23-aviso-gate-visivel",
+  "titulo": "Aviso de gate que libera chega a quem está na sessão (#851, #853)",
+  "criado_em": "2026-12-23",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-23-aviso-gate-visivel.md",
+    "em": "2026-12-23"
+  },
+  "plano": {
+    "status": "ok",
+    "doc": "docs/rainforest/planos/2026-12-23-aviso-gate-visivel.md",
+    "tarefas": 4,
+    "em": "2026-12-23"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-24",
+    "tarefas_ok": 4,
+    "tarefas": 4,
+    "comando": "bash hooks/testa-ferramentas-consulta.sh; bash hooks/testa-gate-mensagem-commit.sh; node hooks/testa-despachante.cjs; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-caixas.cjs --base 86f65735",
+    "saida": "62 ok, 0 falha(s); 223 ok, 0 falha(s); 192 ok, 0 falha(s); ok versao 2.45.3 (origin/main: 2.45.2); ok: 5 falhou: 0; 0 achado(s) novo(s)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-despachante.cjs, caso aviso: exit 0 com aviso leva o texto nos dois campos"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-ferramentas-consulta.sh, caso for nao e executavel, o comando de dentro e"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-mensagem-commit.sh, caso arquivo do -F ausente -> um aviso so"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao"
+      }
+    ],
+    "em": "2026-12-24",
+    "reaberturas": 1
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "66ad1c1c7fcb12ce5f6e0ade6c93aaad5d5f4951",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "af37a4ffd28e48d2e",
+        "veredito": "ok",
+        "em": "2026-12-24",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-af37a4ffd28e48d2e.jsonl"
+      }
+    ],
+    "achados": 1,
+    "em": "2026-12-24",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a5b2c7634569aff03",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a5b2c7634569aff03.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acc37e5330fdce94d",
+            "veredito": "ok",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-acc37e5330fdce94d.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "86f65735",
+    "head": "66ad1c1c7fcb12ce5f6e0ade6c93aaad5d5f4951"
+  },
+  "verificar": {
+    "status": "ok",
+    "em": "2026-12-24",
+    "comando": "node hooks/testa-despachante.cjs; bash hooks/testa-ferramentas-consulta.sh; bash hooks/testa-gate-mensagem-commit.sh; provas das tarefas 1, 2 e 3; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-caixas.cjs --base 86f65735",
+    "saida": "192 ok, 0 falha(s); 62 ok, 0 falha(s); 223 ok, 0 falha(s); provas 0, 0 e 1 aviso; ok versao 2.45.3 (origin/main: 2.45.2); ok: 5 falhou: 0; 0 achado(s) novo(s)",
+    "prova_app": {
+      "nao_se_aplica": "hook de linha de comando, sem tela"
+    },
+    "head": "66ad1c1c7fcb12ce5f6e0ade6c93aaad5d5f4951"
+  },
+  "fechar": {
+    "status": "pendente",
+    "em": "2026-12-24"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-24",
+      "de": "revisar",
+      "motivo": "conferir-caixas recusou a cópia da pasta lib na bateria"
+    }
+  ]
+}

@@ -481,6 +481,17 @@ NODE_REAL="$(node -p process.execPath)"; mkdir -p "$RAIZ/sem-nada"
 saida=$(printf '%s' "$(payload "$R4" Bash 'git commit -m "Assunto valido"')" | PATH="$RAIZ_POSIX/sem-nada" "$NODE_REAL" "$GATE" 2>&1); got=$?
 if [ "$got" = 0 ] && [ "$(printf '%s\n' "$saida" | grep -cF 'git nao respondeu para')" = 1 ]; then ok=$((ok+1)); echo "  ok   git ausente -> exit 0 com aviso, uma vez"
 else falhou=$((falhou+1)); echo "  FALHA git ausente: exit $got, esperava 0 com um aviso"; echo "$saida" | sed 's/^/         /' | head -8; fi
+echo "== #851: arquivo do -F que nao abre avisa uma vez so, e /c/... do Git Bash abre =="
+gate "arquivo do -F ausente -> exit 0" 0 "$(payload "$R1" Bash 'git commit -F nao-existe.txt')"
+saida=$(stderr_do_gate "$(payload "$R1" Bash 'git commit -F nao-existe.txt')")
+if [ "$(printf '%s\n' "$saida" | grep -cF 'nao consegui ler')" = 1 ] && printf '%s' "$saida" | grep -qF 'grave o arquivo num comando anterior'; then ok=$((ok+1)); echo "  ok   arquivo do -F ausente -> um aviso so"
+else falhou=$((falhou+1)); echo "  FALHA arquivo do -F ausente: esperava um aviso so"; echo "$saida" | sed 's/^/         /' | head -8; fi
+if command -v cygpath >/dev/null; then
+  printf 'Assunto com ponto.\n' > "$RAIZ/ponto.txt"; PONTO=$(cygpath -u "$(cygpath -lm "$RAIZ")/ponto.txt")
+  case "$PONTO" in /[a-zA-Z]/*) ;; *) PONTO="/$(cygpath -lm "$RAIZ/ponto.txt" | sed 's/://')" ;; esac # /tmp volta montado
+  gate_contendo "-F com caminho $PONTO -> le o arquivo e da exit 2" 2 "termina em ponto final" "$(payload "$R1" Bash "git commit -F $PONTO")"
+fi
+
 confere_mudo "fora de repo git -> stderr vazio" "$(payload "$FORA" Bash 'git commit -m "Assunto valido"')"
 confere_mudo "pasta que nao existe -> stderr vazio" "$(payload "$RIDX/nao-existe" Bash 'git commit -m "Assunto valido"')"
 
