@@ -300,6 +300,46 @@ checa('transcrito de mais de 4 MiB sem ponto de zerar passa', () => {
   nada(roda(payloadDe(transcrito([humano(), ...enchimento, ...lote(10, 126000)]))));
 });
 
+// Code mode: o modelo chama REPL, e o script grava as chamadas dele com isVirtual e uso zerado.
+const interna = (nome, id) => {
+  const uuid = novoId();
+  return {
+    type: 'assistant', isSidechain: false, isVirtual: true, uuid,
+    message: { id: uuid, model: '<synthetic>', role: 'assistant', content: [toolUse(nome, id)], usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } },
+  };
+};
+const doRepl = (arq, extra = {}) => payloadDe(arq, { tool_input: { code: 'await Bash({ command: "ls" })' }, ...extra }, 'REPL');
+
+checa('code mode: o script é recusado inteiro na décima primeira chamada, e repetido passa', () => {
+  const recusada = recusa(roda(doRepl(transcrito([humano(), ...lote(10, 126000)]))), ...RECUSA_PADRAO);
+  const linhas = [
+    humano(),
+    ...lote(10, 126000),
+    assist(novoId(), toolUse('REPL', 'toolu_recusado'), 126000),
+    linhaRecusa('toolu_recusado', recusada),
+    assist(novoId(), toolUse('REPL', 'toolu_nova'), 126000),
+  ];
+  nada(roda(doRepl(transcrito(linhas), { tool_use_id: 'toolu_nova' })));
+});
+
+checa('code mode: comando de dentro do script passa com a sequência cheia', () => {
+  const cheio = transcrito([humano(), ...lote(10, 126000)]);
+  recusa(roda(payloadDe(cheio)), '10 chamadas seguidas'); // controle: o mesmo transcrito barra o comando direto
+  for (const id of ['repl_1', 'toolu_cc_1']) nada(roda(payloadDe(cheio, { tool_use_id: id })));
+  nada(roda(payloadDe(cheio, { tool_use_id: 'repl_2' }, 'PowerShell')));
+});
+
+checa('code mode: três scripts de 20 chamadas não enchem a conta', () => {
+  const linhas = [humano()];
+  for (let s = 0; s < 3; s++) {
+    linhas.push(assist(novoId(), toolUse('REPL'), 126000));
+    for (let i = 0; i < 20; i++) linhas.push(interna('Bash', `repl_${novoId()}`));
+    linhas.push(resultado());
+  }
+  nada(roda(payloadDe(transcrito(linhas))));
+  nada(roda(doRepl(transcrito(linhas))));
+});
+
 // Controle com dado real: os 3 transcritos mais recentes do Claude Code, só leitura.
 // Cada um tem de sair 0 ou 2; com 0 o stdout e o stderr vazios; com 2 a recusa completa.
 const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Bateria da #811, P2 e P3 (design 2026-12-18-gates-matcher).
 // 2026-12-22 (trava-orquestrador, D4): Bash 14 -> 15 e PowerShell 8 -> 9 com gate-orquestrador.cjs; leitura e busca seguem em 0.
+// 2026-12-23 (trava-code-mode, D3): REPL em 1, só pelo gate-orquestrador.cjs.
 // Teto: quantos hooks do plugin o PreToolUse sobe por ferramenta (um processo node cada).
 // Direção: toda ferramenta que um gate examina casa o matcher dele (matcher estreito abre brecha).
 // Segurança do corte: cada gate sai 0 e mudo nas ferramentas que o matcher deixou de fora.
@@ -39,7 +40,7 @@ function processos(ferramenta) {
 // Teto (P3)
 const TETOS = {
   Read: 0, Grep: 0, Glob: 0, WebFetch: 0, WebSearch: 0, TodoWrite: 0, mcp__x__y: 0,
-  Bash: 1, PowerShell: 1, Write: 1, Edit: 1, MultiEdit: 1, NotebookEdit: 1, Task: 3, Agent: 3,
+  Bash: 1, PowerShell: 1, Write: 1, Edit: 1, MultiEdit: 1, NotebookEdit: 1, REPL: 1, Task: 3, Agent: 3,
 };
 for (const [f, teto] of Object.entries(TETOS)) {
   const p = processos(f);
@@ -66,7 +67,7 @@ const EXAMINA = {
   'gate-subagente-sem-instalar.cjs': SHELL,
   'gate-matar-por-nome.cjs': SHELL,
   'aviso-fluxo.cjs': ESCRITA,
-  'gate-orquestrador.cjs': SHELL,
+  'gate-orquestrador.cjs': [...SHELL, 'REPL'],
 };
 // Casa quando o gate está no registro com matcher que casa a ferramenta E o bloco do
 // despachante no hooks.json casa a ferramenta: as duas pontas precisam estar certas.
@@ -80,6 +81,10 @@ for (const [gate, ferramentas] of Object.entries(EXAMINA)) {
       `registro=${noRegistro} despachante=${noDespachante}`);
   }
 }
+
+// O script do code mode só passa pela trava: o comando de dentro dele chega aos outros gates pelo nome comum.
+const examinamRepl = REGISTRO.filter((g) => casaMatcher(g.matcher, 'REPL')).map((g) => g.arquivo);
+checa('REPL só passa pelo gate-orquestrador', examinamRepl.join() === 'hooks/gate-orquestrador.cjs', examinamRepl.join(', '));
 
 // Segurança do corte: o gate ignora a ferramenta que ficou fora do matcher.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rfm-gates-matcher-'));

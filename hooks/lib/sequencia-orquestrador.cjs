@@ -1,6 +1,6 @@
 // Contagem do orquestrador: chamadas seguidas ao modelo sem despachar agente, lidas do transcrito.
 // Compartilhada pelo aviso (hooks/aviso-orquestrador.cjs) e pelo gate (hooks/gate-orquestrador.cjs).
-// Design: docs/rainforest/design/2026-12-22-trava-orquestrador.md (D5 a D8).
+// Design: docs/rainforest/design/2026-12-22-trava-orquestrador.md (D5 a D8) e 2026-12-23-trava-code-mode.md (D1, D2, D4).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,6 +9,14 @@ const { promptDoUso } = require(path.join(__dirname, '..', '..', 'scripts', 'lib
 const CHUNK = 256 * 1024;
 const MAX_BYTES = 4 * 1024 * 1024;
 const MARCA_RECUSA = 'trava do orquestrador:';
+
+// Ids das chamadas que um script do code mode faz (https://code.claude.com/docs/en/code-mode).
+// O script é uma chamada ao modelo, quantas ferramentas ele use.
+const PREFIXOS_INTERNOS = ['repl_', 'toolu_cc_'];
+
+function ehChamadaInterna(id) {
+  return typeof id === 'string' && PREFIXOS_INTERNOS.some((p) => id.startsWith(p));
+}
 
 // Pedido de verdade do usuário: não é resultado de ferramenta, lembrete, notificação de tarefa,
 // subagente nem recado de plugin. Comando de barra chega com origin `plugin`, mas é pedido.
@@ -89,7 +97,8 @@ function medirSequencia(caminho, { ignorarToolUse } = {}) {
     if (typeof ignorarToolUse === 'string'
       && blocosDe(reg).some((b) => b && b.type === 'tool_use' && b.id === ignorarToolUse)) idIgnorado = id;
     if (despachaAgente(reg)) { vistas.delete(id); return true; }
-    if (blocosDe(reg).some((b) => b && b.type === 'tool_use')) {
+    // Linha gravada pelo script do code mode: não releu o contexto, não é chamada ao modelo.
+    if (reg.isVirtual !== true && blocosDe(reg).some((b) => b && b.type === 'tool_use' && !ehChamadaInterna(b.id))) {
       vistas.add(id);
     }
     return false;
@@ -124,4 +133,4 @@ function medirSequencia(caminho, { ignorarToolUse } = {}) {
   }
 }
 
-module.exports = { MARCA_RECUSA, ehRecusa, medirSequencia };
+module.exports = { MARCA_RECUSA, ehChamadaInterna, ehRecusa, medirSequencia };

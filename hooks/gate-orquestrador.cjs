@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // @categoria: guia
 /**
- * PreToolUse (Bash, PowerShell) — recusa UMA vez a próxima chamada de terminal da janela principal
- * quando já houve `orquestrador-chamadas` (padrão 10) chamadas seguidas ao modelo sem despachar
+ * PreToolUse (Bash, PowerShell, REPL) — recusa UMA vez a próxima chamada de terminal ou script do code
+ * mode da janela principal quando já houve `orquestrador-chamadas` (padrão 10) chamadas seguidas ao modelo sem despachar
  * agente, com `orquestrador-contexto-tokens` (padrão 120000) de contexto ou mais.
  *
- * Nega: a chamada de Bash/PowerShell que passaria da 10ª chamada seguida sem despacho, com o contexto
+ * Nega: a chamada de Bash/PowerShell/REPL que passaria da 10ª chamada seguida sem despacho, com o contexto
  * no limiar. A recusa grava uma linha `tool_result` com erro no transcrito; com ela lá, repetir a
  * chamada passa. Se a marca não aparecer no transcrito, a recusa ainda para sozinha: só vale nas
  * primeiras chamadas de cada bloco de `orquestrador-chamadas` (`janela`, no máximo 5).
@@ -13,11 +13,13 @@
  * Protege contra: a janela principal trabalhar sozinha por dezenas de chamadas, relendo o contexto
  * inteiro a cada uma, quando a tarefa pedia um agente. O aviso (hooks/aviso-orquestrador.cjs) sozinho
  * foi seguido de despacho em 7 de 86 vezes; a recusa obriga a escolha sem travar o trabalho.
- * Não protege contra: despacho trivial, repetição sem pensar e sequência só de leitura (Read, Grep e
- * Glob não passam por este gate).
- * Design: docs/rainforest/design/2026-12-22-trava-orquestrador.md
+ * Não protege contra: despacho trivial, repetição sem pensar, sequência só de leitura fora do code
+ * mode (Read, Grep e Glob não passam por este gate) e script longo do code mode, que conta como uma
+ * chamada.
+ * Design: docs/rainforest/design/2026-12-22-trava-orquestrador.md e 2026-12-23-trava-code-mode.md
  *
- * Subagente (payload com `agent_id`), payload vazio ou inválido, ferramenta que não é Bash/PowerShell,
+ * Subagente (payload com `agent_id`), payload vazio ou inválido, ferramenta que não é Bash/PowerShell/REPL,
+ * chamada feita de dentro do script do code mode,
  * `tool_use_id`/`transcript_path`/`cwd` ausentes, transcrito inexistente, `RAINFOREST_GATE_OFF`, chave
  * `orquestrador-trava` false, ou limite/limiar não inteiro ou zero: sai 0 calado.
  */
@@ -25,7 +27,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolverConfig } = require(path.join(__dirname, 'lib', 'config.cjs'));
-const { MARCA_RECUSA, medirSequencia } = require(path.join(__dirname, 'lib', 'sequencia-orquestrador.cjs'));
+const { MARCA_RECUSA, ehChamadaInterna, medirSequencia } = require(path.join(__dirname, 'lib', 'sequencia-orquestrador.cjs'));
 
 const LIMITE_PADRAO = 10;
 const CONTEXTO_PADRAO = 120000;
@@ -51,10 +53,13 @@ function main() {
     process.exit(0);
   }
   if (!payload || typeof payload !== 'object') process.exit(0);
-  if (payload.tool_name !== 'Bash' && payload.tool_name !== 'PowerShell') process.exit(0);
+  if (payload.tool_name !== 'Bash' && payload.tool_name !== 'PowerShell' && payload.tool_name !== 'REPL') process.exit(0);
   if (Object.prototype.hasOwnProperty.call(payload, 'agent_id')) process.exit(0);
   if (process.env.RAINFOREST_GATE_OFF) process.exit(0);
   if (!texto(payload.tool_use_id) || !texto(payload.transcript_path) || !texto(payload.cwd)) process.exit(0);
+  // Recusa no meio do script do code mode o derruba com parte do trabalho feita, e só vai para o
+  // transcrito quando ele termina: até lá a trava recusaria de novo. Quem é barrado é o REPL inteiro.
+  if (ehChamadaInterna(payload.tool_use_id)) process.exit(0);
   if (!fs.existsSync(payload.transcript_path)) process.exit(0);
 
   const valores = resolverConfig({ projeto: payload.cwd }).valores;

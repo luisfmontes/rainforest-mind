@@ -206,6 +206,27 @@ checa('chamadas paralelas na mesma mensagem contam uma', () => {
   aviso(roda(payloadDe(transcrito([humanoAb, ...lote(11, U, 3)]))), '11 chamadas seguidas');
 });
 
+checa('code mode: as chamadas de dentro do script não entram na conta do aviso', () => {
+  const script = () => {
+    const linhas = [assist(novoId(), toolUse('REPL'), U)];
+    for (let i = 0; i < 6; i++) {
+      const linha = assist(novoId(), { type: 'tool_use', id: `repl_${novoId()}`, name: 'Bash', input: {} }, U, { isVirtual: true });
+      linha.message.usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }; // como no transcrito real
+      linhas.push(linha);
+    }
+    return [...linhas, resultado()];
+  };
+  const scripts = (n) => {
+    const linhas = [humanoAb];
+    for (let i = 0; i < n; i++) linhas.push(...script());
+    return linhas;
+  };
+  // 6 chamadas por script: contando as de dentro, 3 scripts dariam 21 (avisaria) e 11 dariam 77 (calaria).
+  nada(roda(payloadDe(transcrito(scripts(3)), {}, 'REPL')));
+  nada(roda(payloadDe(transcrito(scripts(10)), {}, 'REPL')));
+  aviso(roda(payloadDe(transcrito(scripts(11)), {}, 'REPL')), 'aviso: 11 chamadas seguidas');
+});
+
 checa('thinking e texto antes do tool_use não viram chamada própria', () => {
   const linhas = [humanoAb];
   for (let i = 0; i < 11; i++) {
