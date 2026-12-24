@@ -38,30 +38,22 @@
     "reaberturas": 7
   },
   "revisar": {
-    "status": "reprovado",
+    "status": "ok",
     "snapshot": {
-      "head": "f5ef52ad69dda4cf4dfccb9312a56130eef7e40f",
+      "head": "0c4dc8fff2228c2dfdf6033e7e85edd52ac989dd",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ab0e792b6d4d1f502",
-        "veredito": "reprovado",
+        "agente_id": "aaf8abe8e591b6310",
+        "veredito": "ok",
         "em": "2026-12-24",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-ab0e792b6d4d1f502.jsonl"
-      },
-      {
-        "agente": "rainforest-mind:revisor",
-        "agente_id": "a69463528af59ca3e",
-        "veredito": "reprovado",
-        "em": "2026-12-24",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a69463528af59ca3e.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-aaf8abe8e591b6310.jsonl"
       }
     ],
-    "achados": 2,
+    "achados": 4,
     "em": "2026-12-24",
-    "tentativas": 7,
     "voltas": [
       {
         "volta": 1,
@@ -134,18 +126,46 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a415baab975f8e502.jsonl"
           }
         ]
+      },
+      {
+        "volta": 7,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ab0e792b6d4d1f502",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-ab0e792b6d4d1f502.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a69463528af59ca3e",
+            "veredito": "reprovado",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a69463528af59ca3e.jsonl"
+          }
+        ]
       }
     ],
-    "liberado_em": "2026-12-24",
     "rodadas_extra": [
       {
         "texto": "Q1 A: libero a 9ª revisão, e ela é a última. Use a regra de parada que a outra sessão passou. Se aprovar, siga até o merge com CI verde. Se reprovar, pare e me traga o achado, sem outro conserto. Q2: vira Issue depois do merge, sem outro PR agora.",
         "em": "2026-12-24"
       }
-    ]
+    ],
+    "base": "857f94729c8da980fd668c1658e2cef5aeb76f7d",
+    "head": "0c4dc8fff2228c2dfdf6033e7e85edd52ac989dd",
+    "nota": "9a revisao: 4 achados de baixa severidade, nenhum pela regra de parada do Luis; vao para Issue depois do merge"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "node hooks/testa-lista-git.cjs; prova grep -c \"ok   846-\"; bash hooks/testa-gate-staging-total.sh; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; node scripts/conferir-fluxo.cjs mutacoes; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
+    "saida": "142 ok, 0 falha(s); 125; 608 ok, 0 falha(s); 96 ok, 0 falha(s); custo 257 ok, 0 falha(s) em 4 de 5 execucoes e 256 ok, 1 falha(s) na primeira (caso nao identificado; limite de 5000 ms, e a 2.45.3 cai igual em 1 de 2, com 5227 ms); tarefa 1: vermelho (sensor: mutacao em hooks/lib/heredoc.cjs derruba testa-lista-git.cjs); versao 2.45.4 ok; testa-versao ok: 5 falhou: 0; conferir-caixas --base 857f9472: 0 achado(s) novo(s)",
+    "prova_app": {
+      "nao_se_aplica": "gate de linha de comando, sem tela"
+    },
+    "em": "2026-12-24",
+    "head": "0c4dc8fff2228c2dfdf6033e7e85edd52ac989dd"
   },
   "fechar": {
     "status": "pendente"
