@@ -52,28 +52,48 @@
     ]
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "af8b14728e629c39b82788112b7c8da61af2951b",
+      "head": "a6a6d0a29cc5ab757551fd8d0b2d0a7cfbcd7d8f",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a87a64cef5b9eec23",
+        "agente_id": "aae26fd785073baff",
         "veredito": "ok",
         "em": "2026-12-24",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a87a64cef5b9eec23.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-aae26fd785073baff.jsonl"
       }
     ],
-    "achados": 1,
+    "achados": 0,
     "base": "57974ebb",
-    "head": "af8b14728e629c39b82788112b7c8da61af2951b",
-    "em": "2026-12-24"
+    "head": "a6a6d0a29cc5ab757551fd8d0b2d0a7cfbcd7d8f",
+    "em": "2026-12-24",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a87a64cef5b9eec23",
+            "veredito": "ok",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a87a64cef5b9eec23.jsonl"
+          }
+        ]
+      }
+    ]
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-24"
+    "status": "ok",
+    "em": "2026-12-24",
+    "comando": "node hooks/testa-sequencia-orquestrador.cjs; node hooks/testa-gate-orquestrador.cjs; node hooks/testa-aviso-orquestrador.cjs; node hooks/testa-gates-matcher.cjs; node hooks/testa-despachante.cjs; node scripts/conferir-indice-referencias.cjs; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
+    "saida": "19 ok, 0 falha(s); 29 ok, 0 falha(s); 36 ok, 0 falha(s); 126 ok, 0 falha(s); 198 ok, 0 falha(s); 16 reference(s) longa(s), 0 reprovada(s); ok versao 2.45.5; ok: 5 falhou: 0; todas exit 0",
+    "prova_app": {
+      "nao_se_aplica": "hook de linha de comando, sem tela"
+    },
+    "head": "a6a6d0a29cc5ab757551fd8d0b2d0a7cfbcd7d8f"
   },
   "fechar": {
     "status": "pendente",
