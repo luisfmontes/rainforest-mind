@@ -38,7 +38,7 @@
     "reaberturas": 7
   },
   "revisar": {
-    "status": "ok",
+    "status": "pendente",
     "snapshot": {
       "head": "0c4dc8fff2228c2dfdf6033e7e85edd52ac989dd",
       "caminhos_sujos": []
@@ -158,7 +158,7 @@
     "nota": "9a revisao: 4 achados de baixa severidade, nenhum pela regra de parada do Luis; vao para Issue depois do merge"
   },
   "verificar": {
-    "status": "ok",
+    "status": "pendente",
     "comando": "node hooks/testa-lista-git.cjs; prova grep -c \"ok   846-\"; bash hooks/testa-gate-staging-total.sh; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; node scripts/conferir-fluxo.cjs mutacoes; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
     "saida": "142 ok, 0 falha(s); 125; 608 ok, 0 falha(s); 96 ok, 0 falha(s); custo 257 ok, 0 falha(s) em 4 de 5 execucoes e 256 ok, 1 falha(s) na primeira (caso nao identificado; limite de 5000 ms, e a 2.45.3 cai igual em 1 de 2, com 5227 ms); tarefa 1: vermelho (sensor: mutacao em hooks/lib/heredoc.cjs derruba testa-lista-git.cjs); versao 2.45.4 ok; testa-versao ok: 5 falhou: 0; conferir-caixas --base 857f9472: 0 achado(s) novo(s)",
     "prova_app": {
@@ -168,6 +168,14 @@
     "head": "0c4dc8fff2228c2dfdf6033e7e85edd52ac989dd"
   },
   "fechar": {
-    "status": "pendente"
-  }
+    "status": "pendente",
+    "em": "2026-12-24"
+  },
+  "reaberturas": [
+    {
+      "em": "2026-12-24",
+      "de": "verificar",
+      "motivo": "CI do PR 858: caso 846-ctl45 da bateria testa-gate-staging-total.sh cita python pelo nome depois de &&, e testa-dependencias-de-bateria.sh recusa. So a linha do teste muda."
+    }
+  ]
 }
