@@ -10,7 +10,7 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
-## 2.45.3 — 2026-12-23
+## 2.45.4 — 2026-12-24
 
 O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
 
@@ -20,11 +20,19 @@ O gate de staging lê melhor o git chamado por lista dentro de script Python, Ru
 - **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
 - **Comentários seguidos não travam mais o gate.** Um script com 28 comentários `/* */` em sequência levava 10 s para ser lido, e o tempo dobrava a cada comentário a mais. Também ficou em linha reta o custo de um script com milhares de `git` antes ou dentro de comentários de linha, que levava 9 s ou mais em 128 KB.
 
+## 2.45.3 — 2026-12-23
+
+O aviso de um gate que deixa o comando passar agora aparece.
+
+- **Aviso com exit 0 chega à tela e ao Claude (#851).** O harness descarta o stderr de hook que libera, então avisos como `gate INATIVO nesta chamada` não eram lidos por ninguém. O despachante agora também os entrega em JSON, em `systemMessage` e `additionalContext`. O veredito e a permissão do comando não mudam.
+- **`ferramentas-consulta` não confunde mais palavra do shell com executável (#853).** `for`, `n=1;`, `$((...))`, `[[ ... ]]`, lista `a=(...)`, função da própria linha e corpo de heredoc saem calados, e o comando de dentro deles é o conferido. Caminho absoluto se confere no disco, e caminho relativo não gera aviso. Medido sobre os cerca de 21 mil comandos dos últimos 7 dias, extraídos de novo com o código novo: de 1.637 avisos para 22.
+- **`gate-mensagem-commit` lê `-F /c/...` do Git Bash.** No Windows ele não achava o arquivo e ficava inativo. Quando o arquivo não existe mesmo, o aviso sai uma vez só e diz o que fazer.
+
 ## 2.45.2 — 2026-12-23
 
 O gate de mensagem de commit não desiste mais em silêncio.
 
-- **`gate-mensagem-commit` avisa quando não consegue medir o stage (#849).** Se o `git diff --cached` falha dentro de um repositório (índice corrompido, config inválida, git interrompido), o commit passa como antes, mas o stderr diz `gate INATIVO nesta chamada`, com a etapa, o status, o sinal e o erro do git. Fora de repositório ele continua mudo.
+- **`gate-mensagem-commit` avisa quando não consegue medir o stage (#849).** Se o `git diff --cached` falha dentro de um repositório (índice corrompido, config inválida, git interrompido), o commit passa como antes, mas o stderr diz `gate INATIVO nesta chamada`, com a etapa, o status, o sinal e o código da falha ao rodar o git (ex.: `ETIMEDOUT`). Fora de repositório ele continua mudo.
 
 ## 2.45.1 — 2026-12-23
 

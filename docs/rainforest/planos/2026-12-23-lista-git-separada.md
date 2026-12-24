@@ -518,10 +518,10 @@ arquivos: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `README.md`
 depende de: 1
 mutacao: n/a
   motivo: número de versão e nota de atualização, sem comportamento.
-pronto quando: com a `main` em 2.45.2 (quem integra reconfere no fechamento), os dois `plugin.json` e o badge do `README.md` (URL e `alt`) trazem 2.45.3, e o `CHANGELOG.md` ganha a seção abaixo imediatamente acima da seção mais nova da `main` — provado por `node scripts/conferir-versao.cjs` saindo 0 e por `grep -c "2\.45\.3" .claude-plugin/plugin.json .codex-plugin/plugin.json README.md CHANGELOG.md` dando 1 em cada arquivo.
+pronto quando: com a `main` em 2.45.3 (quem integra reconfere no fechamento), os dois `plugin.json` e o badge do `README.md` (URL e `alt`) trazem 2.45.4, e o `CHANGELOG.md` ganha a seção abaixo imediatamente acima da seção mais nova da `main` — provado por `node scripts/conferir-versao.cjs` saindo 0 e por `grep -c "2\.45\.4" .claude-plugin/plugin.json .codex-plugin/plugin.json README.md CHANGELOG.md` dando 1 em cada arquivo.
 
 ```markdown
-## 2.45.3 — 2026-12-23
+## 2.45.4 — 2026-12-24
 
 O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
 

@@ -22,15 +22,15 @@
  *      → Se não consegue checar: anuncia incerteza, sai 0.
  *   6. Erro no ledger, leitura falha, raiz inacessível: silêncio, sai 0 (D10).
  *
- * Recorte de extração de executável (D9):
- *   Primeiro TOKEN "de verdade" que pareça ser comando — ignora cd, variáveis,
- *   sudo, redirecionadores, aspas, comentários.
+ * Recorte de extração de executável (D9): o primeiro comando da linha que não é do
+ *   shell. O detalhe está em `extrairExecutavel`.
  *
  * Incidente 2026-08-19: payload montado via `node argv`, nunca `printf`.
  */
 
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 /**
@@ -60,82 +60,117 @@ function obterTimeoutMs() {
   return (Number.isInteger(valor) && valor > 0) ? valor : 2000;
 }
 
-// Builtins e navegacao: nao sao ferramentas a conferir, e o argumento deles nao
-// e executavel nenhum. Lista FECHADA de proposito — o que nao esta aqui e
-// tratado como comando de verdade, que e o default seguro (no maximo se gasta
-// uma sonda a mais; o contrario seria deixar de conferir uma ferramenta real).
-const BUILTINS = new Set([
-  "cd", "export", "set", "unset", "source", ".", "pushd", "popd",
-  "umask", "alias", "unalias", "shift", "eval", "exec", "read", "echo",
+// O que o proprio shell resolve: palavra reservada e builtin. Nao ha executavel a conferir.
+// Lista FECHADA de proposito: o que nao esta aqui e tratado como comando de verdade.
+const DO_SHELL = new Set([
+  "for", "case", "select", "function", "in", "do", "done", "fi", "esac", "then", "else", "elif",
+  "if", "while", "until", "time", "coproc", "[[", "]]", "{", "}", "!",
+  "cd", "export", "set", "unset", "source", ".", "pushd", "popd", "umask", "alias", "unalias",
+  "shift", "eval", "exec", "read", "echo", ":", "exit", "return", "break", "continue", "wait",
+  "trap", "local", "declare", "typeset", "readonly", "let", "type", "hash", "command", "builtin",
+  "jobs", "fg", "bg", "disown", "kill", "shopt", "getopts", "mapfile", "readarray", "ulimit",
+  "dirs", "history", "enable", "test", "[", "printf", "true", "false", "pwd",
 ]);
-
-// Flags que CONSOMEM o proximo token. Sem isso, `sudo -u alguem foo` devolve
-// "alguem" — foi um dos dois defeitos que a revisao de 2026-08-25 pegou.
-const FLAGS_COM_VALOR = new Set(["-u", "-g", "-U", "-C", "--user", "--group", "--chdir"]);
+const NOME_DE_COMANDO = /^[0-9]*[A-Za-z_][A-Za-z0-9_.+-]*$/; // `7z` e `2to3` sim, numero puro nao
+// Os lexers crescem ao quadrado em linha artificial; acima disto (sem os heredocs) o hook se cala.
+const TETO_DA_LINHA = 8000;
 
 /**
- * Extrai o executável que a linha de comando vai realmente rodar.
+ * Tira o corpo de todo heredoc fechado. A mascara dos gates (`mascararCorposDeHeredoc`)
+ * nao serve aqui: ela preserva o corpo quando nao tem certeza de que e so dado, e
+ * `read -d '' X <<EOF` passaria a primeira palavra do texto por comando.
+ */
+function semCorposDeHeredoc(comando) {
+  const { posicoesDeOperadorHeredoc, corpoDeHeredoc, fimDaLinhaLogica } = require("./lib/heredoc.cjs");
+  let cmd = comando;
+  let posicoes = posicoesDeOperadorHeredoc(cmd);
+  // Cada `<<` sem fecho custa uma leitura ate o fim da linha: 50 passam de qualquer comando real.
+  for (let n = 0; n < 50 && posicoes.length > 0; n++) {
+    const p = posicoes.shift();
+    const h = corpoDeHeredoc(cmd, p);
+    if (!h || !h.fechado) continue;
+    cmd = cmd.slice(0, fimDaLinhaLogica(cmd, p) + 1) + cmd.slice(h.fim);
+    posicoes = posicoesDeOperadorHeredoc(cmd).filter((x) => x > p); // aspas do corpo mudavam a conta
+  }
+  return cmd;
+}
+
+/** Indice do segmento que fecha o parentese aberto em `k`; sem fecho, o ultimo. */
+function fechoDoParentese(segmentos, k) {
+  let nivel = 0;
+  for (let j = k; j < segmentos.length; j++) {
+    if (segmentos[j] === "(") nivel++;
+    else if (segmentos[j] === ")" && --nivel === 0) return j;
+  }
+  return segmentos.length - 1;
+}
+
+/**
+ * Extrai o primeiro executável de fora do shell que a linha de comando vai rodar.
  *
- * RECORTE DECLARADO, e ele e estreito de proposito: separa a linha por `&&`,
- * `||`, `;` e `|`, e devolve o primeiro segmento cujo comando NAO e builtin.
- * Nao cobre `$(subshell)`, crase, variavel expandida nem alias — cobrir isso
- * exigiria executar a linha, que e exatamente o que este hook existe para
- * evitar fazer as cegas.
+ * Quem separa a linha sao os mesmos lexers dos gates: aspas, heredoc, wrapper (`sudo`,
+ * `timeout`) e atribuicao de env ja vem resolvidos. Aqui se pula o que nao e comando:
+ * palavra do shell, funcao definida na propria linha e, inteiros ate o fecho, `((...))`,
+ * `[[ ... ]]` e lista `a=(...)`. Subshell dentro de subshell se confunde com `((` e sai calado.
+ * `case` encerra a busca: os padroes dele (`a) ...`) se confundem com comando.
  *
- * POR QUE ASSIM, com data. A primeira versao pegava o primeiro token que "nao
- * parecia separador", pulando apenas o literal `cd`. Medido em 2026-08-25:
- *
- *   cd ..                                -> anunciava "'..' nao encontrado"
- *   cd /tmp && whisper-cli --model x.bin -> anunciava "'/tmp' nao encontrado"
- *   sudo -u alguem foo                   -> anunciava "'alguem' nao encontrado"
- *
- * Os dois primeiros sao o caso motivador da #76 saindo pior do que sem a
- * feature: o `whisper-cli` nunca era conferido, a sonda era gasta num
- * diretorio, e como diretorio nunca entra no ledger o alarme falso NUNCA
- * convergia — repetia em todo `cd` da vida.
+ * O extrator anterior separava por espaco e dava `for`, `n=1;` e o corpo do heredoc como
+ * executavel que nao existe: 1.637 avisos falsos em 21.065 comandos de 7 dias (#853).
  */
 function extrairExecutavel(comando) {
   if (!comando || typeof comando !== "string") return null;
-
-  // Tokeniza ANTES de separar segmento, e respeitando aspas. O `split(/\s+/)`
-  // que estava aqui quebrava `"C:\Program Files\whisper-cli\whisper.exe"` em
-  // dois, e o hook anunciava que `C:\Program` nao existia — falso alarme na
-  // forma canonica do proprio caso que motivou a #76. Achado do `verificar`
-  // em 2026-08-25.
-  const bruto = comando.match(/"[^"]*"|'[^']*'|\S+/g) || [];
-  const SEPARADOR = new Set(["&&", "||", ";", "|", "&"]);
-
-  const segmentos = [[]];
-  for (const t of bruto) {
-    if (SEPARADOR.has(t)) segmentos.push([]);
-    else segmentos[segmentos.length - 1].push(t);
+  let segmentos, tokensComAspas, posicaoDeComando;
+  try {
+    ({ tokensComAspas, posicaoDeComando } = require("./lib/tokens-comando.cjs"));
+    const { segmentosComAspas } = require("./lib/cwd-efetivo.cjs");
+    // `${x%/}` vira `$_`: a chave dela partiria a palavra, e o resto pareceria comando.
+    const semExpansao = (s) => s.replace(/(?<!\\)\$\{[^{}"'\n]*\}/g, "$$_");
+    const linha = semExpansao(semExpansao(semCorposDeHeredoc(comando))); // duas: `${a:-${b}}`
+    if (linha.length > TETO_DA_LINHA) return null;
+    segmentos = segmentosComAspas(linha).map((s) => s.trim());
+  } catch {
+    return null; // D10: sem as libs, ou com linha que elas nao leem, o hook fica calado
   }
 
-  const semAspas = (t) => t.replace(/^["']|["']$/g, "");
+  const funcoes = new Set();
+  segmentos.forEach((s, k) => {
+    if (segmentos[k + 1] === "(" && segmentos[k + 2] === ")") funcoes.add(s);
+    const m = /^function\s+(\S+)/.exec(s);
+    if (m) funcoes.add(m[1]);
+  });
 
-  for (const tokens of segmentos) {
-    let i = 0;
-
-    // Prefixos que nao sao o comando: atribuicao de env, e wrappers com flags.
-    while (i < tokens.length) {
-      const t = semAspas(tokens[i]);
-      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) { i++; continue; }      // VAR=valor
-      if (t === "sudo" || t === "env" || t === "command" || t === "nohup" || t === "time") { i++; continue; }
-      if (t.startsWith("-")) { i += FLAGS_COM_VALOR.has(t) ? 2 : 1; continue; }
-      break;
+  for (let k = 0; k < segmentos.length; k++) {
+    const [antes, atual] = [segmentos[k - 1] || "", segmentos[k]];
+    if (atual === "(" && (segmentos[k + 1] === "(" || /[\w\]]\+?=$/.test(antes))) { // ((n+1)), a=(x y)
+      k = fechoDoParentese(segmentos, k);
+      continue;
     }
 
-    if (i >= tokens.length) continue;
-    const alvo = semAspas(tokens[i]);
-    if (!alvo || alvo.startsWith("#") || /^[>`$()]/.test(alvo)) continue;
-    if (BUILTINS.has(alvo)) continue;   // builtin: segmento inteiro nao interessa
-
+    // `A="x y" cmd`: o token tem aspas, mas o `NOME=` esta fora delas, e e atribuicao.
+    const tokens = tokensComAspas(atual, { contrabarra: true })
+      .map((t) => (t.q && /^[A-Za-z_]\w*\+?=/.test(atual.slice(t.ini, t.fim)) ? { ...t, q: false } : t));
+    const i = posicaoDeComando(tokens);
+    if (i === null) continue;
+    const alvo = tokens[i].v;
+    if (alvo === "case" && !tokens[i].q) return null;
+    if (alvo === "[[") { // `&&`, `||` e `(` partem o teste em varios segmentos
+      while (k < segmentos.length && !/(^|\s)\]\](\s|$)/.test(segmentos[k])) k++;
+      continue;
+    }
+    if (DO_SHELL.has(alvo) || funcoes.has(alvo)) continue;
+    if (/[\/\\]/.test(alvo) ? /[$`*?{}]/.test(alvo) : !NOME_DE_COMANDO.test(alvo)) continue;
     return alvo;
   }
-
   return null;
 }
 
+/** true so para caminho absoluto que nao esta no disco; o relativo nunca e dado por ausente. */
+function caminhoAusente(alvo) {
+  const { normalizarMsys } = require("./lib/cwd-efetivo.cjs");
+  const caminho = normalizarMsys(alvo.replace(/^~(?=[\/\\])/, os.homedir()));
+  const absoluto = process.platform === "win32" ? /^[A-Za-z]:[\/\\]/.test(caminho) : path.isAbsolute(caminho);
+  return absoluto && !["", ".exe", ".cmd", ".bat"].some((ext) => fs.existsSync(caminho + ext));
+}
 
 /**
  * Lê o ledger ferramentas.jsonl em processo (sem subprocess).
@@ -290,6 +325,13 @@ function main() {
   // Extrai executável
   const executavel = extrairExecutavel(comando);
   if (!executavel) {
+    process.exit(0);
+  }
+
+  // Caminho se confere no disco: o `where` nao responde por caminho, e o relativo
+  // depende de um `cd` que este hook nao segue.
+  if (/[\/\\]/.test(executavel)) {
+    if (caminhoAusente(executavel)) anunciar("bloqueio", executavel);
     process.exit(0);
   }
 
