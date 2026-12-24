@@ -854,8 +854,8 @@ function trechosDeListaGit(texto) {
  */
 function fimDoComando(texto, p, fimDaString, abre) {
   // Aspa escapada fecha na proxima escapada. Aspa comum pula os escapes ("o \"x\"") e segue pela emenda do shell
-  // que poe a propria aspa na palavra: 'don'\''t', 'don'"'"'t' (barra dobrada quando o comando esta numa string).
-  const citacao = /(?<=[\s=:$]\\?|\s-(?:[a-zA-Z]*m|[SG])\\?)(?:(?<=\\)(["'`])(?:(?!\\\1)[^\n])*\\\1|(?<!\\)(["'`])(?:\\[^\n]|(?!\2)[^\\\n]|\2(?:\\{1,2}\2|(?!\2)(["'])\2\3)\2)*\2)[^'"`;|&)\n]*/y;
+  // que poe a propria aspa na palavra: 'don'\''t', 'don'"'"'t' (com barra a mais quando o comando esta numa string).
+  const citacao = /(?<=[\s=:$]\\?|\s-(?:[a-zA-Z]*m|[SG])\\?)(?:(?<=\\)(["'`])(?:(?!\\\1)[^\n])*\\\1|(?<!\\)(["'`])(?:\\[^\n]|(?!\2)[^\\\n]|\2(?:\\{1,2}\2|\\{0,2}(?!\2)(["'])\2\\{0,2}\3)\2)*\2)[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     if (texto[p] === abre && texto[p - 1] !== "\\") return p;
     citacao.lastIndex = p;
@@ -885,7 +885,10 @@ function mascaraSoGit(trecho) {
   let citado = 0;
   let m;
   while ((m = re.exec(trecho)) !== null) {
-    for (let k = m.index; k < m.index + m[0].length; k++) chars[k] = trecho[k];
+    // Interpolacao (#{dir}, ${dir}, {dir}) e argumento: as chaves saem como `_`, senao o segmentador partia o
+    // comando no `}` e o "-A" que vinha depois se perdia. Chave com git dentro e bloco e fica.
+    const visivel = m[0].replace(/\{(?![^{}]*\bgit\b)[^{}]*\}/g, (g) => "_" + g.slice(1, -1) + "_");
+    for (let k = 0; k < visivel.length; k++) chars[m.index + k] = visivel[k];
     while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
     const aspa = volta && volta.index < m.index ? volta[1] || volta[2] : "";
     // #846 D1: o que encerra o comando vira `;`. Em branco, dois comandos da mesma linha viravam um so.
@@ -906,8 +909,10 @@ function mascaraSoGit(trecho) {
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
     for (const [a, z, mensagem] of lista.conteudos) {
       // #846 D2: mensagem com aspa dentro ("don't use git add -A") conta como um argumento, sem ser lida;
-      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco.
-      for (let k = a; k < z; k++) chars[k] = k >= mensagem ? (k === mensagem && k > a ? " " : "_") : trecho[k] === "\n" ? " " : trecho[k];
+      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco. Separador do shell dentro de um
+      // argumento ("a (b); c") tambem sai como `_`, senao parte o comando; com git no argumento, fica.
+      const separador = /\bgit\b/.test(trecho.slice(a, z)) ? /[{}]/ : /[{}();|&]/;
+      for (let k = a; k < z; k++) chars[k] = k >= mensagem ? (k === mensagem && k > a ? " " : "_") : trecho[k] === "\n" ? " " : separador.test(trecho[k]) ? "_" : trecho[k];
     }
   }
   return chars.join("");
