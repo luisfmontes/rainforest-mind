@@ -49,21 +49,21 @@
     "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "1173c9c95b62ae1eba53509b6f91e03b6faa9c6a",
+      "head": "66ad1c1c7fcb12ce5f6e0ade6c93aaad5d5f4951",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "acc37e5330fdce94d",
+        "agente_id": "af37a4ffd28e48d2e",
         "veredito": "ok",
         "em": "2026-12-24",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-acc37e5330fdce94d.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-af37a4ffd28e48d2e.jsonl"
       }
     ],
-    "achados": 3,
+    "achados": 1,
     "em": "2026-12-24",
     "voltas": [
       {
@@ -77,14 +77,32 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a5b2c7634569aff03.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acc37e5330fdce94d",
+            "veredito": "ok",
+            "em": "2026-12-24",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-acc37e5330fdce94d.jsonl"
+          }
+        ]
       }
     ],
     "base": "86f65735",
-    "head": "1173c9c95b62ae1eba53509b6f91e03b6faa9c6a"
+    "head": "66ad1c1c7fcb12ce5f6e0ade6c93aaad5d5f4951"
   },
   "verificar": {
-    "status": "pendente",
-    "em": "2026-12-24"
+    "status": "ok",
+    "em": "2026-12-24",
+    "comando": "node hooks/testa-despachante.cjs; bash hooks/testa-ferramentas-consulta.sh; bash hooks/testa-gate-mensagem-commit.sh; provas das tarefas 1, 2 e 3; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh; node scripts/conferir-caixas.cjs --base 86f65735",
+    "saida": "192 ok, 0 falha(s); 62 ok, 0 falha(s); 223 ok, 0 falha(s); provas 0, 0 e 1 aviso; ok versao 2.45.3 (origin/main: 2.45.2); ok: 5 falhou: 0; 0 achado(s) novo(s)",
+    "prova_app": {
+      "nao_se_aplica": "hook de linha de comando, sem tela"
+    },
+    "head": "66ad1c1c7fcb12ce5f6e0ade6c93aaad5d5f4951"
   },
   "fechar": {
     "status": "pendente",
