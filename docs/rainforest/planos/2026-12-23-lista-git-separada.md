@@ -26,7 +26,7 @@ mutacao:
   bateria: `node hooks/testa-lista-git.cjs`
   fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
 prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
-pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `108 ok, 0 falha(s)`. A `prova:` imprime `91` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `110 ok, 0 falha(s)`. A `prova:` imprime `93` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
 
 Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
 
@@ -118,6 +118,7 @@ Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-c
   caso('846-ctl31 texto colado no -S passa', 0, ["bash <<'EOF'", "git log -S'git add -A' --oneline", 'EOF'], repo, dados);
   caso('846-ctl32 texto depois de dois-pontos no --pretty passa', 0, ["bash <<'EOF'", "git log --pretty=format:'%h git add -A'", 'EOF'], repo, dados);
   caso('846-ctl33 mensagem com aspa escapada dentro da string passa', 0, js("execSync('git commit -m \"o \\\"x\\\" nao usa git add -A\"')"), repo, dados);
+  caso('846-ctl34 mensagem com aspa escapada e texto depois do -A passa', 0, js('require(\'child_process\').execSync("git commit -m \\"nao use o git add -A nunca\\" a.txt")'), repo, dados);
   caso('846-a27 comando depois da mensagem emendada barra', 2, ["bash <<'EOF'", "git commit -m 'don'\\''t' -m 'x'; git add -A", 'EOF'], repo, dados);
   caso('846-a28 barra dobrada antes da aspa não esconde o comando seguinte', 2, js("x('git log --grep=\"\\\\\"\"; git add -A; echo \"x\"')"), repo, dados);
   caso('846-b23 comentários de bloco e de linha entre os literais barram', 2, js("require('child_process').spawnSync('git', /* [a] */ ['add', // x", "  /* b */ '-A'])"), repo, dados);
@@ -137,12 +138,13 @@ Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-c
     if (razao < 24) { ok++; console.log('ok   ' + nome); }
     else { falha++; console.log(`FALHA ${nome}: 8x mais texto levou ${razao.toFixed(0)}x mais tempo`); }
   };
-  custo('846-d2 custo de milhares de listas cresce em linha reta', "s.run(['git','add','a.txt']); ", 5000);
+  custo('846-d2 custo de milhares de listas cresce em linha reta', "['git','x'];", 3000);
   custo('846-d3 custo de git em linhas comentadas cresce em linha reta', "#'git'\n", 1000);
   custo('846-d4 custo de chave e comentario na mesma linha cresce em linha reta', "'git',a:1 #", 1000);
+  custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
 ```
 
-No cabeçalho do mesmo arquivo, troque `Bateria curta das quatro formas da #801 (design 2026-12-18-lista-git): script de outra linguagem` por `Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem`, e `tem os mesmos sete casos; esta existe` por `espelha estes casos, menos os 846-d*, de custo; esta existe`. Os casos `846-d2` a `846-d4` chamam a máscara direto, e por isso o arquivo importa `mascararCorposDeHeredoc` de `./lib/heredoc.cjs`.
+No cabeçalho do mesmo arquivo, troque `Bateria curta das quatro formas da #801 (design 2026-12-18-lista-git): script de outra linguagem` por `Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem`, e `tem os mesmos sete casos; esta existe` por `espelha estes casos, menos os 846-d*, de custo; esta existe`. Os casos `846-d2` a `846-d5` chamam a máscara direto, e por isso o arquivo importa `mascararCorposDeHeredoc` de `./lib/heredoc.cjs`.
 
 Rode `node hooks/testa-lista-git.cjs` antes de mexer no código: tem de sair 1 (na primeira entrega, com os 36 casos de então, `23 ok, 13 falha(s)`).
 
@@ -179,6 +181,15 @@ function leitorDeLista(escalar) {
     + ")*(?:(#|\\/[/*])|[rbfu]{0,2}(['\"`])((?:\\\\.|(?!\\2)[^\\\\\\n])*)\\2)", "iy");
 }
 
+/** `indexOf` que reusa a ultima busca da mesma marca: um `git` atras do outro na mesma linha buscava o mesmo fim. */
+function proximaMarca(texto, marca, de, lidos) {
+  const ultima = lidos.get(marca);
+  if (ultima && ultima.de <= de && (ultima.em === -1 || de <= ultima.em)) return ultima.em;
+  const em = texto.indexOf(marca, de);
+  lidos.set(marca, { de, em });
+  return em;
+}
+
 /**
  * Proximo literal da lista a partir de `p` (`{ ini, fim, texto }`, com o miolo) ou null. #801 D3: comentario entre os
  * literais (# do Python e do Ruby, // e bloco do JS) e separador e sai inteiro. O pulo e por indexOf, e `lidos`
@@ -192,7 +203,7 @@ function proximoLiteral(texto, p, leitor, lidos) {
     const s = leitor.exec(texto);
     const fim = leitor.lastIndex;
     const bloco = s && s[1] === "/*";
-    const fimDoComentario = s && s[1] ? texto.indexOf(bloco ? "*/" : "\n", fim) : -1;
+    const fimDoComentario = s && s[1] ? proximaMarca(texto, bloco ? "*/" : "\n", fim, lidos) : -1;
     if (fimDoComentario === -1) {
       lidos.set(p, s && !s[1] ? { ini: fim - 1 - s[3].length, fim, texto: s[3] } : null);
       break;
@@ -314,7 +325,7 @@ No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comp
  * Comprimento preservado;
 ```
 
-Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `108 ok, 0 falha(s)`.
+Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `110 ok, 0 falha(s)`.
 
 **Passo 3 — espelho na bateria longa.** Em `hooks/testa-gate-staging-total.sh`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes da linha do caso `780-1`, copiadas sem mudar nada. Confira com `bash -n hooks/testa-gate-staging-total.sh` (exit 0); quem roda a bateria inteira é a integração.
 
@@ -403,6 +414,7 @@ gate "846-ctl30 mensagem em \$'...' passa (#846)" 0 "$(b "$(hd 'bash <<'"'"'EOF'
 gate "846-ctl31 texto colado no -S passa (#846)" 0 "$(b "$(hd 'bash <<'"'"'EOF'"'"'' 'git log -S'"'"'git add -A'"'"' --oneline' 'EOF')")"
 gate "846-ctl32 texto depois de dois-pontos no --pretty passa (#846)" 0 "$(b "$(hd 'bash <<'"'"'EOF'"'"'' 'git log --pretty=format:'"'"'%h git add -A'"'"'' 'EOF')")"
 gate "846-ctl33 mensagem com aspa escapada dentro da string passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'execSync('"'"'git commit -m "o \"x\" nao usa git add -A"'"'"')' 'EOF' 'node t.cjs')")"
+gate "846-ctl34 mensagem com aspa escapada e texto depois do -A passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').execSync("git commit -m \"nao use o git add -A nunca\" a.txt")' 'EOF' 'node t.cjs')")"
 gate "846-a27 comando depois da mensagem emendada barra (#846)" 2 "$(b "$(hd 'bash <<'"'"'EOF'"'"'' 'git commit -m '"'"'don'"'"'\'"'"''"'"'t'"'"' -m '"'"'x'"'"'; git add -A' 'EOF')")"
 gate "846-a28 barra dobrada antes da aspa não esconde o comando seguinte (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'x('"'"'git log --grep="\\""; git add -A; echo "x"'"'"')' 'EOF' 'node t.cjs')")"
 gate "846-b23 comentários de bloco e de linha entre os literais barram (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', /* [a] */ ['"'"'add'"'"', // x' '  /* b */ '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
@@ -445,7 +457,8 @@ Mutações adicionais, rodadas na integração por `node scripts/conferir-mutaca
 - D1, emenda por barra: `(?:\\{1,2}\2|(?!\2)(["'])\2\3)` → `(?:(?!\2)(["'])\2\3)` — caso `846-ctl27`.
 - D1, emenda por aspas: `(?:\\{1,2}\2|(?!\2)(["'])\2\3)` → `(?:\\{1,2}\2)` — caso `846-ctl28`.
 - D1, emenda com barra dobrada: `\\{1,2}\2` → `\\\2` — caso `846-ctl29`.
-- D1, citação aberta por aspa escapada: `(?:(?!\\\1)[^\n])*\\\1|(?<!\\)` → `(?!)|(?<!\\)` — caso `846-ctl9`.
+- D1, citação aberta por aspa escapada: `(?:(?!\\\1)[^\n])*\\\1|(?<!\\)` → `(?!)|(?<!\\)` — caso `846-ctl34`.
+- Custo dos comentários abertos na mesma linha: `if (ultima && ultima.de <= de` → `if (false && ultima.de <= de` — caso `846-d5`.
 - D1, citação depois de $: `[\s=:$]\\?|` → `[\s=:]\\?|` — caso `846-ctl30`.
 - D1, citação depois de dois-pontos: `[\s=:$]\\?|` → `[\s=$]\\?|` — caso `846-ctl32`.
 - D1, texto colado no -S: `(?:[a-zA-Z]*m|[SG])` → `(?:[a-zA-Z]*m)` — caso `846-ctl31`.
@@ -461,7 +474,7 @@ Os casos `846-ctl13` a `846-ctl15`, `846-a15`, `846-a16`, `846-b18` e `846-b19` 
 
 Os casos `846-ctl17` a `846-ctl22`, `846-a18` a `846-a21` e `846-b21` entraram depois da terceira revisão do fluxo, que reprovou com três achados altos de uma causa só: a máscara pulava o texto da citação sem o deixar lido. Agora a citação só decide onde vai o `;`. Fora das listas, trocar `;` por espaço na máscara nova devolve a máscara da 2.44.2 (400 mil entradas sorteadas, nenhuma diferença).
 
-Os casos `846-ctl26` a `846-ctl33`, `846-a27`, `846-a28`, `846-b23`, `846-d3` e `846-d4` entraram depois da quarta revisão do fluxo, que reprovou com dois achados: mensagem com aspa escapada ou apóstrofo emendado passava e tinha virado barreira, e `'git',a:1 #` repetido numa linha levava 35 s em 128 KB. O comentário saiu do regex e é pulado por `indexOf`, com memória por posição; `'git' #` repetido, que levava 9 s na 2.44.2, cai para menos de 0,2 s.
+Os casos `846-ctl26` a `846-ctl33`, `846-a27`, `846-a28`, `846-b23`, `846-d3` e `846-d4` entraram depois da quarta revisão do fluxo, que reprovou com dois achados: mensagem com aspa escapada ou apóstrofo emendado passava e tinha virado barreira, e `'git',a:1 #` repetido numa linha levava 35 s em 128 KB. O comentário saiu do regex e é pulado por `indexOf`, com memória por posição; `'git' #` repetido, que levava 9 s na 2.44.2, cai para menos de 0,2 s. A conferência das mutações, antes da quinta revisão, somou dois casos: `846-ctl34`, porque a mutação da citação aberta por aspa escapada passava pelo `846-ctl9` sem ser pega, e `846-d5`, porque a busca do fim do comentário ainda relia a linha inteira a cada `git` (2 s em 700 KB) e agora reusa a anterior. O `846-d2` ficou com listas menores, para a mutação do custo ser pega com folga.
 
 O `846-d1` cobre um defeito que já existia na 2.44.2, na mesma expressão: 28 comentários `/* */` seguidos levavam 10 s e o tempo dobrava a cada comentário. A sonda de custo do terminador novo o achou. Como o comentário não é mais lido pelo regex, não há mutação que o traga de volta; o caso fica como guarda.
 

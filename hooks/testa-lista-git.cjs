@@ -149,6 +149,7 @@ try {
   caso('846-ctl31 texto colado no -S passa', 0, ["bash <<'EOF'", "git log -S'git add -A' --oneline", 'EOF'], repo, dados);
   caso('846-ctl32 texto depois de dois-pontos no --pretty passa', 0, ["bash <<'EOF'", "git log --pretty=format:'%h git add -A'", 'EOF'], repo, dados);
   caso('846-ctl33 mensagem com aspa escapada dentro da string passa', 0, js("execSync('git commit -m \"o \\\"x\\\" nao usa git add -A\"')"), repo, dados);
+  caso('846-ctl34 mensagem com aspa escapada e texto depois do -A passa', 0, js('require(\'child_process\').execSync("git commit -m \\"nao use o git add -A nunca\\" a.txt")'), repo, dados);
   caso('846-a27 comando depois da mensagem emendada barra', 2, ["bash <<'EOF'", "git commit -m 'don'\\''t' -m 'x'; git add -A", 'EOF'], repo, dados);
   caso('846-a28 barra dobrada antes da aspa não esconde o comando seguinte', 2, js("x('git log --grep=\"\\\\\"\"; git add -A; echo \"x\"')"), repo, dados);
   caso('846-b23 comentários de bloco e de linha entre os literais barram', 2, js("require('child_process').spawnSync('git', /* [a] */ ['add', // x", "  /* b */ '-A'])"), repo, dados);
@@ -168,9 +169,10 @@ try {
     if (razao < 24) { ok++; console.log('ok   ' + nome); }
     else { falha++; console.log(`FALHA ${nome}: 8x mais texto levou ${razao.toFixed(0)}x mais tempo`); }
   };
-  custo('846-d2 custo de milhares de listas cresce em linha reta', "s.run(['git','add','a.txt']); ", 5000);
+  custo('846-d2 custo de milhares de listas cresce em linha reta', "['git','x'];", 3000);
   custo('846-d3 custo de git em linhas comentadas cresce em linha reta', "#'git'\n", 1000);
   custo('846-d4 custo de chave e comentario na mesma linha cresce em linha reta', "'git',a:1 #", 1000);
+  custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }

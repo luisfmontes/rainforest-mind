@@ -738,6 +738,15 @@ function leitorDeLista(escalar) {
     + ")*(?:(#|\\/[/*])|[rbfu]{0,2}(['\"`])((?:\\\\.|(?!\\2)[^\\\\\\n])*)\\2)", "iy");
 }
 
+/** `indexOf` que reusa a ultima busca da mesma marca: um `git` atras do outro na mesma linha buscava o mesmo fim. */
+function proximaMarca(texto, marca, de, lidos) {
+  const ultima = lidos.get(marca);
+  if (ultima && ultima.de <= de && (ultima.em === -1 || de <= ultima.em)) return ultima.em;
+  const em = texto.indexOf(marca, de);
+  lidos.set(marca, { de, em });
+  return em;
+}
+
 /**
  * Proximo literal da lista a partir de `p` (`{ ini, fim, texto }`, com o miolo) ou null. #801 D3: comentario entre os
  * literais (# do Python e do Ruby, // e bloco do JS) e separador e sai inteiro. O pulo e por indexOf, e `lidos`
@@ -751,7 +760,7 @@ function proximoLiteral(texto, p, leitor, lidos) {
     const s = leitor.exec(texto);
     const fim = leitor.lastIndex;
     const bloco = s && s[1] === "/*";
-    const fimDoComentario = s && s[1] ? texto.indexOf(bloco ? "*/" : "\n", fim) : -1;
+    const fimDoComentario = s && s[1] ? proximaMarca(texto, bloco ? "*/" : "\n", fim, lidos) : -1;
     if (fimDoComentario === -1) {
       lidos.set(p, s && !s[1] ? { ini: fim - 1 - s[3].length, fim, texto: s[3] } : null);
       break;

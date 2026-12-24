@@ -1089,6 +1089,7 @@ gate "846-ctl30 mensagem em \$'...' passa (#846)" 0 "$(b "$(hd 'bash <<'"'"'EOF'
 gate "846-ctl31 texto colado no -S passa (#846)" 0 "$(b "$(hd 'bash <<'"'"'EOF'"'"'' 'git log -S'"'"'git add -A'"'"' --oneline' 'EOF')")"
 gate "846-ctl32 texto depois de dois-pontos no --pretty passa (#846)" 0 "$(b "$(hd 'bash <<'"'"'EOF'"'"'' 'git log --pretty=format:'"'"'%h git add -A'"'"'' 'EOF')")"
 gate "846-ctl33 mensagem com aspa escapada dentro da string passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'execSync('"'"'git commit -m "o \"x\" nao usa git add -A"'"'"')' 'EOF' 'node t.cjs')")"
+gate "846-ctl34 mensagem com aspa escapada e texto depois do -A passa (#846)" 0 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').execSync("git commit -m \"nao use o git add -A nunca\" a.txt")' 'EOF' 'node t.cjs')")"
 gate "846-a27 comando depois da mensagem emendada barra (#846)" 2 "$(b "$(hd 'bash <<'"'"'EOF'"'"'' 'git commit -m '"'"'don'"'"'\'"'"''"'"'t'"'"' -m '"'"'x'"'"'; git add -A' 'EOF')")"
 gate "846-a28 barra dobrada antes da aspa não esconde o comando seguinte (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'x('"'"'git log --grep="\\""; git add -A; echo "x"'"'"')' 'EOF' 'node t.cjs')")"
 gate "846-b23 comentários de bloco e de linha entre os literais barram (#846)" 2 "$(b "$(hd 'cat > t.cjs <<'"'"'EOF'"'"'' 'require('"'"'child_process'"'"').spawnSync('"'"'git'"'"', /* [a] */ ['"'"'add'"'"', // x' '  /* b */ '"'"'-A'"'"'])' 'EOF' 'node t.cjs')")"
