@@ -452,7 +452,7 @@ function main() {
     try {
       conteudo = fs.readFileSync(caminho, "utf8");
     } catch {
-      avisaInativo(`nao consegui ler '${caminho}' (para a mensagem ser conferida, grave o arquivo num comando anterior e passe o caminho sem variavel)`);
+      avisaInativo(`nao consegui ler '${caminho}' (para a mensagem ser conferida, grave o arquivo num comando anterior e passe o caminho absoluto, sem variavel e fora de /tmp)`);
       process.exit(0);
     }
     partes.push(conteudo);

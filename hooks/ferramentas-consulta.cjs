@@ -71,7 +71,9 @@ const DO_SHELL = new Set([
   "jobs", "fg", "bg", "disown", "kill", "shopt", "getopts", "mapfile", "readarray", "ulimit",
   "dirs", "history", "enable", "test", "[", "printf", "true", "false", "pwd",
 ]);
-const NOME_DE_COMANDO = /^[A-Za-z_][A-Za-z0-9_.+-]*$/;
+const NOME_DE_COMANDO = /^[0-9]*[A-Za-z_][A-Za-z0-9_.+-]*$/; // `7z` e `2to3` sim, numero puro nao
+// Os lexers crescem ao quadrado em linha artificial; acima disto (sem os heredocs) o hook se cala.
+const TETO_DA_LINHA = 8000;
 
 /**
  * Tira o corpo de todo heredoc fechado. A mascara dos gates (`mascararCorposDeHeredoc`)
@@ -93,12 +95,23 @@ function semCorposDeHeredoc(comando) {
   return cmd;
 }
 
+/** Indice do segmento que fecha o parentese aberto em `k`; sem fecho, o ultimo. */
+function fechoDoParentese(segmentos, k) {
+  let nivel = 0;
+  for (let j = k; j < segmentos.length; j++) {
+    if (segmentos[j] === "(") nivel++;
+    else if (segmentos[j] === ")" && --nivel === 0) return j;
+  }
+  return segmentos.length - 1;
+}
+
 /**
  * Extrai o primeiro executável de fora do shell que a linha de comando vai rodar.
  *
  * Quem separa a linha sao os mesmos lexers dos gates: aspas, heredoc, wrapper (`sudo`,
  * `timeout`) e atribuicao de env ja vem resolvidos. Aqui se pula o que nao e comando:
- * palavra do shell, funcao definida na propria linha, `${...}`, `((...))` e lista `a=(...)`.
+ * palavra do shell, funcao definida na propria linha e, inteiros ate o fecho, `((...))`,
+ * `[[ ... ]]` e lista `a=(...)`. Subshell dentro de subshell se confunde com `((` e sai calado.
  * `case` encerra a busca: os padroes dele (`a) ...`) se confundem com comando.
  *
  * O extrator anterior separava por espaco e dava `for`, `n=1;` e o corpo do heredoc como
@@ -110,7 +123,11 @@ function extrairExecutavel(comando) {
   try {
     ({ tokensComAspas, posicaoDeComando } = require("./lib/tokens-comando.cjs"));
     const { segmentosComAspas } = require("./lib/cwd-efetivo.cjs");
-    segmentos = segmentosComAspas(semCorposDeHeredoc(comando)).map((s) => s.trim());
+    // `${x%/}` vira `$_`: a chave dela partiria a palavra, e o resto pareceria comando.
+    const semExpansao = (s) => s.replace(/(?<!\\)\$\{[^{}"'\n]*\}/g, "$$_");
+    const linha = semExpansao(semExpansao(semCorposDeHeredoc(comando))); // duas: `${a:-${b}}`
+    if (linha.length > TETO_DA_LINHA) return null;
+    segmentos = segmentosComAspas(linha).map((s) => s.trim());
   } catch {
     return null; // D10: sem as libs, ou com linha que elas nao leem, o hook fica calado
   }
@@ -123,15 +140,23 @@ function extrairExecutavel(comando) {
   });
 
   for (let k = 0; k < segmentos.length; k++) {
-    const [antes2, antes] = [segmentos[k - 2] || "", segmentos[k - 1] || ""];
-    if (antes === "{" && antes2.endsWith("$")) continue;             // ${x%/}
-    if (antes === "(" && (antes2 === "(" || /\w\+?=$/.test(antes2))) continue; // ((n+1)), a=(x y)
+    const [antes, atual] = [segmentos[k - 1] || "", segmentos[k]];
+    if (atual === "(" && (segmentos[k + 1] === "(" || /[\w\]]\+?=$/.test(antes))) { // ((n+1)), a=(x y)
+      k = fechoDoParentese(segmentos, k);
+      continue;
+    }
 
-    const tokens = tokensComAspas(segmentos[k]);
+    // `A="x y" cmd`: o token tem aspas, mas o `NOME=` esta fora delas, e e atribuicao.
+    const tokens = tokensComAspas(atual, { contrabarra: true })
+      .map((t) => (t.q && /^[A-Za-z_]\w*\+?=/.test(atual.slice(t.ini, t.fim)) ? { ...t, q: false } : t));
     const i = posicaoDeComando(tokens);
     if (i === null) continue;
     const alvo = tokens[i].v;
     if (alvo === "case" && !tokens[i].q) return null;
+    if (alvo === "[[") { // `&&`, `||` e `(` partem o teste em varios segmentos
+      while (k < segmentos.length && !/(^|\s)\]\](\s|$)/.test(segmentos[k])) k++;
+      continue;
+    }
     if (DO_SHELL.has(alvo) || funcoes.has(alvo)) continue;
     if (/[\/\\]/.test(alvo) ? /[$`*?{}]/.test(alvo) : !NOME_DE_COMANDO.test(alvo)) continue;
     return alvo;

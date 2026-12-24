@@ -15,7 +15,7 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 O aviso de um gate que deixa o comando passar agora aparece.
 
 - **Aviso com exit 0 chega à tela e ao Claude (#851).** O harness descarta o stderr de hook que libera, então avisos como `gate INATIVO nesta chamada` não eram lidos por ninguém. O despachante agora também os entrega em JSON, em `systemMessage` e `additionalContext`. O veredito e a permissão do comando não mudam.
-- **`ferramentas-consulta` não confunde mais palavra do shell com executável (#853).** `for`, `n=1;`, `$((...))`, função da própria linha e corpo de heredoc saem calados, e o comando de dentro deles é o conferido. Caminho absoluto se confere no disco, e caminho relativo não gera aviso. Em 7 dias de uso, os avisos caíram de 1.637 para 20.
+- **`ferramentas-consulta` não confunde mais palavra do shell com executável (#853).** `for`, `n=1;`, `$((...))`, `[[ ... ]]`, lista `a=(...)`, função da própria linha e corpo de heredoc saem calados, e o comando de dentro deles é o conferido. Caminho absoluto se confere no disco, e caminho relativo não gera aviso. Medido sobre os cerca de 21 mil comandos dos últimos 7 dias, extraídos de novo com o código novo: de 1.637 avisos para 22.
 - **`gate-mensagem-commit` lê `-F /c/...` do Git Bash.** No Windows ele não achava o arquivo e ficava inativo. Quando o arquivo não existe mesmo, o aviso sai uma vez só e diz o que fazer.
 
 ## 2.45.2 — 2026-12-23
