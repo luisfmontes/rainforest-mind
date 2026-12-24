@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.45.1 — 2026-12-23
+
+Só registro; nada muda no uso.
+
+- **As varreduras antigas em `docs/rainforest/varredura/` levam só a contagem de ideias.** Elas traziam id e título de ideias do registro pessoal. A forma é a que o `varrer.cjs` grava desde a 2.42.1.
+
 ## 2.45.0 — 2026-12-23
 
 Cada projeto pode ter uma skill que diz como subir o app, usá-lo e provar que funcionou.
