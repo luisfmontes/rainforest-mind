@@ -71,6 +71,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
 const {
   segmentosComAspas, dialetoDoWrapper, emLeituraAntiga, cwdPorSegmento,
   CD, PUSHD, SET_LOCATION, PUSH_LOCATION,
@@ -93,6 +94,13 @@ const LIMITE_LINHAS = 150;
 // `gitDeHook`: o repositorio medido vem do `cd` do comando (enxertos-fork D5), e a config dele nao
 // pode rodar programa dentro do hook, antes da aprovacao do comando.
 const git = gitDeHook;
+
+// O `main` roda duas vezes por comando liberado (duas-leituras): o aviso sai uma vez so.
+let avisouGitMudo = false;
+function avisaGitMudo(texto) {
+  if (!avisouGitMudo) process.stderr.write(`[gate-mensagem-commit] ${texto} — gate INATIVO nesta chamada.\n`);
+  avisouGitMudo = true;
+}
 
 /**
  * `null` se o segmento tokenizado nao e uma chamada `git commit`; senao os
@@ -462,12 +470,16 @@ function main() {
   }
   if (assunto.endsWith(".")) bloqueia("assunto termina em ponto final");
 
-  const numstatRaw = git(cwdDoRepo, ["diff", "--cached", "--numstat"]);
+  let falha = null;
+  const numstatRaw = git(cwdDoRepo, ["diff", "--cached", "--numstat"], { aoFalhar: (f) => { falha = f; } });
   if (numstatRaw === null) {
-    // Sem resposta do git: ou o cwd nao e repo (silencioso — nao ha o que
-    // avisar), ou o proprio git esta quebrado (avisa e libera mesmo assim).
+    // Sem resposta do git: ou o proprio git esta quebrado, ou so este diff falhou num
+    // repositorio (#849), e nos dois avisa e libera; ou o cwd nao e repo, e nao ha o que
+    // avisar. Quem diz se e repo e o disco: o git ja falhou aqui.
     if (git(cwdDoRepo, ["--version"]) === null && git(process.cwd(), ["--version"]) === null) {
-      process.stderr.write(`[gate-mensagem-commit] git nao respondeu para '${cwdDoRepo}' — gate INATIVO nesta chamada.\n`);
+      avisaGitMudo(`git nao respondeu para '${cwdDoRepo}'`);
+    } else if (fs.existsSync(cwdDoRepo) && acharGitAcima(cwdDoRepo)) {
+      avisaGitMudo(`nao consegui medir o stage de '${cwdDoRepo}' (etapa ${falha.etapa}, status ${falha.status}, sinal ${falha.sinal}, erro ${falha.erro})`);
     }
     process.exit(0);
   }

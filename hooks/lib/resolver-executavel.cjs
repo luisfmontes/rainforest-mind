@@ -155,12 +155,12 @@ function rodarGitDeHook(dir, args, env, opcoes) {
 
 // O nome do filtro é do dono da config e aceita `=`, que o `-c` cortaria: por isso vai por variável.
 // null quando a config não pôde ser lida, ou quando ela tem byte fora do UTF-8: o nome lido seria outro.
-function ambienteSemFiltros(dir, env, opcoes) {
+function ambienteSemFiltros(dir, env, opcoes, falhou) {
   const r = rodarGitDeHook(dir, ['config', '-z', '--name-only', '--get-regexp', '^filter[.]'], env, { ...opcoes, encoding: 'buffer' });
   if (r.status === 1) return env; // nenhum filtro
-  if (r.status !== 0) return null;
+  if (r.status !== 0) return falhou('config', r);
   const texto = r.stdout.toString('utf8');
-  if (!Buffer.from(texto, 'utf8').equals(r.stdout)) return null;
+  if (!Buffer.from(texto, 'utf8').equals(r.stdout)) return falhou('config', r, 'filtro com nome fora do UTF-8');
   const nomes = new Set();
   for (const chave of texto.split('\0')) {
     const m = /^filter[.]([^]*)[.][^.]+$/.exec(chave);
@@ -182,8 +182,13 @@ function ambienteSemFiltros(dir, env, opcoes) {
 /**
  * Roda o git em `dir` sem deixar a config de lá rodar programa. Devolve a saída, ou null se falhar.
  * Com o filtro desligado, arquivo filtrado (LFS) com data mexida aparece como modificado.
+ * `opcoes.aoFalhar` recebe o motivo do null: `etapa` é `config` (leitura dos filtros) ou o subcomando.
  */
-function gitDeHook(dir, args, opcoes = {}) {
+function gitDeHook(dir, args, { aoFalhar, ...opcoes } = {}) {
+  const falhou = (etapa, r, motivo = null) => {
+    if (aoFalhar) aoFalhar({ etapa, status: r.status, sinal: r.signal, erro: r.error ? r.error.code : motivo });
+    return null;
+  };
   let env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0' };
   let i = 0;
   while (args[i] === '-c') i += 2;
@@ -194,11 +199,11 @@ function gitDeHook(dir, args, opcoes = {}) {
     extras.push('--ignore-submodules=dirty');
   }
   if (COMPARA_O_DISCO.has(sub)) {
-    env = ambienteSemFiltros(dir, env, opcoes);
+    env = ambienteSemFiltros(dir, env, opcoes, falhou);
     if (env === null) return null;
   }
   const r = rodarGitDeHook(dir, [...args.slice(0, i + 1), ...extras, ...args.slice(i + 1)], env, opcoes);
-  return r.status === 0 ? r.stdout : null;
+  return r.status === 0 ? r.stdout : falhou(sub, r);
 }
 
 module.exports = { lerPath, resolverExecutavel, caminhoExecutavel, executar, gitDeHook };

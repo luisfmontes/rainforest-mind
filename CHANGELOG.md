@@ -19,6 +19,12 @@ O gate de staging lê melhor o git chamado por lista dentro de script Python, Ru
 - **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
 - **Comentários seguidos não travam mais o gate.** Um script com 28 comentários `/* */` em sequência levava 10 s para ser lido, e o tempo dobrava a cada comentário a mais. Também ficou em linha reta o custo de um script com milhares de `git` antes ou dentro de comentários de linha, que levava 9 s ou mais em 128 KB.
 
+## 2.45.2 — 2026-12-23
+
+O gate de mensagem de commit não desiste mais em silêncio.
+
+- **`gate-mensagem-commit` avisa quando não consegue medir o stage (#849).** Se o `git diff --cached` falha dentro de um repositório (índice corrompido, config inválida, git interrompido), o commit passa como antes, mas o stderr diz `gate INATIVO nesta chamada`, com a etapa, o status, o sinal e o erro do git. Fora de repositório ele continua mudo.
+
 ## 2.45.1 — 2026-12-23
 
 Só registro; nada muda no uso.
