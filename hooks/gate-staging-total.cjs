@@ -382,6 +382,29 @@ function bloqueia(motivo, dir, quem, segmento) {
   process.exit(2);
 }
 
+/** Quantos alvos diferentes (`git -C`, `cd`) o gate consulta numa chamada. */
+const MAX_ALVOS = 10;
+let avisouTeto = false;
+
+/** Raiz do repositorio de `dir`, ou null quando o staging em massa ali nao barra. */
+function raizQueBarra(dir) {
+  const gitDir = git(dir, ["rev-parse", "--git-dir"]);
+  if (gitDir === null) {
+    // Fora de repo git o comando falha sozinho. Mas se o git nao respondeu por
+    // ambiente quebrado, o gate libera FALANDO — foi liberar calado que fez a
+    // bateria do gate-worktree passar verde testando nada, em 2026-08-09.
+    if (git(process.cwd(), ["--version"]) === null) {
+      process.stderr.write(
+        `[gate-staging-total] git nao respondeu para '${dir}' — gate INATIVO nesta chamada.\n`
+      );
+    }
+    return null;
+  }
+  // Worktree linkado e isolado: so o dono escreve la, nao ha alheio para varrer.
+  if (gitDir.replace(/\\/g, "/").includes("/worktrees/")) return null;
+  return git(dir, ["rev-parse", "--show-toplevel"]) || dir;
+}
+
 function main() {
   let ev;
   try {
@@ -416,7 +439,40 @@ function main() {
 
   // Na leitura antiga (D4), chama o segmentador sem o PowerShell, como a base.
   const ehPowerShell = ev.tool_name === "PowerShell" && !emLeituraAntiga();
-  // Um texto, uma passada: segmenta e procura o primeiro segmento que barra.
+  // H1 (rodada 5, lote 3): resolve o cwd efetivo NO SEGMENTO onde o `git
+  // add`/`commit` apareceu, nao o cwd FINAL da linha inteira. Antes disto,
+  // `git add -A && cd <worktree>` no principal fazia o `add` de verdade no
+  // principal, mas o cwd FINAL (depois do `cd`) caia no worktree, e o gate
+  // liberava lendo o lugar errado — o mesmo defeito do H1 no ramo de CLI do
+  // `gate-worktree.cjs`. `dirC` (git -C) vence sempre — nao ha `cd` antes de
+  // `git -C`, e `-C` e explicito. `incerto` (cd variavel, subshell, `~` no
+  // comeco, `popd` sem `pushd`) = conservadorismo: usa o cwd inicial, evitando
+  // decidir por adivinhacao.
+  // #746: na leitura antiga o segmentador e o do bash, mas no PowerShell o pipeline move.
+  // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
+  const cwds = new Map();
+  const raizes = new Map();
+  function ondeBarra(texto, idx, dirC) {
+    let dir = dirC;
+    if (!dir) {
+      if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
+      const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
+      dir = doSegmento.incerto ? cwdDoEvento : doSegmento.cwd;
+    }
+    if (raizes.has(dir)) return raizes.get(dir);
+    // Cada alvo novo chama o git. Com 50 `-C` que nao resolvem o hook passaria do prazo dele, e hook que estoura libera
+    // tudo: depois do teto so o diretorio da sessao ainda e consultado, e o gate diz que parou.
+    if (raizes.size >= MAX_ALVOS && dir !== cwdDoEvento) {
+      if (!avisouTeto) process.stderr.write(`[gate-staging-total] mais de ${MAX_ALVOS} alvos sem staging a barrar — os seguintes nao foram conferidos.\n`);
+      avisouTeto = true;
+      return null;
+    }
+    raizes.set(dir, raizQueBarra(dir));
+    return raizes.get(dir);
+  }
+  // Um texto, uma passada: segmenta e procura o primeiro segmento que barra. O segmento cujo alvo nao
+  // barra (`ondeBarra` nulo) nao encerra a busca (#846 D6): `git -C nao_existe add -A` escondia o
+  // `git add -A` da linha seguinte.
   function procurarMotivo(texto) {
     // Issue #261 (segundo sintoma da #258): o -C explicito de um segmento
     // ANTERIOR (ex.: `git -C <outro-repo> add f2.txt; iex "$cmd"`) nao pode
@@ -432,14 +488,17 @@ function main() {
       if (!g) continue;
       if (g.dirC) ultimoDirC = g.dirC;
       if (g.incerto) {
-        return {
+        const toplevel = ondeBarra(texto, idx, ultimoDirC);
+        if (toplevel) return {
           motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
             "conteudo nao resolvivel — pode esconder git add -A/commit -a",
-          dirC: ultimoDirC, indiceSegmento: idx, texto, segs,
+          toplevel, segmento: segs[idx],
         };
+        continue;
       }
       const m = motivoDe(g);
-      if (m) return { motivo: m, dirC: g.dirC, indiceSegmento: idx, texto, segs };
+      const toplevel = m && ondeBarra(texto, idx, g.dirC);
+      if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
     }
     return null;
   }
@@ -450,46 +509,21 @@ function main() {
   // `awk -f`, `sed -f`, `lua`, `php` levam o `git add -A` dentro de string de
   // outra linguagem, que a leitura como shell nao ve. O comprimento nao muda.
   const cmdSoGit = mascararCorposDeHeredoc(cmd, { scriptNaoShell: true, soGitNoAnalisado: true });
-  const achado = procurarMotivo(cmdParaAnalise) || procurarMotivo(cmdSoGit);
-  const motivo = achado ? achado.motivo : null;
-  const dirC = achado ? achado.dirC : null;
-  const indiceSegmento = achado ? achado.indiceSegmento : null;
-  if (!motivo) process.exit(0);
-
-  // H1 (rodada 5, lote 3): resolve o cwd efetivo NO SEGMENTO onde o `git
-  // add`/`commit` apareceu, nao o cwd FINAL da linha inteira. Antes disto,
-  // `git add -A && cd <worktree>` no principal fazia o `add` de verdade no
-  // principal, mas o cwd FINAL (depois do `cd`) caia no worktree, e o gate
-  // liberava lendo o lugar errado — o mesmo defeito do H1 no ramo de CLI do
-  // `gate-worktree.cjs`. `dirC` (git -C) vence sempre — nao ha `cd` antes de
-  // `git -C`, e `-C` e explicito. `incerto` (cd variavel, subshell, `~` no
-  // comeco, `popd` sem `pushd`) = conservadorismo: usa o cwd inicial, evitando
-  // decidir por adivinhacao.
-  // #746: na leitura antiga o segmentador e o do bash, mas no PowerShell o pipeline move.
-  const porSegmento = cwdPorSegmento(achado.texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
-  const doSegmento = porSegmento[indiceSegmento] || { cwd: cwdDoEvento, incerto: true };
-  const dir = dirC || (doSegmento.incerto ? cwdDoEvento : doSegmento.cwd);
-  const gitDir = git(dir, ["rev-parse", "--git-dir"]);
-  if (gitDir === null) {
-    // Fora de repo git o comando falha sozinho. Mas se o git nao respondeu por
-    // ambiente quebrado, o gate libera FALANDO — foi liberar calado que fez a
-    // bateria do gate-worktree passar verde testando nada, em 2026-08-09.
-    if (git(dir, ["--version"]) === null && git(process.cwd(), ["--version"]) === null) {
-      process.stderr.write(
-        `[gate-staging-total] git nao respondeu para '${dir}' — gate INATIVO nesta chamada.\n`
-      );
-    }
-    process.exit(0);
-  }
-  // Worktree linkado e isolado: so o dono escreve la, nao ha alheio para varrer.
-  if (gitDir.replace(/\\/g, "/").includes("/worktrees/")) process.exit(0);
-
-  const toplevel = git(dir, ["rev-parse", "--show-toplevel"]) || dir;
+  // #846 (D6): as mesmas duas, com a chave e o separador da mensagem como estao no script. Trocados por
+  // `_`, o "-A" de `git add {dir} -A` aparece, mas o de `git add -A{x}` some. Barra se qualquer uma barrar.
+  const intactas = { scriptNaoShell: true, chavesIntactas: true };
+  const leituras = new Set([
+    cmdParaAnalise, cmdSoGit,
+    mascararCorposDeHeredoc(cmd, intactas), mascararCorposDeHeredoc(cmd, { ...intactas, soGitNoAnalisado: true }),
+  ]);
+  let achado = null;
+  for (const texto of leituras) if ((achado = procurarMotivo(texto))) break;
+  if (!achado) process.exit(0);
 
   bloqueia(
-    motivo, toplevel,
+    achado.motivo, achado.toplevel,
     ev.agent_id ? `${ev.agent_type || "?"} (${ev.agent_id})` : "janela principal",
-    achado.segs[indiceSegmento],
+    achado.segmento,
   );
 }
 

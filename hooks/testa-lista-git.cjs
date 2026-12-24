@@ -162,6 +162,19 @@ try {
   caso('846-b25 separador na mensagem em lista não esconde o -a', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'notas (v2); fim\',\'-a\'])'), repo, dados);
   caso('846-b26 interpolação em argumento da lista antes do -A barra', 2, rb('system(\'git\', \'add\', "#{dir}", \'-A\')'), repo, dados);
   caso('846-ctl35 apóstrofo emendado por aspas escapadas numa string passa', 0, py('import os', 'os.system("git commit -m \'don\'\\"\'\\"\'t git add -A\'")'), repo, dados);
+  caso('846-a34 -C com interpolação que não resolve não esconde o comando seguinte', 2, py('import os', 'for d in r:', '    os.system(f"git -C {d} add -A")', 'os.system("git add -A")'), repo, dados);
+  caso('846-a35 interpolação colada no -A barra', 2, py('import os', 'os.system(f"git add -A{x}")'), repo, dados);
+  caso('846-a36 -C que não resolve não esconde o comando da linha seguinte', 2, py('import os', 'os.system("git -C nao_existe add -A")', 'os.system("git add -A")'), repo, dados);
+  caso('846-a37 -C que não resolve não esconde o comando seguinte no shell', 2, ['git -C nao_existe add -A; git add -A'], repo, dados);
+  caso('846-a38 GIT maiúsculo na mensagem com shell=True barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'x && GIT add -A\'], shell=True)'), repo, dados);
+  caso('846-a39 doze -C que não resolvem não escondem o git add -A da sessão', 2, ['git -C nao1 add -A; git -C nao2 add -A; git -C nao3 add -A; git -C nao4 add -A; git -C nao5 add -A; git -C nao6 add -A; git -C nao7 add -A; git -C nao8 add -A; git -C nao9 add -A; git -C nao10 add -A; git -C nao11 add -A; git -C nao12 add -A; git add -A'], repo, dados);
+  caso('846-b27 interpolação colada no -A em lista barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'add\',\'-A{}\'.format(x)])'), repo, dados);
+  caso('846-b28 chave colada no -A em script de Lua barra', 2, ['lua - <<\'LUA\'', 'os.execute("git add -A{}")', 'LUA'], repo, dados);
+  caso('846-b29 parêntese no nome do arquivo não esconde o -A', 2, py('import subprocess', 'subprocess.run([\'git\',\'add\',\'a(1).txt\',\'-A\'])'), repo, dados);
+  caso('846-ctl36 caminho relativo com interpolação em lista passa', 0, py('import subprocess', 'subprocess.run([\'git\',\'add\',f\'./{d}\'])'), repo, dados);
+  caso('846-ctl37 -C com interpolação que não resolve sozinho passa', 0, py('import os', 'os.system(f"git -C {d} add -A")'), repo, dados);
+  caso('846-ctl38 caminho que começa por interpolação passa', 0, py('import os', 'os.system(f"git add {d}/a.txt")'), repo, dados);
+  caso('846-ctl39 mensagem em f-string que cita git add -A passa', 0, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',f\'x {a}; git add -A\'])'), repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
     const corpo = py(trecho.repeat(n)).join('\n');

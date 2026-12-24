@@ -788,7 +788,8 @@ const TEXTO_COLADO = /^(?:-[a-z]*m|--(?:message|grep)=)/;
  * quebras de linha, virgulas, colchetes, chaves, parenteses, comentario de bloco e
  * chave de objeto (`args:`), comentario de linha inteiro (`#`, `//`), outro literal
  * completo de mesma aspa na abertura e no fechamento. Devolve `{ ini, fim, conteudos }`:
- * o intervalo inteiro e o miolo de cada literal (e, por ultimo, onde comeca a mensagem com aspa dentro).
+ * o intervalo inteiro e, de cada literal, inicio e fim do miolo e onde comeca a mensagem com aspa dentro (senao
+ * Infinity).
  * Do programa so as tres letras `git` ficam visiveis, o `argv[0]` repetido (`execvp('git', ['git', ...])`) sai, e a lista
  * de palavras do Ruby (`%w[git add -A]`) tambem conta, em qualquer posicao (#801).
  */
@@ -821,7 +822,7 @@ function trechosDeListaGit(texto) {
       if (comAspa && !colado) break;
       anterior = s.texto;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
-      if (!(primeiro && NOME_GIT.test(s.texto))) conteudos.push([s.ini, s.fim - 1, comAspa ? s.ini + colado[0].length : Infinity, colado]);
+      if (!(primeiro && NOME_GIT.test(s.texto))) conteudos.push([s.ini, s.fim - 1, comAspa ? s.ini + colado[0].length : Infinity]);
       primeiro = false;
       fim = s.fim;
     }
@@ -875,7 +876,7 @@ function fimDoComando(texto, p, fimDaString, abre) {
  * Comprimento preservado; as quebras de linha de
  * fora da lista tambem.
  */
-function mascaraSoGit(trecho) {
+function mascaraSoGit(trecho, chavesIntactas) {
   const chars = trecho.replace(/[^\n]/g, " ").split("");
   const re = /\bgit\b[^'"`;|&)\n]*/g;
   // Strings na ordem do texto (so as de aspa tripla e crase atravessam linha): dizem onde fecha a string em
@@ -886,8 +887,9 @@ function mascaraSoGit(trecho) {
   let m;
   while ((m = re.exec(trecho)) !== null) {
     // Interpolacao (#{dir}, ${dir}, {dir}) e argumento: as chaves saem como `_`, senao o segmentador partia o
-    // comando no `}` e o "-A" que vinha depois se perdia. Chave com git dentro e bloco e fica.
-    const visivel = m[0].replace(/\{(?![^{}]*\bgit\b)[^{}]*\}/g, (g) => "_" + g.slice(1, -1) + "_");
+    // comando no `}` e o "-A" que vinha depois se perdia. A troca esconde o "-A" colado nela (`-A{x}`) e junta os
+    // blocos de `if (1) {git status} else {git add -A}`: o staging le tambem com `chavesIntactas` (#846 D6).
+    const visivel = chavesIntactas ? m[0] : m[0].replace(/\{[^{}]*\}/g, (g) => "_" + g.slice(1, -1) + "_");
     for (let k = 0; k < visivel.length; k++) chars[m.index + k] = visivel[k];
     while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
     const aspa = volta && volta.index < m.index ? volta[1] || volta[2] : "";
@@ -907,12 +909,14 @@ function mascaraSoGit(trecho) {
     // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
     // partiria a de fora.
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
-    for (const [a, z, mensagem, colado] of lista.conteudos) {
+    for (const [a, z, mensagem] of lista.conteudos) {
       // #846 D2: mensagem com aspa dentro ("don't use git add -A") conta como um argumento, sem ser lida;
-      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco. Separador do shell na mensagem
-      // ("a (b); c") sai como `_`, senao parte o comando. Nos outros argumentos, e com git na mensagem, fica:
-      // com `shell: true`, ['git','status','&&','git','add','-A'] sao dois comandos.
-      const separador = colado && !/\bgit\b/.test(trecho.slice(a, z)) ? /[{}();|&]/ : /[{}]/;
+      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco. Chave e separador do shell num
+      // argumento ("a (b); c") saem como `_`, senao partem o comando. Com `shell: true` eles separam de verdade
+      // (['git','status','&&','git','add','-A']), e quem ve isso e a leitura com `chavesIntactas` (D6).
+      // A string com prefixo do Python (f'./{d}') nao era lida na 2.45.3; nela a troca vale nas duas leituras.
+      const comoEsta = chavesIntactas && !/[a-z]['"]$/i.test(trecho.slice(Math.max(0, a - 2), a));
+      const separador = comoEsta ? /(?!)/ : /[{}();|&]/;
       for (let k = a; k < z; k++) chars[k] = k >= mensagem ? (k === mensagem && k > a ? " " : "_") : trecho[k] === "\n" ? " " : separador.test(trecho[k]) ? "_" : trecho[k];
     }
   }
@@ -1559,8 +1563,8 @@ function mascararCorposDeHeredoc(cmd, opcoes = {}) {
       const corpo = fora.slice(inicio, fimDoHeredoc);
       let mascarado = null;
       if (classe === "inerte") mascarado = corpo.replace(/[^\n]/g, " ");
-      else if (classe === "naoshell") mascarado = soGit ? mascaraSoGit(corpo) : corpo.replace(/[^\n]/g, " ");
-      else if (soGit && opcoes.soGitNoAnalisado === true) mascarado = mascaraSoGit(corpo);
+      else if (classe === "naoshell") mascarado = soGit ? mascaraSoGit(corpo, opcoes.chavesIntactas) : corpo.replace(/[^\n]/g, " ");
+      else if (soGit && opcoes.soGitNoAnalisado === true) mascarado = mascaraSoGit(corpo, opcoes.chavesIntactas);
       if (mascarado !== null) fora = fora.slice(0, inicio) + mascarado + fora.slice(fimDoHeredoc);
     }
     de = Math.max(fimDoHeredoc, i + 2);
