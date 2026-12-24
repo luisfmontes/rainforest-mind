@@ -1276,7 +1276,8 @@ function cwdDeUmSegmento(seg, estado, ehPowerShell) {
       // `git -C X status && codex exec` roda o `codex` no cwd do shell,
       // nunca em X.
       const cwdSegmento = path.resolve(mov.cwd, p);
-      return { seg, cwd: cwdSegmento, incerto: estado.incerto, estouro: estado.estouro };
+      // `cwdDoShell` e o diretorio sem o `-C`, para quem resolve o `-C` por conta propria (#846).
+      return { seg, cwd: cwdSegmento, cwdDoShell: mov.cwd, incerto: estado.incerto, estouro: estado.estouro };
     }
   }
 

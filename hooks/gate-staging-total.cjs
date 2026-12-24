@@ -444,23 +444,25 @@ function main() {
   // `git add -A && cd <worktree>` no principal fazia o `add` de verdade no
   // principal, mas o cwd FINAL (depois do `cd`) caia no worktree, e o gate
   // liberava lendo o lugar errado — o mesmo defeito do H1 no ramo de CLI do
-  // `gate-worktree.cjs`. `dirC` (git -C) vence sempre — nao ha `cd` antes de
-  // `git -C`, e `-C` e explicito. `incerto` (cd variavel, subshell, `~` no
-  // comeco, `popd` sem `pushd`) = conservadorismo: usa o cwd inicial, evitando
-  // decidir por adivinhacao.
+  // `gate-worktree.cjs`. `dirC` (git -C) vence o cwd do segmento; o relativo do
+  // primeiro alvo e lido da pasta em que o hook roda, mesmo com `cd` antes.
+  // `incerto` (cd variavel, subshell, `~` no comeco, `popd` sem `pushd`) =
+  // conservadorismo: usa o cwd inicial, evitando decidir por adivinhacao.
   // #746: na leitura antiga o segmentador e o do bash, mas no PowerShell o pipeline move.
   // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
   const cwds = new Map();
   const raizes = new Map();
   function ondeBarra(texto, idx, dirC, pulou) {
     let dir = dirC;
-    if (!dir) {
+    // Depois de um alvo pulado, o `-C` relativo tambem segue o `cd` da linha: `cd <worktree> && git add -A &&
+    // git -C . commit -am x` roda no worktree. O primeiro alvo continua julgado como sempre foi.
+    if (!dir || (pulou && !path.isAbsolute(dir))) {
       if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
       const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
       // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
       // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
       if (pulou && doSegmento.incerto) return null;
-      dir = doSegmento.incerto ? cwdDoEvento : doSegmento.cwd;
+      dir = dirC ? path.resolve(doSegmento.cwdDoShell || doSegmento.cwd, dirC) : doSegmento.incerto ? cwdDoEvento : doSegmento.cwd;
     }
     if (raizes.has(dir)) return raizes.get(dir);
     // Cada alvo novo chama o git. Com 50 `-C` que nao resolvem o hook passaria do prazo dele, e hook que estoura libera

@@ -24,7 +24,7 @@ function caso(nome, esperado, linhas, repo, dados) {
   const payload = JSON.stringify({ cwd: repo, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } });
   const env = { ...process.env, RFM_ROOT: dados };
   delete env.CLAUDE_PROJECT_DIR;
-  const r = spawnSync(process.execPath, [GATE], { input: payload, env, encoding: 'utf8', timeout: 20000, windowsHide: true });
+  const r = spawnSync(process.execPath, [GATE], { input: payload, cwd: repo, env, encoding: 'utf8', timeout: 20000, windowsHide: true });
   if (r.status === esperado) { ok++; console.log(`ok   ${nome} (exit ${r.status})`); }
   else { falha++; console.log(`FALHA ${nome}: esperava ${esperado}, veio ${r.status}`); }
 }
@@ -184,6 +184,12 @@ try {
   caso('846-ctl42 worktree criado no próprio comando passa', 0, [`git worktree add ${novo} && git -C ${novo} add -A && (cd ${novo} && git commit -am x)`], repo, dados);
   caso('846-a40 voltar do worktree isolado para o principal barra', 2, [`cd ${wt} && git add -A && cd ${principal} && git add -A`], repo, dados);
   caso('846-a41 -C em worktree isolado não esconde o add no principal', 2, [`git -C ${wt} add -A; git add -A`], repo, dados);
+  fs.mkdirSync(path.join(repo, 'sub'), { recursive: true });
+  caso('846-ctl44 -C relativo depois do add em worktree isolado passa', 0, [`cd ${wt} && git add -A && git -C . commit -am x`], repo, dados);
+  caso('846-ctl45 -C relativo em script depois do cd para o worktree passa', 0, [`cd ${wt} && python - <<'PY'`, 'import subprocess', "subprocess.run(['git','add','-A'])", "subprocess.run(['git','-C','.','commit','-am','x'])", 'PY'], repo, dados);
+  caso('846-a42 -C relativo do principal depois do worktree isolado barra', 2, [`git -C ${wt} add -A; git -C sub add -A`], repo, dados);
+  caso('846-a43 -C do principal em grupo depois do worktree isolado barra', 2, [`cd ${wt} && git add -A; (git -C ${principal} add -A)`], repo, dados);
+  caso('846-a44 primeiro alvo com -C relativo é julgado na pasta da sessão, como na 2.45.3', 2, [`cd ${wt} && git -C . add -A`], repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
     const corpo = py(trecho.repeat(n)).join('\n');
