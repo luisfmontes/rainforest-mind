@@ -40,3 +40,9 @@ Liberar a nona revisão (`estado.cjs liberar --estagio revisar --rodada-extra`),
 "Q1 A: libero a 9ª revisão, e ela é a última. Use a regra de parada que a outra sessão passou. Se aprovar, siga até o merge com CI verde. Se reprovar, pare e me traga o achado, sem outro conserto. Q2: vira Issue depois do merge, sem outro PR agora."
 
 A regra de parada: a nona revisão só reprova se o código bloquear trabalho legítimo que a `main` libera, deixar passar comando comum que a `main` bloqueia, ou falhar nas três formas da #846. Forma rara e furo que já existe na `main` não reprovam e vão para Issue.
+
+## Depois da nona revisão, 2026-12-24
+
+A nona revisão aprovou, com quatro achados de baixa severidade. O CI do PR 858 então recusou uma linha de teste: o caso `846-ctl45` de `testa-gate-staging-total.sh` citava `python` pelo nome depois de `&&`. A linha foi quebrada em duas (8cc03dc6), sem mudar o código do gate, e o CI ficou verde.
+
+Perguntado se liberava uma revisão só dessa linha (opção A, a recomendada: aprovando, merge; reprovando, parar e trazer o achado), o Luís respondeu: "recomendado".
