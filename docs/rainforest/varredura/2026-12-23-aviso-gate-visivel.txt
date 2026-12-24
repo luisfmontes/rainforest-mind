@@ -1,0 +1,134 @@
+Data: 2026-12-23
+Termos: ferramentas-consulta, systemMessage, additionalContext, despachante, nao encontrado
+
+$ gh issue list --state all --search "ferramentas-consulta" --limit 200 --json number,title,state
+[{"number":853,"state":"OPEN","title":"ferramentas-consulta diz que palavra do shell é executável que não existe"},{"number":614,"state":"CLOSED","title":"gate-fechar-issue: Issue citada por URL de outro repo é consultada no repo do comando"},{"number":594,"state":"CLOSED","title":"gate-fechar-issue: temMarcadorEvidencia consulta a Issue no cwd do hook e lê erro como falta de evidência"},{"number":208,"state":"CLOSED","title":"testa-ferramentas-consulta.sh reprova quando o ambiente esta lento: nao tem caso para o caminho 'sem garantia'"},{"number":76,"state":"CLOSED","title":"A regra 14 descobre ferramenta ausente tropecando: falta um catalogo do que existe na maquina"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"}]
+
+
+$ gh issue list --state all --search "systemMessage" --limit 200 --json number,title,state
+[{"number":851,"state":"OPEN","title":"Aviso de gate que sai 0 vai para o stderr e ninguém vê"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"}]
+
+
+$ gh issue list --state all --search "additionalContext" --limit 200 --json number,title,state
+[{"number":810,"state":"CLOSED","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"},{"number":240,"state":"CLOSED","title":"Triagem de achado mora em slash command e nunca chega a sessao: todo defeito sai pela porta do plantio"},{"number":430,"state":"CLOSED","title":"Fluxo pulado: escalar o aviso-fluxo para bloqueio com caminho leve declarado"},{"number":81,"state":"CLOSED","title":"testa-orcamento.sh mede a mesa, nao o repo: verde no CI e vermelho local pelo mesmo commit"}]
+
+
+$ gh issue list --state all --search "despachante" --limit 200 --json number,title,state
+[{"number":851,"state":"OPEN","title":"Aviso de gate que sai 0 vai para o stderr e ninguém vê"},{"number":811,"state":"CLOSED","title":"Cada chamada de ferramenta cria de 8 a 16 processos node só com os hooks do plugin"},{"number":61,"state":"CLOSED","title":"Estende #21: o agente nao burla o criterio — ele o SUBSTITUI por um mais barato e devolve com o numero do original"},{"number":3,"state":"CLOSED","title":"conferir esta vermelho desde 11/08 e nao tem como ficar verde: 35 abertas sem gancho, e o reparar recusa sem texto a mao"}]
+
+
+$ gh issue list --state all --search "nao encontrado" --limit 200 --json number,title,state
+[{"number":853,"state":"OPEN","title":"ferramentas-consulta diz que palavra do shell é executável que não existe"},{"number":723,"state":"CLOSED","title":"gate-publicacao: mensagem não nomeia o remoto público e ignora upstream só-fetch em fork"},{"number":641,"state":"CLOSED","title":"veredito-revisor nao grava quando o fluxo mora em outro repositorio que o da sessao"},{"number":709,"state":"CLOSED","title":"conferir-busca: linha de continuação de item do busca: escapa da conferência"},{"number":707,"state":"CLOSED","title":"gate-publicacao não confere gh api, gh release e gh gist"},{"number":475,"state":"CLOSED","title":"testa-conferir-fluxo 13c intermitente na CI: mutacao vira 'pulada (corte de shell)'"},{"number":377,"state":"CLOSED","title":"CI das baterias encostou no teto de 35 min: a suite precisa ficar mais barata"},{"number":589,"state":"CLOSED","title":"conferir-mutacao: placar do cargo test nao reconhecido, vermelho legitimo vira 'pulada (corte de shell)' e trava o verificar"},{"number":281,"state":"CLOSED","title":"catraca de mutacao sai 0 quando nenhuma mutacao declarada foi aplicada"},{"number":340,"state":"CLOSED","title":"veredito grava caminho absoluto do transcrito (pasta pessoal) no estado versionado — repo público"},{"number":446,"state":"CLOSED","title":"Bateria grava user.email t@t no .git/config do repositorio real"},{"number":254,"state":"CLOSED","title":"Catraca de mutacao: 'pulada' fecha o verificar como se fosse medida"},{"number":379,"state":"CLOSED","title":"verificar não fecha em monorepo: a catraca roda toda bateria com --raiz na raiz do repo"},{"number":329,"state":"CLOSED","title":"veredito-revisor nao grava quando o estado do fluxo mora so no worktree"},{"number":218,"state":"CLOSED","title":"estado.cjs ignora flag desconhecida em silêncio: --dry-run em marcar gravou design aprovado"},{"number":208,"state":"CLOSED","title":"testa-ferramentas-consulta.sh reprova quando o ambiente esta lento: nao tem caso para o caminho 'sem garantia'"},{"number":143,"state":"CLOSED","title":"Os guardas medem o repositorio do cwd da sessao, nao o worktree onde a operacao roda — tres ocorrencias no mesmo dia"},{"number":221,"state":"CLOSED","title":"saude.cjs quebra com 'path argument undefined' quando ha duas config dirs e a versao do repo esta a frente da instalada"},{"number":257,"state":"CLOSED","title":"Portaria: autorizacao de subagente exige a palavra exata e culpa o estagio quando o usuario erra a digitacao"},{"number":100,"state":"CLOSED","title":"execSync com valor interpolado em setup.cjs e slug sem validacao em estado.cjs — vizinhos da #89"}]
+
+
+$ gh pr list --state all --search "ferramentas-consulta" --limit 200 --json number,title,state
+[{"number":615,"state":"MERGED","title":"Lote A: saude, gate-fechar-issue e esperar-ci sem falso alarme (2.0.5)"},{"number":242,"state":"MERGED","title":"Zerar Issues, rodada 2: as 6 que faltavam e as 6 novas (1.12.0)"},{"number":24,"state":"MERGED","title":"A captura passa a ser nossa, e a memoria passa a ter projeto"}]
+
+
+$ gh pr list --state all --search "systemMessage" --limit 200 --json number,title,state
+[{"number":767,"state":"MERGED","title":"Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0)"},{"number":90,"state":"MERGED","title":"Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo"},{"number":94,"state":"MERGED","title":"Versao 0.76.0: a abertura passa a aparecer, e o \"somente leitura\" passa a ser verdade"}]
+
+
+$ gh pr list --state all --search "additionalContext" --limit 200 --json number,title,state
+[{"number":817,"state":"MERGED","title":"Memória do subagente chega no modo automático (2.34.0)"},{"number":821,"state":"MERGED","title":"Abertura fora de git e aviso de revisão só no repo do plugin (2.35.0)"},{"number":595,"state":"MERGED","title":"Apoio ao dev, lote 3: baterias pelo diff, duplicata, regras com id, co-mudanca (1.77.0)"},{"number":593,"state":"MERGED","title":"Apoio ao dev, lote 2: veredito coerente, prova que roda, limpeza com prova (1.76.0)"},{"number":90,"state":"MERGED","title":"Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo"},{"number":94,"state":"MERGED","title":"Versao 0.76.0: a abertura passa a aparecer, e o \"somente leitura\" passa a ser verdade"},{"number":177,"state":"MERGED","title":"Fluxo 12: régua absorve o bar.md de mecanismos e o preflight de renderização"},{"number":85,"state":"MERGED","title":"Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79)"}]
+
+
+$ gh pr list --state all --search "despachante" --limit 200 --json number,title,state
+[{"number":843,"state":"MERGED","title":"Gates do PreToolUse rodam num processo só (2.44.0)"},{"number":844,"state":"MERGED","title":"Config do repositório não roda programa nos hooks (2.44.1)"},{"number":852,"state":"MERGED","title":"Gate de mensagem avisa quando não mede o stage (2.45.2)"},{"number":823,"state":"MERGED","title":"Gates do PreToolUse só nas ferramentas que examinam (2.36.0)"},{"number":841,"state":"MERGED","title":"Trava do orquestrador recusa uma vez e pede despacho (2.43.0)"},{"number":415,"state":"MERGED","title":"/transferir claude: a sessão muda de conta com o contexto inteiro (1.42.0)"}]
+
+
+$ gh pr list --state all --search "nao encontrado" --limit 200 --json number,title,state
+[{"number":454,"state":"MERGED","title":"buscar --projeto aceita caminho de worktree e barra final (1.53.1)"},{"number":205,"state":"MERGED","title":"Issue #189: conferir-versao olha o numero declarado e nao sai 0 sem ter medido"},{"number":69,"state":"MERGED","title":"Trava de encoding: conferir-encoding.cjs pega mojibake, BOM e CRLF em arquivo rastreado"},{"number":111,"state":"MERGED","title":"Fecha #110: o batedor volta a enxergar as 202 ideias e observacoes abertas"},{"number":139,"state":"MERGED","title":"Gate de worktree: decidir escrita por token, e isentar o scratchpad da sessao"},{"number":8,"state":"MERGED","title":"Regra 17 estava cega por construcao: o pid gravado era uma shell efemera"},{"number":109,"state":"MERGED","title":"Fecha #93: a régua do batedor passa a medir a trilha da âncora — instalar, enxertar, ler"}]
+
+
+$ git ls-remote --heads origin | grep -F "ferramentas-consulta"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "systemMessage"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "additionalContext"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "despachante"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "nao encontrado"
+(vazio)
+
+$ git log --all --grep="ferramentas-consulta" --oneline
+417d6e48b CI: a bateria do ferramentas-consulta mede o contrato, nao a velocidade do runner
+c90a0c302 Revisar: REPROVADO com 5 achados; executar reaberto
+51d0afcef Tarefa 13: ferramentas-consulta com timeout configurável e testes de incerteza
+889ff9c94 Fecha #76: a janela sabe que a ferramenta falta antes de tentar (#116)
+56ea03ccf Fecha #76: a janela sabe que a ferramenta falta antes de tentar (#116)
+
+$ git log --all --grep="systemMessage" --oneline
+081b6cf16 Batedor: seis repos indicados — e o gate-worktree e cego para CLI de agente externa
+9980cac0d Batedor: seis repos indicados — e o gate-worktree e cego para CLI de agente externa
+980d99fbd Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+11d72093f Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+f6d4552c6 Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+3ee8b32f0 Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+
+$ git log --all --grep="additionalContext" --oneline
+8b0f58f2 Memória do subagente chega no modo automático (2.34.0) (#817)
+19027372 mod: relogio de jornada e janela parada na faixa, com nota da regra 8
+36e24861 memoria-sessao: trava o orcamento do bloco de memoria com aviso no topo
+a446e0f7 integra tarefa 2: orcamento --agregado mede o SessionStart inteiro
+55e396a6 orcamento: modo --agregado mede o teto real do SessionStart inteiro (Tarefa 2)
+63db97b6 design: guias e sensores, cinco enxertos do Harness Engineering
+a1df23e8 Consertar regressão em dubliador-llm-ok e adicionar medição com escada
+980d99fb Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+11d72093 Versao 0.76.0: a abertura passa a aparecer, e o "somente leitura" passa a ser verdade (#94)
+f6d4552c Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+3ee8b32f Abertura: os hooks passam a pintar na tela, nao so no contexto do modelo (#90)
+d9cb884f Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79) (#85)
+9b7ee00d Orcamento: a bateria passa a medir o repositorio, e a folga se declara antes de acabar (#81 #79) (#85)
+e1d2592c A captura passa a ser nossa, e a memoria passa a ter projeto (#24)
+bfc034d2 A captura passa a ser nossa, e a memoria passa a ter projeto (#24)
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+fc133403 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+68d788d5 O radar para de cobrar quando nao deve: as duas isencoes da regra 3 saem da prosa e viram decisao do hook (#12)
+5e576099 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
+d5261da4 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
+7bad9650 Corrige o que o ECC injeta na abertura: nao e o caminho, e nada
+83a1ace7 Corrige o que o ECC injeta na abertura: nao e o caminho, e nada
+b76f04f7 v0.48.0: a regra passa a chegar — JSON no emissor e orcamento de 8 KB
+67364007 v0.48.0: a regra passa a chegar — JSON no emissor e orcamento de 8 KB
+
+$ git log --all --grep="despachante" --oneline
+0c1b31a2 Config do repositório não roda programa nos hooks (2.44.1) (#844)
+c55677ed Gates do PreToolUse rodam num processo só (2.44.0) (#843)
+dc439026 /transferir claude: a sessão muda de conta com o contexto inteiro (1.42.0) (#415)
+8dc61f55 Batedor: despachante central — 2 repos, nenhum passou; orchestrator-kit colide MCP, claude-projects é job-runner
+ff22b655 Batedor: despachante central — 2 repos, nenhum passou; orchestrator-kit colide MCP, claude-projects é job-runner
+
+$ git log --all --grep="nao encontrado" --oneline
+f88856f1 Órfão da /conta, Repo: no revisor e vigias no /saude (2.3.2) (#643)
+3aa88c46 buscar --projeto aceita caminho de worktree e barra final; versao 1.53.1 (#454)
+039e1d04 fluxo memoria-reconciliacao: verificar fecha ok, 9 de 9 criterios
+ea47cb92 plano: as mutacoes viram literais que a catraca aplica, e o canonico absorve as emendas
+13b552c6 Titulo da sessao marca se o fluxo fechou ou onde parou (#274)
+e79236ff Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador (#271)
+ef77e1e2 A portaria de subagente vale em toda sessao (fecha a decisao 1 da #241) (#255)
+757fa0da Tarefa 9 (D9, Issue #192): mutacoes do plano viram executavel
+134780c2 Vigias: README documenta a porta unica e as duas linhas novas do /saude
+9bcbb1a2 Vigias: README documenta a porta unica e as duas linhas novas do /saude
+6adc5553 Fluxo 9: parser de `tools:` passa a ter TRES estados — o critico da rodada 2
+e1274286 Fluxo 9: parser de `tools:` passa a ter TRES estados — o critico da rodada 2
+29a8e8e7 Fluxo 9: executar refechado ok apos o conserto dos 2 criticos
+99a83dbe Fluxo 9: executar refechado ok apos o conserto dos 2 criticos
+df8fafdf Tarefa 3: Nucleo de portaria — decisao fail-closed + bateria
+8bc3958f Tarefa 3: Nucleo de portaria — decisao fail-closed + bateria
+889ff9c9 Fecha #76: a janela sabe que a ferramenta falta antes de tentar (#116)
+56ea03cc Fecha #76: a janela sabe que a ferramenta falta antes de tentar (#116)
+c3d775c0 Atualizar a CLI por script, e a barra avisar quando a sessao esta atrasada (#44)
+3e615363 Atualizar a CLI por script, e a barra avisar quando a sessao esta atrasada (#44)
+40e3f3bd Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+2cc8788c Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
+
+$ cat <dados>/ideias.jsonl
+2 ideia(s) casaram; id e titulo so no terminal
+

@@ -21,6 +21,11 @@
  * A ordem da tabela é a ordem das recusas na mensagem. gate-orquestrador fica em primeiro (D10):
  * ele acha a própria recusa nos primeiros 500 caracteres do resultado gravado no transcrito.
  *
+ * Aviso de gate que libera (#851): o harness descarta o stderr de hook que sai 0. Nesse caso o
+ * texto sai tambem no stdout, em JSON: `systemMessage` aparece para o usuario e
+ * `additionalContext` chega ao Claude. Sem `permissionDecision`, a permissao segue a de sempre.
+ * Com exit 1 ou 2 o stdout fica vazio, porque ali o harness ja le o stderr.
+ *
  * Recuo (D7): `RAINFOREST_DESPACHANTE_OFF=1` roda cada gate como processo filho, com a mesma
  * composição.
  */
@@ -33,6 +38,7 @@ const { Worker, SHARE_ENV } = require('worker_threads');
 const RAIZ_PLUGIN = path.resolve(__dirname, '..');
 const PRAZO_GATE_MS = 590000; // abaixo dos 600 s do timeout declarado no hooks.json (D6)
 const FOLGA_SINCRONA_MS = 200;
+const TETO_AVISO = 9000; // o harness corta cada campo em 10.000 caracteres
 
 // Roda no worker. A troca do fs.writeSync existe porque aviso-fluxo.cjs escreve a recusa com
 // fs.writeSync(2, ...), que no worker iria direto ao fd 2 do processo, fora da captura.
@@ -181,6 +187,19 @@ async function rodarGates(entrada, tabela, opcoes = {}) {
   return { codigo: 0, stderr: Buffer.concat(resultados.map((r) => r.stderr)) };
 }
 
+function avisoEmJson(stderr) {
+  let texto = stderr.toString('utf8').trim();
+  if (texto === '') return '';
+  if (texto.length > TETO_AVISO) {
+    // sem meio par substituto no fim: a API recusa o texto que chega assim
+    texto = texto.slice(0, TETO_AVISO).replace(/[\uD800-\uDBFF]$/, '') + '\n[aviso cortado]';
+  }
+  return JSON.stringify({
+    systemMessage: texto,
+    hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: texto },
+  });
+}
+
 module.exports = { rodarGates, PRAZO_GATE_MS };
 
 if (require.main === module) {
@@ -190,6 +209,10 @@ if (require.main === module) {
   const modo = process.env.RAINFOREST_DESPACHANTE_OFF === '1' ? 'processo' : 'worker';
   rodarGates(entrada, tabela, { modo }).then(({ codigo, stderr }) => {
     if (stderr.length === 0) process.exit(codigo);
-    process.stderr.write(stderr, () => process.exit(codigo));
+    const aviso = codigo === 0 ? avisoEmJson(stderr) : '';
+    process.stderr.write(stderr, () => {
+      if (aviso === '') process.exit(codigo);
+      process.stdout.write(aviso, () => process.exit(codigo));
+    });
   });
 }

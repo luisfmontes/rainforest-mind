@@ -262,6 +262,26 @@ caso "atribuicao de env nao vira executavel"        "FOO=1 nao-existe-abc"      
 caso "caminho entre aspas com espaco fica inteiro" '"C:\Program Files\ferramenta faltante\x.exe" --f' "Program Files"
 caso "cd com aspas nao engole o comando seguinte" 'cd "/c/Program Files" && nao-existe-abc' "nao-existe-abc"
 
+# #853: 1.637 avisos falsos em 21.065 comandos de 7 dias, quase todos destas formas.
+caso "for nao e executavel, o comando de dentro e" 'for f in a b; do nao-existe-abc $f; done' "'nao-existe-abc'"
+caso "for so com builtin fica calado"       'for f in a b; do echo $f; done'                  "(silencio)"
+caso "if e negacao chegam ao comando"       'if ! nao-existe-abc x; then echo a; fi'          "'nao-existe-abc'"
+caso "atribuicao com ponto e virgula"       'n=1; nao-existe-abc'                             "'nao-existe-abc'"
+caso "aritmetica nao e comando"             'n=$((zz+1)); ((zz++)); echo $n'                  "(silencio)"
+caso "expansao de variavel nao e comando"   'x=${zz%/}; echo $x'                              "(silencio)"
+caso "lista nao e comando"                  'zz=(alfa beta); echo x'                          "(silencio)"
+caso "funcao da propria linha"              'gzz() { echo x; }; gzz a'                        "(silencio)"
+caso "funcao com a palavra function"        'function gzz { echo x; }; gzz a'                 "(silencio)"
+caso "corpo de heredoc nao e comando"       $'read -r -d "" X <<\'EOF\'\nzz-corpo it\'s\nEOF\necho $X'  "(silencio)"
+caso "comando depois do heredoc"            $': <<\'EOF\'\nzz-corpo a\nEOF\nnao-existe-abc x' "'nao-existe-abc'"
+caso "padrao de case nao e comando"         'case $1 in zza) echo a;; zzb) echo b;; esac'     "(silencio)"
+caso "comando em substituicao"              'x=$(nao-existe-abc a); echo $x'                  "'nao-existe-abc'"
+caso "timeout pula o prazo"                 'timeout 5 nao-existe-abc a'                      "'nao-existe-abc'"
+caso "comentario nao e comando"             $'# zz-nota\necho x'                              "(silencio)"
+caso "caminho relativo nao gera aviso"      './nao-existe-abc.sh a'                           "(silencio)"
+caso "caminho absoluto que existe"          "\"$(node -p process.execPath)\" -v"               "(silencio)"
+caso "caminho absoluto que nao existe"      "\"$(node -p 'require("path").resolve(process.env.RFM_ROOT, "zz", "falta")')\" -v" "executável não encontrado"
+
 echo ""
 echo "== TIMEOUT: RFM_FERRAMENTAS_TIMEOUT_MS controla a sonda =="
 
@@ -342,7 +362,7 @@ echo "== MUTACAO embutida: o exit final e quem garante o exit 0 =="
 # abaixo, quem inverter a linha no futuro roda a bateria verde. Achado da
 # revisao independente de 2026-08-25.
 MUT="$(novo_sandbox)"
-cp "$HOOK" "$MUT/mutado.cjs"
+cp "$HOOK" "$MUT/mutado.cjs"; cp -r "$SRC/hooks/lib" "$MUT/lib"
 node -e '
   const fs = require("fs"), p = process.argv[1], NL = String.fromCharCode(10);
   const linhas = fs.readFileSync(p, "utf8").split(NL);
@@ -353,7 +373,7 @@ node -e '
 ' "$MUT/mutado.cjs"
 MUTOU=$(grep -c "process.exit(2)" "$MUT/mutado.cjs")
 if [ "$MUTOU" -gt 0 ]; then
-  RC=$(node -e 'console.log(JSON.stringify({cwd:process.cwd(),hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:"git status"}}))' | node "$MUT/mutado.cjs" >/dev/null 2>&1; echo $?)
+  RC=$(node -e 'console.log(JSON.stringify({cwd:process.cwd(),hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:"nao-existe-abc x"}}))' | node "$MUT/mutado.cjs" >/dev/null 2>&1; echo $?)
   if [ "$RC" != "0" ]; then
     ok=$((ok+1)); echo "  ok   com o exit final invertido o hook recusa (exit $RC) — a guarda e load-bearing"
   else
