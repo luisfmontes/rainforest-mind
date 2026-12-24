@@ -146,8 +146,6 @@ d5261da4 Regua de orcamento de token: medir a abertura antes de comprimir qualqu
 3a750bf7 /semear: propoe o que criar neste repo a partir do que ele ja tropecou
 
 $ cat <dados>/ideias.jsonl
-{"id":"gate-commit-leituras-e-amend","titulo":"gate-mensagem-commit: aceitar leitura do git antes do heredoc e conferir --amend com mensagem nova"}
-{"id":"limpar-worktree-lista-ignorados","titulo":"limpar-worktrees: listar arquivo ignorado pelo git antes de remover o worktree"}
-{"id":"obs-2026-08-19-conflito-por-homonimo-de-campo","titulo":"Declarei conflito entre duas reunioes sem checar se o termo era um campo so"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

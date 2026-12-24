@@ -153,7 +153,6 @@ b6e97315 A escrita segura do ideias.jsonl vira codigo: scripts/ideias.py
 2120dba6 A escrita segura do ideias.jsonl vira codigo: scripts/ideias.py
 
 $ cat <dados>/ideias.jsonl
-{"id":"busca-de-sessao-esqueceu-o-config-dir-pessoal","titulo":"Buscar sessao do usuario so em ~/.claude/projects da resposta errada: existe o config dir pessoal"}
-{"id":"unificar-a-resolucao-de-raiz-de-dados-da-statusline","titulo":"A statusline resolve a raiz de dados de dois jeitos no mesmo arquivo"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -372,20 +372,6 @@ fa1b85093 E2: sanitiza marcadores nas respostas — nao trunca bloco com entrada
 9aa23c91b E2: sanitiza marcadores nas respostas — nao trunca bloco com entrada adversarial
 
 $ cat <dados>/ideias.jsonl
-{"id":"segunda-opiniao-cross-model-no-revisor","titulo":"Segunda opiniao cross-model como prova de entrega: quem audita nao pode ser o modelo que produziu"}
-{"id":"arqueologia-e-o-estagio-zero-que-falta-na-esteira","titulo":"Vasculhar repositorio alheio nao tem lugar na esteira: falta o estagio ZERO, antes do brainstorm"}
-{"id":"arqueologia-com-historico-de-git-como-fonte","titulo":"A arqueologia le so o fonte, e por uma lente so — faltam a FONTE do historico de git e as LENTES de compreensao, e as duas mexem no mesmo arquivo"}
-{"id":"frames-de-compreensao-na-arqueologia","titulo":"Frames isolados servem para ENTENDER codigo alheio, nao so para desenhar — a `arqueologia` le por uma lente so"}
-{"id":"obs-arqueologia-antes-de-explorar-a-mao","titulo":"Mapear codigo do proprio repo comeca por Skill(arqueologia), nao por Explore a mao"}
-{"id":"observar-estoura-orcamento-sessionend","titulo":"observar.cjs no SessionEnd estoura o orcamento de 60s do CLI e mata os outros hooks"}
-{"id":"sonda-de-drift-do-mapa-por-stat-e-hash","titulo":"O mapa da arqueologia nao sabe que envelheceu: sonda de drift stat-primeiro, hash-so-em-suspeita (lida no trailhq/Graft)"}
-{"id":"revisor-que-despacha-sub-revisores-nomeados","titulo":"Revisor despachou quatro sub-revisores nomeados, esperou 8 min sem retorno e entregou sozinho"}
-{"id":"revisor-precisa-de-worktree-para-mutar","titulo":"Revisor que confere por mutacao precisa de worktree: o gate impede ele de desfazer"}
-{"id":"veredito-em-negrito-vira-invalido","titulo":"Contrato de veredito: revisor escreve o veredito fora da ultima linha exata (negrito, primeira linha) e grava invalido"}
-{"id":"executar-laco-executor-revisor","titulo":"Laco executor -> gates -> revisor com teto, redespacho sem a mao da janela"}
-{"id":"commit-de-estado-antes-de-marcar-revisar","titulo":"Commitar o estado entre a volta do revisor e o marcar revisar ok invalida o snapshot"}
-{"id":"louvain-para-escolher-a-fatia-da-arqueologia","titulo":"Louvain sobre o grafo de chamadas/imports escolhe a fatia da arqueologia e entrega os vizinhos como contexto"}
-{"id":"busca-previa-como-degrau-com-registro","titulo":"search-first: degrau 'existe pronto fora?' na escada do modo-dev, com bloco busca: conferido por script e agente pesquisador"}
-{"id":"veredito-do-revisor-por-campos-fechados-e-linha-do-hunk","titulo":"Revisor devolve veredito por campos fechados (analise antes dos ids), assunto protegido nunca filtrado, arquivo:linha resolvido contra o hunk real"}
+15 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -481,14 +481,6 @@ eaae2a6f revisar rodada 6: reprovado, 1 bloqueante e 5 menores
 968b794a T2 e T3: dez invariantes nas seis skills de acao, e a emenda do criterio da T3
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-2026-10-08-pr-sem-varrer-baterias","titulo":"Abri PR sem rodar o laço inteiro de baterias e a CI reprovou duas contagens"}
-{"id":"obs-2026-10-08-verificar-nao-roda-o-laco-inteiro","titulo":"verificar fecha ok sem o laco inteiro de baterias"}
-{"id":"obs-2026-10-13-vigia-auto-codigo-advpl","titulo":"Vigia --auto mandou código ADVPL sem verificar"}
-{"id":"rf-verificar-roda-o-comando","titulo":"verificar roda o comando da evidencia em vez de aceitar texto colado"}
-{"id":"portao-publica-a-invocacao-que-reproduz-a-prova","titulo":"Portao do verificar registra e reexecuta a linha completa de invocacao, com timeout e variaveis no processo que as le"}
-{"id":"verificar-artefato-de-desktop","titulo":"Verificar roda artefato de desktop pela árvore de acessibilidade"}
-{"id":"conferir-caixas-pasta-inteira-ancorada","titulo":"conferir-caixas: cp -r de pasta que so termina em hooks/ ou scripts/ pula a bateria"}
-{"id":"fonte-padrao-enviado-sem-conferir-versao","titulo":"Fonte padrao enviado sem conferir versao: busca truncada pegou copia de 2016"}
-{"id":"obs-2026-12-02-conferir-caixas-barato-antes-do-push","titulo":"conferir-caixas leva 2 s e pegaria o CI vermelho do PR 759"}
+9 ideia(s) casaram; id e titulo so no terminal
 
 

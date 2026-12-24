@@ -100,6 +100,6 @@ $ git log --all --grep="limite de uso" --oneline
 293b5645 Estado: T9 integrada; T8 pendente do limite de uso do Codex
 
 $ cat <dados>/ideias.jsonl
-{"id":"multiconta-duas-contas-mesma-porta","titulo":"Nada impede duas contas do accounts.json de apontarem para a mesma porta"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

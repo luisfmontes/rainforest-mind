@@ -92,6 +92,6 @@ fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
 b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
 
 $ cat <dados>/ideias.jsonl
-{"id":"claude-central-despachante","titulo":"Claude central despachante"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

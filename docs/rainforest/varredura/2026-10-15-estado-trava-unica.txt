@@ -457,26 +457,6 @@ $ git log --all --grep="estado.cjs concorr" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"creep-se-mede-no-diff-contra-o-plano","titulo":"Creep se mede no diff contra o plano — e a trava do `revisar` de hoje e justamente o que o esconde"}
-{"id":"trava-de-x3-ordem-de-campo-avulso","titulo":"Campo avulso em tabela padrao nao tem trava de X3_ORDEM"}
-{"id":"trava-de-mesmo-nome-mesmo-tamanho-entre-tabelas","titulo":"Trava de mesmo nome de campo, mesmo tamanho em toda tabela"}
-{"id":"obs-2026-08-17-nenhuma-trava-olha-a-pagina-renderizada","titulo":"909 testes e 5 reviews nao pegaram texto invisivel nem coluna torta"}
-{"id":"trava-no-atualizar-cli","titulo":"atualizar-cli.sh precisa da mesma trava por mkdir que o refresher ja tem"}
-{"id":"agente-que-manda-comando-pro-background-nunca-relata","titulo":"Agente que joga comando para background trava sem relatar — e avisar no briefing nao impede"}
-{"id":"trava-orfa-quebrada-so-pela-idade-rouba-lock-de-processo-vivo","titulo":"A trava se declara orfa so pela idade, e o sair() apaga por caminho — dois processos podem se achar exclusivos"}
-{"id":"uma-linha-ruim-no-jsonl-trava-leitura-e-escrita-de-todo-mundo","titulo":"parseLinhas lanca na primeira linha invalida — uma linha ruim para o arquivo inteiro, para sempre"}
-{"id":"briefing-que-proibe-background-nao-impede-o-background","titulo":"Agente joga comando para background e trava sem relatar, e proibir no briefing nao impede — duas ocorrencias"}
-{"id":"espera-por-servico-externo-parece-travamento-para-o-usuario","titulo":"Encerrar o turno dizendo 'CI rodando' deixa os dois esperando — ele acha que travei, eu acho que ele vai responder"}
-{"id":"trava-entrega-os-casos-que-ela-nao-pode-barrar","titulo":"Trava so testada pelo que ela BARRA nao sabe o que ela atrapalha - os 100 casos do gate-worktree eram todos de escrita"}
-{"id":"decisao-subida-sem-o-fato-que-a-decidia","titulo":"Subi decisao ao Luis com a resposta ja disponivel — numa regra do plugin, num log da propria trava, ou na minha propria tabela"}
-{"id":"briefing-proibir-desligar-gate","titulo":"Briefing de subagente tem que proibir desligar trava, e mandar reportar"}
-{"id":"bateria-com-fallback-de-destino-real-precisa-de-trava","titulo":"Bateria que exercita script com fallback para destino real (OneDrive, gh) precisa de trava explicita, nao so de env por caso"}
-{"id":"worktree-de-subagente-nasce-na-main-nao-na-branch","titulo":"Worktree de subagente nasce na ponta da main, e o briefing sem autorizacao de ff-only trava o agente"}
-{"id":"obs-2026-09-04-criterio-de-trava-precisa-de-contorno","titulo":"Criterio de plano para uma TRAVA tem que incluir tentativa de contorno"}
-{"id":"sabia-trava-permanente-contra-segredo","titulo":"Sabia: trava permanente de segredo (pre-commit ou Action), agora que a varredura unica ja passou"}
-{"id":"portaria-negou-e-eu-nao-abri-o-fluxo","titulo":"A portaria negou o subagente e eu expliquei a trava em vez de abrir o fluxo que a destrava"}
-{"id":"iag67a32-consumo-travado-no-armazem-do-yao-local","titulo":"IAG67A32 deve travar o consumo no armazem do YAO_LOCAL"}
-{"id":"obs-modelo-de-ameaca-no-brainstorm","titulo":"Peca de selo ou trava declara o modelo de ameaca no brainstorm, nao no revisar"}
-{"id":"rf-travas-declaradas-nao-aplicadas","titulo":"Fechar travas que so existem em prosa e pontos fail-open"}
+21 ideia(s) casaram; id e titulo so no terminal
 
 

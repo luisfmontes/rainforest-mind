@@ -54,6 +54,6 @@ a04a57cd Hook SubagentStart injeta metodo em todo agente + guarda-corpo contextu
 9c938139 Hook SubagentStart injeta metodo em todo agente + guarda-corpo contextual (delegar jogando nao e jornada) + descanso vs expediente + v0.11.0
 
 $ cat <dados>/ideias.jsonl
-{"id":"portaria-injeta-bloco-de-ponte-por-updatedinput","titulo":"Portaria injeta o bloco de ponte no prompt quando runtime=codex (updatedInput)"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

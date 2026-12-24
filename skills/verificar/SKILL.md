@@ -97,6 +97,26 @@ sem pipe (seção acima).
 - Fecha com a evidência de cada comando no `--json`: `"territorio":{"comandos":[{"id":"<id>","comando":"<comando>","saida":"<saida>","exit":0}]}` (D9).
 - Comando obrigatório sem evidência no `--json` = o `marcar` recusa com exit 2 (D5, D9).
 
+## Prova no app
+
+Projeto com skill de verificação própria (`verificacao-por-app`):
+
+```
+node scripts/conferir-skill-de-app.cjs detectar --raiz <raiz do projeto>
+```
+
+Achou, e a entrega muda tela ou comportamento que o usuário vê: siga a skill
+listada (subir, conferir, dirigir a funcionalidade que mudou, guardar a prova,
+limpar) e cite a prova no `--json` do fechamento:
+
+```
+"prova_app":{"skill":"verificar-loja","funcionalidade":"cadastro-de-produto","evidencia":".verificacao/prova/2026-12-21-cadastro-de-produto"}
+```
+
+Entrega que o usuário não vê: `"prova_app":{"nao_se_aplica":"<motivo>"}`. Sem o
+campo, ou com `evidencia` que não existe no disco, o `marcar` avisa e grava: por
+ora é aviso, não trava. Isso não troca o critério do plano, que continua valendo.
+
 ## Fechamento
 
 Todo critério passou:

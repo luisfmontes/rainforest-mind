@@ -149,8 +149,6 @@ $ git log --all --grep="vira pendencia" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"replicador-dependencias-cascata","titulo":"Replicador do Configurador de Tributos: dependencias entre filiais E replicar alteracao, decididos juntos"}
-{"id":"vigias-dependem-do-bridge-whatsapp","titulo":"Dependencia nao declarada: as rondas dos vigias quebram junto com o bridge do WhatsApp"}
-{"id":"2026-09-05-pendencia-sem-recomendada","titulo":"Pendencia subiu sem recomendada, e ele teve que responder 'recomendado'"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

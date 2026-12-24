@@ -281,10 +281,6 @@ e328c877 baterias-do-diff: md lista bateria, acento e bateria apagada
 65b02503 Lote 3: vermelhas da varredura completa
 
 $ cat <dados>/ideias.jsonl
-{"id":"orcamento-de-fontes-no-plano","titulo":"Orçamento de fontes no plano: teto de arquivos por tamanho da demanda"}
-{"id":"orcamento-e-run-log-por-loop-de-vigia","titulo":"Teto de gasto e diario de execucao por vigia, nao so heartbeat"}
-{"id":"orcamento-por-categoria-com-teto-de-aprofundamento","titulo":"Orcamento de contexto por CATEGORIA e por PROPOSITO, com teto de aprofundamento explicito"}
-{"id":"observar-estoura-orcamento-sessionend","titulo":"observar.cjs no SessionEnd estoura o orcamento de 60s do CLI e mata os outros hooks"}
-{"id":"orcamento-avisa-foco-crescendo-no-mod","titulo":"Bateria de orcamento avisar quando o FOCO.md real passa do teto do foco no destino mod"}
+5 ideia(s) casaram; id e titulo so no terminal
 
 

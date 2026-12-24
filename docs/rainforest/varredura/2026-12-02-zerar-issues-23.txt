@@ -128,7 +128,6 @@ aa138c70 Issue #149: a regra de JID alcanca grupo, e os fixtures deixam de ser t
 1b18a725 A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo (#128)
 
 $ cat <dados>/ideias.jsonl
-{"id":"2026-09-12-gate-publicacao-nao-tem-como-confirmar-que-e-id","titulo":"gate-publicacao-destino le id publico do GitHub como telefone, e nao ha como confirmar"}
-{"id":"gate-subagente-sem-gh-de-escrita","titulo":"Gate: subagente nao escreve no GitHub (direto nem por script)"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

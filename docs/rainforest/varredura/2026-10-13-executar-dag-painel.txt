@@ -194,11 +194,6 @@ b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
 b2d7b271 A raiz dos dados vira cadeia de cinco niveis: um foco por projeto, sem configurar nada
 
 $ cat <dados>/ideias.jsonl
-{"id":"literal-com-escape-e-erro-que-nao-da-erro","titulo":"Editar fonte com literal escapado por camadas de shell falhou TRES vezes num dia, e a pior nao deu erro"}
-{"id":"recomendar-retomada-sem-conferir-janela-viva","titulo":"Recomendei retomar a fatia Codex sem conferir se o Codex estava vivo"}
-{"id":"obs-2026-09-25-painel-substitui-saldos","titulo":"Tratei o painel como complemento quando era substituto da Consulta de Saldos"}
-{"id":"mapa-da-sessao-exportado-em-html","titulo":"Exportar o mapa da sessao (Builder Map do /painel) como pagina HTML"}
-{"id":"executar-dag-touches-e-retomada","titulo":"DAG com touches e retomada por sentinela no executar"}
-{"id":"painel-do-fluxo-html","titulo":"Painel HTML do fluxo em execucao"}
+6 ideia(s) casaram; id e titulo so no terminal
 
 

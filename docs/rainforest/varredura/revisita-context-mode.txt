@@ -198,8 +198,6 @@ b4a7bfe6 Arma o gate de worktree: v0.35.0
 4d6a1d7d P2 construido e testado, NAO armado: hooks/gate-worktree.cjs
 
 $ cat <dados>/ideias.jsonl
-{"id":"gate-worktree-barra-quem-esta-no-lugar-certo","titulo":"O gate de worktree barra o subagente que esta no worktree CERTO"}
-{"id":"trava-entrega-os-casos-que-ela-nao-pode-barrar","titulo":"Trava so testada pelo que ela BARRA nao sabe o que ela atrapalha - os 100 casos do gate-worktree eram todos de escrita"}
-{"id":"gate-worktree-registra-comando-barrado","titulo":"gate-worktree grava o comando exato que barrou, para o relato de agente ser reproduzivel"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

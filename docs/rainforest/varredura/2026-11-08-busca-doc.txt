@@ -60,7 +60,6 @@ $ git log --all --grep="doc oficial" --oneline
 0843a7fb2 Fluxo 9: auditoria externa (codex) fecha dois buracos que a rede sincrona deixava
 
 $ cat <dados>/ideias.jsonl
-{"id":"busca-previa-como-degrau-com-registro","titulo":"search-first: degrau 'existe pronto fora?' na escada do modo-dev, com bloco busca: conferido por script e agente pesquisador"}
-{"id":"decisao-de-framework-cita-doc-oficial","titulo":"Decisão específica de framework cita a documentação oficial"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -111,7 +111,6 @@ ea43498e O radar para de comer o prazo: tres pastas por nome, o resto vira numer
 3eb30949 Batedor: vigia semanal de repos ancorado nos problemas abertos
 
 $ cat <dados>/ideias.jsonl
-{"id":"briefing-citou-teste-por-nome-sem-caminho","titulo":"Briefing citou o teste por nome e nao pelo caminho, e o agente concluiu que ele nao existia"}
-{"id":"matar-processo-por-nome-derruba-producao","titulo":"Matar processo por nome no teste derrubou o bridge de producao do usuario"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

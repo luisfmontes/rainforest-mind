@@ -80,6 +80,6 @@ b9c47178 Issue #250: teto proprio para cabecalho+rodape da injecao (Tarefa 17)
 34d37298 Merge commit 'a5bace612128e811604ee7511afe7ba6bec82c03' into fluxo/guardas
 
 $ cat <dados>/ideias.jsonl
-{"id":"claude-central-despachante","titulo":"Claude central despachante"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

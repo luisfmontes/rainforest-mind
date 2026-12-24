@@ -190,6 +190,6 @@ $ git log --all --grep="identidade_divergente" --oneline
 de4220d4 Troca automatica de conta Claude pelo uso e /conta (1.62.0) (#501)
 
 $ cat <dados>/ideias.jsonl
-{"id":"comportamento-observado-antes-de-virar-falha-checar-o-ciclo-normal","titulo":"Antes de afirmar que um servico precisa de acao manual, checar se o observado nao e o ciclo normal do ambiente"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

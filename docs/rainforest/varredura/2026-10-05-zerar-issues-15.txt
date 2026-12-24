@@ -279,13 +279,6 @@ d4fb49e9 ideias.jsonl como fonte da verdade + heartbeat multi-janela (radar leve
 ffd61f7a ideias.jsonl como fonte da verdade + heartbeat multi-janela (radar leve em trabalho paralelo) + v0.7.0
 
 $ cat <dados>/ideias.jsonl
-{"id":"conferir-entrega-nao-sabe-lidar-com-despacho-paralelo","titulo":"conferir-entrega.cjs da falso positivo nas checagens 4 e 5 quando a janela principal integra a tarefa irma"}
-{"id":"ancestralidade-sem-paralelo-nao-tem-teste","titulo":"D1 diz que a ancestralidade vale sempre, mas so existe caso de recuo — o caminho default nao tem guarda"}
-{"id":"entrega-vazia-com-paralelo-nunca-cruza","titulo":"Entrega vazia + --paralelo: o conjunto do agente e vazio, entao o cruzamento nunca reprova"}
-{"id":"conferir-mutacao-compara-duracao","titulo":"conferir-mutacao.cjs deve comparar a DURACAO do baseline com a da pos-mutacao"}
-{"id":"briefing-que-pede-mutacao-em-prosa","titulo":"Briefing que descreve a prova de mutacao em prosa em vez de chamar conferir-mutacao.cjs"}
-{"id":"rainforest-conferir-mutacao-envenena-o-pycache","titulo":"conferir-mutacao.cjs deixa o .pyc com a mutacao dentro, e o Python nunca invalida"}
-{"id":"catraca-bateria-vai-para-o-cmd-no-windows","titulo":"conferir-mutacao.cjs entrega a bateria ao cmd.exe, e um 'rm ...; python ...' apaga arquivo"}
-{"id":"teto-de-queda-do-conferir-mutacao-pune-bateria-pequena","titulo":"O teto de 20% do conferir-mutacao reprova bateria pequena que funciona"}
+8 ideia(s) casaram; id e titulo so no terminal
 
 

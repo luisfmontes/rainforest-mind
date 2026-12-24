@@ -467,6 +467,7 @@ echo "  -- SABOTAGEM: devolver o \`readonly\` minusculo e exigir que a assercao 
 mkdir -p "$CAIXA/mut/scripts/lib" "$CAIXA/mut/hooks/lib"
 MUT_MEMORIA="$CAIXA/mut/scripts/memoria-mut.cjs"
 cp "$SRC/scripts/memoria.cjs" "$MUT_MEMORIA"
+# caixa-sem: hooks/gate-matar-por-nome.cjs — require tardio de scripts/lib/skill-de-app.cjs, usado só ao conferir uma skill de app; esta bateria não confere skill
 cp -r "$SRC/scripts/lib/." "$CAIXA/mut/scripts/lib/"
 cp -r "$SRC/hooks/lib/." "$CAIXA/mut/hooks/lib/"
 node -e '

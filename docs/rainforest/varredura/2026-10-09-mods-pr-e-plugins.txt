@@ -149,8 +149,6 @@ ba19dbed Tres defeitos achados apurando as observacoes abertas da regra 13 (#117
 2d1384d7 Colhe tres observacoes: saida ff-only na regra 11, ferramenta na 12, hora local na 8
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-2026-09-25-painel-substitui-saldos","titulo":"Tratei o painel como complemento quando era substituto da Consulta de Saldos"}
-{"id":"append-conta-org-perde-flag-no-reload","titulo":"Mod da abertura pode perder o append da conta org depois de /reload-plugins"}
-{"id":"mapa-da-sessao-exportado-em-html","titulo":"Exportar o mapa da sessao (Builder Map do /painel) como pagina HTML"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -152,6 +152,6 @@ $ git log --all --grep="semeadura" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"deadline-de-hook-com-force-exit-por-dentro","titulo":"Hook que pendura mata o prompt, e o `timeout` do hooks.json mata o processo PAI -- falta o backstop de dentro"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

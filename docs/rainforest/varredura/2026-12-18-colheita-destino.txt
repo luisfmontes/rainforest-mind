@@ -279,14 +279,6 @@ b3d3220f Arqueologia: o estagio ZERO que faltava, e opcional de forma mecanica
 3a750bf7 /semear: propoe o que criar neste repo a partir do que ele ja tropecou
 
 $ cat <dados>/ideias.jsonl
-{"id":"semear-deriva-projeto-do-cwd-e-quebra-em-worktree","titulo":"O semear.cjs deriva o projeto do cwd e ignora o argumento — em worktree ele devolve acervo vazio"}
-{"id":"codigoexistedestino-seek-por-prefixo","titulo":"codigoExisteDestino faz dbSeek por prefixo nas 7 tabelas de chave simples"}
-{"id":"retorno-de-analise-vai-no-jira-nao-no-glpi","titulo":"Postei retorno de analise no GLPI quando o destino era o card do Jira"}
-{"id":"bateria-com-fallback-de-destino-real-precisa-de-trava","titulo":"Bateria que exercita script com fallback para destino real (OneDrive, gh) precisa de trava explicita, nao so de env por caso"}
-{"id":"2026-09-12-gate-publicacao-nao-tem-como-confirmar-que-e-id","titulo":"gate-publicacao-destino le id publico do GitHub como telefone, e nao ha como confirmar"}
-{"id":"orcamento-avisa-foco-crescendo-no-mod","titulo":"Bateria de orcamento avisar quando o FOCO.md real passa do teto do foco no destino mod"}
-{"id":"obs-2026-11-06-claude-md-de-repo-desatualizado","titulo":"CLAUDE.md de repo de produto estava desatualizado sobre o destino das branches"}
-{"id":"gates-novos-da-revisao-bimestral-dez","titulo":"Fluxo dos gates que o semear de 2026-12-03 propôs (S1, S3, S6, S8 e o briefing na portaria)"}
-{"id":"memoria-do-tema-nao-aberta-antes-de-afirmar-destino-do-updater","titulo":"Afirmei que o UPDFINGP vai ao cliente sem abrir a memoria que diz o contrario"}
+9 ideia(s) casaram; id e titulo so no terminal
 
 

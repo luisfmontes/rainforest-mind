@@ -657,22 +657,6 @@ c473c8fc Condensa o SKILL.md: 31.269 -> 29.442 chars, 459 -> 430 linhas
 2d1384d7 Colhe tres observacoes: saida ff-only na regra 11, ferramenta na 12, hora local na 8
 
 $ cat <dados>/ideias.jsonl
-{"id":"timestamp-de-log-e-utc-nao-local","titulo":"Timestamp lido de log ou JSON e UTC; os limiares das regras sao hora local"}
-{"id":"carimbo-de-data-tambem-le-utc","titulo":"A regra do UTC cobriu o limiar e esqueceu o carimbo: plantada_em, colhida_em e nome de relatorio"}
-{"id":"guarda-saude-worker-claude-mem","titulo":"Guarda de saude do worker do claude-mem acoplado ao rainforest-mind"}
-{"id":"tirei-python-do-runtime-e-escrevi-python-no-teste","titulo":"Portei o conferir-entrega para tirar Python do caminho de execucao e, no mesmo dia, escrevi bateria nova em Python"}
-{"id":"validacoes-de-payload-no-gerador-de-dicionario","titulo":"Tres validacoes de payload que ficaram no projeto e deviam morar no gerador"}
-{"id":"conferir-entrega-nao-sabe-lidar-com-despacho-paralelo","titulo":"conferir-entrega.cjs da falso positivo nas checagens 4 e 5 quando a janela principal integra a tarefa irma"}
-{"id":"testa-saude-quebra-com-historico-nao-linear","titulo":"testa-saude.sh situacao A falha em qualquer repo com merge commit — conta pelo DAG e espera contagem de primeiro pai"}
-{"id":"bateria-de-saude-muta-o-saude-cjs-do-repo-de-verdade","titulo":"A bateria de saude muta o saude.cjs do REPO e so restaura no fim — interrompida, deixa o produto corrompido"}
-{"id":"conclui-sobre-o-saude-por-grep-no-mesmo-dia-em-que-escrevi-a-regra-contra-isso","titulo":"Afirmei que o saude.cjs era cego para a defasagem sem nunca ter rodado o saude.cjs"}
-{"id":"aviso-de-defasagem-do-runtime-na-abertura-da-sessao","titulo":"O aviso de runtime atrasado so alcanca quem roda /saude — e da para ele chegar na abertura, pelo clone do marketplace"}
-{"id":"o-comando-que-o-saude-manda-rodar-falha-como-esta-escrito","titulo":"A acao impressa pelo saude.cjs para atualizar o plugin recusa com 'not found' — falta o sufixo do marketplace"}
-{"id":"repo-de-contexto-para-os-repos-de-trabalho","titulo":"Repo proprio de contexto do trabalho: instalar o RatosOS pelo setup e ligar aos repos AdvPL com mapas"}
-{"id":"payload-de-teste-de-hook-montado-a-mao","titulo":"Bateria de hook monta payload JSON com printf e fica verde por payload invalido - verde tautologico que nenhuma delas foi auditada para achar"}
-{"id":"2026-09-04-limpar-worktrees-tenta-remover-a-arvore-principal","titulo":"limpar-worktrees --remover tenta remover a arvore principal e avisa que falhou"}
-{"id":"entrega-verde-que-quebra-bateria-vizinha","titulo":"Nem conferir-entrega nem a catraca de mutacao pegam regressao em bateria alheia"}
-{"id":"obs-2026-09-25-idioma-apos-agentes","titulo":"Respostas saíram em inglês numa sessão em português"}
-{"id":"2026-09-29-fechar-issue-nao-planejada","titulo":"Saida do gate-fechar-issue para encerrar Issue como nao planejada"}
+17 ideia(s) casaram; id e titulo so no terminal
 
 

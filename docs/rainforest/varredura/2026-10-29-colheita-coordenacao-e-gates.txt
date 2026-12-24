@@ -61,6 +61,6 @@ $ git log --all --grep="contagem global" --oneline
 d871ca93 Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e preflight da catraca (2.1.1) (#624)
 
 $ cat <dados>/ideias.jsonl
-{"id":"issue-com-sessao-dona-viva","titulo":"Issue aberta quando a sessao dona estava viva"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

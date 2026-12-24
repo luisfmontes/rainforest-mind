@@ -49,7 +49,6 @@ a0832f5c Mod: painel de PR (/pr) e /plugins-em-dia ligados ao mod do plugin
 8a052cf4 plugins-em-dia: logica pura e bateria do filtro de instalacao user
 
 $ cat <dados>/ideias.jsonl
-{"id":"append-conta-org-perde-flag-no-reload","titulo":"Mod da abertura pode perder o append da conta org depois de /reload-plugins"}
-{"id":"plugins-em-dia-recarga-multi-janela","titulo":"Recarga de plugin em todas as janelas por marcador"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

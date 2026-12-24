@@ -96,6 +96,6 @@ $ git log --all --grep="revisor cego" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"leitor-cego-do-plano-antes-do-codigo","titulo":"Leitor de contexto zerado lê design e plano antes do executar"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

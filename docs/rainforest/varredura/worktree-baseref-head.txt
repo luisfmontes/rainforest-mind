@@ -180,9 +180,6 @@ f8dc7599 Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ga
 13acf85e Fecha a #53: a base do worktree de agente tem mecanismo, e a mutacao ganha a fixture (#60)
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-worktree-nasce-na-main-nao-na-branch-de-trabalho","titulo":"isolation:worktree nasce na ponta da main, entao a regra 11 garante divergencia de base se voce commitar antes de despachar"}
-{"id":"worktree-de-subagente-nasce-na-main-nao-na-branch","titulo":"Worktree de subagente nasce na ponta da main, e o briefing sem autorizacao de ff-only trava o agente"}
-{"id":"executor-pula-ff-only-e-commita-na-base-velha","titulo":"Dois de seis executores leram a conferencia de base ao contrario e commitaram sobre origin/main em vez de dar o ff-only"}
-{"id":"varri-so-a-main-e-duplique-feature-2026-09-15","titulo":"Conclui 'ninguem faz isso' varrendo so a origin/main, e reimplementei a #253 inteira"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

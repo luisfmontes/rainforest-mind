@@ -356,35 +356,6 @@ dd3fa83a Revisão bimestral das regras: 138 observações, idioma padrão, trilh
 020946ce Portaria e publicação: trilho protheus na pasta do cliente e nome da org no endpoint (2.17.1) (#733)
 
 $ cat <dados>/ideias.jsonl
-{"id":"repo-advpl-executa-pelo-plugin-protheus","titulo":"Em repo ADVPL quem executa e o plugin protheus, e o trabalho passa pelo fluxo"}
-{"id":"recomendei-rodada-que-a-portaria-negaria","titulo":"Recomendei abrir estagio e despachar sem conferir quem o manifesto admite — a rodada inteira teria batido na portaria"}
-{"id":"portaria-negou-e-eu-nao-abri-o-fluxo","titulo":"A portaria negou o subagente e eu expliquei a trava em vez de abrir o fluxo que a destrava"}
-{"id":"portaria-injeta-bloco-de-ponte-por-updatedinput","titulo":"Portaria injeta o bloco de ponte no prompt quando runtime=codex (updatedInput)"}
-{"id":"portaria-nega-liberacao-previa-do-usuario","titulo":"Usuário liberou subagente antes e a portaria negou; a janela perguntou de novo"}
-{"id":"obs-2026-09-12-afirmei-alcance-do-plugin-sem-medir","titulo":"Escrevi no design que a portaria vale para qualquer repo que instale o plugin, sem nunca ter aberto o hooks.json"}
-{"id":"ideia-2026-09-14-comparador-de-caminho-da-portaria","titulo":"comparacao de raiz na portaria usa !== de string: no Windows a caixa desliga a captura em silencio"}
-{"id":"portaria-cobrava-o-usuario-2026-09-15","titulo":"Desenhei a portaria como allowlist quando ela devia ser registro"}
-{"id":"obs-2026-09-17-ams-sem-trilho-protheus","titulo":"Chamado de AMS resolvido sem o trilho do plugin protheus"}
-{"id":"hooks-novos-da-main-no-adaptador-codex","titulo":"Avaliar se portaria.cjs e titulo-sessao-end.cjs devem valer no Codex"}
-{"id":"obs-2026-09-22-planejador-rainforest-no-fluxo-protheus","titulo":"Despachei o planejador do rainforest dentro do /protheus:plan"}
-{"id":"obs-2026-09-29-demanda-fora-do-trilho","titulo":"Demanda nova escrita a mao, fora do trilho protheus"}
-{"id":"obs-limiar-regra10-nao-vale-em-repo-protheus","titulo":"Limiar de 3.000 tokens da regra 10 nao vale para fonte ADVPL em repo com fluxo protheus"}
-{"id":"teto-resolver-ignora-estado-ilegivel","titulo":"Resolver de fluxo ignora estado com JSON ilegivel: teto e portaria deixam passar"}
-{"id":"harness-rainforest-para-plugin-protheus","titulo":"Levar pecas do harness do rainforest para o plugin protheus da squad"}
-{"id":"rf-desacoplar-protheus","titulo":"Tirar o conhecimento do trilho protheus de dentro do rainforest"}
-{"id":"obs-gates-nao-e-fonte-de-teste","titulo":"gates.json nao e fonte de verdade de teste"}
-{"id":"obs-2026-10-15-branch-do-fluxo-sem-data","titulo":"Branch do fluxo criada com a data no nome: a portaria recusou os 4 despachos"}
-{"id":"triagem-email-fonte-protheus-direto","titulo":"Email com fonte Protheus anexado entra direto na triagem de fontes"}
-{"id":"pulei-protheus-plan-direto-pro-implementer","titulo":"Despachei o implementer sem /protheus:plan depois do design aprovado"}
-{"id":"stec120-ressarcimento-rh-da-folha-protheus","titulo":"Relatorio Ressarcimento RH lendo a folha do Protheus (GPE) para cliente que tenha RH no Protheus"}
-{"id":"fonte-alterado-na-janela-sem-agente-nem-plugin","titulo":"Alterei fontes AdvPL direto na janela principal, sem agente e sem as skills/agentes do plugin protheus"}
-{"id":"sql-de-escrita-proposto-em-base-protheus","titulo":"Propus UPDATE direto por SQL para corrigir dado em base Protheus"}
-{"id":"obs-2026-11-17-repo-protheus-usa-trilho-protheus-nao-estado-rainforest","titulo":"Repo Protheus: trilho e o /protheus:implement, nao o estado do rainforest"}
-{"id":"design-protheus-fora-do-fluxo-protheus","titulo":"Design de demanda Protheus escrito à mão, fora do /protheus:brainstorm"}
-{"id":"fluxo-rainforest-em-repo-advpl","titulo":"Fluxo do rainforest usado em repo ADVPL onde o fluxo e do protheus"}
-{"id":"plano-protheus-no-planejador-rainforest","titulo":"Plano Protheus despachado ao planejador do rainforest"}
-{"id":"navegacao-webapp-leitura-em-texto","titulo":"Skill navegacao (plugin protheus): conferir valor por leitura em texto, print so para evidencia"}
-{"id":"gates-novos-da-revisao-bimestral-dez","titulo":"Fluxo dos gates que o semear de 2026-12-03 propôs (S1, S3, S6, S8 e o briefing na portaria)"}
-{"id":"agente-rainforest-em-repo-protheus-2026-12-07","titulo":"Despachei agente e preparo do rainforest num repo Protheus"}
+30 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -297,17 +297,6 @@ e2343a10 tarefa 2: pontuação — nota crua das servidas e do contrafactual
 413525e1 memoria: reconciliar store/update/merge/skip do acervo pendente
 
 $ cat <dados>/ideias.jsonl
-{"id":"mapa-que-ninguem-confere-envelhece-em-silencio","titulo":"Protocolo de reconferencia: FOCO.md e memoria envelhecem sem ninguem desconfiar"}
-{"id":"trazer-a-memoria-pra-dentro-do-rainforest","titulo":"Trazer a memória pra dentro do rainforest: o claude-mem já custou dia demais, e o caminho de LEITURA não precisa dele de pé"}
-{"id":"obs-memoria-indice-nao-e-receita","titulo":"Abrir o arquivo da memoria, nao so a linha do indice"}
-{"id":"abrir-o-arquivo-de-memoria-nao-so-o-indice","titulo":"A linha do MEMORY.md e ponteiro; quando a tarefa depende da memoria, abrir o arquivo"}
-{"id":"sabia-limite-de-memoria-por-job-object-do-windows","titulo":"Sabia: limite de memoria imposto pelo kernel (Job Object), em vez de amostragem pelo processo pai"}
-{"id":"memoria-sinal-de-utilidade-no-ranking","titulo":"Memória injetada que foi útil sobe no ranking da abertura"}
-{"id":"obs-arvore-de-tela-nao-se-escreve-de-memoria","titulo":"Arvore de tela nao se escreve de memoria - le-se do fonte que a monta"}
-{"id":"memoria-encurta-antes-de-cortar-e-superada-sai-primeiro","titulo":"Bloco de memoria do SessionStart encurta cada observacao antes de cortar alguma, e a superada sai antes da so antiga"}
-{"id":"rodar-relatorio-de-utilidade-da-memoria","titulo":"Rodar o relatorio de utilidade da memoria e decidir pela regua D9"}
-{"id":"mods-ferramenta-buscar-memoria","titulo":"Ferramenta buscar_memoria do mod (via $.tool.register) no lugar de 'node scripts/memoria.cjs buscar' pelo Bash"}
-{"id":"obs-2026-10-05-relato-em-ingles","titulo":"Relato de fim de turno em ingles apesar da memoria falar-em-portugues"}
-{"id":"obs-base-compartilhada-virou-q-stec272","titulo":"Subi como decisao o que a memoria ja respondia"}
+12 ideia(s) casaram; id e titulo so no terminal
 
 

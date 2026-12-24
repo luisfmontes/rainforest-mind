@@ -190,8 +190,6 @@ $ git log --all --grep="onboarding" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"configuracao-nova-nasceu-fora-do-lugar-de-configuracao","titulo":"Criei um arquivo de configuracao novo e o deixei so dentro do /ideia — o Luis teve de pedir que entrasse no /setup"}
-{"id":"repo-de-contexto-para-os-repos-de-trabalho","titulo":"Repo proprio de contexto do trabalho: instalar o RatosOS pelo setup e ligar aos repos AdvPL com mapas"}
-{"id":"setup-vira-entrevista-guiada-como-a-do-ratosos","titulo":"O /setup vira entrevista guiada, no formato do RatosOS, em vez de despejo de estado"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

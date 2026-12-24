@@ -569,12 +569,6 @@ c30165a2 Caminho de projeto entra no setup, e os vigias ganham interruptor
 b2d7b271 A raiz dos dados vira cadeia de cinco niveis: um foco por projeto, sem configurar nada
 
 $ cat <dados>/ideias.jsonl
-{"id":"conferir-mutacao-compara-duracao","titulo":"conferir-mutacao.cjs deve comparar a DURACAO do baseline com a da pos-mutacao"}
-{"id":"briefing-que-pede-mutacao-em-prosa","titulo":"Briefing que descreve a prova de mutacao em prosa em vez de chamar conferir-mutacao.cjs"}
-{"id":"rainforest-conferir-mutacao-envenena-o-pycache","titulo":"conferir-mutacao.cjs deixa o .pyc com a mutacao dentro, e o Python nunca invalida"}
-{"id":"catraca-bateria-vai-para-o-cmd-no-windows","titulo":"conferir-mutacao.cjs entrega a bateria ao cmd.exe, e um 'rm ...; python ...' apaga arquivo"}
-{"id":"teto-de-queda-do-conferir-mutacao-pune-bateria-pequena","titulo":"O teto de 20% do conferir-mutacao reprova bateria pequena que funciona"}
-{"id":"ideia-2026-09-14-comparador-de-caminho-da-portaria","titulo":"comparacao de raiz na portaria usa !== de string: no Windows a caixa desliga a captura em silencio"}
-{"id":"caixa-de-bateria-confere-requires","titulo":"Conferir que as caixas das baterias levam as libs que os scripts copiados exigem"}
+7 ideia(s) casaram; id e titulo so no terminal
 
 

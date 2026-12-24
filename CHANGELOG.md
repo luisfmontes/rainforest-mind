@@ -10,7 +10,7 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
-## 2.44.3 — 2026-12-23
+## 2.45.3 — 2026-12-23
 
 O gate de staging lê melhor o git chamado por lista dentro de script Python, Ruby ou JS (#846).
 
@@ -18,6 +18,20 @@ O gate de staging lê melhor o git chamado por lista dentro de script Python, Ru
 - **`cwd: '.'` não é mais caminho.** `spawnSync('git', ['add','a.txt'], {cwd: '.'})` era barrado como `git add .`. O valor de uma opção agora é pulado, e `{cwd: 'x', args: ['add','-A']}`, que passava, barra. Em Ruby sem parênteses (`system 'git', 'add', 'a.txt', chdir: '.'`) ainda barra; com parênteses, passa.
 - **Frase que termina em `/git` não é mais o programa.** `print('veja a pasta docs/git', ['add','-A'])` era barrado. Em troca, caminho relativo com espaço (`'meu dir/git'`) deixa de ser reconhecido.
 - **Comentários seguidos não travam mais o gate.** Um script com 28 comentários `/* */` em sequência levava 10 s para ser lido, e o tempo dobrava a cada comentário a mais. Também ficou em linha reta o custo de um script com milhares de `git` antes ou dentro de comentários de linha, que levava 9 s ou mais em 128 KB.
+
+## 2.45.1 — 2026-12-23
+
+Só registro; nada muda no uso.
+
+- **As varreduras antigas em `docs/rainforest/varredura/` levam só a contagem de ideias.** Elas traziam id e título de ideias do registro pessoal. A forma é a que o `varrer.cjs` grava desde a 2.42.1.
+
+## 2.45.0 — 2026-12-23
+
+Cada projeto pode ter uma skill que diz como subir o app, usá-lo e provar que funcionou.
+
+- **Skill nova `verificacao-por-app` (D1 a D9).** No modo `criar`, ela lê o projeto e gera `.claude/skills/verificar-<app>/`: como subir, conferir, dirigir, provar e limpar, mais um mapa das funcionalidades. A verificação usa banco e porta próprios, nunca os de desenvolvimento, não manda nada para fora da máquina e só encerra o que abriu. A skill gerada é executada uma vez antes da entrega. No modo `manter`, ela confere se o mapa ainda é verdade e termina em `limpo`, `mudou` ou `bloqueado`.
+- **`scripts/conferir-skill-de-app.cjs` (D5)** acha a skill do projeto e confere a forma dela: seções, índice, marcador por preencher e comando que encerra processo por nome.
+- **O `verificar` procura essa skill (D10).** Quando o projeto tem uma, `marcar --estagio verificar --status ok` sem o campo `prova_app` imprime um aviso e grava. É aviso, não trava. Projeto sem a skill não vê diferença.
 
 ## 2.44.2 — 2026-12-22
 
