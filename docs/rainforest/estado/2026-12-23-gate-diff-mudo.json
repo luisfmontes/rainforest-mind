@@ -23,7 +23,7 @@
     "tarefas_ok": 2,
     "tarefas": 2,
     "comando": "bash hooks/testa-gate-mensagem-commit.sh",
-    "saida": "== resultado: 217 ok, 0 falha(s) ==",
+    "saida": "== resultado: 219 ok, 0 falha(s) ==",
     "mutacao": [
       {
         "tarefa": 1,
