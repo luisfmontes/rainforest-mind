@@ -17,10 +17,45 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "pendente"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-23",
+    "tarefas_ok": 4,
+    "tarefas": 4,
+    "comando": "node hooks/testa-despachante.cjs; bash hooks/testa-ferramentas-consulta.sh; bash hooks/testa-gate-mensagem-commit.sh; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
+    "saida": "192 ok, 0 falha(s); 45 ok, 0 falha(s); 223 ok, 0 falha(s); ok versao 2.45.3 (origin/main: 2.45.2); ok: 5 falhou: 0",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-despachante.cjs, caso aviso: exit 0 com aviso leva o texto nos dois campos"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-ferramentas-consulta.sh, caso for nao e executavel, o comando de dentro e"
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-mensagem-commit.sh, caso arquivo do -F ausente -> um aviso so"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao"
+      }
+    ],
+    "em": "2026-12-23"
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "454fad84edb6e75329f6f4d3726cb00b85916f95",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-23-aviso-gate-visivel.json"
+      ]
+    },
+    "vereditos": []
   },
   "verificar": {
     "status": "pendente"
