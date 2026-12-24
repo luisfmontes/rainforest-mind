@@ -821,7 +821,7 @@ function trechosDeListaGit(texto) {
       if (comAspa && !colado) break;
       anterior = s.texto;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
-      if (!(primeiro && NOME_GIT.test(s.texto))) conteudos.push([s.ini, s.fim - 1, comAspa ? s.ini + colado[0].length : Infinity]);
+      if (!(primeiro && NOME_GIT.test(s.texto))) conteudos.push([s.ini, s.fim - 1, comAspa ? s.ini + colado[0].length : Infinity, colado]);
       primeiro = false;
       fim = s.fim;
     }
@@ -907,11 +907,12 @@ function mascaraSoGit(trecho) {
     // #846 D1: abertura e fechamento nunca sao conteudo. Lista que comeca dentro de outra nao separa: o `;`
     // partiria a de fora.
     if (!interior[lista.ini]) chars[lista.ini] = chars[lista.fim - 1] = ";";
-    for (const [a, z, mensagem] of lista.conteudos) {
+    for (const [a, z, mensagem, colado] of lista.conteudos) {
       // #846 D2: mensagem com aspa dentro ("don't use git add -A") conta como um argumento, sem ser lida;
-      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco. Separador do shell dentro de um
-      // argumento ("a (b); c") tambem sai como `_`, senao parte o comando; com git no argumento, fica.
-      const separador = /\bgit\b/.test(trecho.slice(a, z)) ? /[{}]/ : /[{}();|&]/;
+      // a opcao colada nela ("-amdon't") continua visivel, separada por espaco. Separador do shell na mensagem
+      // ("a (b); c") sai como `_`, senao parte o comando. Nos outros argumentos, e com git na mensagem, fica:
+      // com `shell: true`, ['git','status','&&','git','add','-A'] sao dois comandos.
+      const separador = colado && !/\bgit\b/.test(trecho.slice(a, z)) ? /[{}();|&]/ : /[{}]/;
       for (let k = a; k < z; k++) chars[k] = k >= mensagem ? (k === mensagem && k > a ? " " : "_") : trecho[k] === "\n" ? " " : separador.test(trecho[k]) ? "_" : trecho[k];
     }
   }

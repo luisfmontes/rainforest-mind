@@ -156,9 +156,11 @@ try {
   caso('846-a29 interpolação do Ruby antes do -A barra', 2, rb('system("git add #{path} -A")'), repo, dados);
   caso('846-a30 interpolação do Ruby entre crases barra', 2, rb('`git add #{f} -A`'), repo, dados);
   caso('846-a31 bloco com git entre chaves dentro da string barra', 2, py('import os', 'os.system(\'pwsh -c if (1) {git status} else {git add -A}\')'), repo, dados);
-  caso('846-a32 comando com separador dentro de um argumento da lista barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'submodule\',\'foreach\',\'cd x; git add -A\'])'), repo, dados);
+  caso('846-a32 mensagem com git depois de separador e shell=True barra', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'x; git add -A\'], shell=True)'), repo, dados);
+  caso('846-a33 && como argumento da lista com shell: true barra', 2, js('require(\'child_process\').spawnSync(\'git\', [\'status\', \'&&\', \'git\', \'add\', \'-A\'], {shell: true})'), repo, dados);
   caso('846-b24 interpolação na mensagem em lista não esconde o -a', 2, rb('system(\'git\', \'commit\', \'-m\', "release #{version}", \'-a\')'), repo, dados);
   caso('846-b25 separador na mensagem em lista não esconde o -a', 2, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',\'notas (v2); fim\',\'-a\'])'), repo, dados);
+  caso('846-b26 interpolação em argumento da lista antes do -A barra', 2, rb('system(\'git\', \'add\', "#{dir}", \'-A\')'), repo, dados);
   caso('846-ctl35 apóstrofo emendado por aspas escapadas numa string passa', 0, py('import os', 'os.system("git commit -m \'don\'\\"\'\\"\'t git add -A\'")'), repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
