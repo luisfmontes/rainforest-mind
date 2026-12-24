@@ -1,0 +1,32 @@
+{
+  "slug": "2026-12-23-gate-diff-mudo",
+  "titulo": "Gate de mensagem avisa quando so o git diff falha",
+  "criado_em": "2026-12-23",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-23-gate-diff-mudo.md",
+    "em": "2026-12-23"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-23-gate-diff-mudo.md",
+    "tarefas": 2,
+    "paralelas": [],
+    "em": "2026-12-23"
+  },
+  "executar": {
+    "status": "pendente"
+  },
+  "revisar": {
+    "status": "pendente"
+  },
+  "verificar": {
+    "status": "pendente"
+  },
+  "fechar": {
+    "status": "pendente"
+  }
+}

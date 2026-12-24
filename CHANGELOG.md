@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.45.2 — 2026-12-23
+
+O gate de mensagem de commit não desiste mais em silêncio.
+
+- **`gate-mensagem-commit` avisa quando não consegue medir o stage (#849).** Se o `git diff --cached` falha dentro de um repositório (índice corrompido, config inválida, git interrompido), o commit passa como antes, mas o stderr diz `gate INATIVO nesta chamada`, com a etapa, o status, o sinal e o erro do git. Fora de repositório ele continua mudo.
+
 ## 2.45.1 — 2026-12-23
 
 Só registro; nada muda no uso.
