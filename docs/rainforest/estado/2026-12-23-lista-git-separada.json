@@ -16,7 +16,7 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "em": "2026-12-24",
     "catraca_mutacao": "2026-12-23",
     "tarefas_ok": 2,
@@ -33,13 +33,9 @@
         "motivo": "numero de versao e nota de atualizacao, sem comportamento"
       }
     ],
-    "comando": "node hooks/testa-lista-git.cjs; 53 mutacoes em copia com a mesma bateria; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
-    "saida": "119 ok, 0 falha(s); 53 mutacoes vermelhas no caso nomeado; 96 ok, 0 falha(s); 257 ok, 0 falha(s); 583 ok, 0 falha(s)",
-    "reaberturas": 6,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-24"
-    }
+    "comando": "node hooks/testa-lista-git.cjs; 61 mutacoes em copia com a mesma bateria (54 em heredoc.cjs, 7 em gate-staging-total.cjs); node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
+    "saida": "132 ok, 0 falha(s); 61 mutacoes vermelhas no caso nomeado; 96 ok, 0 falha(s); 257 ok, 0 falha(s); 596 ok, 0 falha(s)",
+    "reaberturas": 6
   },
   "revisar": {
     "status": "reprovado",
