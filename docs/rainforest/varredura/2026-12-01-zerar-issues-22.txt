@@ -124,6 +124,6 @@ $ git log --all --grep="NBSP" --oneline
 3bb5396d Segmentador lê escape, $'...' e comentário como o shell; duas leituras nos gates (2.17.4) (#741)
 
 $ cat <dados>/ideias.jsonl
-{"id":"pipeline-livros-planilha-obsidian","titulo":"Pipeline de livros: da planilha ao vault Obsidian (aquisição + ingestão)"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

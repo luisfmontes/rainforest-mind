@@ -125,7 +125,6 @@ bec11b87 Conserta o merge do marcar para nao deixar pendentes sobreviver a um fe
 8e284dca Conserta o merge do marcar para nao deixar pendentes sobreviver a um fechamento ok (#54)
 
 $ cat <dados>/ideias.jsonl
-{"id":"beads-no-lugar-ou-por-cima-do-ideias-jsonl","titulo":"Avaliar o beads como upgrade do ideias.jsonl — apareceu em tres repos independentes"}
-{"id":"q-numerado-so-para-decisoes-independentes","titulo":"Q numerado e para decisoes independentes, nao para opcoes da mesma escolha"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

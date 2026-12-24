@@ -136,9 +136,6 @@ b496ab17 Estado: esteira da statusline fechada (PR #40, CI verde na main)
 e265afc5 A statusline sai de ~/.claude e entra no plugin, e a bateria de saude para de vazar temporario (#40)
 
 $ cat <dados>/ideias.jsonl
-{"id":"statusline-fora-de-repositorio","titulo":"statusline.py mora fora de repositorio e vale para os dois perfis"}
-{"id":"bateria-do-wrapper-de-lock","titulo":"Nenhuma bateria exercita o lock por mkdir dos refreshers da statusline"}
-{"id":"unificar-a-resolucao-de-raiz-de-dados-da-statusline","titulo":"A statusline resolve a raiz de dados de dois jeitos no mesmo arquivo"}
-{"id":"mods-faixa-foco-e-checkpoint","titulo":"Faixa acima do prompt com foco ativo, Q abertas e checkpoint n/total"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

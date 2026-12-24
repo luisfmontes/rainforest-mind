@@ -198,7 +198,6 @@ f11f8100 Regua D7 da memoria por assunto sem as distorcoes (#436), versao 1.54.0
 b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
 
 $ cat <dados>/ideias.jsonl
-{"id":"setup-vira-entrevista-guiada-como-a-do-ratosos","titulo":"O /setup vira entrevista guiada, no formato do RatosOS, em vez de despejo de estado"}
-{"id":"obs-2026-10-06-dolar-falso-com-formato-suposto-passou-verde","titulo":"Bateria com $ falso passou verde sobre formato de mensagem suposto; so a medicao real pegou"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

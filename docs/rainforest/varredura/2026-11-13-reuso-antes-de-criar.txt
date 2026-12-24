@@ -151,9 +151,6 @@ edfcc236 Tarefa 4: Skill enxugar (análise de código morto e inflação)
 a317711f Plano: 7 tarefas para os 7 itens do acoplamento do ponytail
 
 $ cat <dados>/ideias.jsonl
-{"id":"pergunta-no-repo-e-escopo-e-eu-respondi-o-inventario-todo","titulo":"A pasta da sessao ja delimitava a pergunta, e eu respondi com o inventario das tres frentes"}
-{"id":"checklist-de-inventario-anterior-no-despacho","titulo":"Despacho que reescreve artefato recebe o inventario anterior e um script confere item a item (previousSymbols)"}
-{"id":"perguntei-desenho-de-telas-que-ja-existiam","titulo":"Propus desenhar telas com o usuario quando o inventario ja estava nos docs"}
-{"id":"complexidade-no-diff-do-enxugar","titulo":"Variação de complexidade por função no enxugar --diff"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

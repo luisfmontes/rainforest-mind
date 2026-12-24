@@ -925,29 +925,6 @@ f8d2321b README atualizado pra 0.14.0 (11 regras, executor, ideias.jsonl) + idei
 01a04ce6 README de respeito: banner SVG, badges, antes/depois, fluxo mermaid, 9 regras
 
 $ cat <dados>/ideias.jsonl
-{"id":"vigias-dependem-do-bridge-whatsapp","titulo":"Dependencia nao declarada: as rondas dos vigias quebram junto com o bridge do WhatsApp"}
-{"id":"radar-de-foco-cobra-em-tempo-pessoal","titulo":"Radar de escopo disparou aviso de foco de trabalho num sabado, em momento pessoal"}
-{"id":"foco-md-injetado-por-partes","titulo":"O FOCO.md e lido inteiro toda sessao e a secao de Avancos so cresce - o problema e o crescimento sem teto, nao o token"}
-{"id":"radar-cobrou-foco-com-sessao-do-foco-ativa","titulo":"Radar cobrou o foco duas vezes enquanto a sessão do foco estava trabalhando"}
-{"id":"estacao-prometida-no-readme-sem-campo-no-script","titulo":"Li o README inteiro e nao vi que a estacao era a unica palavra do vocabulario sem mecanismo"}
-{"id":"cobrei-prazo-com-a-janela-do-foco-trabalhando","titulo":"Cobrei o prazo de sexta com a janela do foco ATIVA — e o radar do mesmo turno ja dizia isso"}
-{"id":"quebrar-macro-em-micro-iniciavel","titulo":"Skill que quebra atividade macro em micro-etapas INICIÁVEIS por mão humana — o que falta entre o `foco` e o `plano`"}
-{"id":"propus-o-trabalho-do-foco-numa-sessao-que-nao-e-a-do-foco","titulo":"Propus o trabalho do foco numa sessao que nao e a do foco — a regra 17 estava CEGA por defeito, e meu primeiro diagnostico do porque estava errado"}
-{"id":"observacao-radar-foco-trabalho-vs-estudo","titulo":"Radar de escopo cobrou desvio de foco [trabalho] em tempo de estudo"}
-{"id":"radar-nao-viu-a-sessao-do-foco","titulo":"o radar multi-janela nao listou a sessao que estava no worktree do foco"}
-{"id":"statusline-fora-de-repositorio","titulo":"statusline.py mora fora de repositorio e vale para os dois perfis"}
-{"id":"radar-foco-nao-checou-janela-paralela","titulo":"Radar de foco cobrou desvio sem checar se o foco ja rodava em outra janela"}
-{"id":"bateria-do-wrapper-de-lock","titulo":"Nenhuma bateria exercita o lock por mkdir dos refreshers da statusline"}
-{"id":"obs-2026-08-22-perguntei-foco-que-sessoes-json-respondia","titulo":"Cobrei desvio de foco sem olhar o sessoes.json, que dizia que a janela do foco estava ativa"}
-{"id":"radar-foco-por-entrega-nao-por-pasta","titulo":"Radar de escopo confundiu foco por pasta com foco por entrega"}
-{"id":"unificar-a-resolucao-de-raiz-de-dados-da-statusline","titulo":"A statusline resolve a raiz de dados de dois jeitos no mesmo arquivo"}
-{"id":"aviso-foco-nao-coube-numeros-contraditorios","titulo":"avisoFocoNaoCoube diz '1546 B livres, piso 700 B' — os numeros contradizem a mensagem"}
-{"id":"obs-radar-foco-sessao-paralela-nao-listada","titulo":"Radar cobrou desvio de foco enquanto o foco rodava em outra sessao"}
-{"id":"mods-faixa-foco-e-checkpoint","titulo":"Faixa acima do prompt com foco ativo, Q abertas e checkpoint n/total"}
-{"id":"mods-jornada-e-janela-parada-por-relogio","titulo":"Jornada (regra 8) e janela parada (regra 17) medidas por relogio do mod, com aviso em toast/status"}
-{"id":"orcamento-avisa-foco-crescendo-no-mod","titulo":"Bateria de orcamento avisar quando o FOCO.md real passa do teto do foco no destino mod"}
-{"id":"escopo-de-as-issues-encolhido-sem-perguntar","titulo":"'Corrigir as issues' virou as 3 do relogio, sem confirmar"}
-{"id":"obs-2026-10-20-app-qbens-nao-e-da-cliente-a","titulo":"Atribui o App QBens à CLIENTE-A por contaminação do foco"}
-{"id":"releitura-livro-g5-creditos-do-readme","titulo":"Backlog da releitura do livro, G5 créditos do README"}
+24 ideia(s) casaram; id e titulo so no terminal
 
 

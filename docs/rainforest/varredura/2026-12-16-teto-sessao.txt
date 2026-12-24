@@ -88,9 +88,6 @@ $ git log --all --grep="por-sessao" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"despachos-jsonl-rotacao-e-cli","titulo":"despachos.jsonl: rotacao/teto e CLI de leitura"}
-{"id":"executar-flaky-e-teto-de-despachos","titulo":"Estado flaky e teto de despachos por hook no executar"}
-{"id":"limpar-remove-contador-de-despachos","titulo":"limpar nao remove <dados>/fluxos/<slug>/ de fluxo completo (D16 so em prosa)"}
-{"id":"obs-2026-10-15-branch-do-fluxo-sem-data","titulo":"Branch do fluxo criada com a data no nome: a portaria recusou os 4 despachos"}
+4 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -71,7 +71,6 @@ e7e1c98a Merge pull request #380 from luisfmontes/fluxo/mod-regras-inteiras-cana
 14b442fc design: abertura inteira por mod via prompt.compose
 
 $ cat <dados>/ideias.jsonl
-{"id":"mods-regras-inteiras-via-prompt-compose","titulo":"Entregar as 17 regras inteiras como secao do system prompt (prompt.compose), furando o teto de 3000 B do SessionStart"}
-{"id":"regras-inteiras-barradas-pelo-sec-default-na-conta-org","titulo":"Na conta de trabalho (org TOTVS) o prompt.compose do mod é ignorado pelo cc-plugin-sec-default: as regras inteiras nunca chegam lá"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

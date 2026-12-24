@@ -432,16 +432,6 @@ $ git log --all --grep="experimento ad hoc" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-2026-09-03-commit-e-pr-fora-do-estagio-fechar","titulo":"Commit e PR feitos a mao, fora do estagio fechar, repetiram dois incidentes ja documentados"}
-{"id":"obs-2026-09-16-fechar-issue-sem-frase","titulo":"Fechar issue exige frase digitada mesmo quando o fluxo ja entregou o conserto"}
-{"id":"degrau-posicional-nas-skills-de-acao","titulo":"Degrau posicional para as invariantes das skills de acao: fechar a frase preservada em comentario HTML"}
-{"id":"obs-fechar-traz-as-proprias-observacoes","titulo":"No fechar, trazer as proprias observacoes antes de perguntar"}
-{"id":"2026-09-29-fechar-issue-nao-planejada","titulo":"Saida do gate-fechar-issue para encerrar Issue como nao planejada"}
-{"id":"fechar-marcar-antes-do-merge","titulo":"fechar: marcar o estagio antes do merge quando o fluxo mergeia"}
-{"id":"obs-2026-10-06-perguntei-observacao-ao-fechar-estagio-nao-sessao","titulo":"Fechei o brainstorm com 'alguma observacao desta sessao?' como se fosse fim de sessao"}
-{"id":"fechar-push-conferido-e-merge-confirmado","titulo":"fechar: conflito e upstream antes do push, CI e merge confirmados pelo state"}
-{"id":"obs-2026-10-11-gate-pr-nao-le-body-file-no-tmp-do-bash","titulo":"gate-fechar-issue nao le --body-file gravado em /tmp do Git Bash"}
-{"id":"gh-intermediario-no-path","titulo":"gh intermediario no PATH para o gate-fechar-issue ver o argv real"}
-{"id":"obs-2026-10-27-estado-fechar-fora-do-pr","titulo":"Estado do fechar gravado depois do merge sujou branch já mergeada"}
+11 ideia(s) casaram; id e titulo so no terminal
 
 

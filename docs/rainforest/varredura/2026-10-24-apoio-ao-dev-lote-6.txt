@@ -178,7 +178,6 @@ $ git log --all --grep="caminho-real" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"literal-com-escape-e-erro-que-nao-da-erro","titulo":"Editar fonte com literal escapado por camadas de shell falhou TRES vezes num dia, e a pior nao deu erro"}
-{"id":"2026-09-12-gate-publicacao-nao-tem-como-confirmar-que-e-id","titulo":"gate-publicacao-destino le id publico do GitHub como telefone, e nao ha como confirmar"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

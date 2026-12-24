@@ -190,6 +190,6 @@ $ git log --all --grep="teto-despachos" --oneline
 74c0b126 Gate flaky com nova tentativa e teto de despachos por fluxo (1.61.0) (#499)
 
 $ cat <dados>/ideias.jsonl
-{"id":"gate-auth-aspa-comum-literal-depois","titulo":"conferir-publicacao: literal depois da referencia em aspa comum passa"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -426,15 +426,6 @@ b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
 d5261da4 Regua de orcamento de token: medir a abertura antes de comprimir qualquer coisa (#10)
 
 $ cat <dados>/ideias.jsonl
-{"id":"arqueologia-e-o-estagio-zero-que-falta-na-esteira","titulo":"Vasculhar repositorio alheio nao tem lugar na esteira: falta o estagio ZERO, antes do brainstorm"}
-{"id":"arqueologia-com-historico-de-git-como-fonte","titulo":"A arqueologia le so o fonte, e por uma lente so — faltam a FONTE do historico de git e as LENTES de compreensao, e as duas mexem no mesmo arquivo"}
-{"id":"frames-de-compreensao-na-arqueologia","titulo":"Frames isolados servem para ENTENDER codigo alheio, nao so para desenhar — a `arqueologia` le por uma lente so"}
-{"id":"obs-2026-08-17-dez-baterias-que-nao-sabiam-falhar","titulo":"Dez de dezoito entregas de agente traziam teste incapaz de falhar, e nenhuma foi pega pelo relato"}
-{"id":"obs-arqueologia-antes-de-explorar-a-mao","titulo":"Mapear codigo do proprio repo comeca por Skill(arqueologia), nao por Explore a mao"}
-{"id":"sonda-de-drift-do-mapa-por-stat-e-hash","titulo":"O mapa da arqueologia nao sabe que envelheceu: sonda de drift stat-primeiro, hash-so-em-suspeita (lida no trailhq/Graft)"}
-{"id":"obs-2026-10-08-pr-sem-varrer-baterias","titulo":"Abri PR sem rodar o laço inteiro de baterias e a CI reprovou duas contagens"}
-{"id":"obs-2026-10-08-verificar-nao-roda-o-laco-inteiro","titulo":"verificar fecha ok sem o laco inteiro de baterias"}
-{"id":"memoria-decisao-do-askuserquestion","titulo":"Memória: capturar a resposta do AskUserQuestion como decisão Q→A no PostToolUse"}
-{"id":"louvain-para-escolher-a-fatia-da-arqueologia","titulo":"Louvain sobre o grafo de chamadas/imports escolhe a fatia da arqueologia e entrega os vizinhos como contexto"}
+10 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -80,12 +80,6 @@ d871ca93 Colheita pós-2.1.0: gate-pergunta-memoria, cobertura no executar ok e 
 00ee990b Colheita das observações: fluxo pulado, pedido de licença e pergunta que a memória responde viram trava (2.1.0) (#621)
 
 $ cat <dados>/ideias.jsonl
-{"id":"obs-webapp-webagent-20261006","titulo":"Pergunta errada: Webapp x SmartClient"}
-{"id":"gate-pergunta-memoria-marcador-cabecalho-e-lista","titulo":"gate-pergunta-memoria: marcador Q<n> aceitar cabecalho, lista numerada e bullet"}
-{"id":"gate-pergunta-memoria-filtro-de-projeto-antes-do-corte","titulo":"gate-pergunta-memoria: filtrar o projeto atual antes do corte de 10 do banco"}
-{"id":"obs-2026-11-10-smartclient-premissa-sem-perguntar","titulo":"Recomendei teste no SmartClient desktop sem perguntar se ele ainda existe"}
-{"id":"obs-2026-11-28-smartclient-nao-existe","titulo":"Chamei de SmartClient a exportacao que o Luis fez pelo webapp"}
-{"id":"obs-smartclient-citado-com-memoria-so-webapp","titulo":"Citei SmartClient com memoria dizendo que so existe WebApp"}
-{"id":"obs-pergunta-smartclient-com-memoria-so-webapp","titulo":"Perguntei WebApp ou SmartClient com a memoria dizendo que so existe WebApp"}
+7 ideia(s) casaram; id e titulo so no terminal
 
 

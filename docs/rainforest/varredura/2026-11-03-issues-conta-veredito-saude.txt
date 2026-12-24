@@ -154,7 +154,6 @@ $ git log --all --grep="manutencao lock" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"fila-do-livro-de-repos-e-prosa-que-ninguem-le","titulo":"A 'Fila da primeira rodada' do livro-de-repos é prosa que o apurador não lê — repo estacionado ali não está enfileirado, está esquecido com estilo"}
-{"id":"mktemp-orfao-nas-tres-mutacoes-da-bateria","titulo":"As tres mutacoes da bateria vazam o mktemp se forem interrompidas — o trap global so conhece o $SBP"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

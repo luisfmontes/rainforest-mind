@@ -129,7 +129,6 @@ f7d76692 teto: o Runtime sai do SKILL.md, e a bateria do ledger declara sensor
 e3025dd7 Implement skill size ceiling test (500L/16KB)
 
 $ cat <dados>/ideias.jsonl
-{"id":"checklist-de-nove-dimensoes-no-briefing-do-modo-dev","titulo":"Afiar o template de briefing do modo-dev com o checklist de extracao de intencao"}
-{"id":"busca-previa-como-degrau-com-registro","titulo":"search-first: degrau 'existe pronto fora?' na escada do modo-dev, com bloco busca: conferido por script e agente pesquisador"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

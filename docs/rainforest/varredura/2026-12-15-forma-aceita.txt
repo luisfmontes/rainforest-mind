@@ -506,14 +506,6 @@ f2ed420c Teste do conferir parava de valer na virada da meia-noite
 713ea3a1 Revisao pos-mudanca: ponteiro morto na regra 2, licao de caminho sobe pra 14, regra 12 cobre relatorio analitico
 
 $ cat <dados>/ideias.jsonl
-{"id":"o-comando-que-o-saude-manda-rodar-falha-como-esta-escrito","titulo":"A acao impressa pelo saude.cjs para atualizar o plugin recusa com 'not found' — falta o sufixo do marketplace"}
-{"id":"sabia-teste-do-caminho-feliz-do-narrar","titulo":"Nenhum teste exercita o caminho de sucesso do narrar.py -- so' as recusas e o transformador"}
-{"id":"recusa-de-portao-deve-acusar-a-causa-real","titulo":"Recusa de portao mandou o usuario fazer o que ele ja tinha feito, e eu repassei em vez de duvidar"}
-{"id":"obs-2026-10-06-haiku-recusa-repetir-palavra-senha-em-prova","titulo":"Prova de contexto com palavra-senha: o haiku recusa repetir senha e a prova parece falhar sem ter falhado"}
-{"id":"obs-2026-10-11-commit-de-estado-apesar-da-recusa","titulo":"Commit dizendo revisar ok saiu com o marcar recusado"}
-{"id":"obs-2026-10-11-gate-pr-nao-le-body-file-no-tmp-do-bash","titulo":"gate-fechar-issue nao le --body-file gravado em /tmp do Git Bash"}
-{"id":"gh-merge-delete-branch-em-worktree","titulo":"gh pr merge --delete-branch falha em worktree porque a main esta no principal"}
-{"id":"termo-recusado-sai-do-texto-na-hora","titulo":"Termo recusado pelo usuario sai do texto na hora"}
-{"id":"obs-2026-11-27-issue-a-mao-sem-pronto-quando","titulo":"Issue aberta à mão com '## Critério de pronto' é recusada pelo fechar-issue"}
+9 ideia(s) casaram; id e titulo so no terminal
 
 

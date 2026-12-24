@@ -110,12 +110,6 @@ c3ab6cf1 design: a elaboracao sai do SKILL.md e vira arquivo por regra, com o pa
 2cc8788c Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
 
 $ cat <dados>/ideias.jsonl
-{"id":"semear-deriva-projeto-do-cwd-e-quebra-em-worktree","titulo":"O semear.cjs deriva o projeto do cwd e ignora o argumento — em worktree ele devolve acervo vazio"}
-{"id":"sonda-de-drift-do-mapa-por-stat-e-hash","titulo":"O mapa da arqueologia nao sabe que envelheceu: sonda de drift stat-primeiro, hash-so-em-suspeita (lida no trailhq/Graft)"}
-{"id":"escada-de-confianca-derivada-da-estrategia","titulo":"CONFIRMADO/INFERIDO/LACUNA hoje depende do bom senso de quem escreve o mapa - no codebase-memory-mcp a confianca e DERIVADA da estrategia que resolveu o fato"}
-{"id":"subtrair-deriva-de-proposito","titulo":"Subtrair as cinco pecas que nao servem ao manifesto"}
-{"id":"preservacao-byte-a-byte-precisa-de-ancora-binaria-executavel","titulo":"Preservação byte a byte precisa de âncora binária executável"}
-{"id":"fluxo-de-dominio-por-percurso-com-validador","titulo":"Fluxo de negocio derivado por percurso no grafo de chamadas; o LLM so nomeia e cita id, um validador fecha"}
-{"id":"deriva-design-codigo-pos-merge","titulo":"Relatório de deriva entre design e código depois do merge"}
+7 ideia(s) casaram; id e titulo so no terminal
 
 

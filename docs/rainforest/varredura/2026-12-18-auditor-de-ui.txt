@@ -81,7 +81,6 @@ fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
 b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
 
 $ cat <dados>/ideias.jsonl
-{"id":"criar-repositorio-flutter-do-app-qbens","titulo":"Criar o repositório Flutter do App QBens/AgroWallet"}
-{"id":"obs-stack-sem-consultar-preferencia-flutter","titulo":"Recomendei stack sem consultar preferencia ja conhecida (Flutter)"}
+2 ideia(s) casaram; id e titulo so no terminal
 
 

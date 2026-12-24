@@ -242,10 +242,6 @@ e3ef9fc1 O nivel legado sai da cadeia, e a versao vira 0.50.0
 f8516a0c O estado da esteira mora no projeto do trabalho, e o radar para de contar agente
 
 $ cat <dados>/ideias.jsonl
-{"id":"condensar-a-skill-e-medir-pt-vs-en","titulo":"Condensar o SKILL.md (e so entao decidir PT vs EN, com medicao)"}
-{"id":"divulgacao-progressiva-no-skill-md","titulo":"Divulgacao progressiva: corpo pesado em references/, SKILL.md enxuto"}
-{"id":"papel-de-advisor-que-observa-a-janela-principal","titulo":"Falta o papel de advisor: os sete agentes sao chamados, nenhum acompanha a janela principal enquanto ela decide"}
-{"id":"obs-2026-08-22-deduzi-papel-de-pessoa-em-vez-de-perguntar","titulo":"Deduzi o papel de duas pessoas a partir de mencao solta na fita, e escrevi trocado no documento do cliente"}
-{"id":"overview-deterministico-por-heading-para-skill-md","titulo":"Gerar .overview de cada SKILL.md por arvore de headings + primeiro paragrafo, sem LLM"}
+5 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -148,11 +148,6 @@ $ git log --all --grep="mensagensHumanas" --oneline
 (vazio)
 
 $ cat <dados>/ideias.jsonl
-{"id":"jornada-inferida-de-carimbo-de-commit","titulo":"Guarda-corpo da regra 8 disparado por carimbo de commit, sem olhar o intervalo"}
-{"id":"jornada-medida-no-transcript-nao-em-carimbo","titulo":"Regra 8 nunca infere jornada de carimbo: mede o intervalo entre mensagens do Luis"}
-{"id":"jornada-dita-nao-e-endereco-do-rainforest","titulo":"Fala sobre horario nao e, por si so, endereco do rainforest"}
-{"id":"obs-jornada-inferida-de-mensagens-infla-hora","titulo":"Jornada inferida de janela de mensagens inflou 26/09 para 9h"}
-{"id":"mods-jornada-e-janela-parada-por-relogio","titulo":"Jornada (regra 8) e janela parada (regra 17) medidas por relogio do mod, com aviso em toast/status"}
-{"id":"aviso-de-jornada-repetido-vira-cobranca","titulo":"Aviso de jornada repetido em todo turno vira cobranca"}
+6 ideia(s) casaram; id e titulo so no terminal
 
 

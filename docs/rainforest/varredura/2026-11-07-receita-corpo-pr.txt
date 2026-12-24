@@ -109,8 +109,6 @@ ca314a55 Ajustar esperado de gates em testa-config.sh: 4 → 5 (adicionado gate-
 24c0286c Lote 3 T13: Hook barra `gh issue close` e `gh pr create/merge` sem evidência
 
 $ cat <dados>/ideias.jsonl
-{"id":"2026-09-29-fechar-issue-nao-planejada","titulo":"Saida do gate-fechar-issue para encerrar Issue como nao planejada"}
-{"id":"obs-2026-10-11-gate-pr-nao-le-body-file-no-tmp-do-bash","titulo":"gate-fechar-issue nao le --body-file gravado em /tmp do Git Bash"}
-{"id":"gh-intermediario-no-path","titulo":"gh intermediario no PATH para o gate-fechar-issue ver o argv real"}
+3 ideia(s) casaram; id e titulo so no terminal
 
 

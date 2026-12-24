@@ -69,6 +69,6 @@ cede6b0a Estado: verificar ok com a catraca completa; handover aponta para a rod
 63228ff8 Zerar Issues: a fatia revisada e limpa (12 de 18 Issues)
 
 $ cat <dados>/ideias.jsonl
-{"id":"executar-flaky-e-teto-de-despachos","titulo":"Estado flaky e teto de despachos por hook no executar"}
+1 ideia(s) casaram; id e titulo so no terminal
 
 

@@ -563,25 +563,6 @@ c3ab6cf1 design: a elaboracao sai do SKILL.md e vira arquivo por regra, com o pa
 2cc8788c Gate de sessao co-locada, catraca de mutacao, e o plugin passa a dizer 'fluxo' (#46)
 
 $ cat <dados>/ideias.jsonl
-{"id":"conferir-mutacao-compara-duracao","titulo":"conferir-mutacao.cjs deve comparar a DURACAO do baseline com a da pos-mutacao"}
-{"id":"recomendei-rodada-que-a-portaria-negaria","titulo":"Recomendei abrir estagio e despachar sem conferir quem o manifesto admite — a rodada inteira teria batido na portaria"}
-{"id":"portaria-negou-e-eu-nao-abri-o-fluxo","titulo":"A portaria negou o subagente e eu expliquei a trava em vez de abrir o fluxo que a destrava"}
-{"id":"briefing-que-pede-mutacao-em-prosa","titulo":"Briefing que descreve a prova de mutacao em prosa em vez de chamar conferir-mutacao.cjs"}
-{"id":"portaria-injeta-bloco-de-ponte-por-updatedinput","titulo":"Portaria injeta o bloco de ponte no prompt quando runtime=codex (updatedInput)"}
-{"id":"rainforest-conferir-mutacao-envenena-o-pycache","titulo":"conferir-mutacao.cjs deixa o .pyc com a mutacao dentro, e o Python nunca invalida"}
-{"id":"catraca-bateria-vai-para-o-cmd-no-windows","titulo":"conferir-mutacao.cjs entrega a bateria ao cmd.exe, e um 'rm ...; python ...' apaga arquivo"}
-{"id":"teto-de-queda-do-conferir-mutacao-pune-bateria-pequena","titulo":"O teto de 20% do conferir-mutacao reprova bateria pequena que funciona"}
-{"id":"portaria-nega-liberacao-previa-do-usuario","titulo":"Usuário liberou subagente antes e a portaria negou; a janela perguntou de novo"}
-{"id":"obs-2026-09-12-afirmei-alcance-do-plugin-sem-medir","titulo":"Escrevi no design que a portaria vale para qualquer repo que instale o plugin, sem nunca ter aberto o hooks.json"}
-{"id":"ideia-2026-09-14-comparador-de-caminho-da-portaria","titulo":"comparacao de raiz na portaria usa !== de string: no Windows a caixa desliga a captura em silencio"}
-{"id":"portaria-cobrava-o-usuario-2026-09-15","titulo":"Desenhei a portaria como allowlist quando ela devia ser registro"}
-{"id":"hooks-novos-da-main-no-adaptador-codex","titulo":"Avaliar se portaria.cjs e titulo-sessao-end.cjs devem valer no Codex"}
-{"id":"2026-09-29-fechar-issue-nao-planejada","titulo":"Saida do gate-fechar-issue para encerrar Issue como nao planejada"}
-{"id":"teto-resolver-ignora-estado-ilegivel","titulo":"Resolver de fluxo ignora estado com JSON ilegivel: teto e portaria deixam passar"}
-{"id":"obs-2026-10-11-gate-pr-nao-le-body-file-no-tmp-do-bash","titulo":"gate-fechar-issue nao le --body-file gravado em /tmp do Git Bash"}
-{"id":"gh-intermediario-no-path","titulo":"gh intermediario no PATH para o gate-fechar-issue ver o argv real"}
-{"id":"esperar-ci-rede-vs-vermelho","titulo":"esperar-ci: separar falha de rede (69) de CI vermelho (5)"}
-{"id":"obs-2026-10-15-branch-do-fluxo-sem-data","titulo":"Branch do fluxo criada com a data no nome: a portaria recusou os 4 despachos"}
-{"id":"aquecimento-antes-do-baseline-da-catraca","titulo":"Catraca de mutacao: rodada de aquecimento antes do baseline cronometrado"}
+20 ideia(s) casaram; id e titulo so no terminal
 
 
