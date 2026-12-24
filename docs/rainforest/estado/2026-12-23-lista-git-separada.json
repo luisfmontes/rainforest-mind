@@ -16,9 +16,9 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "em": "2026-12-24",
-    "catraca_mutacao": "2026-12-23",
+    "catraca_mutacao": "2026-12-24",
     "tarefas_ok": 2,
     "tarefas": 2,
     "mutacao": [
@@ -33,13 +33,9 @@
         "motivo": "numero de versao e nota de atualizacao, sem comportamento"
       }
     ],
-    "comando": "node hooks/testa-lista-git.cjs; 66 mutacoes em copia com a mesma bateria (54 em heredoc.cjs, 12 em gate-staging-total.cjs); bash hooks/testa-gate-staging-total.sh em clone com os mesmos arquivos",
-    "saida": "137 ok, 0 falha(s); 66 mutacoes vermelhas no caso nomeado; 602 ok, 0 falha(s)",
-    "reaberturas": 7,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-24"
-    }
+    "comando": "node hooks/testa-lista-git.cjs; 71 mutacoes em clone com a mesma bateria (54 em heredoc.cjs, 17 em gate-staging-total.cjs e cwd-efetivo.cjs); em clone com os mesmos arquivos: bash hooks/testa-gate-staging-total.sh; bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-gate-worktree.sh",
+    "saida": "142 ok, 0 falha(s); 71 mutacoes vermelhas no caso nomeado; 608 ok, 0 falha(s); 131 ok, 0 falha(s); 939 ok, 0 falha(s)",
+    "reaberturas": 7
   },
   "revisar": {
     "status": "reprovado",
@@ -138,6 +134,13 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a415baab975f8e502.jsonl"
           }
         ]
+      }
+    ],
+    "liberado_em": "2026-12-24",
+    "rodadas_extra": [
+      {
+        "texto": "Q1 A: libero a 9ª revisão, e ela é a última. Use a regra de parada que a outra sessão passou. Se aprovar, siga até o merge com CI verde. Se reprovar, pare e me traga o achado, sem outro conserto. Q2: vira Issue depois do merge, sem outro PR agora.",
+        "em": "2026-12-24"
       }
     ]
   },
