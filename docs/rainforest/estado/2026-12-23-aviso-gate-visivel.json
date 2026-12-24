@@ -17,12 +17,12 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-23",
     "tarefas_ok": 4,
     "tarefas": 4,
-    "comando": "node hooks/testa-despachante.cjs; bash hooks/testa-ferramentas-consulta.sh; bash hooks/testa-gate-mensagem-commit.sh; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
-    "saida": "192 ok, 0 falha(s); 45 ok, 0 falha(s); 223 ok, 0 falha(s); ok versao 2.45.3 (origin/main: 2.45.2); ok: 5 falhou: 0",
+    "comando": "bash hooks/testa-ferramentas-consulta.sh; bash hooks/testa-gate-mensagem-commit.sh; node hooks/testa-despachante.cjs; node scripts/conferir-versao.cjs; bash scripts/testa-versao.sh",
+    "saida": "62 ok, 0 falha(s); 223 ok, 0 falha(s); 192 ok, 0 falha(s); ok versao 2.45.3 (origin/main: 2.45.2); ok: 5 falhou: 0",
     "mutacao": [
       {
         "tarefa": 1,
@@ -46,10 +46,6 @@
       }
     ],
     "em": "2026-12-24",
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-24"
-    },
     "reaberturas": 1
   },
   "revisar": {
