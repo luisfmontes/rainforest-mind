@@ -16,7 +16,7 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "em": "2026-12-23",
     "catraca_mutacao": "2026-12-23",
     "tarefas_ok": 2,
@@ -35,26 +35,30 @@
     ],
     "comando": "node hooks/testa-lista-git.cjs; 34 mutacoes em copia de HEAD com a mesma bateria; node hooks/testa-heredoc-classes.cjs; node hooks/testa-heredoc-custo.cjs; bash hooks/testa-gate-staging-total.sh",
     "saida": "95 ok, 0 falha(s); 34 mutacoes vermelhas no caso nomeado; 96 ok, 0 falha(s); 257 ok, 0 falha(s); 562 ok, 0 falha(s)",
-    "reaberturas": 3
+    "reaberturas": 4,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-23"
+    }
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "5f0298af4729c1cf933b54e2d8fd372c56fe724a",
+      "head": "b809b362fdfd54c1183372a617b4f3a8be78cf0b",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a52e2d25fa8789c62",
+        "agente_id": "a8169d662a2e0eeb5",
         "veredito": "reprovado",
         "em": "2026-12-23",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a52e2d25fa8789c62.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a8169d662a2e0eeb5.jsonl"
       }
     ],
-    "achados": 8,
+    "achados": 2,
     "em": "2026-12-23",
-    "tentativas": 3,
+    "tentativas": 4,
     "voltas": [
       {
         "volta": 1,
@@ -77,6 +81,18 @@
             "veredito": "reprovado",
             "em": "2026-12-23",
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a4255a1e1298a2f72.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a52e2d25fa8789c62",
+            "veredito": "reprovado",
+            "em": "2026-12-23",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a9321af3-3d29-48c5-8783-55c23ce3b88b/subagents/agent-a52e2d25fa8789c62.jsonl"
           }
         ]
       }

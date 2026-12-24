@@ -2,7 +2,7 @@
 'use strict';
 // Bateria curta da leitura de git em lista (#801, #846): script de outra linguagem
 // que chama `git add -A` por lista, lido pelo gate-staging-total num repo com arquivo sujo. A bateria
-// longa do gate (testa-gate-staging-total.sh) espelha estes casos, menos o 846-d1 e o 846-d2, de custo;
+// longa do gate (testa-gate-staging-total.sh) espelha estes casos, menos os 846-d*, de custo;
 // esta existe para a mutacao rodar em segundos.
 const fs = require('fs');
 const os = require('os');
@@ -141,9 +141,20 @@ try {
   caso('846-a25 código dentro de string com --grep= concatenado barra', 2, py("exec(\"sh('git log --grep=' + x); sh('git add -A')\")"), repo, dados);
   caso('846-a26 interpolação com cd antes do git status na primeira barra', 2, js("const r = `${sh('cd a && git status')} ${sh('git add -A')}`;"), repo, dados);
   caso('846-ctl25 mensagem com aspa simples dentro de aspa tripla passa', 0, py("import os", "os.system(\"\"\"git commit -m \"veja git add -A\" \"\"\")"), repo, dados);
-  // Custo da leitura: oito vezes mais listas pode levar umas oito vezes mais tempo, nao sessenta e quatro.
-  const tempoDe = (n) => {
-    const corpo = py("s.run(['git','add','a.txt']); ".repeat(n)).join('\n');
+  caso('846-ctl26 mensagem com aspa escapada em heredoc de shell passa', 0, ["bash <<'EOF'", 'git commit -m "o \\"modo\\" nao usa git add -A"', 'EOF'], repo, dados);
+  caso('846-ctl27 mensagem com apóstrofo emendado por barra passa', 0, ["bash <<'EOF'", "git commit -m 'don'\\''t use git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl28 mensagem com apóstrofo emendado por aspas passa', 0, ["bash <<'EOF'", "git commit -m 'don'\"'\"'t use git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl29 apóstrofo emendado com barra dobrada numa string passa', 0, js("execSync(\"git commit -m 'don'\\\\''t use git add -A'\")"), repo, dados);
+  caso("846-ctl30 mensagem em $'...' passa", 0, ["bash <<'EOF'", "git commit -m $'nunca git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl31 texto colado no -S passa', 0, ["bash <<'EOF'", "git log -S'git add -A' --oneline", 'EOF'], repo, dados);
+  caso('846-ctl32 texto depois de dois-pontos no --pretty passa', 0, ["bash <<'EOF'", "git log --pretty=format:'%h git add -A'", 'EOF'], repo, dados);
+  caso('846-ctl33 mensagem com aspa escapada dentro da string passa', 0, js("execSync('git commit -m \"o \\\"x\\\" nao usa git add -A\"')"), repo, dados);
+  caso('846-a27 comando depois da mensagem emendada barra', 2, ["bash <<'EOF'", "git commit -m 'don'\\''t' -m 'x'; git add -A", 'EOF'], repo, dados);
+  caso('846-a28 barra dobrada antes da aspa não esconde o comando seguinte', 2, js("x('git log --grep=\"\\\\\"\"; git add -A; echo \"x\"')"), repo, dados);
+  caso('846-b23 comentários de bloco e de linha entre os literais barram', 2, js("require('child_process').spawnSync('git', /* [a] */ ['add', // x", "  /* b */ '-A'])"), repo, dados);
+  // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
+  const tempoDe = (trecho, n) => {
+    const corpo = py(trecho.repeat(n)).join('\n');
     let menor = Infinity;
     for (let i = 0; i < 3; i++) {
       const t = process.hrtime.bigint();
@@ -152,9 +163,14 @@ try {
     }
     return menor;
   };
-  const razao = tempoDe(40000) / tempoDe(5000);
-  if (razao < 24) { ok++; console.log('ok   846-d2 custo de milhares de listas cresce em linha reta'); }
-  else { falha++; console.log(`FALHA 846-d2 custo de milhares de listas: 8x mais listas levou ${razao.toFixed(0)}x mais tempo`); }
+  const custo = (nome, trecho, n) => {
+    const razao = tempoDe(trecho, 8 * n) / tempoDe(trecho, n);
+    if (razao < 24) { ok++; console.log('ok   ' + nome); }
+    else { falha++; console.log(`FALHA ${nome}: 8x mais texto levou ${razao.toFixed(0)}x mais tempo`); }
+  };
+  custo('846-d2 custo de milhares de listas cresce em linha reta', "s.run(['git','add','a.txt']); ", 5000);
+  custo('846-d3 custo de git em linhas comentadas cresce em linha reta', "#'git'\n", 1000);
+  custo('846-d4 custo de chave e comentario na mesma linha cresce em linha reta', "'git',a:1 #", 1000);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }

@@ -718,18 +718,15 @@ function ehRedirecionamentoDeEntrada(t) {
 // #801 (D1 do design 2026-12-18-lista-git): literal que e nome de git, com caminho ou sem.
 const NOME_GIT = /^(?:[^'"`\n]*[\\/])?git(?:\.exe)?$/i;
 
-// Pecas do leitor de lista (#846 D2). O comentario de bloco so casa de um jeito: com sobreposicao, o regex
-// recuava em tempo exponencial (28 comentarios seguidos levavam 10 s).
-const COMENTARIO_DE_BLOCO = /\/\*(?:[^*]|\*(?!\/))*\*\//.source;
+// Pecas do leitor de lista (#846 D2).
 const TEXTO_ENTRE_ASPAS = /'[^'"`\n]*'|"[^'"`\n]*"|`[^'"`\n]*`/.source;
 const NOME_OU_CHAMADA = /[\w$.]+(?:\([^()\n]*\)|(?![\w$.(]))(?!\s*:)/.source;
-// Escalar e o valor com virgula ou fechamento logo depois, pulados espaco e comentario: 'add -A'.split(' ') nao e.
-const FIM_DO_ESCALAR = "(?=(?:\\s|" + COMENTARIO_DE_BLOCO + "|(?:\\/\\/|#)[^\\n]*(?![^\\n]))*(?:[,)}\\]]|$))";
+// Escalar e o valor com virgula, fechamento ou comentario logo depois: 'add -A'.split(' ') nao e.
+const FIM_DO_ESCALAR = /(?=\s*(?:[,)}\]#]|\/[/*]|$))/.source;
 
 /**
- * Regex que vai do fim de um literal ao fim do proximo da mesma lista. #801 D3: comentario de linha (# do
- * Python e do Ruby, // do JS) entre os literais e separador; o lookahead obriga a consumir a linha inteira,
- * senao o recuo casava aspas do comentario. #846 D2: `chave: valor` com valor escalar (cwd: '.') e opcao e sai
+ * Regex que vai do fim de um literal ao fim do proximo da mesma lista, ou ao comentario que vier antes dele
+ * (grupo 1, que `proximoLiteral` pula). #846 D2: `chave: valor` com valor escalar (cwd: '.') e opcao e sai
  * inteira; nos outros casos so a chave sai e o valor continua lido. Nao sao opcao a chave que carrega o comando
  * (args, argv, arguments) nem o valor 'git', que comeca outro comando. As duas alternativas de chave se excluem.
  * O literal lido pode trazer as outras aspas ("don't") e o prefixo de string do Python (f'...').
@@ -737,8 +734,33 @@ const FIM_DO_ESCALAR = "(?=(?:\\s|" + COMENTARIO_DE_BLOCO + "|(?:\\/\\/|#)[^\\n]
 function leitorDeLista(escalar) {
   const opcao = "(?!(?:args|argv|arguments)\\b)\\w+\\s*:\\s*(?!['\"`]git(?:\\.exe)?['\"`])(?:"
     + escalar + ")" + FIM_DO_ESCALAR;
-  return new RegExp("^(?:[\\s,[\\](){}]|" + COMENTARIO_DE_BLOCO + "|(?:#|\\/\\/)[^\\n]*(?=\\n|$)|(?!" + opcao + ")\\w+\\s*:|"
-    + opcao + ")*[rbfu]{0,2}(['\"`])((?:\\\\.|(?!\\1)[^\\\\\\n])*)\\1", "i");
+  return new RegExp("(?:[\\s,[\\](){}]|(?!" + opcao + ")\\w+\\s*:|" + opcao
+    + ")*(?:(#|\\/[/*])|[rbfu]{0,2}(['\"`])((?:\\\\.|(?!\\2)[^\\\\\\n])*)\\2)", "iy");
+}
+
+/**
+ * Proximo literal da lista a partir de `p` (`{ ini, fim, texto }`, com o miolo) ou null. #801 D3: comentario entre os
+ * literais (# do Python e do Ruby, // e bloco do JS) e separador e sai inteiro. O pulo e por indexOf, e `lidos`
+ * guarda o que cada posicao ja deu: com cada `git` relendo os comentarios seguintes, 128 KB levavam 35 s (#846).
+ */
+function proximoLiteral(texto, p, leitor, lidos) {
+  const passou = [];
+  while (!lidos.has(p)) {
+    passou.push(p);
+    leitor.lastIndex = p;
+    const s = leitor.exec(texto);
+    const fim = leitor.lastIndex;
+    const bloco = s && s[1] === "/*";
+    const fimDoComentario = s && s[1] ? texto.indexOf(bloco ? "*/" : "\n", fim) : -1;
+    if (fimDoComentario === -1) {
+      lidos.set(p, s && !s[1] ? { ini: fim - 1 - s[3].length, fim, texto: s[3] } : null);
+      break;
+    }
+    p = fimDoComentario + (bloco ? 2 : 0);
+  }
+  const achado = lidos.get(p);
+  for (const q of passou) lidos.set(q, achado);
+  return achado;
 }
 // Antes do primeiro argumento, nome, numero e chamada tambem sao opcao ({cwd: dir, args: [...]}). Depois dele a
 // leitura para ali: seguir levava a listas que nao sao do git ({timeout: 5000, ignore: ['.']}).
@@ -763,6 +785,8 @@ const TEXTO_COLADO = /^(?:-[a-z]*m|--(?:message|grep)=)/;
  */
 function trechosDeListaGit(texto) {
   const achados = [];
+  const lidosAntes = new Map();
+  const lidosDepois = new Map();
   // #846 D3: caminho com espaco so conta se comeca por raiz (unidade, barra, ponto, til, variavel);
   // sem isso a frase "veja a pasta docs/git" virava o programa git.
   const re = /(['"`])((?:(?:[A-Za-z]:|[\\/.~$%{#])[^'"`\n]*[\\/]|[^\s'"`]*[\\/])?git(?:\.exe)?)\1/gi;
@@ -775,22 +799,22 @@ function trechosDeListaGit(texto) {
     let s;
     let primeiro = true;
     let anterior = "";
-    while ((s = (primeiro ? LEITOR_ANTES_DO_ARGUMENTO : LEITOR_DEPOIS_DO_ARGUMENTO).exec(texto.slice(fim))) !== null) {
+    while ((s = (primeiro
+      ? proximoLiteral(texto, fim, LEITOR_ANTES_DO_ARGUMENTO, lidosAntes)
+      : proximoLiteral(texto, fim, LEITOR_DEPOIS_DO_ARGUMENTO, lidosDepois))) !== null) {
       // #846 D2: 'git' numa lista aberta depois do primeiro argumento comeca outro comando
       // ([['git','status'],['git','add','-A']]); na mesma lista e argumento (['git','add','git','-A']).
-      if (!primeiro && NOME_GIT.test(s[2]) && /[[({]/.test(s[0].slice(0, -s[2].length - 2))) break;
+      if (!primeiro && NOME_GIT.test(s.texto) && /[[({]/.test(texto.slice(fim, s.ini - 1))) break;
       // #846 D2: literal com aspa dentro so e texto como valor de mensagem; em 'git rebase --exec "git commit -am 'x'"'
       // ou no trecho entre duas strings que sobra de "usa 'git'", encerra a leitura e o resto e lido como comando.
-      const comAspa = /['"`]/.test(s[2]);
-      const colado = OPCAO_DE_TEXTO.test(anterior) ? [""] : TEXTO_COLADO.exec(s[2]);
+      const comAspa = /['"`]/.test(s.texto);
+      const colado = OPCAO_DE_TEXTO.test(anterior) ? [""] : TEXTO_COLADO.exec(s.texto);
       if (comAspa && !colado) break;
-      anterior = s[2];
-      const fimLiteral = fim + s[0].length;
-      const iniLiteral = fimLiteral - 1 - s[2].length;
+      anterior = s.texto;
       // #801 D1: execvp('git', ['git', ...]): o literal seguinte ao programa que tambem e git e o argv[0].
-      if (!(primeiro && NOME_GIT.test(s[2]))) conteudos.push([iniLiteral, fimLiteral - 1, comAspa ? iniLiteral + colado[0].length : Infinity]);
+      if (!(primeiro && NOME_GIT.test(s.texto))) conteudos.push([s.ini, s.fim - 1, comAspa ? s.ini + colado[0].length : Infinity]);
       primeiro = false;
-      fim = fimLiteral;
+      fim = s.fim;
     }
     achados.push({ ini: m.index, fim, conteudos });
     re.lastIndex = fim;
@@ -814,12 +838,15 @@ function trechosDeListaGit(texto) {
  * string em volta nao encerra: em "git commit -m 'veja git add -A'" a mensagem e argumento, e o comando segue
  * depois dela ate `;`, `|`, `&`, `)`, fim de linha ou a aspa de fora. A citacao que passaria de `fimDaString`
  * (Infinity fora de string, como no heredoc de shell) ou que nao fecha encerra. So abre citacao a aspa depois de
- * espaco, `=` ou `-m`: colada na palavra, como em sh('git status'), ela fecha a string, e tambem fecha a que e igual
- * a de antes do `git` (`abre`), como em sh('git status ' + x). A citacao so decide onde vai o `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
+ * espaco, `=`, `:`, `$`, `-m`, `-S` ou `-G`: colada na palavra, como em sh('git status'), ela fecha a string, e tambem
+ * fecha a que e igual a de antes do `git` (`abre`), como em sh('git status ' + x). A citacao so decide onde vai o
+ * `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
  * esconder comando.
  */
 function fimDoComando(texto, p, fimDaString, abre) {
-  const citacao = /(?<=[\s=]\\?|\s-[a-z]*m)(["'`])(?:(?!\1)[^\n])*\1[^'"`;|&)\n]*/y;
+  // Aspa escapada fecha na proxima escapada. Aspa comum pula os escapes ("o \"x\"") e segue pela emenda do shell
+  // que poe a propria aspa na palavra: 'don'\''t', 'don'"'"'t' (barra dobrada quando o comando esta numa string).
+  const citacao = /(?<=[\s=:$]\\?|\s-(?:[a-zA-Z]*m|[SG])\\?)(?:(?<=\\)(["'`])(?:(?!\\\1)[^\n])*\\\1|(?<!\\)(["'`])(?:\\[^\n]|(?!\2)[^\\\n]|\2(?:\\{1,2}\2|(?!\2)(["'])\2\3)\2)*\2)[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     if (texto[p] === abre && texto[p - 1] !== "\\") return p;
     citacao.lastIndex = p;
