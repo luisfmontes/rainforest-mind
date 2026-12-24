@@ -8,7 +8,7 @@ O `hooks/gate-mensagem-commit.cjs` mede o stage com `git diff --cached --numstat
 
 ## Decisões fechadas
 
-- **D1 — Dentro de um repositório, `diff` que falha libera com aviso no stderr, e o aviso traz status, sinal e código de erro do git.** — porquê: é o que faltou para saber a causa no CI do PR #848. O gate segue liberando: barrar todo commit por falha do git que mede custaria mais que um corpo ausente.
+- **D1 — Dentro de um repositório, `diff` que falha libera com aviso no stderr, e o aviso traz status, sinal e código de erro do git.** — porquê: é o que a Issue pede, e nada disso ficou registrado no CI do PR #848. O 128 não distingue índice corrompido de dono recusado: isso só o texto de erro do git diz, e ele fica de fora porque pode trazer texto escolhido pelo repositório para onde o comando aponta. O gate segue liberando: barrar todo commit por falha do git que mede custaria mais que um corpo ausente.
 - **D2 — Quem decide se é repositório é o disco (`acharGitAcima`), e não outra chamada ao git.** — porquê: se o git está falhando, perguntar a ele repete a falha. O `gate-worktree.cjs` já decide assim (#671). Fora de repositório, ou em pasta que não existe, o gate segue mudo.
 - **D3 — O `gitDeHook` ganha a opção `aoFalhar(resultado)` e continua devolvendo `null` na falha.** — porquê: os outros chamadores dependem do `null`. A opção cobre também a falha ao ler a config, que acontece antes do `diff`.
 - **D4 — Modelo de ameaça: falha de ambiente (índice corrompido, git morto por sinal, dono da pasta recusado). Evasão de propósito fica fora.** — porquê: o próprio gate se declara um quebra-molas, não uma fronteira.

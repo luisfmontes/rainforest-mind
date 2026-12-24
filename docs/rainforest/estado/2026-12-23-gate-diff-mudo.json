@@ -18,7 +18,25 @@
     "em": "2026-12-23"
   },
   "executar": {
-    "status": "pendente"
+    "status": "ok",
+    "catraca_mutacao": "2026-12-23",
+    "tarefas_ok": 2,
+    "tarefas": 2,
+    "comando": "bash hooks/testa-gate-mensagem-commit.sh",
+    "saida": "== resultado: 217 ok, 0 falha(s) ==",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-mensagem-commit.sh, caso indice corrompido -> exit 0 com aviso"
+      },
+      {
+        "tarefa": 2,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao"
+      }
+    ],
+    "em": "2026-12-23"
   },
   "revisar": {
     "status": "pendente"
