@@ -175,6 +175,15 @@ try {
   caso('846-ctl37 -C com interpolação que não resolve sozinho passa', 0, py('import os', 'os.system(f"git -C {d} add -A")'), repo, dados);
   caso('846-ctl38 caminho que começa por interpolação passa', 0, py('import os', 'os.system(f"git add {d}/a.txt")'), repo, dados);
   caso('846-ctl39 mensagem em f-string que cita git add -A passa', 0, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',f\'x {a}; git add -A\'])'), repo, dados);
+  // Worktree isolado: o segmento seguinte de diretorio incerto (grupo, variavel) nao volta para o da sessao.
+  const wt = path.join(tmp, 'wt').split(path.sep).join('/'), novo = path.join(tmp, 'novo').split(path.sep).join('/');
+  const principal = repo.split(path.sep).join('/');
+  git(repo, 'worktree', 'add', '-q', '-b', 'trabalho', wt);
+  caso('846-ctl40 grupo depois do add em worktree isolado passa', 0, [`cd ${wt} && git add -A && (git commit -am x || true)`], repo, dados);
+  caso('846-ctl41 worktree isolado em variável passa', 0, [`W=${wt}; git -C "$W" add -A; cd "$W"; git commit -am x`], repo, dados);
+  caso('846-ctl42 worktree criado no próprio comando passa', 0, [`git worktree add ${novo} && git -C ${novo} add -A && (cd ${novo} && git commit -am x)`], repo, dados);
+  caso('846-a40 voltar do worktree isolado para o principal barra', 2, [`cd ${wt} && git add -A && cd ${principal} && git add -A`], repo, dados);
+  caso('846-a41 -C em worktree isolado não esconde o add no principal', 2, [`git -C ${wt} add -A; git add -A`], repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
     const corpo = py(trecho.repeat(n)).join('\n');

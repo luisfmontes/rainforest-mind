@@ -26,7 +26,7 @@ mutacao:
   bateria: `node hooks/testa-lista-git.cjs`
   fixture: `testa-lista-git.cjs, caso "846-a1 duas listas git na mesma linha barram"`
 prova: `set -o pipefail; node hooks/testa-lista-git.cjs | grep -c "ok   846-"`
-pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `132 ok, 0 falha(s)`. A `prova:` imprime `115` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
+pronto quando: com o payload `PreToolUse` do `Bash` num repositório git com arquivo sujo, `node hooks/gate-staging-total.cjs` sai 2 nos casos `846-a*`, `846-b*` e `846-c*` e 0 nos `846-ctl*` — provado por `node hooks/testa-lista-git.cjs` imprimindo `137 ok, 0 falha(s)`. A `prova:` imprime `120` depois da tarefa. Quem integra, e não quem implementa, roda uma por vez `bash hooks/testa-gate-staging-total.sh` (timeout de 1800 s), `node hooks/testa-heredoc-classes.cjs` e `node hooks/testa-heredoc-custo.cjs` (timeout de 300 s), todas terminando em `0 falha(s)` ou exit 0.
 
 Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-ctl*` são o trabalho legítimo que passa perto. Parada: a do design (nenhum parser). Caso que não couber nas edições abaixo vira achado no relatório, sem mexer no regex.
 
@@ -144,6 +144,15 @@ Os casos `846-a*`, `846-b*` e `846-c*` são as tentativas de contorno; os `846-c
   caso('846-ctl37 -C com interpolação que não resolve sozinho passa', 0, py('import os', 'os.system(f"git -C {d} add -A")'), repo, dados);
   caso('846-ctl38 caminho que começa por interpolação passa', 0, py('import os', 'os.system(f"git add {d}/a.txt")'), repo, dados);
   caso('846-ctl39 mensagem em f-string que cita git add -A passa', 0, py('import subprocess', 'subprocess.run([\'git\',\'commit\',\'-m\',f\'x {a}; git add -A\'])'), repo, dados);
+  // Worktree isolado: o segmento seguinte de diretorio incerto (grupo, variavel) nao volta para o da sessao.
+  const wt = path.join(tmp, 'wt').split(path.sep).join('/'), novo = path.join(tmp, 'novo').split(path.sep).join('/');
+  const principal = repo.split(path.sep).join('/');
+  git(repo, 'worktree', 'add', '-q', '-b', 'trabalho', wt);
+  caso('846-ctl40 grupo depois do add em worktree isolado passa', 0, [`cd ${wt} && git add -A && (git commit -am x || true)`], repo, dados);
+  caso('846-ctl41 worktree isolado em variável passa', 0, [`W=${wt}; git -C "$W" add -A; cd "$W"; git commit -am x`], repo, dados);
+  caso('846-ctl42 worktree criado no próprio comando passa', 0, [`git worktree add ${novo} && git -C ${novo} add -A && (cd ${novo} && git commit -am x)`], repo, dados);
+  caso('846-a40 voltar do worktree isolado para o principal barra', 2, [`cd ${wt} && git add -A && cd ${principal} && git add -A`], repo, dados);
+  caso('846-a41 -C em worktree isolado não esconde o add no principal', 2, [`git -C ${wt} add -A; git add -A`], repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
     const corpo = py(trecho.repeat(n)).join('\n');
@@ -383,11 +392,14 @@ Dentro de `main`, antes de `procurarMotivo`, entra `ondeBarra`, com o comentári
   // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
   const cwds = new Map();
   const raizes = new Map();
-  function ondeBarra(texto, idx, dirC) {
+  function ondeBarra(texto, idx, dirC, pulou) {
     let dir = dirC;
     if (!dir) {
       if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
       const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
+      // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
+      // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
+      if (pulou && doSegmento.incerto) return null;
       dir = doSegmento.incerto ? cwdDoEvento : doSegmento.cwd;
     }
     if (raizes.has(dir)) return raizes.get(dir);
@@ -406,7 +418,39 @@ Dentro de `main`, antes de `procurarMotivo`, entra `ondeBarra`, com o comentári
   // `git add -A` da linha seguinte.
 ```
 
-`procurarMotivo` passa a devolver `{ motivo, toplevel, segmento }` e segue para o próximo segmento quando `ondeBarra` dá nulo. A busca corre sobre quatro leituras:
+`procurarMotivo` passa a devolver `{ motivo, toplevel, segmento }` e segue para o próximo segmento quando `ondeBarra` dá nulo. Pulado um alvo, `pulou` manda `ondeBarra` ignorar o segmento de diretório incerto (emenda da D6). O laço, depois do comentário do `ultimoDirC`:
+
+```js
+    let ultimoDirC = null;
+    let pulou = false;
+    // `ferramentaPowerShell`: o mesmo corte que `cwdPorSegmento` faz abaixo (o `&` depois de `}`).
+    const segs = segmentos(texto, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
+    for (let idx = 0; idx < segs.length; idx += 1) {
+      if (ehPontoForaDePosicaoDeComando(texto, segs, idx)) continue;
+      const g = analisaSegmentoGit(segs[idx], ev.tool_name);
+      if (!g) continue;
+      if (g.dirC) ultimoDirC = g.dirC;
+      if (g.incerto) {
+        const toplevel = ondeBarra(texto, idx, ultimoDirC, pulou);
+        if (toplevel) return {
+          motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
+            "conteudo nao resolvivel — pode esconder git add -A/commit -a",
+          toplevel, segmento: segs[idx],
+        };
+        pulou = true;
+        continue;
+      }
+      const m = motivoDe(g);
+      if (!m) continue;
+      const toplevel = ondeBarra(texto, idx, g.dirC, pulou);
+      if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
+      pulou = true;
+    }
+    return null;
+  }
+```
+
+A busca corre sobre quatro leituras:
 
 ```js
   // #846 (D6): as mesmas duas, com a chave e o separador da mensagem como estao no script. Trocados por
@@ -429,7 +473,7 @@ No docblock de `mascaraSoGit`, troque ` * para a analise ler um comando so. Comp
  * Comprimento preservado;
 ```
 
-Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `132 ok, 0 falha(s)`.
+Rode `node hooks/testa-lista-git.cjs`: tem de sair 0 com `137 ok, 0 falha(s)`.
 
 **Passo 3 — espelho na bateria longa.** Em `hooks/testa-gate-staging-total.sh`, insira as linhas abaixo logo depois da linha do caso `737-ctl3` e antes da linha do caso `780-1`, copiadas sem mudar nada. Confira com `bash -n hooks/testa-gate-staging-total.sh` (exit 0); quem roda a bateria inteira é a integração.
 
@@ -544,6 +588,12 @@ gate "846-ctl36 caminho relativo com interpolação em lista passa (#846)" 0 "$(
 gate "846-ctl37 -C com interpolação que não resolve sozinho passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system(f"git -C {d} add -A")' 'PY')")"
 gate "846-ctl38 caminho que começa por interpolação passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system(f"git add {d}/a.txt")' 'PY')")"
 gate "846-ctl39 mensagem em f-string que cita git add -A passa (#846)" 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import subprocess' 'subprocess.run(['"'"'git'"'"','"'"'commit'"'"','"'"'-m'"'"',f'"'"'x {a}; git add -A'"'"'])' 'PY')")"
+gate "846-ctl40 grupo depois do add em worktree isolado passa (#846)" 0 "$(b 'cd '"$WT"' && git add -A && (git commit -am x || true)')"
+gate "846-ctl41 worktree isolado em variável passa (#846)" 0 "$(b 'W='"$WT"'; git -C "$W" add -A; cd "$W"; git commit -am x')"
+gate "846-ctl42 worktree criado no próprio comando passa (#846)" 0 "$(b 'git worktree add '"$RAIZ"'/novo846 && git -C '"$RAIZ"'/novo846 add -A && (cd '"$RAIZ"'/novo846 && git commit -am x)')"
+gate "846-ctl43 bloco do PowerShell depois do add em worktree isolado passa (#846)" 0 "$(p 'Set-Location '"$WT"'; git add -A; if ($?) { git commit -am x }')"
+gate "846-a40 voltar do worktree isolado para o principal barra (#846)" 2 "$(b 'cd '"$WT"' && git add -A && cd '"$R"' && git add -A')"
+gate "846-a41 -C em worktree isolado não esconde o add no principal (#846)" 2 "$(b 'git -C '"$WT"' add -A; git add -A')"
 ```
 
 Mutações adicionais, rodadas na integração por `node scripts/conferir-mutacao.cjs --arquivo hooks/lib/heredoc.cjs --bateria "node hooks/testa-lista-git.cjs"` (cada uma deixa vermelho o caso nomeado):
@@ -605,6 +655,8 @@ E com `--arquivo hooks/gate-staging-total.cjs`, na mesma bateria:
 - D6, as duas leituras intactas: `mascararCorposDeHeredoc(cmd, intactas), mascararCorposDeHeredoc(cmd, { ...intactas, soGitNoAnalisado: true }),` → vazio — casos `846-a35`, `846-a31`, `846-a32`, `846-a33` e `846-a38`.
 - D6, alvo que não resolve encerra a busca: `if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };` → `if (m) return toplevel ? { motivo: m, toplevel, segmento: segs[idx] } : null;` — caso `846-a36`.
 - D6, teto de alvos poupa o diretório da sessão: `raizes.size >= MAX_ALVOS && dir !== cwdDoEvento` → `raizes.size >= MAX_ALVOS` — caso `846-a39`.
+- D6, segmento incerto depois de alvo pulado: `if (pulou && doSegmento.incerto) return null;` → vazio — casos `846-ctl40`, `846-ctl41` e `846-ctl42`.
+- D6, alvo pulado encerra a busca, a mesma mutação do `846-a36` — casos `846-a40` e `846-a41`.
 
 Os casos `846-a6` a `846-a8`, `846-b6` a `846-b9` e `846-ctl7`, o terminador do escalar e o teste de lista aninhada entraram depois da primeira entrega do executor, a partir de duas revisões de segurança do diff. Aplicados pela janela principal; precisam D1 e D2, não os mudam.
 
@@ -619,6 +671,8 @@ Os casos `846-ctl26` a `846-ctl33`, `846-a27`, `846-a28`, `846-b23`, `846-d3` e 
 Os casos `846-a29` a `846-a33`, `846-b24` a `846-b26` e `846-ctl35` entraram depois da quinta revisão do fluxo, que reprovou com três achados. O mais grave: `git add #{path} -A` barrava e tinha passado a sair 0, porque a análise do gate parte o comando no `}`. As chaves e, na mensagem de uma lista, os separadores do shell saem agora como `_`. Nos outros argumentos o separador fica, apontado pela revisão de segurança desse commit: com `shell: true`, o `&&` da lista separa dois comandos (`846-a33`). O segundo (apóstrofo emendado com barras a mais) foi corrigido, e o terceiro (dois comentários em volta de um valor sem aspas) ficou declarado no design. O `846-b25` veio de um sorteio de 8 mil scripts com veredito conhecido, comparado com a 2.44.2.
 
 Os casos `846-a34` a `846-a39`, `846-b27` a `846-b29` e `846-ctl36` a `846-ctl39` entraram depois da sexta revisão do fluxo, que reprovou com quatro achados, dois deles altos e da troca da chave por `_`: o `-A` de `git add -A{x}` sumia, e `git -C {d}` virava um alvo que não existe e encerrava a busca antes do `git add -A` seguinte. A D6 nasce daí, e com ela saíram três exceções da troca (chave com `git` dentro, mensagem com `git` e separador só na mensagem), que a leitura intacta cobre. O sorteio que não os tinha visto aceitava a troca da chave como diferença legítima e respondia a qualquer `-C`; corrigido, ele acusa 331 perdas em 4 mil scripts no código anterior, e no atual 5 em 8 mil, todas da forma da Issue #855.
+
+Os casos `846-a40`, `846-a41` e `846-ctl40` a `846-ctl42` (e o `846-ctl43`, de PowerShell, só na bateria longa) entraram depois da sétima revisão do fluxo, que reprovou com um achado alto: a busca que segue depois de um worktree isolado julgava o grupo ou bloco seguinte no diretório da sessão e barrava trabalho legítimo. A emenda da D6 foi aprovada pelo Luís em 2026-12-24.
 
 O `846-a39` guarda o teto de alvos: sem ele, 50 `-C` que não resolvem levavam 14 s, mais que o prazo do hook, e agora levam 2 s.
 

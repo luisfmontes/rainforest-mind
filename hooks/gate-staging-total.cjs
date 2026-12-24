@@ -452,11 +452,14 @@ function main() {
   // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
   const cwds = new Map();
   const raizes = new Map();
-  function ondeBarra(texto, idx, dirC) {
+  function ondeBarra(texto, idx, dirC, pulou) {
     let dir = dirC;
     if (!dir) {
       if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
       const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
+      // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
+      // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
+      if (pulou && doSegmento.incerto) return null;
       dir = doSegmento.incerto ? cwdDoEvento : doSegmento.cwd;
     }
     if (raizes.has(dir)) return raizes.get(dir);
@@ -480,6 +483,7 @@ function main() {
     // nao tem -C proprio. Guarda o ultimo -C visto em QUALQUER segmento git,
     // mesmo quando aquele segmento sozinho nao bloqueia (`motivoDe` null).
     let ultimoDirC = null;
+    let pulou = false;
     // `ferramentaPowerShell`: o mesmo corte que `cwdPorSegmento` faz abaixo (o `&` depois de `}`).
     const segs = segmentos(texto, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
     for (let idx = 0; idx < segs.length; idx += 1) {
@@ -488,17 +492,20 @@ function main() {
       if (!g) continue;
       if (g.dirC) ultimoDirC = g.dirC;
       if (g.incerto) {
-        const toplevel = ondeBarra(texto, idx, ultimoDirC);
+        const toplevel = ondeBarra(texto, idx, ultimoDirC, pulou);
         if (toplevel) return {
           motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
             "conteudo nao resolvivel — pode esconder git add -A/commit -a",
           toplevel, segmento: segs[idx],
         };
+        pulou = true;
         continue;
       }
       const m = motivoDe(g);
-      const toplevel = m && ondeBarra(texto, idx, g.dirC);
+      if (!m) continue;
+      const toplevel = ondeBarra(texto, idx, g.dirC, pulou);
       if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
+      pulou = true;
     }
     return null;
   }
