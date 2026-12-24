@@ -456,7 +456,7 @@ echo "== #849: diff que falha dentro de um repositorio libera COM aviso, uma vez
 # R4 da exit 2 com o git inteiro (caso a). Aqui so o indice, ou so a config, esta quebrado.
 stderr_do_gate() { printf '%s' "$1" | node "$GATE" 2>&1 >/dev/null; }
 confere_aviso() { # nome, trecho, json
-  local saida n; saida=$(stderr_do_gate "$3"); n=$(printf '%s\n' "$saida" | grep -cF -- "git diff falhou em")
+  local saida n; saida=$(stderr_do_gate "$3"); n=$(printf '%s\n' "$saida" | grep -cF -- "nao consegui medir o stage de")
   if [ "$n" = 1 ] && printf '%s' "$saida" | grep -qF -- "$2"; then ok=$((ok+1)); echo "  ok   $1"
   else falhou=$((falhou+1)); echo "  FALHA $1: $n aviso(s), esperava 1 com '$2'"; echo "$saida" | sed 's/^/         /' | head -8; fi
 }
@@ -474,6 +474,13 @@ confere_aviso "indice corrompido, em subpasta -> aviso" "etapa diff, status 128"
 RCFG="$RAIZ/repo-config"; cp -r "$R4" "$RCFG"; printf '[quebrado\n' > "$RCFG/.git/config"
 gate "config invalida -> exit 0" 0 "$(payload "$RCFG" Bash 'git commit -m "Assunto valido"')"
 confere_aviso "config invalida -> aviso com a etapa" "etapa config, status 128" "$(payload "$RCFG" Bash 'git commit -m "Assunto valido"')"
+RUTF="$RAIZ/repo-filtro"; cp -r "$R4" "$RUTF"; printf '[filter "a\377"]\n\tclean = cat\n' >> "$RUTF/.git/config"
+confere_aviso "filtro com nome fora do UTF-8 -> aviso com o motivo" "erro filtro com nome fora do UTF-8" "$(payload "$RUTF" Bash 'git commit -m "Assunto valido"')"
+# Sem git nenhum no PATH: o aviso antigo, tambem uma vez so.
+NODE_REAL="$(node -p process.execPath)"; mkdir -p "$RAIZ/sem-nada"
+saida=$(printf '%s' "$(payload "$R4" Bash 'git commit -m "Assunto valido"')" | PATH="$RAIZ_POSIX/sem-nada" "$NODE_REAL" "$GATE" 2>&1); got=$?
+if [ "$got" = 0 ] && [ "$(printf '%s\n' "$saida" | grep -cF 'git nao respondeu para')" = 1 ]; then ok=$((ok+1)); echo "  ok   git ausente -> exit 0 com aviso, uma vez"
+else falhou=$((falhou+1)); echo "  FALHA git ausente: exit $got, esperava 0 com um aviso"; echo "$saida" | sed 's/^/         /' | head -8; fi
 confere_mudo "fora de repo git -> stderr vazio" "$(payload "$FORA" Bash 'git commit -m "Assunto valido"')"
 confere_mudo "pasta que nao existe -> stderr vazio" "$(payload "$RIDX/nao-existe" Bash 'git commit -m "Assunto valido"')"
 

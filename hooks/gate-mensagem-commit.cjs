@@ -479,7 +479,7 @@ function main() {
     if (git(cwdDoRepo, ["--version"]) === null && git(process.cwd(), ["--version"]) === null) {
       avisaGitMudo(`git nao respondeu para '${cwdDoRepo}'`);
     } else if (fs.existsSync(cwdDoRepo) && acharGitAcima(cwdDoRepo)) {
-      avisaGitMudo(`git diff falhou em '${cwdDoRepo}' (etapa ${falha.etapa}, status ${falha.status}, sinal ${falha.sinal}, erro ${falha.erro}); o tamanho do stage nao foi medido`);
+      avisaGitMudo(`nao consegui medir o stage de '${cwdDoRepo}' (etapa ${falha.etapa}, status ${falha.status}, sinal ${falha.sinal}, erro ${falha.erro})`);
     }
     process.exit(0);
   }

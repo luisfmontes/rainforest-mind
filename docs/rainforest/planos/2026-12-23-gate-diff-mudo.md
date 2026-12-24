@@ -25,8 +25,8 @@ mutacao:
   para: `} else if (false) {`
   bateria: `bash hooks/testa-gate-mensagem-commit.sh`
   fixture: `testa-gate-mensagem-commit.sh, caso "indice corrompido -> exit 0 com aviso"`
-prova: `H="$PWD/hooks/gate-mensagem-commit.cjs"; D=$(mktemp -d) && git init -q "$D" && printf lixo > "$D/.git/index" && cd "$D" && printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git commit -m Assunto"}}' | node "$H" 2>&1 | grep -q "git diff falhou em"`
-pronto quando: num repositório com 4 arquivos em stage, `git commit -m "Assunto valido"` dá exit 2; com o `.git/index` trocado por lixo, o mesmo comando dá exit 0 e o stderr traz uma vez só `git diff falhou em` e `etapa diff, status 128`; com o `.git/config` inválido, idem com `etapa config`; fora de repositório o stderr sai vazio — provado por `bash hooks/testa-gate-mensagem-commit.sh` imprimindo `0 falha(s)` e saindo 0.
+prova: `H="$PWD/hooks/gate-mensagem-commit.cjs"; D=$(mktemp -d) && git init -q "$D" && printf lixo > "$D/.git/index" && cd "$D" && printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git commit -m Assunto"}}' | node "$H" 2>&1 | grep -q "nao consegui medir o stage de"`
+pronto quando: num repositório com 4 arquivos em stage, `git commit -m "Assunto valido"` dá exit 2; com o `.git/index` trocado por lixo, o mesmo comando dá exit 0 e o stderr traz uma vez só `nao consegui medir o stage de` e `etapa diff, status 128`; com o `.git/config` inválido, idem com `etapa config`; com filtro de nome fora do UTF-8, o aviso diz isso; sem git no PATH, sai uma vez `git nao respondeu para`; fora de repositório o stderr sai vazio — provado por `bash hooks/testa-gate-mensagem-commit.sh` imprimindo `0 falha(s)` e saindo 0.
 
 ### 2. Documentação e versão [tipo: docs]
 atende: D1

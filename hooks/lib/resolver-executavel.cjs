@@ -160,7 +160,7 @@ function ambienteSemFiltros(dir, env, opcoes, falhou) {
   if (r.status === 1) return env; // nenhum filtro
   if (r.status !== 0) return falhou('config', r);
   const texto = r.stdout.toString('utf8');
-  if (!Buffer.from(texto, 'utf8').equals(r.stdout)) return falhou('config', r);
+  if (!Buffer.from(texto, 'utf8').equals(r.stdout)) return falhou('config', r, 'filtro com nome fora do UTF-8');
   const nomes = new Set();
   for (const chave of texto.split('\0')) {
     const m = /^filter[.]([^]*)[.][^.]+$/.exec(chave);
@@ -185,8 +185,8 @@ function ambienteSemFiltros(dir, env, opcoes, falhou) {
  * `opcoes.aoFalhar` recebe o motivo do null: `etapa` é `config` (leitura dos filtros) ou o subcomando.
  */
 function gitDeHook(dir, args, { aoFalhar, ...opcoes } = {}) {
-  const falhou = (etapa, r) => {
-    if (aoFalhar) aoFalhar({ etapa, status: r.status, sinal: r.signal, erro: r.error ? r.error.code : null });
+  const falhou = (etapa, r, motivo = null) => {
+    if (aoFalhar) aoFalhar({ etapa, status: r.status, sinal: r.signal, erro: r.error ? r.error.code : motivo });
     return null;
   };
   let env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0' };
