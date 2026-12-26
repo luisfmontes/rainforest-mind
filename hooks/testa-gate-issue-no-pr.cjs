@@ -16,6 +16,11 @@
  *   G: --body-file com o corpo do A                     → exit 2
  *   H: scripts/c.cjs editado e não commitado            → exit 2
  *   I: chave gate-issue-no-pr desligada no projeto      → exit 0
+ *   J: squash da branch já em origin/main                → exit 0
+ *   K: idem, e a main mudou o arquivo de novo           → exit 0
+ *   L: idem, e a branch commitou outra versão           → exit 2
+ *   M: idem ao J, com o arquivo editado sem commit      → exit 2
+ *   N: a branch apaga o arquivo: exit 2 antes do merge, 0 depois
  *   R: hooks.json registra o gate no matcher Bash       → presente
  */
 
@@ -163,6 +168,60 @@ teste('I: chave gate-issue-no-pr desligada no projeto → exit 0', () => {
   } finally {
     fs.rmSync(path.join(trabalho, '.rainforest'), { recursive: true, force: true });
   }
+});
+
+// #862: o merge por squash cria um commit novo na main, e o diff da branch segue inteiro.
+// Os casos avançam a main por um segundo worktree e publicam em refs/remotes/origin/main,
+// que é o que o `git fetch` faria.
+const daMain = path.join(caixa, 'da-main');
+git(trabalho, ['worktree', 'add', '-q', daMain, 'main']);
+function avancaMain(arquivo, conteudo, mensagem) {
+  const alvo = path.join(daMain, 'scripts', arquivo);
+  if (conteudo === null) fs.rmSync(alvo);
+  else fs.writeFileSync(alvo, conteudo);
+  git(daMain, ['add', '-u', '--', `scripts/${arquivo}`]);
+  git(daMain, ['commit', '-q', '-m', mensagem]);
+  git(trabalho, ['update-ref', 'refs/remotes/origin/main', 'main']);
+}
+const rodaA = () => rodaGate(`gh issue create --repo o/r --title "Bug" --body "${CORPO_A}"`);
+const esperaExit = (r, n) => assert(r.status === n, `esperava exit ${n}, veio ${r.status} (stderr: ${r.stderr})`);
+
+teste('J: squash da branch já em origin/main → exit 0', () => {
+  avancaMain('b.cjs', '// b v2\n', 'outro assunto');
+  esperaExit(rodaA(), 2); // main andou sem o arquivo da branch: continua recusando
+  avancaMain('a.cjs', '// a v2\n', 'squash do PR');
+  esperaExit(rodaA(), 0);
+  const r = rodaGate(`gh issue create --repo o/r --title "Bug" --body "${CORPO_A}"`, path.join(trabalho, 'scripts'));
+  esperaExit(r, 0); // de uma subpasta, o caminho citado segue relativo à raiz
+});
+
+teste('K: a main mudou o arquivo de novo depois do squash → exit 0', () => {
+  avancaMain('a.cjs', '// a v3\n', 'outro PR');
+  esperaExit(rodaA(), 0);
+});
+
+teste('M: squash na main e o arquivo editado sem commit → exit 2', () => {
+  fs.writeFileSync(path.join(trabalho, 'scripts', 'a.cjs'), '// a v4 sem commit\n');
+  try {
+    esperaExit(rodaA(), 2);
+  } finally {
+    git(trabalho, ['checkout', '-q', '--', 'scripts/a.cjs']);
+  }
+});
+
+teste('L: squash na main e a branch commitou outra versão → exit 2', () => {
+  fs.writeFileSync(path.join(trabalho, 'scripts', 'a.cjs'), '// a v5\n');
+  git(trabalho, ['commit', '-q', '-m', 'depois do merge', '--', 'scripts/a.cjs']);
+  esperaExit(rodaA(), 2);
+});
+
+teste('N: a branch apaga o arquivo → exit 2 antes do merge, exit 0 depois', () => {
+  git(trabalho, ['rm', '-q', '--', 'scripts/b.cjs']);
+  git(trabalho, ['commit', '-q', '-m', 'apaga b']);
+  const roda = () => rodaGate('gh issue create --repo o/r --title "Bug" --body "Defeito em scripts/b.cjs:3"');
+  esperaExit(roda(), 2);
+  avancaMain('b.cjs', null, 'squash que apaga b');
+  esperaExit(roda(), 0);
 });
 
 // Desde 2026-12-20 (#811 P1) o gate roda dentro de hooks/despachante.cjs: a tabela

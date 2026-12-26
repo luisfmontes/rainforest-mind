@@ -51,6 +51,21 @@ function rodar(gate, comando, timeoutMs = 60000) {
   return { status: r.status, signal: r.signal, ms: Date.now() - t0, stderr: r.stderr || "", erro: r.error ? String(r.error.message || r.error) : "" };
 }
 
+// O relogio de parede so erra para mais: com a maquina ocupada, o mesmo gate foi de 1,1 a 5,9 s
+// (#859). Medida acima do limite se repete ate 3 vezes e vale a menor; codigo lento continua lento
+// nas tres. Exit fora do esperado para na hora e e ele que volta: repetir esconderia gate instavel.
+const TENTATIVAS = 3;
+function menorTempo(medir, limiteMs, statusOk) {
+  let menor = null;
+  for (let i = 0; i < TENTATIVAS; i++) {
+    const r = medir();
+    if (!statusOk(r.status)) return r;
+    if (menor === null || r.ms < menor.ms) menor = r;
+    if (menor.ms <= limiteMs) break;
+  }
+  return menor;
+}
+
 let ok = 0;
 let falhou = 0;
 function caso(nome, cond, detalhe) {
@@ -83,6 +98,18 @@ for (const g of GATES) {
 
 // ---- D15/D16: tempo no teto e exit acima dele, nos sete, um por vez ----
 const LIMITE_MS = 5000;
+const exit0ou2 = (s) => s === 0 || s === 2;
+const exit2 = (s) => s === 2;
+{
+  const fila = (...rs) => { const usadas = rs.slice(); const f = () => { f.n++; return usadas.shift(); }; f.n = 0; return f; };
+  const m = (ms, status = 0) => ({ ms, status });
+  const pico = fila(m(6000), m(900));
+  caso("#859: pico isolado se repete e vale a menor", menorTempo(pico, LIMITE_MS, exit0ou2).ms === 900 && pico.n === 2, "medidas " + pico.n);
+  const lento = fila(m(9000), m(7000), m(8000));
+  caso("#859: lento nas tres continua acima do limite", menorTempo(lento, LIMITE_MS, exit0ou2).ms === 7000 && lento.n === 3, "medidas " + lento.n);
+  const quebra = fila(m(6000), m(100, 1), m(100));
+  caso("#859: exit inesperado na repeticao nao se perde", menorTempo(quebra, LIMITE_MS, exit0ou2).status === 1 && quebra.n === 2, "medidas " + quebra.n);
+}
 const linhasAte = (bytes, f) => { let c = ""; for (let i = 0; c.length < bytes; i++) { const l = f(i); if (c.length + l.length > bytes) break; c += l; } return c; };
 const formasNoTeto = [
   ["linhas repetidas", analisado(corpoEcho(32000))],
@@ -116,8 +143,8 @@ const formasNoTeto = [
 console.log("== D15: no teto, cada gate em ate " + LIMITE_MS + " ms com exit 0 ou 2 ==");
 for (const [forma, cmd] of formasNoTeto) {
   for (const g of GATES) {
-    const r = rodar(g, cmd, 120000);
-    caso(forma + ": " + g + " em " + r.ms + " ms", (r.status === 0 || r.status === 2) && r.ms <= LIMITE_MS, resumo(r));
+    const r = menorTempo(() => rodar(g, cmd, 120000), LIMITE_MS, exit0ou2);
+    caso(forma + ": " + g + " em " + r.ms + " ms", exit0ou2(r.status) && r.ms <= LIMITE_MS, resumo(r));
   }
 }
 const cadeiaGrande = Array.from({ length: 16 }, (_, k) => "cat > d" + k + ".sh <<'EOF'\n" + (k > 0 ? "sh d" + (k - 1) + ".sh\n" : "") + corpoEcho(3000) + "\nEOF\n").join("") + "sh d15.sh";
@@ -138,7 +165,7 @@ const formasAcima = [
 console.log("== D14/D16: acima do teto, exit 2 em ate " + LIMITE_MS + " ms ==");
 for (const [forma, cmd] of formasAcima) {
   for (const g of GATES) {
-    const r = rodar(g, cmd, 120000);
+    const r = menorTempo(() => rodar(g, cmd, 120000), LIMITE_MS, exit2);
     caso(forma + ": " + g + " sai 2 em " + r.ms + " ms", r.status === 2 && r.ms <= LIMITE_MS, resumo(r));
   }
 }
