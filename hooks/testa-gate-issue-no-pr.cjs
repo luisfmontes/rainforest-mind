@@ -21,6 +21,9 @@
  *   L: idem, e a branch commitou outra versão           → exit 2
  *   M: idem ao J, com o arquivo editado sem commit      → exit 2
  *   N: a branch apaga o arquivo: exit 2 antes do merge, 0 depois
+ *   O: o squash foi revertido na main                    → exit 2
+ *   P: só um commit de dentro de um merge alheio tinha a versão da branch → exit 2
+ *   Q: a branch muda conteúdo e modo, a main só o conteúdo → exit 2
  *   R: hooks.json registra o gate no matcher Bash       → presente
  */
 
@@ -222,6 +225,46 @@ teste('N: a branch apaga o arquivo → exit 2 antes do merge, exit 0 depois', ()
   esperaExit(roda(), 2);
   avancaMain('b.cjs', null, 'squash que apaga b');
   esperaExit(roda(), 0);
+});
+
+// Os três casos abaixo usam uma branch nova por arquivo, saída da main de agora.
+function branchCom(nome, conteudo, { executavel = false } = {}) {
+  git(trabalho, ['checkout', '-q', '-f', '-b', `fluxo/${nome}`, 'origin/main']);
+  fs.writeFileSync(path.join(trabalho, 'scripts', 'a.cjs'), conteudo);
+  git(trabalho, ['add', '--', 'scripts/a.cjs']);
+  if (executavel) {
+    git(trabalho, ['config', 'core.fileMode', 'false']);
+    git(trabalho, ['update-index', '--chmod=+x', 'scripts/a.cjs']);
+  }
+  git(trabalho, ['commit', '-q', '-m', nome]);
+}
+
+teste('O: PR revertido na main volta a contar → exit 2', () => {
+  const antes = fs.readFileSync(path.join(daMain, 'scripts', 'a.cjs'), 'utf8');
+  branchCom('o', '// a o\n');
+  avancaMain('a.cjs', '// a o\n', 'squash do O');
+  esperaExit(rodaA(), 0);
+  avancaMain('a.cjs', antes, 'revert do O');
+  esperaExit(rodaA(), 2);
+});
+
+teste('P: versão que só passou por dentro de um merge alheio não entrou → exit 2', () => {
+  branchCom('p', '// a p\n');
+  git(daMain, ['checkout', '-q', '-b', 'alheia']);
+  for (const v of ['// a p\n', '// a p final\n']) {
+    fs.writeFileSync(path.join(daMain, 'scripts', 'a.cjs'), v);
+    git(daMain, ['commit', '-q', '-m', 'alheio', '--', 'scripts/a.cjs']);
+  }
+  git(daMain, ['checkout', '-q', 'main']);
+  git(daMain, ['merge', '-q', '--no-ff', '-m', 'merge alheio', 'alheia']);
+  git(trabalho, ['update-ref', 'refs/remotes/origin/main', 'main']);
+  esperaExit(rodaA(), 2);
+});
+
+teste('Q: a main recebeu o conteúdo, mas não o modo → exit 2', () => {
+  branchCom('q', '// a q\n', { executavel: true });
+  avancaMain('a.cjs', '// a q\n', 'só o conteúdo');
+  esperaExit(rodaA(), 2);
 });
 
 // Desde 2026-12-20 (#811 P1) o gate roda dentro de hooks/despachante.cjs: a tabela
