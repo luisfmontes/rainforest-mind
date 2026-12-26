@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.45.6 — 2026-12-26
+
+O gate de Issue reconhece o PR que já foi mergeado (#862).
+
+- **Issue depois do merge por squash passa.** O squash cria um commit novo na branch padrão, e o gate continuava lendo os arquivos do PR como mudança em curso: recusava a Issue de um achado deixado para depois. Agora, o arquivo cuja versão já entrou na branch padrão não conta, mesmo que ela tenha mudado de novo. Arquivo com versão que ainda não entrou, edição sem commit ou PR revertido continua recusado.
+- A recusa lembra do `git fetch origin`, porque o gate só enxerga o merge depois dele.
+
 ## 2.45.5 — 2026-12-24
 
 A trava do orquestrador entende o code mode.

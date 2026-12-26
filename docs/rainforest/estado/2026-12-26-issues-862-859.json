@@ -1,0 +1,20 @@
+{
+  "slug": "2026-12-26-issues-862-859",
+  "titulo": "fluxo/issues-862-859",
+  "criado_em": "2026-12-26",
+  "leve": {
+    "motivo": "issues 862 e 859: gate-issue-no-pr libera arquivo que ja entrou na padrao por squash; bateria de custo repete a medida que passou do limite",
+    "data": "2026-12-26"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a0d7b3b240af45521",
+        "veredito": "ok",
+        "em": "2026-12-26",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/ce0d57f9-a541-4ff6-94bb-cc42bc8b4340/subagents/agent-a0d7b3b240af45521.jsonl"
+      }
+    ]
+  }
+}

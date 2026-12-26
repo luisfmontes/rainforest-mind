@@ -17,6 +17,9 @@
  *   colado é removido antes de comparar.
  * - Diff da branch: merge-base(HEAD, origin/<padrão>)..HEAD, mais o que está
  *   modificado e rastreado e ainda não commitado.
+ * - Arquivo cuja versão da branch já entrou em origin/<padrão> não conta (#862): o merge
+ *   por squash cria um commit novo, e o diff da branch segue inteiro depois dele. PR revertido
+ *   na padrão volta a contar.
  * - Liberação: uma linha `Fora deste PR: <motivo>` no corpo.
  *
  * Saídas 0 silenciosas (D2): branch padrão ou HEAD destacado; `--repo` que não é o
@@ -125,6 +128,31 @@ function slugDe(url) {
   return m ? m[1] : null;
 }
 
+// `<modo> <blob>` do arquivo na ref, '' quando ele não existe lá, null quando o git falha.
+// O arquivo vem relativo à raiz do repositório, e a sessão pode estar numa subpasta.
+function entradaEm(cwd, ref, arquivo) {
+  const saida = git(cwd, ['ls-tree', '--full-tree', ref, '--', arquivo]);
+  if (saida === null) return null;
+  const m = /^(\d+) \w+ ([0-9a-f]+)\t/.exec(saida);
+  return m ? `${m[1]} ${m[2]}` : '';
+}
+
+// A versão do arquivo no HEAD já entrou em origin/<padrão> depois da base? Olha o histórico, e
+// não só a ponta: a padrão pode ter mudado o mesmo arquivo de novo depois do squash. Ponta igual
+// à base é PR ainda fora, ou já revertido. Git que falha não prova nada, e o arquivo continua
+// contando como mudança da branch.
+function jaEntrouNaPadrao(cwd, base, padrao, arquivo) {
+  const ponta = `origin/${padrao}`;
+  const [naBase, naPonta, noHead] = [base, ponta, 'HEAD'].map((ref) => entradaEm(cwd, ref, arquivo));
+  if (naBase === null || naPonta === null || noHead === null || naPonta === naBase) return false;
+  const historico = git(cwd, ['log', '--first-parent', '-m', '--raw', '--no-abbrev', '--no-renames', '--format=', `${base}..${ponta}`, '--', `:(top)${arquivo}`]);
+  // Linha do --raw: `:<modo antes> <modo depois> <blob antes> <blob depois> <status>\t<arquivo>`.
+  return linhas(historico).some((l) => {
+    const [, modo, , blob, status] = l.split(/\s+/);
+    return (status === 'D' ? '' : `${modo} ${blob}`) === noHead;
+  });
+}
+
 function mensagemRecusa(citadosNoDiff) {
   return (
     `BLOQUEADO pelo gate de Issue no PR do rainforest-mind.\n\n` +
@@ -134,7 +162,8 @@ function mensagemRecusa(citadosNoDiff) {
     `O que fazer:\n` +
     `  1. Corrija na branch do PR em curso, e não abra a Issue.\n` +
     `  2. Se a Issue é de outro assunto, ponha no corpo uma linha: Fora deste PR: <motivo>\n` +
-    `  3. Desliga o gate: node scripts/setup.cjs --desligar gate-issue-no-pr\n`
+    `  3. Se o PR já foi mergeado, rode git fetch origin e tente de novo.\n` +
+    `  4. Desliga o gate: node scripts/setup.cjs --desligar gate-issue-no-pr\n`
   );
 }
 
@@ -162,17 +191,14 @@ function avaliar(seg, cwd) {
     process.stderr.write(`[gate-issue-no-pr] AVISO: sem merge-base com origin/${padrao}; não avaliado\n`);
     return null;
   }
-  const diffSet = new Set([
-    ...linhas(git(cwd, ['diff', '--name-only', base, 'HEAD'])),
-    ...linhas(git(cwd, ['diff', '--name-only', 'HEAD'])),
-  ]);
-
-  const citadosNoDiff = citados.filter((c) => diffSet.has(c));
-  const liberado = /^Fora deste PR:[ \t]*\S/m.test(corpo);
-  if (citadosNoDiff.length && !liberado) {
-    return mensagemRecusa(citadosNoDiff);
-  }
-  return null;
+  if (/^Fora deste PR:[ \t]*\S/m.test(corpo)) return null;
+  const daBranch = new Set(linhas(git(cwd, ['diff', '--name-only', base, 'HEAD'])));
+  const sujos = git(cwd, ['diff', '--name-only', 'HEAD']);
+  const semCommit = new Set(linhas(sujos));
+  // Sem a lista de sujos não dá para dizer que o arquivo está igual ao que entrou.
+  const citadosNoDiff = citados.filter((c) =>
+    semCommit.has(c) || (daBranch.has(c) && (sujos === null || !jaEntrouNaPadrao(cwd, base, padrao, c))));
+  return citadosNoDiff.length ? mensagemRecusa(citadosNoDiff) : null;
 }
 
 function main() {
