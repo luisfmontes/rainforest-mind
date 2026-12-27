@@ -341,6 +341,10 @@ node -e 'const fs=require("fs"); const f=process.argv[1]; const g=JSON.parse(fs.
 rodar autorizar --slug "$S" --ambiente amb_novo_x --ok 'segunda frase'
 prova "$REG" 'g.plano_gerado==="abc123" && g.ambientes.length===2'
 caso "autorizar preserva o plano_gerado do registro" $?
+# gravar com --ok (design aprovado) reescreve o registro de aprovacoes: plano_gerado tem de sobreviver.
+G --gate design --status aprovado --ok 'frase do dev' --json "$DECISAO"
+prova "$REG" 'g.plano_gerado==="abc123" && g.aprovacoes.some((a) => a.gate==="design") && g.ambientes.length===2'
+caso "gravar design com --ok preserva plano_gerado e as aprovacoes" $?
 printf '{ nao json' > "$REG"; cp "$REG" "$SBP/reg-antes.json"
 rodar autorizar --slug "$S" --ambiente amb_novo --ok 'sim'
 v=1; [ "$rc" = 2 ] && cmp -s "$REG" "$SBP/reg-antes.json" && v=0
@@ -675,6 +679,18 @@ G --gate plan --status ok --json '{"file":"..\\fora.md"}'; espera "plan.file com
 intacto; caso "plan.file recusado nao mexe no gates.json" $?
 G --gate plan --status ok --json '{"file":"cliente-a/docs/plans/p.md"}'; espera "vizinho: plan.file relativo passa" 0 'gravado: plan=ok'
 G --gate plan --status ok --json '{"file":"docs/rainforest/x..y.md"}'; espera "vizinho: .. dentro do nome, nao como segmento, passa" 0 'gravado: plan=ok'
+
+# B8 pelo --json (o caminho que recusarCredencial atende): curl -u e Cookie com valor real recusam, sem o valor.
+novo_repo r9j; com_fonte; semear; guardar
+G --gate tests_unit --status ok --json "{\"evidencia\":\"curl -u admin:$SEG https://host.invalid\"}"
+v=1; [ "$rc" = 2 ] && intacto && ! printf '%s' "$saida" | grep -qF -- "$SEG" && v=0
+caso "json: curl -u com senha real em tests_unit recusa, sem o valor, arquivo intacto" $v
+G --gate tests_unit --status ok --json "{\"evidencia\":\"Cookie: JSESSIONID=$SEG\"}"
+v=1; [ "$rc" = 2 ] && intacto && ! printf '%s' "$saida" | grep -qF -- "$SEG" && v=0
+caso "json: Cookie com valor real em tests_unit recusa, sem o valor, arquivo intacto" $v
+G --gate tests_unit --status ok --json '{"evidencia":"curl -u admin:*** https://host.invalid"}'
+espera "json: curl -u mascarado em tests_unit passa" 0 'gravado: tests_unit=ok'
+G --gate plan --status ok --json '{"file":"D:/dados/p.md"}'; espera "plan.file com unidade D: recusa" 2 'relativo ao repositorio'
 
 # Validador por arquivo escrito à mão: a regra nova de cada forma recusa, e o contrato certo passa.
 novo_repo r9v; com_fonte
