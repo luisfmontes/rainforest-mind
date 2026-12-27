@@ -431,6 +431,51 @@ function main() {
     tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), content: '' }, cwd: wt, agente: OUTRO,
   }));
 
+  // Comentario e corpo de heredoc que e dado citam o fonte sem gravar (3a revisao, A1).
+  const F = 'cliente-a/src/fonte.prw';
+  for (const [rotulo, cmd] of [
+    ['comentario na linha de cima', `# do not touch ${F}\ngrep -n User ${F}`],
+    ['comentario no fim da linha', `advpls appre ${F} # sem touch ${F}`],
+    ['comentario depois de cp', 'cp README.md notas.txt # backup do fonte.prw'],
+    ['comentario depois de mv', 'mv README.md notas.txt # era fonte.prw'],
+    ['comentario depois de tee', 'cat README.md | tee notas.txt # nao fonte.prw'],
+    ['comentario depois de touch', 'touch notas.txt # nao fonte.prw'],
+    ['comentario depois de sed -i', "sed -i 's/a/b/' README.md # nao fonte.prw"],
+    ['comentario com ponto e virgula', `grep User ${F} # antes ; touch ${F}`],
+    ['comentario com redirecionamento', `grep User ${F} # antes > ${F}`],
+    ['comentario dentro de bash -c', `bash -c 'grep User ${F} # touch ${F}'`],
+    ['corpo de heredoc que e dado', `cat > notas.txt <<'EOF'\ntouch ${F}\nEOF`],
+  ]) passa(`Bash ${rotulo}`, comando('Bash', cmd));
+  for (const [rotulo, cmd] of [
+    ['comentario na linha de cima', `# antes do cp do ${F}\nGet-Content ${F}`],
+    ['comentario depois de Copy-Item', 'Copy-Item README.md notas.txt # backup do fonte.prw'],
+  ]) passa(`PowerShell ${rotulo}`, comando('PowerShell', cmd));
+  // Vizinhos: o # que nao abre comentario, e o comando real em volta do comentario.
+  for (const [rotulo, cmd] of [
+    ['comentario depois da escrita', `touch ${F} # nota`],
+    ['escrita na linha depois do comentario', `# nota\ntouch ${F}`],
+    ['# no meio do nome', 'touch cliente-a/src/a#b.prw'],
+    ['# entre aspas', `echo 'a # b' ; touch ${F}`],
+    ['# de ${#a}', `a=1; echo ${'$'}{#a} ; touch ${F}`],
+    ['# de $#', `echo $# ; touch ${F}`],
+    ['redirecionamento antes do comentario', `echo x >${F} #c`],
+    ['heredoc com apostrofo e # entre aspas', `cat <<EOF\ndon't\nEOF\necho 'a # b' ; touch ${F}`],
+    ['heredoc que grava o fonte', `cat > ${F} <<'EOF'\n# x\nEOF`],
+    ['heredoc que o bash executa', `bash <<'EOF'\ntouch ${F}\nEOF`],
+    ['escrita dentro de bash -c com comentario', `bash -c 'touch ${F} # nota'`],
+  ]) barra(`Bash ${rotulo}`, comando('Bash', cmd));
+  for (const [rotulo, cmd] of [
+    ['comentario de bloco antes da escrita', `<# c #> New-Item ${F}`],
+    ['comentario de bloco no meio da escrita', `Set-Content <# c #> ${F} x`],
+    ['# entre aspas', `Write-Output 'a # b' ; Set-Content ${F} x`],
+  ]) barra(`PowerShell ${rotulo}`, comando('PowerShell', cmd));
+  // git -C muda a pasta do mv (3a revisao, A3).
+  const WT_SL = wt.replace(/\\/g, '/');
+  const deFora = (cmd) => payload({ tool: 'Bash', input: { command: cmd }, cwd: FORA, agente: RF });
+  barra('git -C <pasta> mv de fora do repositorio', deFora(`git -C ${WT_SL}/cliente-a mv src/fonte.prw src/novo.prw`));
+  barra('git -C cumulativo com -c no meio', deFora(`git -C ${WT_SL} -c a.b=c -C cliente-a mv src/fonte.prw src/novo.prw`));
+  passa('git -C <pasta> mv de arquivo sem dono', deFora(`git -C ${WT_SL} mv README.md LEIA.md`));
+
   // A2: a trava custa processo git so para extensao exclusiva, e um por repositorio, nao um por alvo.
   // Conta os `git` que o gate abre com um preload que embrulha spawnSync/execFileSync. A base e o mesmo
   // payload com agente que nao passa pela trava (general-purpose): a diferenca e o custo da trava.
@@ -489,6 +534,23 @@ function main() {
   verifica('A2 .prw em repositorio conduzido: 20 arquivos saem 2 com o mesmo custo de 1',
     prw1.exit === 2 && prw20.exit === 2 && prw1.gits === prw20.gits,
     `1 arquivo: ${JSON.stringify(prw1)}; 20 arquivos: ${JSON.stringify(prw20)}`);
+
+  // Mapa instalado e repositorio sem trilho: um estado por repositorio, nao por pasta.
+  const semTrilho = path.join(RAIZ, 'sem-trilho');
+  fs.mkdirSync(semTrilho, { recursive: true });
+  git(semTrilho, ['init', '-q']);
+  git(semTrilho, ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'base']);
+  const semTrilhoWt = path.join(RAIZ, 'sem-trilho-wt');
+  git(semTrilho, ['worktree', 'add', '-q', '-b', 'trabalho', semTrilhoWt]);
+  const pastas = (n) => Array.from({ length: n }, (_, i) => {
+    fs.mkdirSync(path.join(semTrilhoWt, `p${i}`), { recursive: true });
+    return `p${i}/a.prw`;
+  }).join(' ');
+  const dist1 = custoDaTrava(`touch ${pastas(1)}`, semTrilhoWt);
+  const dist20 = custoDaTrava(`touch ${pastas(20)}`, semTrilhoWt);
+  verifica('A2 .prw em 20 pastas de repositorio nao conduzido custa o mesmo que em 1',
+    dist1.custo === dist20.custo && dist20.exitComTrava === 0,
+    `1 pasta: ${JSON.stringify(dist1)}; 20 pastas: ${JSON.stringify(dist20)}`);
 
   const semMapa = custoDaTrava(`touch ${nomes(20, 'cliente-a/Fontes/a', '.prw')}`, wt, CFG_SEM_MAPA);
   verifica('A2 sem mapa instalado: a trava nao abre processo nenhum',

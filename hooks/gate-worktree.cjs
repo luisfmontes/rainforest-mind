@@ -64,7 +64,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, semComentarios, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -1216,7 +1216,10 @@ function temForaDeAspas(texto, trecho) {
 }
 
 // `criadas`: pastas que a propria linha cria antes de copiar, partilhadas com o que roda aninhado.
-function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, criadas = new Set()) {
+function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, criadas = new Set(), soOQueRoda = false) {
+  // D5: comentario e corpo de heredoc que e dado citam arquivo sem gravar. So a trava de extensao pede
+  // esta leitura; o julgamento de worktree le o comando inteiro, como sempre.
+  if (soOQueRoda) comando = semComentarios(ehPowerShell ? comando : mascaraHeredocsBash(comando), ehPowerShell);
   // #530 (D3): mais de 4 niveis de wrapper/substituicao nao sao conferidos. Barrar,
   // nao liberar sem olhar (D5 do design). O motivo chega ao stderr por `main`.
   if (profundidade > 4) {
@@ -1244,7 +1247,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   if (textoLido(comando, ferramenta).ehBash) {
     for (const corpo of corposDeSubstituicao(comando)) {
       if (segmentos.some((seg) => seg.includes(corpo))) continue;
-      alvos.push(...alvosBashEscrita(corpo, cwdInicial, ehPowerShell, profundidade + 1, criadas));
+      alvos.push(...alvosBashEscrita(corpo, cwdInicial, ehPowerShell, profundidade + 1, criadas, soOQueRoda));
     }
   }
 
@@ -1292,10 +1295,10 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const lido = textoLido(seg, ferramenta);
     if (lido.ehBash) {
       const { interno, ilegivel } = desempacotarWrapperDeString(lido.seg, { ferramenta });
-      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, criadas));
+      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, criadas, soOQueRoda));
       // #530 (D6): cada corpo de crase ou `$(...)` roda como comando, a partir do cwd deste segmento.
       for (const corpo of corposDeSubstituicao(seg)) {
-        alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1, criadas));
+        alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1, criadas, soOQueRoda));
       }
     }
 
@@ -1345,7 +1348,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const literal = args.every((t) => !/[$`‘-„]/.test(t.v));
         // Sem argumento, o texto chega pelo pipeline (`$s | iex`): incerto (revisao de seguranca da rodada 3).
         if (!args.length || !literal || comParametro) empurra(base, null, "iex", true);
-        else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1, criadas));
+        else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1, criadas, soOQueRoda));
       }
     }
 
@@ -1356,7 +1359,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       // No PowerShell, `cp` e `mv` sao Copy-Item e Move-Item: `alvosDeCmdlet` ja os leu, e aqui
       // `-Destination` viraria `-t ination`.
       if (ehPowerShell && (ehComando(toks[p], "cp", true) || ehComando(toks[p], "mv", true))) continue;
-      alvos.push(...alvosSoExtensao(toks.slice(p, fimDoComandoEm(toks, p)), base, msys, criadas));
+      alvos.push(...alvosSoExtensao(toks.slice(p, fimDoComandoEm(toks, p)), baseDoGit(toks, p, base, msys), msys, criadas));
     }
 
     for (let i = 0; i < toks.length; i += 1) {
@@ -2137,6 +2140,15 @@ function posicoesDeExecucao(toks) {
   return daClausula(semRedirecionamento(toks).filter((t) => t.q || !/^[(){}]$/.test(t.v))).map((t) => toks.indexOf(t));
 }
 
+/** Pasta em que o `mv` de `git -C <dir> mv` roda; sem `-C` literal antes do verbo, a do segmento. */
+function baseDoGit(toks, p, base, msys) {
+  const g = toks.slice(0, p).findIndex((t) => nomeDoComando(t) === "git");
+  for (let k = g + 1; g >= 0 && k < p && toks[k].v.startsWith("-"); k += /^-[Cc]$/.test(toks[k].v) ? 2 : 1) {
+    if (toks[k].v === "-C" && k + 1 < p && !/[$`]/.test(toks[k + 1].v)) base = path.resolve(base, msys(toks[k + 1].v));
+  }
+  return base;
+}
+
 /** Tira do julgamento de extensao os alvos empurrados desde `antes`; o de worktree segue igual. */
 function foraDaExtensao(alvos, antes) {
   for (const a of alvos.slice(antes)) a.naoExtensao = true;
@@ -2407,10 +2419,11 @@ function agenteDoRainforest(tipo) {
 /**
  * Trava de extensao exclusiva (D5/D6): agente do rainforest nao grava arquivo de extensao listada
  * em `extensoes_exclusivas` de repositorio conduzido. Quem grava e o `escritor` do mapa, despachado
- * pelo nome. Alvo sem extensao nao chama nada. `conducao.cjs` entra por require tardio, so se o
+ * pelo nome. `lerAlvos` so e chamada quando ha mapa com extensao exclusiva.
+ * Alvo sem extensao nao chama nada. `conducao.cjs` entra por require tardio, so se o
  * arquivo existir: ha baterias que copiam so parte dos hooks. Sai 2 na primeira barra.
  */
-function barrarExtensaoExclusiva(alvos) {
+function barrarExtensaoExclusiva(lerAlvos) {
   const arqConducao = path.join(__dirname, "lib", "conducao.cjs");
   if (!fs.existsSync(arqConducao)) return;
   const { conducaoDe, extensoesExclusivasInstaladas } = require(arqConducao);
@@ -2420,7 +2433,7 @@ function barrarExtensaoExclusiva(alvos) {
   // A2: estado do repositorio e conducao por raiz e extensao sao lidos uma vez, nao por alvo.
   const estados = new Map();
   const conducoes = new Map();
-  for (const alvo of alvos) {
+  for (const alvo of lerAlvos()) {
     if (typeof alvo.dir !== "string") continue;
     // No shell, `~` e `~/x` sao a pasta do usuario, e a coleta os resolve como pasta do cwd. Caminho de
     // Write/Edit nao passa pelo shell, e pasta `~` que existe no disco e ela mesma.
@@ -2429,9 +2442,11 @@ function barrarExtensaoExclusiva(alvos) {
     const ext = path.extname(dir).toLowerCase();
     if (!ext || !exclusivasInstaladas.has(ext)) continue;
     if (ehScratchpad(dir)) continue;
-    const pastaDoAlvo = dirDe(dir);
-    if (!estados.has(pastaDoAlvo)) estados.set(pastaDoAlvo, estadoDoRepo(pastaDoAlvo));
-    const estado = estados.get(pastaDoAlvo);
+    // A raiz sai do disco: um git por repositorio, nao um por pasta citada.
+    const achado = acharGitAcima(dirDe(dir));
+    if (!achado) continue;
+    if (!estados.has(achado.dir)) estados.set(achado.dir, estadoDoRepo(achado.dir));
+    const estado = estados.get(achado.dir);
     if (!estado) continue;
     const chave = `${estado.toplevel}\u0000${ext}`;
     if (!conducoes.has(chave)) conducoes.set(chave, conducaoDe(estado.toplevel, { gravando: dir }));
@@ -2486,7 +2501,8 @@ function main() {
   const nome = ev.tool_name;
   const cwd = cwdDoEvento;
   let alvos = [];
-  let soExtensao = []; // alvos que so a trava de extensao exclusiva olha
+  // Alvos da trava de extensao exclusiva: os mesmos do Write/Edit; no shell, a leitura propria dela.
+  let alvosDeExtensao = () => alvos;
   // #530 (D3/D5): comando que nao se consegue conferir (estouro de chaves, wrapper
   // fundo demais) barra como o ramo incerto de `procuraCLI`: so dentro de repo,
   // e o motivo vai ao stderr pela `bloqueia`.
@@ -2526,8 +2542,9 @@ function main() {
     // #530 (D3/D5): `barrar` nao e destino de escrita, e sim "nao deu para conferir".
     const barrar = escritaLida.find((a) => a.tipo === "barrar");
     if (barrar) barraSemConferir(barrar.motivo);
-    soExtensao = escritaLida.filter((a) => a.soExtensao);
-    const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar" && !a.soExtensao).map((a) => ({ dir: a.dir, incerto: !!a.incerto, naoExtensao: !!a.naoExtensao }));
+    alvosDeExtensao = () => (/#|<</.test(entrada.command) ? alvosBashEscrita(entrada.command, cwd, ehPS, 0, new Set(), true) : escritaLida)
+      .filter((a) => a.tipo !== "barrar" && !a.naoExtensao);
+    const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar" && !a.soExtensao).map((a) => ({ dir: a.dir, incerto: !!a.incerto }));
     if (verbo) {
       // `incerto` viaja junto (nao so como alvo extra em cwdInicial) — ver o
       // comentario em `alvosBash`.
@@ -2600,7 +2617,7 @@ function main() {
     }
   }
 
-  if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));
+  if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvosDeExtensao);
   if (!alvos.length) process.exit(0);
 
   for (const { dir, incerto, rede } of alvos) {
