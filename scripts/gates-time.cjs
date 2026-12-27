@@ -56,7 +56,10 @@ function recusar(validacao) {
 }
 
 function hoje() {
-  return new Date().toISOString().slice(0, 10);
+  // Relógio LOCAL, como o estado.cjs: toISOString() é UTC e grava a data de amanhã à noite.
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 function normal(nome) {

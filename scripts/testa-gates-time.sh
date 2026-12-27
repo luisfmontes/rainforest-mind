@@ -335,8 +335,27 @@ G --gate tests_unit --status dispensado
 feliz "sem_probat sim: dispensa gravada" tests_unit dispensado maquina
 prova "$GJ" 'Object.keys(g.tests_unit).sort().join()==="at,by,dispensa,owner,status" && Object.keys(g.tests_unit.dispensa).sort().join()==="categoria,dev,motivo,registrado_em,tentativa"'
 caso "dispensa com as cinco chaves e so elas" $?
-prova "$GJ" 'const d=g.tests_unit.dispensa; d.dev==="teste" && d.categoria==="outro" && d.motivo==="sem PROBAT por decisão do dev" && d.tentativa==="nenhuma: PROBAT não usado por decisão do dev" && d.registrado_em===new Date().toISOString().slice(0,10)'
+prova "$GJ" 'const d=g.tests_unit.dispensa; d.dev==="teste" && d.categoria==="outro" && d.motivo==="sem PROBAT por decisão do dev" && d.tentativa==="nenhuma: PROBAT não usado por decisão do dev" && d.registrado_em===(()=>{const x=new Date();const p=(n)=>String(n).padStart(2,"0");return x.getFullYear()+"-"+p(x.getMonth()+1)+"-"+p(x.getDate())})()'
 caso "dispensa com os valores da D14" $?
+
+# B5: a data do registro sai do relógio local. Dois fusos com 26 h de diferença dão datas locais
+# diferentes a qualquer hora; cada registro tem de bater com a que o próprio node calcula no fuso dele.
+# O TZ do ambiente não chega ao node nesta máquina (o process.env.TZ vem vazio): o fuso entra por
+# preload, que o atribui antes de qualquer data ser calculada.
+TZFIXO="$RAIZ_SB/tz-fixo.cjs"
+printf '%s\n' 'process.env.TZ = process.env.RFM_TZ_TESTE;' > "$TZFIXO"
+data_local() { RFM_TZ_TESTE="$1" node -r "$TZFIXO" -e 'const d=new Date(); const p=(n)=>String(n).padStart(2,"0"); process.stdout.write(d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()))'; }
+novo_repo r6z; semear; guardar
+T local gravar --chave sem_probat --valor sim --raiz "$R" >/dev/null 2>&1
+for z in Etc/GMT+12 Etc/GMT-14; do
+  esperado="$(data_local "$z")"
+  RFM_TZ_TESTE="$z" node -r "$TZFIXO" "$SRC/scripts/gates-time.cjs" gravar --slug "$S" --gate tests_unit --status dispensado --raiz "$R" >/dev/null 2>&1; rc_z=$?
+  v=1; [ "$rc_z" = 0 ] && prova "$GJ" "g.tests_unit.dispensa.registrado_em==='$esperado'" && v=0
+  caso "registrado_em com TZ=$z e a data local do node ($esperado)" $v
+done
+e_neg="$(data_local Etc/GMT+12)"; e_pos="$(data_local Etc/GMT-14)"
+v=1; [ -n "$e_neg" ] && [ "$e_neg" != "$e_pos" ] && v=0
+caso "os dois fusos dao datas locais diferentes ($e_neg e $e_pos)" $v
 
 echo "== 8. evidencias =="
 novo_repo r8; semear; guardar
