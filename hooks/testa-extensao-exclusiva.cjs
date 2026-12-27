@@ -173,6 +173,9 @@ function main() {
     'echo x | tee ferramentas/a.txt cliente-a/Fontes/X.prw',
     'touch ferramentas/a.txt cliente-a/Fontes/X.prw',
     'cd cliente-a && cp src/fonte.prw Fontes',
+    'for f in A B; do touch cliente-a/Fontes/$f.prw; done',
+    'for f in A B; do cp README.md cliente-a/Fontes/$f.prw; done',
+    'for f in A B; do echo x > cliente-a/Fontes/$f.prw; done',
   ]) barra(`Bash ${c}`, comando('Bash', c));
   for (const c of [
     'Copy-Item cliente-a/src/fonte.prw cliente-a/Fontes',
@@ -188,6 +191,9 @@ function main() {
     'cp -t ferramentas README.md',
     "sed -i 's/a.prw/b.prw/' README.md",
     'cp README.md cliente-a/Fontes/',
+    'for f in A B; do touch ferramentas/$f.txt; done',
+    'for f in A B; do echo x > ferramentas/$f.txt; done',
+    'for f in A B; do touch cliente-a/Fontes/$f; done',
     'cp cliente-a/src/fonte.prw cliente-a/src/copia.txt',
   ]) passa(`Bash ${c}`, comando('Bash', c));
   for (const c of [

@@ -1309,6 +1309,8 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         i += 1;
       }
       if (ehDescarteDeSaida(alvo, ehPowerShell)) continue;
+      // `empurra` descarta alvo com variavel no meio; a extensao dele segue visivel (D5).
+      if (/^[^$`].*[$`]/.test(alvo)) alvos.push({ dir: path.resolve(base, alvo), soExtensao: true });
       empurra(base, alvo, tipo);
     }
 
@@ -1985,7 +1987,9 @@ function alvosSoExtensao(toks, base) {
   const escritos = alvosDeEscritor(semRedirect).filter((a) => ESCRITORES_COM_EXTENSAO.has(a.comando));
   if (!escritos.length) return [];
   const saida = escritos
-    .filter((a) => a.alvo && !/[$`]/.test(a.alvo))
+    // Variavel no meio do caminho nao esconde a extensao (`Fontes/$f.prw`); a que abre o alvo e
+    // barrada antes, porque ali nem a pasta se conhece.
+    .filter((a) => a.alvo && !/^[$`]/.test(a.alvo))
     .map((a) => ({ dir: path.resolve(base, a.alvo), soExtensao: true }));
   if (ESCRITORES_COM_DESTINO.has(escritos[0].comando)) {
     const origens = semRedirect.slice(1).map((t) => t.v).filter((v) => !v.startsWith("-"));
