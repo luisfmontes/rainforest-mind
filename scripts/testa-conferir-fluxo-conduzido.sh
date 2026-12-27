@@ -52,7 +52,7 @@ est() {
 # estado_conduzido <raiz> <slug> <pasta>: estado do slug com o campo conducao (pasta '' = raiz).
 estado_conduzido() {
   mkdir -p "$1/docs/rainforest/estado"
-  printf '%s' "{\"slug\":\"$2\",\"conducao\":{\"territorio\":\"t\",\"pasta\":\"$3\",\"branch\":\"b\",\"docs\":\"gates-v2\",\"extensoes_exclusivas\":[\".prw\"],\"escritor\":\"protheus:protheus-implementer\"}}" > "$1/docs/rainforest/estado/$2.json"
+  printf '%s' "{\"slug\":\"$2\",\"conducao\":{\"territorio\":\"t\",\"pasta\":\"$3\",\"branch\":\"b\",\"docs\":\"gates-v2\",\"extensoes_exclusivas\":[\".prw\"],\"escritor\":\"caixa:escritor\"}}" > "$1/docs/rainforest/estado/$2.json"
 }
 # conduz <raiz> <slug> <pasta>: grava o campo conducao num estado que o iniciar já criou.
 conduz() {
@@ -60,7 +60,7 @@ conduz() {
     const fs = require("fs");
     const [arq, pasta] = process.argv.slice(1);
     const e = JSON.parse(fs.readFileSync(arq, "utf8"));
-    e.conducao = { territorio: "t", pasta, branch: "b", docs: "gates-v2", extensoes_exclusivas: [".prw"], escritor: "protheus:protheus-implementer" };
+    e.conducao = { territorio: "t", pasta, branch: "b", docs: "gates-v2", extensoes_exclusivas: [".prw"], escritor: "caixa:escritor" };
     fs.writeFileSync(arq, JSON.stringify(e, null, 2));
   ' "$1/docs/rainforest/estado/$2.json" "$3"
 }
@@ -331,7 +331,14 @@ fs.writeFileSync(arq, linhas.join("\n")+"\n");
   printf '{"agentType":"rainforest-mind:revisor"}' > "$dir/agent-$2.meta.json"
   printf '%s' "$arq"
 }
+# Plugin de mentira 'caixa' (validador falso) registrado na config de mentira da bateria.
+CAIXA="$SBP/plugins/caixa"
+mkdir -p "$CAIXA/skills/trabalhar/assets" "$SBP/.claude-personal/plugins"
+cp "$SRC/test/fixtures/territorio/check-gates-falso.py" "$CAIXA/skills/trabalhar/assets/check-gates.py"
+printf '{"version":2,"plugins":{"caixa@teste":[{"scope":"user","installPath":"%s","version":"1"}]}}' "$(misto "$CAIXA")" > "$SBP/.claude-personal/plugins/installed_plugins.json"
+
 # prepara_fluxo <raiz> <slug>: repo conduzido com pasta cliente-a, commitado, até revisar ok.
+# O slug tem data (AAAA-MM-DD-), exigida pelo plano do time.
 prepara_fluxo() {
   local r="$1" s="$2"
   mkdir -p "$r"
@@ -346,10 +353,13 @@ prepara_fluxo() {
   sed '/^mutacao:$/,/^  bateria:/c\
 mutacao: n/a\
   motivo: fixture sem comportamento' "$r/docs/rainforest/planos/$s.md" > "$r/plano.tmp" && mv "$r/plano.tmp" "$r/docs/rainforest/planos/$s.md"
+  # Cabeçalho do plano do time: título, Design:, Módulo: e Regressão: antes do primeiro ##.
+  muda "$r/docs/rainforest/planos/$s.md" "s/^# Plano de teste\$/&\\n\\nDesign: $s-design.md\\nMódulo: teste\\nRegressão: nenhuma/"
   (cd "$r" && git add -A && git commit -qm "setup do fluxo $s") || return 1
   est "$r" iniciar --slug "$s" >/dev/null || return 1
   conduz "$r" "$s" cliente-a || return 1
-  est "$r" marcar --slug "$s" --estagio design --status aprovado >/dev/null || return 1
+  est "$r" marcar --slug "$s" --estagio design --status aprovado --json '{"ok":"ok","decisao":{"escolha":"escolha de teste","alternativa_descartada":"alternativa de teste","motivo":"motivo de teste","quem":"dev de teste"}}' >/dev/null || return 1
+  (cd "$r" && RFM_ESTADO_ROOT="$r" node "$SRC_M/scripts/plano-time.cjs" gerar --slug "$s") >/dev/null || return 1
   est "$r" marcar --slug "$s" --estagio plano --status ok >/dev/null || return 1
   est "$r" exigir --slug "$s" --estagio executar >/dev/null || return 1
   est "$r" marcar --slug "$s" --estagio executar --status ok --json '{"comando":"node x.cjs","saida":"ok","mutacao":[{"tarefa":1,"resultado":"n/a","motivo":"fixture"}]}' >/dev/null || return 1
@@ -365,22 +375,23 @@ verifica() {
 }
 
 R6a="$SBP/c6a"
-prepara_fluxo "$R6a" s6a; afirma "6 prepara o fluxo até revisar ok (6a)" "0" "$?"
-(cd "$R6a" && printf 'g\n' > cliente-a/docs/plans/s6a.gates.json && git add cliente-a/docs/plans/s6a.gates.json && git commit -qm "gates do proprio slug")
-SAIDA="$(verifica "$R6a" s6a)"; RC=$?
+prepara_fluxo "$R6a" 2027-01-05-s6a; afirma "6 prepara o fluxo até revisar ok (6a)" "0" "$?"
+# O .gates.json do próprio slug já existe (marcar design o gravou): o caso o sobrescreve e o commita.
+(cd "$R6a" && printf 'g\n' > cliente-a/docs/plans/2027-01-05-s6a.gates.json && git add cliente-a/docs/plans/2027-01-05-s6a.gates.json && git commit -qm "gates do proprio slug")
+SAIDA="$(verifica "$R6a" 2027-01-05-s6a)"; RC=$?
 afirma "6a commit só com o gates do próprio slug: exit" "0" "$RC"
 
 R6b="$SBP/c6b"
-prepara_fluxo "$R6b" s6b; afirma "6 prepara o fluxo até revisar ok (6b)" "0" "$?"
+prepara_fluxo "$R6b" 2027-01-05-s6b; afirma "6 prepara o fluxo até revisar ok (6b)" "0" "$?"
 (cd "$R6b" && printf 'o\n' > cliente-a/docs/plans/outro.gates.json && git add cliente-a/docs/plans/outro.gates.json && git commit -qm "gates de outro slug")
-SAIDA="$(verifica "$R6b" s6b)"; RC=$?
+SAIDA="$(verifica "$R6b" 2027-01-05-s6b)"; RC=$?
 afirma "6b commit com o gates de outro slug derruba: exit" "2" "$RC"
 contem "6b acusa o gates de outro slug" "outro.gates.json" "$SAIDA"
 
 R6c="$SBP/c6c"
-prepara_fluxo "$R6c" s6c; afirma "6 prepara o fluxo até revisar ok (6c)" "0" "$?"
+prepara_fluxo "$R6c" 2027-01-05-s6c; afirma "6 prepara o fluxo até revisar ok (6c)" "0" "$?"
 (cd "$R6c" && echo x > scripts-x.cjs && git add scripts-x.cjs && git commit -qm "codigo depois do revisar")
-SAIDA="$(verifica "$R6c" s6c)"; RC=$?
+SAIDA="$(verifica "$R6c" 2027-01-05-s6c)"; RC=$?
 afirma "6c controle: código depois do revisar segue recusado: exit" "2" "$RC"
 contem "6c acusa o arquivo de código" "scripts-x.cjs" "$SAIDA"
 
