@@ -481,10 +481,10 @@ function main() {
   passa('git -C <pasta> mv de arquivo sem dono', deFora(`git -C ${WT_SL} mv README.md LEIA.md`));
 
   // Atalho de pasta (junction) para dentro do repositorio conduzido: a raiz e a do destino real.
-  const OUTRO = path.join(RAIZ, 'outro-repo');
-  fs.mkdirSync(OUTRO);
-  spawnSync('git', ['init', '-q', OUTRO], { windowsHide: true });
-  for (const [rotulo, pasta] of [['fora de repositorio', FORA], ['dentro de outro repositorio', OUTRO]]) {
+  const OUTRO_REPO = path.join(RAIZ, 'outro-repo');
+  fs.mkdirSync(OUTRO_REPO);
+  spawnSync('git', ['init', '-q', OUTRO_REPO], { windowsHide: true });
+  for (const [rotulo, pasta] of [['fora de repositorio', FORA], ['dentro de outro repositorio', OUTRO_REPO]]) {
     fs.symlinkSync(path.join(wt, 'cliente-a', 'src'), path.join(pasta, 'atalho'), 'junction');
     barra(`Write por atalho ${rotulo}`, payload({ tool: 'Write', input: { file_path: path.join(pasta, 'atalho', 'fonte.prw'), content: 'x' }, cwd: pasta, agente: RF }));
     barra(`Bash por atalho ${rotulo}`, payload({ tool: 'Bash', input: { command: 'touch atalho/fonte.prw' }, cwd: pasta, agente: RF }));
