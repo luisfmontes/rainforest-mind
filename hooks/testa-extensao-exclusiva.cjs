@@ -243,6 +243,71 @@ function main() {
     tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), content: '' }, cwd: wt, agente: OUTRO,
   }));
 
+  // A2: a trava custa processo git so para extensao exclusiva, e um por repositorio, nao um por alvo.
+  // Conta os `git` que o gate abre com um preload que embrulha spawnSync/execFileSync. A base e o mesmo
+  // payload com agente que nao passa pela trava (general-purpose): a diferenca e o custo da trava.
+  const PRELOAD = path.join(RAIZ, 'conta-git.cjs');
+  fs.writeFileSync(PRELOAD, [
+    "const cp = require('child_process');",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "for (const nome of ['spawnSync', 'execFileSync']) {",
+    "  const orig = cp[nome];",
+    "  cp[nome] = function (arquivo) {",
+    "    if (path.basename(String(arquivo)).toLowerCase().replace('.exe', '') === 'git') fs.appendFileSync(process.env.CONTA_GIT_ARQ, 'git' + String.fromCharCode(10));",
+    "    return orig.apply(this, arguments);",
+    "  };",
+    "}",
+  ].join('\n'));
+  let contagens = 0;
+  const gits = (p, cfg = CFG_COM_MAPA) => {
+    const arq = path.join(RAIZ, `git-${++contagens}.txt`);
+    fs.writeFileSync(arq, '');
+    const r = spawnSync(process.execPath, ['--require', PRELOAD, GATE], {
+      input: JSON.stringify(p),
+      env: { ...ambiente(cfg), CONTA_GIT_ARQ: arq },
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 60000,
+    });
+    const linhas = fs.readFileSync(arq, 'utf8').split(String.fromCharCode(10)).filter(Boolean).length;
+    return { exit: r.status, gits: linhas };
+  };
+  const bash = (agente, cmd, cwdX = wt) => payload({ tool: 'Bash', input: { command: cmd }, cwd: cwdX, agente });
+  const nomes = (n, pre, ext) => Array.from({ length: n }, (_, i) => `${pre}${i}${ext}`).join(' ');
+  // Git que a trava abre: o gate com o agente do rainforest menos o gate com agente que nao passa pela trava.
+  const custoDaTrava = (cmd, cwdX = wt, cfg = CFG_COM_MAPA) => {
+    const comTrava = gits(bash(RF, cmd, cwdX), cfg);
+    const semTrava = gits(bash('general-purpose', cmd, cwdX), cfg);
+    return { exitComTrava: comTrava.exit, exitSemTrava: semTrava.exit, custo: comTrava.gits - semTrava.gits };
+  };
+  const FORA_SL = FORA.replace(/\\/g, '/');
+
+  const txt1 = custoDaTrava(`touch ${nomes(1, 'a', '.txt')}`);
+  const txt20 = custoDaTrava(`touch ${nomes(20, 'a', '.txt')}`);
+  verifica('A2 .txt: 20 arquivos custam o mesmo que 1 na trava (zero git)',
+    txt1.custo === 0 && txt20.custo === 0 && txt20.exitComTrava === 0,
+    `1 arquivo: ${JSON.stringify(txt1)}; 20 arquivos: ${JSON.stringify(txt20)}`);
+
+  const fora1 = custoDaTrava(`touch ${nomes(1, `${FORA_SL}/a`, '.prw')}`);
+  const fora20 = custoDaTrava(`touch ${nomes(20, `${FORA_SL}/a`, '.prw')}`);
+  verifica('A2 .prw fora de repositorio: 20 arquivos custam o mesmo que 1 (um estado por pasta)',
+    fora1.custo === fora20.custo && fora20.exitComTrava === 0 && fora20.exitSemTrava === 0,
+    `1 arquivo: ${JSON.stringify(fora1)}; 20 arquivos: ${JSON.stringify(fora20)}`);
+
+  // Barrado na primeira ocorrencia: o exit e imediato, entao compara-se o agente do rainforest sozinho.
+  const prw1 = gits(bash(RF, `touch ${nomes(1, 'cliente-a/Fontes/a', '.prw')}`));
+  const prw20 = gits(bash(RF, `touch ${nomes(20, 'cliente-a/Fontes/a', '.prw')}`));
+  verifica('A2 .prw em repositorio conduzido: 20 arquivos saem 2 com o mesmo custo de 1',
+    prw1.exit === 2 && prw20.exit === 2 && prw1.gits === prw20.gits,
+    `1 arquivo: ${JSON.stringify(prw1)}; 20 arquivos: ${JSON.stringify(prw20)}`);
+
+  const semMapa = custoDaTrava(`touch ${nomes(20, 'cliente-a/Fontes/a', '.prw')}`, wt, CFG_SEM_MAPA);
+  verifica('A2 sem mapa instalado: a trava nao abre processo nenhum',
+    semMapa.custo === 0 && semMapa.exitComTrava === 0,
+    JSON.stringify(semMapa));
+
+  console.log(`A2 medido (git abertos pela trava): .txt 1=${txt1.custo} 20=${txt20.custo}; .prw fora 1=${fora1.custo} 20=${fora20.custo}; .prw conduzido 1=${prw1.gits} 20=${prw20.gits}; sem mapa=${semMapa.custo}`);
   console.log(`\n${ok} ok, ${falhas} falha(s)`);
   return falhas;
 }

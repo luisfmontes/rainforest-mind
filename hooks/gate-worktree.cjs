@@ -2246,15 +2246,25 @@ function agenteDoRainforest(tipo) {
 function barrarExtensaoExclusiva(alvos) {
   const arqConducao = path.join(__dirname, "lib", "conducao.cjs");
   if (!fs.existsSync(arqConducao)) return;
-  const { conducaoDe } = require(arqConducao);
+  const { conducaoDe, extensoesExclusivasInstaladas } = require(arqConducao);
+  // A2: sem extensao exclusiva em mapa nenhum instalado, nao ha o que barrar e nenhum processo abre.
+  const exclusivasInstaladas = extensoesExclusivasInstaladas();
+  if (exclusivasInstaladas.size === 0) return;
+  // A2: estado do repositorio e conducao por raiz e extensao sao lidos uma vez, nao por alvo.
+  const estados = new Map();
+  const conducoes = new Map();
   for (const { dir } of alvos) {
     if (typeof dir !== "string") continue;
     const ext = path.extname(dir).toLowerCase();
-    if (!ext) continue;
+    if (!ext || !exclusivasInstaladas.has(ext)) continue;
     if (ehScratchpad(dir)) continue;
-    const estado = estadoDoRepo(dirDe(dir));
+    const pastaDoAlvo = dirDe(dir);
+    if (!estados.has(pastaDoAlvo)) estados.set(pastaDoAlvo, estadoDoRepo(pastaDoAlvo));
+    const estado = estados.get(pastaDoAlvo);
     if (!estado) continue;
-    const conducao = conducaoDe(estado.toplevel, { gravando: dir });
+    const chave = `${estado.toplevel}\u0000${ext}`;
+    if (!conducoes.has(chave)) conducoes.set(chave, conducaoDe(estado.toplevel, { gravando: dir }));
+    const conducao = conducoes.get(chave);
     if (!conducao) continue;
     const exclusivas = conducao.extensoes_exclusivas.map((x) => String(x).toLowerCase());
     if (!exclusivas.includes(ext)) continue;

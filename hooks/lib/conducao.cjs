@@ -159,4 +159,26 @@ function conducaoDe(gitTop, { gravando } = {}) {
   }
 }
 
-module.exports = { conducaoDe, temTrilhoProtheus };
+// A2: extensões exclusivas de todo mapa instalado, sem validar nada. É um filtro folgado para a trava
+// de extensão: quem decide é `conducaoDe`. Leitura silenciosa (sem aviso, D2); erro pula o item e nunca lança.
+function extensoesExclusivasInstaladas() {
+  const exts = new Set();
+  try {
+    for (const lista of Object.values(lerRegistro())) {
+      for (const item of Array.isArray(lista) ? lista : []) {
+        try {
+          const mapa = JSON.parse(fs.readFileSync(path.join(item.installPath, 'territorio.json'), 'utf8'));
+          const lidas = mapa && mapa.conducao && mapa.conducao.extensoes_exclusivas;
+          if (Array.isArray(lidas)) for (const x of lidas) if (typeof x === 'string') exts.add(x.toLowerCase());
+        } catch {
+          // item sem mapa legível: pula
+        }
+      }
+    }
+  } catch {
+    // registro ilegível: nenhuma extensão exclusiva
+  }
+  return exts;
+}
+
+module.exports = { conducaoDe, temTrilhoProtheus, extensoesExclusivasInstaladas };
