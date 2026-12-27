@@ -21,7 +21,7 @@
     "em": "2026-12-27"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-27",
     "tarefas_ok": 15,
     "tarefas": 15,
@@ -135,10 +135,46 @@
         "resultado": "n/a",
         "motivo": "documentacao e numero de versao, sem comportamento a inverter"
       }
-    ]
+    ],
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-27"
+    },
+    "reaberturas": 1
   },
   "revisar": {
-    "status": "pendente"
+    "status": "reprovado",
+    "snapshot": {
+      "head": "a2dde62a8faf9d4576d39f9ca944549c9920901f",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a1f6d65cd2067bdbc",
+        "veredito": "reprovado",
+        "em": "2026-12-27",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a1f6d65cd2067bdbc.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aeee29d134f3d441c",
+        "veredito": "reprovado",
+        "em": "2026-12-27",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aeee29d134f3d441c.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aa758fa31573d1485",
+        "veredito": "reprovado",
+        "em": "2026-12-27",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa758fa31573d1485.jsonl"
+      }
+    ],
+    "achados": 18,
+    "faltou": "trava de extensao fura com /c/, gates antigos valem depois de reabrir, bateria 6 vermelha, -plan.md editado some, evidencia de teste sem varredura",
+    "em": "2026-12-27",
+    "tentativas": 1
   },
   "verificar": {
     "status": "pendente"
