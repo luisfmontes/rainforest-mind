@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+'use strict';
+// Bateria da trava de extensao exclusiva (hooks/gate-worktree.cjs, D5/D6 do design
+// docs/rainforest/design/2026-12-26-rainforest-conduz-protheus.md). Repositorio git de mentira com
+// worktree linkado, plugin de mentira `caixa` com o mapa de exemplo e registro proprio, tudo numa
+// pasta temporaria apagada ao sair. Nenhum caso le a config real: CLAUDE_CONFIG_DIR, USERPROFILE e
+// HOME apontam para dentro dela. Os payloads sao PreToolUse, por stdin, no hook de verdade.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const GATE = path.join(__dirname, 'gate-worktree.cjs');
+const FIXTURE = path.join(__dirname, '..', 'test', 'fixtures', 'territorio', 'conduzido', 'territorio.json');
+const RAIZ = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'extensao-exclusiva-')));
+const CASA = path.join(RAIZ, 'casa');
+const CFG_COM_MAPA = path.join(RAIZ, 'cfg-com-mapa');
+const CFG_SEM_MAPA = path.join(RAIZ, 'cfg-sem-mapa');
+const ESCRITOR = 'caixa:escritor';
+
+let ok = 0;
+let falhas = 0;
+function verifica(rotulo, cond, detalhe = '') {
+  if (cond) {
+    ok++;
+    console.log(`ok: ${rotulo}`);
+  } else {
+    falhas++;
+    console.log(`FALHA: ${rotulo}${detalhe ? `\n       ${detalhe.split('\n').slice(0, 4).join('\n       ')}` : ''}`);
+  }
+}
+
+function git(cwd, args) {
+  const r = spawnSync('git', args, { cwd, windowsHide: true, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')} falhou: ${r.stderr}`);
+  return r.stdout;
+}
+
+function escreve(arq, conteudo = '') {
+  fs.mkdirSync(path.dirname(arq), { recursive: true });
+  fs.writeFileSync(arq, conteudo);
+}
+
+// Repositorio com trilho protheus (cliente-a/docs/plans) e um worktree linkado para o agente.
+function repoConduzido(nome) {
+  const principal = path.join(RAIZ, nome);
+  fs.mkdirSync(principal, { recursive: true });
+  git(principal, ['init', '-q']);
+  git(principal, ['config', 'user.email', 't@t']);
+  git(principal, ['config', 'user.name', 't']);
+  git(principal, ['config', 'commit.gpgsign', 'false']);
+  escreve(path.join(principal, 'cliente-a', 'docs', 'plans', 'x.gates.json'), '{}');
+  escreve(path.join(principal, 'cliente-a', 'src', 'fonte.prw'), '');
+  escreve(path.join(principal, 'README.md'), 'x');
+  git(principal, ['add', '-A']);
+  git(principal, ['commit', '-qm', 'base']);
+  const wt = path.join(RAIZ, `${nome}-wt`);
+  git(principal, ['worktree', 'add', '-q', '-b', `trabalho-${nome}`, wt]);
+  return { principal, wt };
+}
+
+// Registro de plugins: um cfg com o mapa `caixa` instalado, e um cfg sem mapa nenhum.
+function prepararConfigs() {
+  const pluginDir = path.join(RAIZ, 'plugin-caixa');
+  escreve(path.join(pluginDir, 'territorio.json'), fs.readFileSync(FIXTURE, 'utf8'));
+  fs.mkdirSync(path.join(CFG_COM_MAPA, 'plugins'), { recursive: true });
+  const registro = { version: 2, plugins: { 'caixa@teste': [{ scope: 'user', installPath: pluginDir, version: '0.0.1' }] } };
+  fs.writeFileSync(path.join(CFG_COM_MAPA, 'plugins', 'installed_plugins.json'), JSON.stringify(registro));
+  fs.mkdirSync(path.join(CFG_SEM_MAPA, 'plugins'), { recursive: true });
+  fs.writeFileSync(path.join(CFG_SEM_MAPA, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: {} }));
+  fs.mkdirSync(CASA, { recursive: true });
+}
+
+function ambiente(cfg) {
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: cfg, USERPROFILE: CASA, HOME: CASA };
+  delete env.RAINFOREST_GATE_OFF;
+  return env;
+}
+
+// Payload PreToolUse com os campos que o Claude Code manda. Sem `agente` e a conversa principal.
+function payload({ tool, input, cwd, agente = null }) {
+  const p = {
+    session_id: 'sessao-teste',
+    transcript_path: path.join(RAIZ, 'transcript.jsonl'),
+    cwd,
+    hook_event_name: 'PreToolUse',
+    tool_name: tool,
+    tool_input: input,
+    tool_use_id: 'toolu_teste',
+    permission_mode: 'default',
+  };
+  if (agente !== null) {
+    p.agent_id = 'agente-teste';
+    p.agent_type = agente;
+  }
+  return p;
+}
+
+function rodar(p, cfg) {
+  const r = spawnSync(process.execPath, [GATE], {
+    input: JSON.stringify(p),
+    env: ambiente(cfg),
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 60000,
+  });
+  return { exit: r.status, err: r.stderr || '' };
+}
+
+const RF = 'rainforest-mind:executor';
+const OUTRO = 'protheus:protheus-implementer';
+
+function main() {
+  prepararConfigs();
+  const { wt } = repoConduzido('conduzido');
+  const FORA = path.join(RAIZ, 'fora');
+  fs.mkdirSync(FORA, { recursive: true });
+  fs.mkdirSync(path.join(wt, 'cliente-a', 'Fontes'), { recursive: true });
+
+  const barra = (rotulo, p, cfg = CFG_COM_MAPA) => {
+    const r = rodar(p, cfg);
+    verifica(
+      `barra: ${rotulo}`,
+      r.exit === 2 && r.err.includes(ESCRITOR) && /\.[a-z]+/i.test(r.err),
+      `exit=${r.exit}\n${r.err}`
+    );
+  };
+  const passa = (rotulo, p, cfg = CFG_COM_MAPA) => {
+    const r = rodar(p, cfg);
+    verifica(`passa: ${rotulo}`, r.exit === 0, `exit=${r.exit}\n${r.err}`);
+  };
+
+  // Contornos que barram: ferramenta de edicao, extensao em maiuscula e outras extensoes do mapa.
+  barra('Write .prw em worktree de repo conduzido', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), content: '' }, cwd: wt, agente: RF,
+  }));
+  barra('Edit .prw', payload({
+    tool: 'Edit', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), old_string: 'a', new_string: 'b' }, cwd: wt, agente: RF,
+  }));
+  barra('MultiEdit .PRW em maiuscula', payload({
+    tool: 'MultiEdit', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.PRW'), edits: [] }, cwd: wt, agente: RF,
+  }));
+  barra('Write .tlpp', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'Y.tlpp'), content: '' }, cwd: wt, agente: RF,
+  }));
+  barra('Write .ch com nome nu do agente (executor)', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'Z.ch'), content: '' }, cwd: wt, agente: 'executor',
+  }));
+  barra('Bash redirecionamento para .prw', payload({
+    tool: 'Bash', input: { command: 'echo x > cliente-a/Fontes/X.prw' }, cwd: wt, agente: RF,
+  }));
+  barra('Bash sed -i em .prw', payload({
+    tool: 'Bash', input: { command: "sed -i 's/a/b/' cliente-a/Fontes/X.prw" }, cwd: wt, agente: RF,
+  }));
+  barra('Bash cp para pasta com barra final (destino vira origem.prw)', payload({
+    tool: 'Bash', input: { command: 'cp cliente-a/src/fonte.prw cliente-a/Fontes/' }, cwd: wt, agente: RF,
+  }));
+  barra('Bash cp para pasta existente sem barra final', payload({
+    tool: 'Bash', input: { command: 'cp cliente-a/src/fonte.prw cliente-a/Fontes' }, cwd: wt, agente: RF,
+  }));
+  barra('Bash mv para pasta com barra final', payload({
+    tool: 'Bash', input: { command: 'mv cliente-a/src/fonte.prw cliente-a/Fontes/' }, cwd: wt, agente: RF,
+  }));
+
+  // Escritor com mais de um arquivo, destino em `-t` e cmdlet do PowerShell para pasta.
+  const comando = (tool, command) => payload({ tool, input: { command }, cwd: wt, agente: RF });
+  for (const c of [
+    'cp -t cliente-a/Fontes cliente-a/src/fonte.prw',
+    'cp --target-directory=cliente-a/Fontes cliente-a/src/fonte.prw',
+    'cp cliente-a/src/fonte.prw cliente-a/Fontes/ 2>/dev/null',
+    "sed -i 's/a/b/' ferramentas/a.py cliente-a/src/fonte.prw",
+    "sed -i 's/a/b/' cliente-a/src/fonte.prw ferramentas/a.py",
+    'echo x | tee ferramentas/a.txt cliente-a/Fontes/X.prw',
+    'touch ferramentas/a.txt cliente-a/Fontes/X.prw',
+    'cd cliente-a && cp src/fonte.prw Fontes',
+  ]) barra(`Bash ${c}`, comando('Bash', c));
+  for (const c of [
+    'Copy-Item cliente-a/src/fonte.prw cliente-a/Fontes',
+    'Copy-Item -Path cliente-a/src/fonte.prw -Destination cliente-a/Fontes/',
+    'Move-Item -LiteralPath cliente-a/src/fonte.prw -Destination cliente-a/Fontes',
+    'Copy-Item README.md,cliente-a/src/fonte.prw cliente-a/Fontes',
+    `Copy-Item "${path.join(FORA, 'fonte.prw')}"`,
+    'Set-Content cliente-a/Fontes/X.prw x',
+  ]) barra(`PowerShell ${c}`, comando('PowerShell', c));
+
+  // Casos legitimos que passam.
+  for (const c of [
+    'cp -t ferramentas README.md',
+    "sed -i 's/a.prw/b.prw/' README.md",
+    'cp README.md cliente-a/Fontes/',
+    'cp cliente-a/src/fonte.prw cliente-a/src/copia.txt',
+  ]) passa(`Bash ${c}`, comando('Bash', c));
+  for (const c of [
+    'Copy-Item README.md cliente-a/Fontes',
+    `Copy-Item cliente-a/src/fonte.prw "${FORA}"`,
+    'Get-Content cliente-a/src/fonte.prw',
+  ]) passa(`PowerShell ${c}`, comando('PowerShell', c));
+  passa('Write .py no mesmo repositorio conduzido', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'ferramentas', 'gera.py'), content: '' }, cwd: wt, agente: RF,
+  }));
+  passa('Write .js e .dart no mesmo repositorio conduzido', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'web', 'app.js'), content: '' }, cwd: wt, agente: RF,
+  }));
+  passa('Read de .prw', payload({
+    tool: 'Read', input: { file_path: path.join(wt, 'cliente-a', 'src', 'fonte.prw') }, cwd: wt, agente: RF,
+  }));
+  passa('Bash grep em .prw (leitura)', payload({
+    tool: 'Bash', input: { command: 'grep -n foo cliente-a/src/fonte.prw' }, cwd: wt, agente: RF,
+  }));
+  passa('Bash cp de .prw para fora do repositorio', payload({
+    tool: 'Bash', input: { command: `cp cliente-a/src/fonte.prw "${FORA}/"` }, cwd: wt, agente: RF,
+  }));
+  passa('Bash git commit com .prw no texto da mensagem', payload({
+    tool: 'Bash', input: { command: "git commit -m 'ajusta X.prw' -m 'corpo sem arquivo'" }, cwd: wt, agente: RF,
+  }));
+  passa('repositorio protheus sem mapa instalado (.prw)', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), content: '' }, cwd: wt, agente: RF,
+  }), CFG_SEM_MAPA);
+  passa('conversa principal (sem agent_id) grava .prw', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), content: '' }, cwd: wt,
+  }));
+  passa('agente de outro plugin (protheus) grava .prw', payload({
+    tool: 'Write', input: { file_path: path.join(wt, 'cliente-a', 'Fontes', 'X.prw'), content: '' }, cwd: wt, agente: OUTRO,
+  }));
+
+  console.log(`\n${ok} ok, ${falhas} falha(s)`);
+  return falhas;
+}
+
+let codigo = 1;
+try {
+  codigo = main() === 0 ? 0 : 1;
+} finally {
+  fs.rmSync(RAIZ, { recursive: true, force: true, maxRetries: 5 });
+}
+process.exit(codigo);

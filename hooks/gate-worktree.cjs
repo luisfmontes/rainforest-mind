@@ -917,7 +917,7 @@ function lerArgumentoPS(toks, k) {
  * (splat) e alvo incerto, que o gate barra dentro de repositorio. Parametro
  * desconhecido ou ambiguo tambem.
  */
-function alvosDeCmdlet(toks, posCmd, base, empurra) {
+function alvosDeCmdlet(toks, posCmd, base, empurra, alvos) {
   if (posCmd === null || posCmd === undefined) return;
   const cmd = indiceDoCmdletPS(toks, posCmd);
   if (cmd === null) return;
@@ -996,6 +996,10 @@ function alvosDeCmdlet(toks, posCmd, base, empurra) {
     }
   } else {
     candidatos = caminhos.length ? caminhos : posicionais.slice(0, 1);
+  }
+  if (CMDLETS_DE_MOVER.has(nome) || CMDLETS_DE_COPIA.has(nome)) {
+    const partes = (lista) => lista.flatMap((c) => c.v.split(","));
+    alvos.push(...nomeDentroDaPasta(base, partes(candidatos), partes([...caminhos, ...posicionais])));
   }
   // Lista (`a,<P>/b`): cada elemento e um alvo. Variavel, crase, subexpressao ou splat: incerto.
   for (const c of candidatos) {
@@ -1314,7 +1318,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const posCmd = posicaoDeComando(toks);
     const ehCmd = (i, nome) => ehComando(toks[i], nome, i === posCmd);
     // D2 (#533): cmdlet de escrita do PowerShell, so na ferramenta PowerShell.
-    if (ehPowerShell) alvosDeCmdlet(toks, posCmd, base, empurra);
+    if (ehPowerShell) alvosDeCmdlet(toks, posCmd, base, empurra, alvos);
     // D5 (rodada 3): `iex`/`Invoke-Expression` com texto literal roda, de fato, o que
     // o texto diz — a mesma analise de cmdlet vale para o texto. Argumento nao literal: incerto.
     if (ehPowerShell && posCmd !== null && posCmd !== undefined) {
@@ -1334,6 +1338,8 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1));
       }
     }
+
+    alvos.push(...alvosSoExtensao(toks, base));
 
     for (let i = 0; i < toks.length; i += 1) {
       // `tee arquivo`, `tee -a arquivo`
@@ -1381,7 +1387,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
 
   // Conservadorismo: se houver `cd`/`pushd`/`popd` nao-resolvivel, incluir
   // cwdInicial tambem.
-  if (estado.incerto && alvos.length > 0) {
+  if (estado.incerto && alvos.some((a) => !a.soExtensao)) {
     alvos.push({ dir: cwdInicial, tipo: "?" });
   }
 
@@ -1941,6 +1947,54 @@ function alvosDeEscritor(toks) {
 }
 
 /**
+ * Copia ou mudanca para PASTA (`cp X.prw Fontes/`): o arquivo nasce la com o nome da origem. Devolve
+ * `<pasta>/<nome da origem>` para cada destino que ja e diretorio ou termina em separador. Alvo
+ * `soExtensao`: serve so a trava de extensao exclusiva, nunca ao julgamento de worktree.
+ */
+function nomeDentroDaPasta(base, destinos, origens) {
+  const saida = [];
+  for (const destino of destinos) {
+    if (!destino || /[$`]/.test(destino)) continue;
+    const pasta = path.resolve(base, destino);
+    let ehPasta = /[\\/]$/.test(destino);
+    if (!ehPasta) { try { ehPasta = fs.statSync(pasta).isDirectory(); } catch {} }
+    if (!ehPasta) continue;
+    for (const origem of origens) {
+      const nome = path.basename(origem);
+      if (nome && !/[$`]/.test(nome)) saida.push({ dir: path.join(pasta, nome), soExtensao: true });
+    }
+  }
+  return saida;
+}
+
+const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "tee", "dd", "touch"]);
+
+/**
+ * Todos os arquivos que um escritor do segmento grava, para a trava de extensao exclusiva (D5): a
+ * coleta de `alvosBashEscrita` guarda um alvo por comando, que basta para saber em que repositorio
+ * se escreve e nao para saber cada extensao (`tee a.txt b.prw`, `cp -t Fontes X.prw`). Tudo
+ * `soExtensao`. Redirecionamento sai antes: ele ja e alvo por conta propria.
+ */
+function alvosSoExtensao(toks, base) {
+  const semRedirect = [];
+  for (let i = 0; i < toks.length; i += 1) {
+    const m = toks[i].q ? null : toks[i].v.match(OPERADOR_REDIRECT);
+    if (!m) semRedirect.push(toks[i]);
+    else if (!m[2]) i += 1;
+  }
+  const escritos = alvosDeEscritor(semRedirect).filter((a) => ESCRITORES_COM_EXTENSAO.has(a.comando));
+  if (!escritos.length) return [];
+  const saida = escritos
+    .filter((a) => a.alvo && !/[$`]/.test(a.alvo))
+    .map((a) => ({ dir: path.resolve(base, a.alvo), soExtensao: true }));
+  if (ESCRITORES_COM_DESTINO.has(escritos[0].comando)) {
+    const origens = semRedirect.slice(1).map((t) => t.v).filter((v) => !v.startsWith("-"));
+    saida.push(...nomeDentroDaPasta(base, escritos.map((a) => a.alvo), origens));
+  }
+  return saida;
+}
+
+/**
  * Alvos da rede (D1-D5): um `{dir: <principal>, incerto: true}` por segmento que cita
  * caminho do principal fora de leitura, ou que roda com cwd no principal. Vazio
  * quando o cwd nao e um worktree linkado.
@@ -2163,6 +2217,49 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false) {
   return [];
 }
 
+// Agente do rainforest (D5): prefixo `rainforest-mind:` com qualquer nome, ou o nome nu dos quatro
+// que a portaria reconhece. Outro prefixo (`protheus:...`) nao e deste plugin.
+const AGENTES_DO_RAINFOREST_NU = new Set(["planejador", "executor", "revisor", "tester"]);
+function agenteDoRainforest(tipo) {
+  if (typeof tipo !== "string") return false;
+  const i = tipo.indexOf(":");
+  if (i !== -1) return tipo.slice(0, i) === "rainforest-mind";
+  return AGENTES_DO_RAINFOREST_NU.has(tipo);
+}
+
+/**
+ * Trava de extensao exclusiva (D5/D6): agente do rainforest nao grava arquivo de extensao listada
+ * em `extensoes_exclusivas` de repositorio conduzido. Quem grava e o `escritor` do mapa, despachado
+ * pelo nome. Alvo sem extensao nao chama nada. `conducao.cjs` entra por require tardio, so se o
+ * arquivo existir: ha baterias que copiam so parte dos hooks. Sai 2 na primeira barra.
+ */
+function barrarExtensaoExclusiva(alvos) {
+  const arqConducao = path.join(__dirname, "lib", "conducao.cjs");
+  if (!fs.existsSync(arqConducao)) return;
+  const { conducaoDe } = require(arqConducao);
+  for (const { dir } of alvos) {
+    if (typeof dir !== "string") continue;
+    const ext = path.extname(dir).toLowerCase();
+    if (!ext) continue;
+    if (ehScratchpad(dir)) continue;
+    const estado = estadoDoRepo(dirDe(dir));
+    if (!estado) continue;
+    const conducao = conducaoDe(estado.toplevel, { gravando: dir });
+    if (!conducao) continue;
+    const exclusivas = conducao.extensoes_exclusivas.map((x) => String(x).toLowerCase());
+    if (!exclusivas.includes(ext)) continue;
+    process.stderr.write(
+      `BLOQUEADO pelo gate de worktree do rainforest-mind.\n\n` +
+      `Arquivo ${ext} e de extensao exclusiva do territorio "${conducao.nome}" (repositorio conduzido por protheus).\n` +
+      `Alvo: ${dir}\n` +
+      `Quem grava ${ext} e o escritor do mapa: ${conducao.escritor}.\n` +
+      `Saida: despache ${conducao.escritor} pelo nome, com o briefing da tarefa. Agente do rainforest nao grava ${ext}.\n` +
+      SAIDAS_DE_SUBAGENTE
+    );
+    process.exit(2);
+  }
+}
+
 function main() {
   let ev;
   try {
@@ -2198,6 +2295,7 @@ function main() {
   const nome = ev.tool_name;
   const cwd = cwdDoEvento;
   let alvos = [];
+  let soExtensao = []; // alvos que so a trava de extensao exclusiva olha
   // #530 (D3/D5): comando que nao se consegue conferir (estouro de chaves, wrapper
   // fundo demais) barra como o ramo incerto de `procuraCLI`: so dentro de repo,
   // e o motivo vai ao stderr pela `bloqueia`.
@@ -2237,7 +2335,8 @@ function main() {
     // #530 (D3/D5): `barrar` nao e destino de escrita, e sim "nao deu para conferir".
     const barrar = escritaLida.find((a) => a.tipo === "barrar");
     if (barrar) barraSemConferir(barrar.motivo);
-    const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar").map((a) => ({ dir: a.dir, incerto: !!a.incerto }));
+    soExtensao = escritaLida.filter((a) => a.soExtensao);
+    const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar" && !a.soExtensao).map((a) => ({ dir: a.dir, incerto: !!a.incerto }));
     if (verbo) {
       // `incerto` viaja junto (nao so como alvo extra em cwdInicial) — ver o
       // comentario em `alvosBash`.
@@ -2310,6 +2409,7 @@ function main() {
     }
   }
 
+  if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.concat(soExtensao));
   if (!alvos.length) process.exit(0);
 
   for (const { dir, incerto, rede } of alvos) {
