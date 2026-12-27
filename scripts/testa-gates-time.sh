@@ -140,10 +140,28 @@ caso "aprovacao do verify se soma as do design" $?
 G --gate plan --status ok --json '{"file":"cliente-a/docs/plans/p.md"}'
 feliz "plan ok" plan ok maquina
 prova "$GJ" 'g.plan.file==="cliente-a/docs/plans/p.md"'; caso "plan guarda file" $?
-G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","empresa":"99","hydrated_from":"base-x"}'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","empresa":"99","hydrated_from":{"ambiente":"base-x","fatia":["pedidos"],"schema":"hidr_saldo","expira_em":"2027-02-01","at":"2026-12-27"}}'
 feliz "ambiente sandbox" ambiente ok maquina
-prova "$GJ" 'g.ambiente.tipo==="sandbox" && g.ambiente.stack==="local" && g.ambiente.empresa==="99" && g.ambiente.hydrated_from==="base-x"'
-caso "ambiente sandbox guarda stack, empresa e hydrated_from" $?
+prova "$GJ" 'g.ambiente.tipo==="sandbox" && g.ambiente.stack==="local" && g.ambiente.empresa==="99" && g.ambiente.hydrated_from.ambiente==="base-x" && g.ambiente.hydrated_from.fatia[0]==="pedidos" && g.ambiente.hydrated_from.schema==="hidr_saldo" && g.ambiente.hydrated_from.expira_em==="2027-02-01" && g.ambiente.hydrated_from.at==="2026-12-27"'
+caso "ambiente sandbox guarda stack, empresa e hydrated_from (objeto)" $?
+guardar
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":"base-x"}'
+espera "hydrated_from como texto recusa, nomeando o campo" 2 'ambiente: hydrated_from tem de ser objeto'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"fatia":["a"],"schema":"hidr_x","expira_em":"2027-02-01"}}'
+espera "hydrated_from sem ambiente recusa" 2 'campo ambiente obrigatorio'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"ambiente":"x","schema":"hidr_x","expira_em":"2027-02-01"}}'
+espera "hydrated_from sem fatia recusa" 2 'campo fatia obrigatorio'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"ambiente":"x","fatia":[],"schema":"hidr_x","expira_em":"2027-02-01"}}'
+espera "hydrated_from com fatia vazia recusa" 2 'campo fatia obrigatorio'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"ambiente":"x","fatia":["a"],"schema":"Hidr-X","expira_em":"2027-02-01"}}'
+espera "hydrated_from com schema fora do padrao recusa" 2 'campo schema tem de casar com hidr_'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"ambiente":"x","fatia":["a"],"schema":"hidr_x","expira_em":"2027-02-30"}}'
+espera "hydrated_from com data que nao existe recusa" 2 'campo expira_em tem de ser AAAA-MM-DD'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"ambiente":"x","fatia":["a"],"schema":"hidr_x","expira_em":"01/02/2027"}}'
+espera "hydrated_from com data em outro formato recusa" 2 'campo expira_em tem de ser AAAA-MM-DD'
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"local","hydrated_from":{"ambiente":"x","fatia":["a"],"schema":"hidr_x","expira_em":"2027-02-01","extra":1}}'
+espera "hydrated_from com chave fora do contrato recusa" 2 'chave desconhecida no --json de ambiente.hydrated_from: extra'
+intacto; caso "hydrated_from recusado nao mexe no gates.json" $?
 G --gate ambiente --status ok --json '{"tipo":"cliente","url":"http://host.invalid/app","justificativa":"so la tem o dado"}'
 feliz "ambiente cliente" ambiente ok maquina
 prova "$GJ" 'g.ambiente.url==="http://host.invalid/app" && g.ambiente.justificativa==="so la tem o dado" && !("stack" in g.ambiente)'
@@ -365,8 +383,9 @@ CHAVE="gh""p_""$(printf 'A1b2%.0s' 1 2 3 4 5 6 7 8 9)"
 AUT="Authori""zation"; BEA="Bea""rer"; BAS="Bas""ic"
 limpa_ev() { rm -rf "$EV"; mkdir -p "$EV/sub/fundo"; : > "$EV/a.png"; }
 G --gate evidence --status ok --json "$E"; espera "evidence ok sem pasta" 2 'ao menos um print'
-G --gate evidence --status pendente --json "$E"
-v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.evidence.prints===0' && v=0; caso "vizinho: evidence pendente sem print grava prints 0" $v
+G --gate evidence --status pendente --json "$E"; espera "evidence pendente sem print recusa: ao menos um print em qualquer status" 2 'ao menos um print'
+G --gate evidence --status reprovado --json '{"url":"u","steps_without_print":1}'; espera "evidence reprovado com passo sem print recusa" 2 'steps_without_print tem de ser 0'
+G --gate evidence --status reprovado --json '{"url":"u","steps_without_print":0}'; espera "evidence reprovado sem print recusa" 2 'ao menos um print'
 mkdir -p "$EV"; echo nota > "$EV/nota.txt"
 G --gate evidence --status ok --json "$E"; espera "so texto na pasta nao e print" 2 'ao menos um print'
 limpa_ev; : > "$EV/b.JPG"; : > "$EV/sub/c.jpeg"; : > "$EV/sub/fundo/d.webp"; echo nota > "$EV/nota.txt"; : > "$EV/e.gif"
@@ -513,10 +532,12 @@ guardar
 rodar conferir --slug "$S"; espera "conferir aprovado" 0 'aprovado'
 rodar conferir --slug "$S" --pronto; espera "conferir --pronto aprovado" 0 'pronto para subir'
 intacto; caso "conferir nao mexe no arquivo" $?
-G --gate evidence --status ok --json '{"url":"u","steps_without_print":1}'
-rodar conferir --slug "$S"; espera "passo sem print: conferir simples aprova" 0 'aprovado'
-rodar conferir --slug "$S" --pronto; espera "passo sem print: --pronto reprova" 2 'com passo sem print'
-semear ', "ambiente": {"status": "ok"}, "evidence": {"status": "ok", "prints": 1, "steps_without_print": 0}'
+G --gate evidence --status ok --json '{"url":"u","steps_without_print":1}'; espera "passo sem print nao se grava (gravar)" 2 'steps_without_print tem de ser 0'
+# Arquivo escrito à mão com passo sem print: o validador do time recusa em qualquer status.
+node -e 'const fs=require("fs"); const f=process.argv[1]; const g=JSON.parse(fs.readFileSync(f,"utf8")); g.evidence.steps_without_print=1; fs.writeFileSync(f, JSON.stringify(g));' "$GJ"
+rodar conferir --slug "$S"; espera "passo sem print na mao: conferir recusa como o validador real" 2 'steps_without_print tem de ser 0'
+rodar conferir --slug "$S" --pronto; espera "passo sem print na mao: --pronto recusa" 2 'steps_without_print tem de ser 0'
+semear ', "ambiente": {"status": "ok", "tipo": "sandbox", "stack": "local"}, "evidence": {"status": "ok", "url": "u", "prints": 1, "steps_without_print": 0}'
 node -e 'const fs=require("fs"); const f=process.argv[1]; const g=JSON.parse(fs.readFileSync(f,"utf8")); g.design.status="aprovado"; fs.writeFileSync(f, JSON.stringify(g));' "$GJ"
 rodar conferir --slug "$S"; espera "sem tests_unit: conferir simples aprova" 0 'aprovado'
 rodar conferir --slug "$S" --pronto; espera "sem tests_unit: --pronto reprova (exige tests_unit)" 2 'tests_unit precisa estar ok ou dispensado'
@@ -598,6 +619,73 @@ da "sem main, a branch padrao e master" "$R" 'l.join()==="b.prw"'
 R="$RAIZ_SB/r14x"; base_git "$R" trunk
 (cd "$R" && echo a > a.prw && git add -A && git commit -q -m base)
 da "sem origin/HEAD, main nem master devolve null" "$R" 'l===null'
+
+echo "== 9. arquivo apontado por tests_unit, formas novas de segredo, plan.file e validador por arquivo =="
+# B3: tests_unit que aponta para arquivo varre o arquivo; o mesmo arquivo mascarado passa.
+novo_repo r9a; com_fonte; semear; guardar
+EVR="$R/cliente-a/docs/plans/$S-evidencias"; mkdir -p "$EVR"
+printf 'GET /api HTTP/1.1\n%s: %s tokenfalso123\n' "$AUT" "$BEA" > "$EVR/rest.txt"
+G --gate tests_unit --status ok --json "{\"evidencia\":\"cliente-a/docs/plans/$S-evidencias/rest.txt\"}"
+espera "tests_unit: arquivo apontado com Authorization sem mascara recusa" 2 'rest.txt:2 [Authorization sem mascara]'
+intacto; caso "tests_unit: o gates.json fica igual quando o arquivo apontado tem credencial" $?
+printf 'GET /api HTTP/1.1\n%s: %s ***\n' "$AUT" "$BEA" > "$EVR/rest.txt"
+G --gate tests_unit --status ok --json "{\"evidencia\":\"cliente-a/docs/plans/$S-evidencias/rest.txt\"}"
+espera "vizinho: arquivo apontado com Authorization mascarado passa" 0 'gravado: tests_unit=ok'
+G --gate tests_unit --status ok --json '{"evidencia":"a nota existe com | e `crase`"}'
+espera "vizinho: evidencia que e frase, e nao caminho, passa" 0 'gravado: tests_unit=ok'
+: > "$EVR/tela.png"
+G --gate tests_unit --status ok --json "{\"evidencia\":\"cliente-a/docs/plans/$S-evidencias/tela.png\"}"
+espera "vizinho: imagem apontada nao se le e passa" 0 'gravado: tests_unit=ok'
+
+# B8: formas de segredo que passam: curl -u/--user e Cookie, com os vizinhos mascarados.
+novo_repo r9b; com_fonte; semear; guardar
+EVR="$R/cliente-a/docs/plans/$S-evidencias"
+pasta_com() { rm -rf "$EVR"; mkdir -p "$EVR"; printf '%s\n' "$1" > "$EVR/log.txt"; guardar; }
+para_pasta() { # rotulo, linha, rc esperado, trecho
+  pasta_com "$2"; G --gate qa_e2e --status ok
+  v=1; [ "$rc" = "$3" ] && printf '%s' "$saida" | grep -qF -- "$4" && ! printf '%s' "$saida" | grep -qF -- "$SEG" && v=0
+  if [ "$3" = 0 ]; then v=1; [ "$rc" = 0 ] && v=0; fi
+  caso "$1" $v
+}
+para_pasta "curl -u com senha real recusa" "curl -u admin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl --user=com senha real recusa" "curl --user=admin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl --user com senha real recusa" "curl --user admin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "vizinho: curl -u com senha mascarada passa" "curl -u admin:*** https://host.invalid" 0 ''
+para_pasta "vizinho: curl -u so com usuario passa" "curl -u admin https://host.invalid" 0 ''
+para_pasta "vizinho: -u fora de curl nao conta" "tar -u admin:$SEG arquivo.tgz" 0 ''
+para_pasta "Cookie com valor real recusa" "Cookie: JSESSIONID=$SEG" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Set-Cookie com valor real recusa, atributos nao contam" "Set-Cookie: JSESSIONID=$SEG; Path=/; HttpOnly" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie com um par sem mascara entre mascarados recusa" "Cookie: JSESSIONID=***; sessao=$SEG" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "vizinho: Cookie mascarado passa" "Cookie: JSESSIONID=***" 0 ''
+para_pasta "vizinho: Set-Cookie mascarado com atributos passa" "Set-Cookie: JSESSIONID=***; Path=/; HttpOnly" 0 ''
+para_pasta "vizinho: Cookie sem valor passa" "Cookie:" 0 ''
+
+# plan.file: so caminho relativo, sem sair do repositorio (exit 2).
+novo_repo r9p; com_fonte; semear; guardar
+G --gate plan --status ok --json '{"file":"/abs/p.md"}'; espera "plan.file com barra inicial recusa" 2 'relativo ao repositorio'
+G --gate plan --status ok --json '{"file":"C:\\Users\\x\\p.md"}'; espera "plan.file com C: recusa" 2 'relativo ao repositorio'
+G --gate plan --status ok --json '{"file":"\\\\servidor\\x\\p.md"}'; espera "plan.file com servidor UNC recusa" 2 'relativo ao repositorio'
+G --gate plan --status ok --json '{"file":"cliente-a/../../fora.md"}'; espera "plan.file que sai do repositorio recusa" 2 'sai do repositorio'
+G --gate plan --status ok --json '{"file":"..\\fora.md"}'; espera "plan.file com .. no inicio recusa" 2 'sai do repositorio'
+intacto; caso "plan.file recusado nao mexe no gates.json" $?
+G --gate plan --status ok --json '{"file":"cliente-a/docs/plans/p.md"}'; espera "vizinho: plan.file relativo passa" 0 'gravado: plan=ok'
+G --gate plan --status ok --json '{"file":"docs/rainforest/x..y.md"}'; espera "vizinho: .. dentro do nome, nao como segmento, passa" 0 'gravado: plan=ok'
+
+# Validador por arquivo escrito à mão: a regra nova de cada forma recusa, e o contrato certo passa.
+novo_repo r9v; com_fonte
+semear ', "ambiente": {"status": "ok"}'; rodar conferir --slug "$S"; espera "validador: ambiente sem tipo recusa" 2 'ambiente: falta tipo'
+semear ', "ambiente": {"status": "ok", "tipo": "x"}'; rodar conferir --slug "$S"; espera "validador: tipo fora da lista recusa" 2 'ambiente: tipo tem de ser sandbox ou cliente'
+semear ', "ambiente": {"status": "ok", "tipo": "sandbox"}'; rodar conferir --slug "$S"; espera "validador: sandbox sem stack recusa" 2 'ambiente sandbox: falta stack'
+semear ', "ambiente": {"status": "ok", "tipo": "cliente", "url": "u"}'; rodar conferir --slug "$S"; espera "validador: cliente sem justificativa recusa" 2 'ambiente cliente: falta justificativa'
+semear ', "ambiente": {"status": "ok", "tipo": "sandbox", "stack": "s", "porta": 1}'; rodar conferir --slug "$S"; espera "validador: chave fora do ambiente recusa" 2 'ambiente: chave fora do contrato: porta'
+semear ', "ambiente": {"status": "ok", "tipo": "sandbox", "stack": "s", "hydrated_from": "base-x"}'; rodar conferir --slug "$S"; espera "validador: hydrated_from texto recusa" 2 'ambiente.hydrated_from tem de ser objeto'
+semear ', "ambiente": {"status": "ok", "tipo": "sandbox", "stack": "s", "hydrated_from": {"ambiente": "x", "fatia": ["a"], "schema": "hidr_x", "expira_em": "2027-02-29"}}'; rodar conferir --slug "$S"; espera "validador: data inexistente recusa" 2 'expira_em tem de ser AAAA-MM-DD'
+semear ', "evidence": {"status": "ok", "url": "u", "prints": 0, "steps_without_print": 0}'; rodar conferir --slug "$S"; espera "validador: evidence sem print recusa" 2 'evidence: prints tem de ser inteiro de ao menos 1'
+semear ', "evidence": {"status": "ok", "prints": 1, "steps_without_print": 0}'; rodar conferir --slug "$S"; espera "validador: evidence sem url recusa" 2 'evidence: falta url'
+semear ', "blocked": {"waiting_input": "x", "since": "2026-12-27T00:00:00.000Z", "extra": 1}'; rodar conferir --slug "$S"; espera "validador: blocked com chave extra recusa" 2 'blocked: chave fora do contrato: extra'
+semear ', "blocked": {"waiting_input": "x"}'; rodar conferir --slug "$S"; espera "validador: blocked sem since recusa" 2 'blocked: falta since'
+semear ', "blocked": null'; rodar conferir --slug "$S"; espera "vizinho: blocked null passa" 0 'aprovado'
+semear ', "ambiente": {"status": "ok", "tipo": "sandbox", "stack": "s", "hydrated_from": {"ambiente": "x", "fatia": ["a"], "schema": "hidr_x", "expira_em": "2026-01-01"}}'; rodar conferir --slug "$S" --pronto; espera "pronto: ambiente ok com expira_em vencido recusa" 2 'ambiente ok com expira_em vencido'
 
 sem_tmp "$RAIZ_SB"; rc=$?; saida="$(find "$RAIZ_SB" -name '*.tmp')"; caso "nenhum temporario sobra na caixa inteira" $rc
 

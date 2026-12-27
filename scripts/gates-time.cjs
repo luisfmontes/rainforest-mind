@@ -37,6 +37,13 @@ const RE_AUTH = /(?:Authorization|\bvalue)\\?["']?\s*[:=]\s*\\?["']?(?:Basic|Bea
 // Máscara é só asterisco ou placeholder em palavras (`<redigido>`, ver ehPlaceholderInteiro):
 // aceitar qualquer `<...>` deixaria passar o valor real embrulhado.
 const RE_ASTERISCOS = /^\*{3,}$/;
+// `curl -u usuario:senha`, `--user usuario:senha` e `--user=usuario:senha` (só num comando curl;
+// `-u usuario` sem senha não casa). A senha é o grupo 2.
+const RE_CURL_USER = /(?:^|\s)(?:-u|--user)(?:\s+|=)["']?([^\s"'`:]+):([^\s"'`]+)/g;
+// Cabeçalho `Cookie:` ou `Set-Cookie:` com valor; o valor vai até aspa, crase, barra invertida ou fim de linha.
+const RE_COOKIE = /\b(?:Set-)?Cookie\s*:\s*([^"'`\\\r\n]*)/gi;
+// Atributos de Set-Cookie que não são valor de cookie.
+const ATRIBUTOS_COOKIE = new Set(['path', 'domain', 'expires', 'max-age', 'samesite', 'secure', 'httponly']);
 const RE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const RE_NOME_AMBIENTE = /^[a-z0-9_.-]+$/;
 const FLAGS_COM_VALOR = new Set(['slug', 'gate', 'status', 'json', 'ambiente', 'ok', 'nome', 'raiz']);
@@ -269,16 +276,38 @@ function lerTexto(arquivo, rel) {
   return texto;
 }
 
-// Tira da linha o Authorization com valor mascarado, a forma pedida ao dev, e diz se sobrou
-// algum com valor real. O resto da linha volta para o conferidor.
+// Cookie: cada par `nome=valor` precisa ter o valor mascarado (atributos de Set-Cookie não contam).
+function cookieSemMascara(valor) {
+  for (const item of valor.split(';')) {
+    const t = item.trim();
+    const eq = t.indexOf('=');
+    const nome = (eq >= 0 ? t.slice(0, eq) : t).trim().toLowerCase();
+    if (ATRIBUTOS_COOKIE.has(nome)) continue;
+    const v = eq >= 0 ? t.slice(eq + 1).trim() : t;
+    if (v !== '' && !(RE_ASTERISCOS.test(v) || ehPlaceholderInteiro(v))) return true;
+  }
+  return false;
+}
+
+// Tira da linha o Authorization com valor mascarado, a forma pedida ao dev, e diz qual forma sem
+// máscara sobrou (texto do achado) ou null. O resto da linha volta para o conferidor.
 function separarAuth(linha) {
-  let semMascara = false;
+  let motivo = null;
   const resto = linha.replace(RE_AUTH, (inteiro, valor) => {
     if (RE_ASTERISCOS.test(valor) || ehPlaceholderInteiro(valor)) return '';
-    semMascara = true;
+    motivo = motivo || 'Authorization sem mascara';
     return inteiro;
   });
-  return { resto, semMascara };
+  if (/\bcurl\b/i.test(linha)) {
+    for (const m of linha.matchAll(RE_CURL_USER)) {
+      const parteFinal = m[2];
+      if (!(RE_ASTERISCOS.test(parteFinal) || ehPlaceholderInteiro(parteFinal))) motivo = motivo || 'curl com dado de login sem mascara';
+    }
+  }
+  for (const m of linha.matchAll(RE_COOKIE)) {
+    if (cookieSemMascara(m[1])) motivo = motivo || 'Cookie sem mascara';
+  }
+  return { resto, semMascara: motivo };
 }
 
 // Todo texto que entra no gates.json ou no registro passa pelo conferidor de credencial.
@@ -295,6 +324,21 @@ function recusarCredencial(valor, onde, chave) {
   } else if (valor && typeof valor === 'object') {
     for (const [k, v] of Object.entries(valor)) recusarCredencial(v, `${onde}.${k}`, k);
   }
+}
+
+// Os achados de credencial de UM arquivo de texto, no formato `rel:linha [motivo]`.
+function achadosDoArquivo(arquivo, rel) {
+  const texto = lerTexto(arquivo, rel);
+  const achados = [];
+  const semMascarado = texto.split(/\r\n|\r|\n/).map((linha, i) => {
+    const { resto, semMascara } = separarAuth(linha);
+    if (semMascara) achados.push(`${rel}:${i + 1} [${semMascara}]`);
+    return resto;
+  });
+  for (const a of conferirPublicacao(semMascarado.join('\n'))) {
+    if (IDS_CREDENCIAL.has(a.id)) achados.push(`${rel}:${a.linha} [${a.id}]`);
+  }
+  return achados;
 }
 
 // Varre as evidências: credencial em texto (ou Authorization sem máscara) recusa; imagem só se conta.
@@ -314,16 +358,7 @@ function escanearEvidencias(raiz, pasta) {
         prints += 1;
         continue;
       }
-      const rel = path.relative(raiz, p).split(path.sep).join('/');
-      const texto = lerTexto(p, rel);
-      const semMascarado = texto.split(/\r\n|\r|\n/).map((linha, i) => {
-        const { resto, semMascara } = separarAuth(linha);
-        if (semMascara) achados.push(`${rel}:${i + 1} [Authorization sem mascara]`);
-        return resto;
-      });
-      for (const a of conferirPublicacao(semMascarado.join('\n'))) {
-        if (IDS_CREDENCIAL.has(a.id)) achados.push(`${rel}:${a.linha} [${a.id}]`);
-      }
+      achados.push(...achadosDoArquivo(p, path.relative(raiz, p).split(path.sep).join('/')));
     }
   };
   if (fs.existsSync(dir)) andar(dir);
@@ -331,6 +366,26 @@ function escanearEvidencias(raiz, pasta) {
     throw new Falha(2, `evidencia com credencial, nada gravado. Mascare e rode de novo (o valor nao aparece aqui):\n  ${achados.join('\n  ')}`);
   }
   return prints;
+}
+
+// Evidência do tests_unit que aponta para arquivo dentro do repositório é varrida como as da
+// pasta de qa_e2e. Frase que não é caminho passa; caminho que existe e sai do repositório (link
+// ou ..) recusa, porque não dá para varrer o que não se lê dentro dele.
+function varrerApontada(raiz, valor) {
+  let abs;
+  try {
+    abs = destinoDentro(raiz, valor);
+  } catch (e) {
+    if (!e.recusa) throw e;
+    if (!fs.existsSync(path.join(raiz, valor))) return;
+    throw new Falha(2, e.message);
+  }
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile() || EXT_IMAGEM.has(path.extname(abs).toLowerCase())) return;
+  const rel = path.relative(raiz, abs).split(path.sep).join('/');
+  const achados = achadosDoArquivo(abs, rel);
+  if (achados.length) {
+    throw new Falha(2, `evidencia apontada com credencial, nada gravado. Mascare e rode de novo (o valor nao aparece aqui):\n  ${achados.join('\n  ')}`);
+  }
 }
 
 // ---- Validador do plugin --------------------------------------------------------------
@@ -434,6 +489,34 @@ function decisaoDe(d, exigir, ok) {
   return out;
 }
 
+// Data AAAA-MM-DD de uma data que existe (31 de fevereiro não existe).
+function dataIso(v) {
+  const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
+// hydrated_from do ambiente: objeto fechado, como o validador do time exige. Texto recusa, e a
+// mensagem nomeia o campo que falta ou está errado.
+function hydratedDe(h) {
+  if (h === null || typeof h !== 'object' || Array.isArray(h)) throw new Falha(2, 'ambiente: hydrated_from tem de ser objeto');
+  chavesDe(h, ['ambiente', 'fatia', 'schema', 'expira_em', 'at'], 'ambiente.hydrated_from');
+  const out = { ambiente: texto(h, 'ambiente', 'ambiente.hydrated_from') };
+  if (!Array.isArray(h.fatia) || h.fatia.length === 0 || h.fatia.some((f) => typeof f !== 'string' || !f.trim())) {
+    throw new Falha(2, 'ambiente.hydrated_from: campo fatia obrigatorio (lista de textos, com ao menos um)');
+  }
+  out.fatia = h.fatia;
+  if (typeof h.schema !== 'string' || !/^hidr_[a-z0-9_]+$/.test(h.schema)) {
+    throw new Falha(2, 'ambiente.hydrated_from: campo schema tem de casar com hidr_[a-z0-9_]+');
+  }
+  out.schema = h.schema;
+  if (!dataIso(h.expira_em)) throw new Falha(2, 'ambiente.hydrated_from: campo expira_em tem de ser AAAA-MM-DD, de uma data que existe');
+  out.expira_em = h.expira_em;
+  if (h.at !== undefined) out.at = texto(h, 'at', 'ambiente.hydrated_from');
+  return out;
+}
+
 function montarBlocked(status, dados, agora) {
   if (status === 'aberto') {
     chavesDe(dados, ['waiting_input'], 'blocked');
@@ -470,7 +553,11 @@ const GATES = new Map([
     status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
     montar({ dados }) {
       chavesDe(dados, ['file'], 'plan');
-      return { campos: { file: texto(dados, 'file', 'plan') } };
+      const file = texto(dados, 'file', 'plan');
+      // Só caminho relativo ao repositório: barra no começo, `C:` e `\\servidor` são absolutos.
+      if (/^([\\/]|[A-Za-z]:)/.test(file)) throw new Falha(2, 'plan: file tem de ser caminho relativo ao repositorio (sem barra inicial nem C:)');
+      if (file.split(/[\\/]+/).includes('..')) throw new Falha(2, 'plan: file sai do repositorio (..)');
+      return { campos: { file } };
     },
   }],
   ['ambiente', {
@@ -488,7 +575,8 @@ const GATES = new Map([
         if (dados.url !== undefined || dados.justificativa !== undefined) throw new Falha(2, 'ambiente sandbox nao recebe url nem justificativa');
         campos.stack = texto(dados, 'stack', 'ambiente');
       }
-      for (const k of ['empresa', 'hydrated_from']) if (dados[k] !== undefined) campos[k] = texto(dados, k, 'ambiente');
+      if (dados.empresa !== undefined) campos.empresa = texto(dados, 'empresa', 'ambiente');
+      if (dados.hydrated_from !== undefined) campos.hydrated_from = hydratedDe(dados.hydrated_from);
       return { campos };
     },
   }],
@@ -549,8 +637,10 @@ const GATES = new Map([
         };
       }
       chavesDe(dados, ['evidencia'], 'tests_unit');
-      if (status === 'ok') return { campos: { evidencia: texto(dados, 'evidencia', 'tests_unit') } };
-      return { campos: dados.evidencia === undefined ? {} : { evidencia: texto(dados, 'evidencia', 'tests_unit') } };
+      if (status !== 'ok' && dados.evidencia === undefined) return { campos: {} };
+      const evidencia = texto(dados, 'evidencia', 'tests_unit');
+      varrerApontada(raiz, evidencia);
+      return { campos: { evidencia } };
     },
   }],
   ['qa_e2e', {
@@ -563,14 +653,16 @@ const GATES = new Map([
   }],
   ['evidence', {
     status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
-    montar({ status, dados, raiz, slug }) {
+    montar({ dados, raiz, slug }) {
       chavesDe(dados, ['url', 'steps_without_print'], 'evidence');
       const url = texto(dados, 'url', 'evidence');
       const steps = inteiro(dados, 'steps_without_print', 'evidence');
       if (steps < 0) throw new Falha(2, 'evidence: steps_without_print nao pode ser negativo');
+      // Passo sem print recusa em qualquer status, como o validador do time.
+      if (steps !== 0) throw new Falha(2, `evidence: steps_without_print tem de ser 0 em qualquer status (veio ${steps})`);
       const pasta = caminhoDoc('evidencias', slug, { raiz });
       const prints = escanearEvidencias(raiz, pasta);
-      if (status === 'ok' && prints === 0) throw new Falha(2, `evidence ok exige ao menos um print em ${pasta}`);
+      if (prints === 0) throw new Falha(2, `evidence exige ao menos um print em ${pasta}`);
       return { campos: { url, steps_without_print: steps, prints } };
     },
   }],
