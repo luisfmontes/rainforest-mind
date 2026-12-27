@@ -186,6 +186,20 @@ function main() {
     'Set-Content cliente-a/Fontes/X.prw x',
   ]) barra(`PowerShell ${c}`, comando('PowerShell', c));
 
+  // A1: caminho `/c/...` do Git Bash. A letra do disco vem do caminho real; so existe no Windows.
+  if (process.platform === 'win32') {
+    const wtMsys = `/${wt[0].toLowerCase()}${wt.slice(2).replace(/\\/g, '/')}`;
+    barra('A1 Bash redirecionamento para /c/ .prw', comando('Bash', `echo x > ${wtMsys}/cliente-a/Fontes/X.prw`));
+    barra('A1 Bash heredoc para /c/ .prw', comando('Bash', `cat > ${wtMsys}/cliente-a/Fontes/X.prw <<'EOF'\nx\nEOF`));
+    barra('A1 Bash sed -i em /c/ .prw', comando('Bash', `sed -i 's/a/b/' ${wtMsys}/cliente-a/Fontes/X.prw`));
+    barra('A1 Bash cp para arquivo /c/ .prw', comando('Bash', `cp cliente-a/src/fonte.prw ${wtMsys}/cliente-a/Fontes/X.prw`));
+    barra('A1 Bash cp para pasta /c/ com barra final', comando('Bash', `cp cliente-a/src/fonte.prw ${wtMsys}/cliente-a/Fontes/`));
+    passa('A1 vizinho: redirecionamento para /dev/null', comando('Bash', 'echo x > /dev/null'));
+    passa('A1 vizinho: redirecionamento /c/ para .txt', comando('Bash', `echo x > ${wtMsys}/notas.txt`));
+  } else {
+    console.log('pulado: caminho /c/ do Git Bash so existe no Windows (A1)');
+  }
+
   // Casos legitimos que passam.
   for (const c of [
     'cp -t ferramentas README.md',

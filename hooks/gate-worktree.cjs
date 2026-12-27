@@ -64,7 +64,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -1251,11 +1251,17 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   // $ ou ` fica INCERTA e aponta para o proprio diretorio, que e o lado
   // seguro.
   // `alvo` null com `incerto` = so incerto, sem caminho (parametro desconhecido do cmdlet).
+  // A1: `/c/...` do Git Bash so existe no Bash; no PowerShell o texto segue como esta.
+  const msys = (a) => (ehPowerShell ? a : normalizarMsys(a));
   const empurra = (base, alvo, tipo, incerto = false) => {
     if (alvo === null) { if (incerto) alvos.push({ dir: base, tipo, incerto: true }); return; }
     if (!alvo) return;
     if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo });
-    else alvos.push({ dir: path.resolve(base, alvo), tipo });
+    else {
+      alvos.push({ dir: path.resolve(base, alvo), tipo });
+      // A1: a forma normalizada entra so na trava de extensao (soExtensao), nunca no julgamento de worktree.
+      if (msys(alvo) !== alvo) alvos.push({ dir: path.resolve(base, msys(alvo)), soExtensao: true });
+    }
   };
 
   // Comentario de bloco do PowerShell (`<#...#>`): o tokenizador nao o conhece, e ele
@@ -1310,7 +1316,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       }
       if (ehDescarteDeSaida(alvo, ehPowerShell)) continue;
       // `empurra` descarta alvo com variavel no meio; a extensao dele segue visivel (D5).
-      if (/^[^$`].*[$`]/.test(alvo)) alvos.push({ dir: path.resolve(base, alvo), soExtensao: true });
+      if (/^[^$`].*[$`]/.test(alvo)) alvos.push({ dir: path.resolve(base, msys(alvo)), soExtensao: true });
       empurra(base, alvo, tipo);
     }
 
@@ -1341,7 +1347,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       }
     }
 
-    alvos.push(...alvosSoExtensao(toks, base));
+    alvos.push(...alvosSoExtensao(toks, base, msys));
 
     for (let i = 0; i < toks.length; i += 1) {
       // `tee arquivo`, `tee -a arquivo`
@@ -1953,11 +1959,11 @@ function alvosDeEscritor(toks) {
  * `<pasta>/<nome da origem>` para cada destino que ja e diretorio ou termina em separador. Alvo
  * `soExtensao`: serve so a trava de extensao exclusiva, nunca ao julgamento de worktree.
  */
-function nomeDentroDaPasta(base, destinos, origens) {
+function nomeDentroDaPasta(base, destinos, origens, msys = (a) => a) {
   const saida = [];
   for (const destino of destinos) {
     if (!destino || /[$`]/.test(destino)) continue;
-    const pasta = path.resolve(base, destino);
+    const pasta = path.resolve(base, msys(destino));
     let ehPasta = /[\\/]$/.test(destino);
     if (!ehPasta) { try { ehPasta = fs.statSync(pasta).isDirectory(); } catch {} }
     if (!ehPasta) continue;
@@ -1977,7 +1983,7 @@ const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "te
  * se escreve e nao para saber cada extensao (`tee a.txt b.prw`, `cp -t Fontes X.prw`). Tudo
  * `soExtensao`. Redirecionamento sai antes: ele ja e alvo por conta propria.
  */
-function alvosSoExtensao(toks, base) {
+function alvosSoExtensao(toks, base, msys = (a) => a) {
   const semRedirect = [];
   for (let i = 0; i < toks.length; i += 1) {
     const m = toks[i].q ? null : toks[i].v.match(OPERADOR_REDIRECT);
@@ -1990,10 +1996,10 @@ function alvosSoExtensao(toks, base) {
     // Variavel no meio do caminho nao esconde a extensao (`Fontes/$f.prw`); a que abre o alvo e
     // barrada antes, porque ali nem a pasta se conhece.
     .filter((a) => a.alvo && !/^[$`]/.test(a.alvo))
-    .map((a) => ({ dir: path.resolve(base, a.alvo), soExtensao: true }));
+    .map((a) => ({ dir: path.resolve(base, msys(a.alvo)), soExtensao: true }));
   if (ESCRITORES_COM_DESTINO.has(escritos[0].comando)) {
     const origens = semRedirect.slice(1).map((t) => t.v).filter((v) => !v.startsWith("-"));
-    saida.push(...nomeDentroDaPasta(base, escritos.map((a) => a.alvo), origens));
+    saida.push(...nomeDentroDaPasta(base, escritos.map((a) => a.alvo), origens, msys));
   }
   return saida;
 }
