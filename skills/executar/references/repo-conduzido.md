@@ -18,6 +18,8 @@
 
 `node scripts/territorio.cjs estagio executar` imprime `conducao: rainforest`. Sem essa linha, nada daqui se aplica. Depois do `iniciar`, quem responde é o campo `conducao` do estado, não o mapa.
 
+Isto **soma** ao `SKILL.md` de cada estágio, não o troca: o `exigir` de abertura e os campos que o `marcar` cobra no `--json` continuam os de lá. `scripts/` é a pasta do plugin, que o repositório do time não tem: rode com o caminho completo, `node <plugin>/scripts/...`, de dentro do worktree da demanda.
+
 O time lê quatro coisas no git, na pasta do cliente: `docs/plans/<slug>-design.md`, `<slug>-plan.md`, `<slug>.gates.json` e `<slug>-evidencias/`. O resto (`docs/rainforest/`) é local e o `iniciar` o põe no `info/exclude`. Caminho exato de cada um:
 
 ```
@@ -50,7 +52,10 @@ node scripts/territorio.cjs local gravar --chave ambientes_proprios --valor <AMB
 
 ## Brainstorm
 
+O `iniciar` recusa na branch padrão: crie o worktree antes e entre nele.
+
 ```
+git worktree add .claude/worktrees/<slug> -b fluxo/<slug> origin/main
 node scripts/estado.cjs iniciar --slug <AAAA-MM-DD-tema> --titulo "<título>" --pasta <cliente>
 ```
 
@@ -77,7 +82,7 @@ Mais de um `docs/plans` no repositório sem `--pasta` é recusa, com a lista. O 
 ## Fora do escopo
 ```
 
-A varredura continua obrigatória, mas só no arquivo local: o design não a cita. Primeira parada: com o "ok" do dev, o `marcar` leva a frase dele e a decisão principal, e grava o gate `design`:
+A varredura continua obrigatória, mas só no arquivo local (`docs/rainforest/varredura/<slug>.txt`, gravado pelo `varrer.cjs`): o design não a cita. Primeira parada: com o "ok" do dev, o `marcar` leva a frase dele e a decisão principal, e grava o gate `design`:
 
 ```
 node scripts/estado.cjs marcar --slug <slug> --estagio design --status aprovado --json '{"doc":"<caminho do design>","ok":"<frase do dev>","decisao":{"escolha":"<o que>","alternativa_descartada":"<o quê>","motivo":"<por quê>","quem":"<dev>"}}'
@@ -134,7 +139,8 @@ O `.gates.json` só se grava por `gates-time.cjs`: ele valida com o validador do
 | `design`, `plan`, `spec_review` | o `marcar` de `design`, `plano` e `revisar` grava | nenhum comando à parte |
 | `lint` `ok` | `advpls appre` saiu 0 nos fontes | `--json '{"comando":"<comando>","exit":0}'` |
 | `code_review` `ok` | parecer do `protheus-reviewer` sem crítico | `--json '{"agente":"protheus:protheus-reviewer"}'` |
-| `ambiente` `ok` | AppServer de verdade, inclusive o interno | `--json '{"tipo":"cliente","url":"<url>","justificativa":"ambiente interno de desenvolvimento da equipe"}'` |
+| `ambiente` `ok` | AppServer interno do dev | `--json '{"tipo":"cliente","url":"<url>","justificativa":"ambiente interno de desenvolvimento da equipe"}'` |
+| `ambiente` `ok` | AppServer do cliente, já autorizado | `--json '{"tipo":"cliente","url":"<url>","justificativa":"<quem autorizou e por quê>"}'` |
 | `ambiente` `ok` | pilha em Docker | `--json '{"tipo":"sandbox","stack":"<pilha>"}'` |
 | `compile` `ok` | `advpls cli` saiu 0 e o log foi lido | `--ambiente <AMBIENTE> --json '{"comando":"<comando>","exit":0}'` |
 | `tests_unit` `ok` | teste por REST passou | `--json '{"evidencia":"<caminho>"}'` |
@@ -152,9 +158,9 @@ Demanda sem ADVPL não grava `lint`, `compile` nem `code_review`. Não grave sta
 
 ## Revisar e verificar
 
-O `revisor` recebe o diff, o design e o `-plan.md`. O plano de máquina vai colado. Aprovado, o `marcar --estagio revisar` grava `spec_review`. Durante a revisão nada mais é gravado.
+O briefing do `revisor` leva a linha `Slug: <slug>` e pede o `VEREDITO:` no fim; sem elas o veredito não é gravado. Ele recebe o diff, o design e o `-plan.md`. O plano de máquina vai colado. Aprovado, o `marcar --estagio revisar` grava `spec_review`. Durante a revisão nada mais é gravado.
 
-`deploy`, `qa_e2e`, `evidence` e `verify` entram depois, e commit só desses arquivos do slug não reabre o ciclo. Conserto em fonte reabre.
+`deploy`, `qa_e2e`, `evidence` e `verify` entram depois, e commit só desses arquivos do slug não reabre o ciclo. Conserto em fonte reabre. Com ADVPL no diff, o `marcar --estagio verificar` leva também o lint do mapa: `"territorio":{"comandos":[{"id":"lint","comando":"<comando>","saida":"<saída>","exit":0}]}`.
 
 ## Fechar
 
@@ -164,7 +170,7 @@ O `revisor` recebe o diff, o design e o `-plan.md`. O plano de máquina vai cola
 node scripts/gates-time.cjs conferir --slug <slug> --pronto
 ```
 
-2. Abra o PR. O diff só pode ter código, design, `-plan.md`, `.gates.json` e evidências.
+2. Abra o PR com `git push -u origin <branch>`, na forma do estágio `fechar`. O diff só pode ter código, design, `-plan.md`, `.gates.json` e evidências.
 3. Com o PR mergeado e o estágio `fechar` em `ok`, copie o rastro local para o checkout principal. **Só então** remova o worktree: arquivo ignorado some com ele.
 
 ```
