@@ -60,6 +60,9 @@ function validarConducao(c) {
   return undefined;
 }
 
+// A descoberta roda mais de uma vez por processo; o mesmo aviso sai uma vez so.
+const avisosDados = new Set();
+
 // Forma do manifesto (versao_contrato 0): devolve o motivo nomeando o campo, ou undefined.
 function validarForma(m) {
   const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -70,7 +73,9 @@ function validarForma(m) {
   if (m.conducao !== undefined) {
     const motivoConducao = validarConducao(m.conducao);
     if (motivoConducao) {
-      console.error(`aviso: conducao ignorada no territorio ${m.nome}: ${motivoConducao}`);
+      const aviso = `aviso: conducao ignorada no territorio ${m.nome}: ${motivoConducao}`;
+      if (!avisosDados.has(aviso)) console.error(aviso);
+      avisosDados.add(aviso);
       delete m.conducao;
     }
   }

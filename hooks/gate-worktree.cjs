@@ -2254,7 +2254,7 @@ function barrarExtensaoExclusiva(alvos) {
     if (!exclusivas.includes(ext)) continue;
     process.stderr.write(
       `BLOQUEADO pelo gate de worktree do rainforest-mind.\n\n` +
-      `Arquivo ${ext} e de extensao exclusiva do territorio "${conducao.nome}" (repositorio conduzido por protheus).\n` +
+      `Arquivo ${ext} e de extensao exclusiva do territorio "${conducao.nome}" (repositorio conduzido pelo rainforest).\n` +
       `Alvo: ${dir}\n` +
       `Quem grava ${ext} e o escritor do mapa: ${conducao.escritor}.\n` +
       `Saida: despache ${conducao.escritor} pelo nome, com o briefing da tarefa. Agente do rainforest nao grava ${ext}.\n` +

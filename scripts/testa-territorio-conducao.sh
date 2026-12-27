@@ -96,6 +96,15 @@ json=$(CLAUDE_CONFIG_DIR="$CFG2" node "$SRC/scripts/territorio.cjs" estagio exec
 echo "$json" | prova 'o.itens.length===2 && o.itens.every(i=>!("extensoes" in i))'
 caso "--json sem extensoes declaradas: o objeto dos itens nao muda" $?
 
+echo "== 6b. conducao malformada: aviso uma vez, papel de sempre =="
+PLUGM="$RAIZ_SB/plugins/malformado"; mkdir -p "$PLUGM"; cp "$PLUG/territorio.json" "$PLUGM/territorio.json"
+mapa "$PLUGM/territorio.json" 'm.conducao.estado="nuvem";'
+CFGM="$RAIZ_SB/cfgm"; mkdir -p "$CFGM/plugins"
+printf '{"version":2,"plugins":{"conduzido@teste":[{"scope":"user","installPath":"%s","version":"1"}],"caixa@teste":[{"scope":"user","installPath":"%s","version":"1"}]}}' "$PLUGM" "$CAIXA" > "$CFGM/plugins/installed_plugins.json"
+out=$(CLAUDE_CONFIG_DIR="$CFGM" node "$SRC/scripts/territorio.cjs" estagio executar --raiz "$RC" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$(echo "$out" | grep -c '^aviso: conducao ignorada')" = 1 ] && [ "$(echo "$out" | grep -c '^conducao:')" = 0 ]
+caso "conducao malformada: um aviso so, exit 0 e nenhuma linha conducao" $?
+
 echo "== 7. validarForma recusa extensoes malformado =="
 ruim() { # nome da pasta, valor JS de extensoes do primeiro agente; devolve a CLAUDE_CONFIG_DIR do caso
   local d="$RAIZ_SB/plugins/$1" c="$RAIZ_SB/cfg-$1"
