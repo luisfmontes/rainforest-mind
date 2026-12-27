@@ -59,6 +59,8 @@ git worktree add .claude/worktrees/<slug> -b fluxo/<slug> origin/main
 node scripts/estado.cjs iniciar --slug <AAAA-MM-DD-tema> --titulo "<título>" --pasta <cliente>
 ```
 
+Demanda que começou em outra máquina: na branch dela, o mesmo `iniciar` recria o estado e preserva o `.gates.json`. A varredura e o plano de máquina são locais e se refazem.
+
 Mais de um `docs/plans` no repositório sem `--pasta` é recusa, com a lista. O design sai no formato do time, no caminho de `--tipo design`:
 
 ```markdown
@@ -171,7 +173,7 @@ node scripts/gates-time.cjs conferir --slug <slug> --pronto
 ```
 
 2. Abra o PR com `git push -u origin <branch>`, na forma do estágio `fechar`. O diff só pode ter código, design, `-plan.md`, `.gates.json` e evidências.
-3. Com o PR mergeado e o estágio `fechar` em `ok`, copie o rastro local para o checkout principal. **Só remova o worktree se o `copiar` saiu 0**: arquivo ignorado some com ele. Exit 2 por destino diferente nomeia o arquivo: compare os dois, junte ou renomeie, e copie de novo.
+3. Com o PR mergeado e o estágio `fechar` em `ok`, copie o rastro local para o checkout principal. **Só remova o worktree se o `copiar` saiu 0**: arquivo ignorado some com ele. Exit 2 por destino diferente nomeia o arquivo: compare os dois, junte ou renomeie, e copie de novo. O `copiar` só leva o rastro do slug: veja antes, com `git status --short --ignored`, se há outro arquivo ignorado seu. Rode o `remove` do checkout principal; de dentro do worktree ele falha no Windows.
 
 ```
 node scripts/rastro-local.cjs copiar --slug <slug>

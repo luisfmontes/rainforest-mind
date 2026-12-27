@@ -745,15 +745,59 @@ para_pasta "vizinho: URL so com usuario passa" "https://git@host.invalid/x" 0 ''
 # Cookie: valor JSON que nao e texto e frase com a palavra nao sao cabecalho.
 para_pasta "set-cookie em lista com ] no texto recusa" "{\"set-cookie\": [\"a=[***]\", \"b=$SEG\"]}" 2 'log.txt:1 [Cookie sem mascara]'
 para_pasta "Cookie pelado seguido de prosa recusa" "Cookie: $SEG foi enviado" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "set-cookie em lista com null antes recusa" "{\"set-cookie\": [null, \"sessao=$SEG\"]}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie em lista de objetos recusa" "{\"cookie\": [\"a=***\", {\"name\": \"sid\", \"value\": \"$SEG\"}]}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie em lista dentro de lista recusa" "{\"cookie\": [[\"a=***\"], [\"sessao=$SEG\"]]}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie depois de atributo sem texto recusa" "{\"cookie\": [{\"path\": null}, \"sessao=$SEG\"]}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "vizinho: Cookie em lista de objetos mascarado passa" "{\"cookie\": [{\"name\": \"sid\", \"value\": \"***\", \"path\": \"/\"}], \"q\": \"a=b\"}" 0 ''
+para_pasta "vizinho: lista so com null passa" "{\"cookie\": [null], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: cookie true em JSON passa" "{\"cookie\": true, \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: set-cookie com lista vazia passa" "{\"set-cookie\": [], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: frase com cookie passa" "ok 3 - cookie: sessao expira" 0 ''
+
+# Forma que ferramenta emite: token como usuario do curl, Authorization em HAR, Set-Cookie juntados e PowerShell.
+AUT1='log.txt:1 [Authorization sem mascara]'; COO1='log.txt:1 [Cookie sem mascara]'
+para_pasta "curl -u com o token no usuario e senha vazia recusa" "curl -u $SEG: https://host.invalid" 2 "$LOGIN_REAL"
+para_pasta "vizinho: curl -u com usuario comum e senha vazia passa" "curl -u admin: https://host.invalid" 0 ''
+para_pasta "vizinho: curl -u com token mascarado e senha vazia passa" "curl -u ***: https://host.invalid" 0 ''
+para_pasta "HAR de $AUT com outro esquema recusa" "{\"name\":\"$AUT\",\"value\":\"Token $SEG\"}" 2 "$AUT1"
+para_pasta "HAR de $AUT sem esquema recusa" "{\"name\":\"$AUT\",\"value\":\"$SEG\"}" 2 "$AUT1"
+para_pasta "HAR de $AUT com value antes recusa" "{\"value\":\"$SEG\",\"name\":\"$AUT\"}" 2 "$AUT1"
+para_pasta "vizinho: HAR de $AUT mascarado com esquema passa" "{\"name\":\"$AUT\",\"value\":\"Token ***\"}" 0 ''
+para_pasta "vizinho: HAR de $AUT mascarado inteiro passa" "{\"name\":\"$AUT\",\"value\":\"***\"}" 0 ''
+para_pasta "vizinho: value com a palavra Basic e nome qualquer passa" "{\"name\":\"plano\",\"value\":\"$BAS mensal\"}" 0 ''
+para_pasta "Set-Cookie juntados por virgula recusa no segundo" "set-cookie: a=***; Path=/, sessao=$SEG; Path=/" 2 "$COO1"
+para_pasta "Set-Cookie com segundo par real depois de ; recusa" "Set-Cookie: a=***; Path=/; b=$SEG" 2 "$COO1"
+para_pasta "Set-Cookie do PowerShell entre chaves recusa" "Set-Cookie : {sessao=$SEG; path=/}" 2 "$COO1"
+para_pasta "vizinho: Set-Cookie do PowerShell mascarado passa" "Set-Cookie : {sessao=***}" 0 ''
+para_pasta "objeto de cookie com value real recusa" "{\"cookie\":{\"name\":\"sid\",\"value\":\"$SEG\",\"path\":\"/\"}}" 2 "$COO1"
+para_pasta "Cookie com valor colado na aspa da mascara recusa" "Cookie: a=\"***\"$SEG" 2 "$COO1"
+para_pasta "URL com valor entre a mascara e o host recusa" "https://adm:***@$SEG@host.invalid/x" 2 "$URL_REAL"
+
+# Linha comum do dia a dia que nao tem segredo: recusar aqui deixa o dev sem saida.
+para_pasta "vizinho: URL e e-mail na mesma linha de JSON passa" "{\"site\":\"http://empresa.invalid\",\"contato\":\"ana@empresa.invalid\"}" 0 ''
+para_pasta "vizinho: URL com porta e e-mail na mesma linha de JSON passa" "{\"base\":\"http://localhost:8080\",\"email\":\"a@b.invalid\"}" 0 ''
+para_pasta "vizinho: e-mail na consulta da URL passa" "GET http://localhost:3000?email=ana@b.invalid 200" 0 ''
+for at in Partitioned Priority=High Version=1; do
+  para_pasta "vizinho: Set-Cookie mascarado com $at passa" "Set-Cookie: s=***; Path=/; Secure; $at" 0 ''
+  para_pasta "vizinho: Set-Cookie mascarado com $at em lista JSON passa" "{\"set-cookie\": [\"s=***; Path=/; $at\"]}" 0 ''
+done
+para_pasta "vizinho: configuracao de cookie em JSON indentado passa" "{$NL  \"cookie\": {$NL    \"path\": \"/\",$NL    \"secure\": true$NL  }$NL}" 0 ''
+para_pasta "vizinho: configuracao de cookie em JSON compacto passa" "{\"cookie\":{\"path\":\"/\",\"secure\":true},\"ok\":1}" 0 ''
+para_pasta "vizinho: configuracao de cookie em codigo passa" "  cookie: {$NL    maxAge: 3600,$NL    sameSite: 'lax',$NL  }," 0 ''
+para_pasta "vizinho: objeto de cookie em codigo numa linha passa" "cookie: { path: '/', httpOnly: true }" 0 ''
+for frase in "headers: { cookie: undefined }" "ok 1 - cookie: ok" "Cookie: passed" "Cookie: enabled" "{\"cookie\":\"enabled\"}"; do
+  para_pasta "vizinho: palavra comum depois de cookie passa: $frase" "$frase" 0 ''
+done
+para_pasta "vizinho: -u do comando depois de ; colado passa" "curl http://h.invalid; docker run -u 1000:1000 img" 0 ''
+para_pasta "curl -u com ; colado depois da URL recusa" "curl -u adm:$SEG http://h.invalid; ls" 2 "$LOGIN_REAL"
 
 # Texto grande feito de repeticao: a leitura e linear. O teto e folgado para maquina lenta.
 pasta_com x
 node -e '
   const b = String.fromCharCode(92); const n = (t, v) => t.repeat(v);
-  require("fs").writeFileSync(process.argv[1], [n(b, 1 << 20), n("curl ", 100000), n("Cookie: ", 60000), n("\"cookies\":[", 60000), "Cookie: " + n("a=***; ", 60000)].join("\n"));
+  require("fs").writeFileSync(process.argv[1], [n(b, 1 << 20), n("curl ", 100000), n("Cookie: ", 60000), n("\"cookies\":[", 60000), n("\"Cookie\": [\n", 60000), "Cookie: " + n("a=***; ", 60000),
+    String.fromCharCode(39) + "Cookie:" + n(b, 200000), n("\"cookie\":{", 60000), "\"cookie\": {" + n(" ", 200000), n("set-cookie: a=1, ", 60000), n("://a:b", 60000), n("\"name\":\"Authorization\",\"value\":\"", 30000)].join("\n"));
 ' "$EVR/log.txt"
 ini=$(date +%s); G --gate qa_e2e --status ok; fim=$(date +%s)
 [ $((fim - ini)) -lt 60 ]; caso "texto de megabytes feito de repeticao nao trava o gravador" $?
@@ -770,6 +814,35 @@ caso "design regravado mantem doc e fontes do time" $v
 G --gate design --status pendente --json '{"doc":"cliente-a/docs/plans/outro.md"}'
 v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.design.doc==="cliente-a/docs/plans/outro.md" && g.design.fontes.join()==="NOVO.prw"' && v=0
 caso "doc informado no --json substitui o do time" $v
+
+# Os outros gates tambem guardam o que o time ja registrou; a troca de ambiente nao herda a hidratacao.
+novo_repo r9e; com_fonte; semear; node -e '
+  const fs = require("fs"); const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  const at = "2026-01-01T00:00:00Z";
+  g.ambiente = { status: "ok", at, by: "x", owner: "maquina", tipo: "sandbox", stack: "pilha", empresa: "99",
+    hydrated_from: { ambiente: "homolog", fatia: ["SE5"], schema: "hidr_x", expira_em: "2026-01-02" } };
+  g.verify = { status: "pendente", at, by: "x", owner: "humano", doc: "cliente-a/docs/plans/v.md" };
+  g.tests_unit = { status: "ok", at, by: "x", owner: "maquina", relatorio: "cliente-a/r.xml" };
+  g.design.decisao = { escolha: "a", alternativa_descartada: "b", motivo: "c", quem: "d" };
+  fs.writeFileSync(process.argv[1], JSON.stringify(g, null, 2) + "\n");
+' "$GJ"
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"pilha"}'
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.ambiente.empresa==="99" && g.ambiente.hydrated_from.expira_em==="2026-01-02"' && v=0
+caso "ambiente regravado mantem empresa e a hidratacao vencida" $v
+G --gate verify --status reprovado; G --gate tests_unit --status ok --json '{"evidencia":"rodei a mao"}'; G --gate design --status pendente
+v=1; prova "$GJ" 'g.verify.status==="reprovado" && g.verify.doc==="cliente-a/docs/plans/v.md" && g.tests_unit.evidencia==="rodei a mao" && g.tests_unit.relatorio==="cliente-a/r.xml" && g.design.decisao.quem==="d"' && v=0
+caso "verify, tests_unit e design regravados mantem doc, relatorio e decisao do time" $v
+G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"outra"}'
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.ambiente.stack==="outra" && g.ambiente.hydrated_from===undefined && g.ambiente.empresa===undefined' && v=0
+caso "vizinho: outra pilha nao herda a hidratacao da anterior" $v
+
+# Registro local que nao aceita gravacao: ou grava os dois, ou nenhum.
+OKD='{"decisao":{"escolha":"a","alternativa_descartada":"b","motivo":"c","quem":"d"}}'
+G --gate design --status aprovado --ok "aprovado por mim" --json "$OKD"; [ "$rc" = 0 ]; caso "design aprovado cria o registro local" $?
+REG="$(cd "$R" && git ls-files -o | grep -i 'conducao' | head -n 1)"; [ -n "$REG" ] && chmod 444 "$R/$REG"; guardar
+G --gate design --status aprovado --ok "aprovado de novo" --json "$OKD"
+v=1; { [ "$rc" = 0 ] || { [ "$rc" = 3 ] && intacto; }; } && [ -n "$REG" ] && v=0; chmod 644 "$R/$REG"
+caso "registro local somente leitura nao deixa o gate trocado sozinho" $v
 
 # plan.file: so caminho relativo, sem sair do repositorio (exit 2).
 novo_repo r9p; com_fonte; semear; guardar

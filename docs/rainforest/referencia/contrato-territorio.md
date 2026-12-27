@@ -194,7 +194,7 @@ em qualquer repositório com território, conduzido ou não. Chaves aceitas:
 | Chave | Valor | Para quê |
 |---|---|---|
 | `sem_probat` | `sim` ou `nao` | Dispensa os testes PROBAT nas demandas deste dev. |
-| `ambientes_proprios` | Nomes separados por vírgula, com letras, dígitos, `_`, `.` e `-` | Ambientes em que o deploy não pede autorização a cada vez. |
+| `ambientes_proprios` | Nomes separados por vírgula, com letras, dígitos, `_`, `.` e `-` | Ambientes em que compilar e publicar não pedem autorização a cada vez. |
 
 `gravar` imprime `gravado: <chave>`; `ler` imprime o valor.
 

@@ -213,9 +213,14 @@ caso "validador reprova gates.json existente: fica byte a byte e sem estado" $?
 printf '{"schema_version":2,"slug":"%s","design":{"status":"aprovado"}}\n' "$S" > "$H/$GATES"
 cp "$H/$GATES" "$SBP/gates-antes"
 iniciar "$H" --slug "$S"
-[ $rc = 2 ] && tem "$GATES" && tem "design 'aprovado'" && cmp -s "$SBP/gates-antes" "$H/$GATES" && [ ! -e "$H/docs/rainforest" ]
-caso "gates.json com design aprovado: exit 2 nomeando arquivo e status, sem gravar" $?
-rm -f "$H/$GATES"
+[ $rc = 0 ] && tem "$GATES" && tem 'varrer.cjs' && cmp -s "$SBP/gates-antes" "$H/$GATES" && [ -f "$H/docs/rainforest/estado/$S.json" ]
+caso "design aprovado em outra maquina: retoma com o gates.json byte a byte" $?
+grep -q '"pasta"' "$H/docs/rainforest/estado/$S.json"
+caso "retomada grava a conducao no estado" $?
+iniciar "$H" --slug "$S"
+[ $rc = 1 ] && tem 'ja existe' && cmp -s "$SBP/gates-antes" "$H/$GATES"
+caso "vizinho: com o estado local presente o iniciar continua recusando" $?
+rm -rf "$H/$GATES" "$H/docs/rainforest"
 
 echo "== 8. estado so com leve =="
 mkdir -p "$H/docs/rainforest/estado"

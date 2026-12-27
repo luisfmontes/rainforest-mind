@@ -1356,9 +1356,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       // No PowerShell, `cp` e `mv` sao Copy-Item e Move-Item: `alvosDeCmdlet` ja os leu, e aqui
       // `-Destination` viraria `-t ination`.
       if (ehPowerShell && (ehComando(toks[p], "cp", true) || ehComando(toks[p], "mv", true))) continue;
-      // O `\;` fecha o comando do `-exec` e nao e argumento dele.
-      const fim = toks.findIndex((t, j) => j > p && /^\\?;$/.test(t.v));
-      alvos.push(...alvosSoExtensao(toks.slice(p, fim < 0 ? undefined : fim), base, msys, criadas));
+      alvos.push(...alvosSoExtensao(toks.slice(p, fimDoComandoEm(toks, p)), base, msys, criadas));
     }
 
     for (let i = 0; i < toks.length; i += 1) {
@@ -1934,11 +1932,19 @@ const OPCOES_COM_VALOR_DO_ESCRITOR = {
 // Opcoes longas com valor obrigatorio, com o menor prefixo que o getopt aceita sem ambiguidade. Sem
 // `=`, o valor e o token seguinte (`cp --suffix -t a b`: o sufixo e `-t`, e `b` e o destino).
 const LONGAS_COM_VALOR_DO_ESCRITOR = {
+  touch: { reference: 1, date: 1, time: 1 }, mkdir: { mode: 1 }, sed: { expression: 1, file: 2, "line-length": 1 },
   cp: { suffix: 2, sparse: 2, "no-preserve": 4 }, mv: { suffix: 2 }, ln: { suffix: 2 },
   install: { suffix: 2, mode: 1, owner: 1, group: 1, "strip-program": 6 },
 };
 // Escritores com o destino em `-t`/`--target-directory`.
 const ESCRITORES_COM_DESTINO = new Set(["cp", "mv", "ln", "install"]);
+
+/** Nome do comando num token: sem caminho, sem extensao do Windows, em minusculas. */
+function nomeDoComando(tok) {
+  const palavra = tok.v.replace(tok.q ? /^\$/ : /^\(+/, "");
+  // Mesma tolerancia de `ehComando`: ANSI-C (`$'cp'`), caixa, extensao do Windows, espaco e ponto no fim.
+  return palavra.replace(/[\s.]+$/, "").split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|com)$/, "");
+}
 
 /**
  * Le um escritor conhecido (#580, D1) no comando do segmento: nome, valores de `-t`/
@@ -1951,9 +1957,7 @@ function lerEscritor(toks) {
   toks = toks.filter((t) => t.q || !/^[(){}]$/.test(t.v));
   const pos = posicaoDeComando(toks);
   if (pos === null || pos === undefined) return null;
-  const palavra = toks[pos].v.replace(toks[pos].q ? /^\$/ : /^\(+/, "");
-  // Mesma tolerancia de `ehComando`: ANSI-C (`$'cp'`), caixa, extensao do Windows, espaco e ponto no fim.
-  const nome = palavra.replace(/[\s.]+$/, "").split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|com)$/, "");
+  const nome = nomeDoComando(toks[pos]);
   if (!ESCRITORES_DA_REDE.has(nome)) return null;
   const args = toks.slice(pos + 1).map((t) => t.v);
   const comPasta = ESCRITORES_COM_DESTINO.has(nome);
@@ -1966,14 +1970,15 @@ function lerEscritor(toks) {
     const a = args[k];
     if (fimDasOpcoes || !a.startsWith("-") || a === "-") { posicionais.push(a); continue; }
     if (a === "--") { fimDasOpcoes = true; continue; }
-    if (comPasta && a.startsWith("--")) {
+    if (a.startsWith("--")) {
       // O getopt aceita a opcao longa abreviada (`--target=x`).
       const [, longa, , valor] = /^--([^=]*)(=(.*))?$/s.exec(a);
       if (!longa) continue;
-      if (!"target-directory".startsWith(longa)) {
-        const levaValor = Object.entries(LONGAS_COM_VALOR_DO_ESCRITOR[nome])
-          .some(([opcao, minimo]) => longa.length >= minimo && opcao.startsWith(longa));
-        if (levaValor && valor === undefined) k += 1;
+      if (!comPasta || !"target-directory".startsWith(longa)) {
+        const lida = Object.entries(LONGAS_COM_VALOR_DO_ESCRITOR[nome] || {})
+          .find(([opcao, minimo]) => longa.length >= minimo && opcao.startsWith(longa));
+        if (lida && /^(expression|file)$/.test(lida[0])) scriptPorOpcao = true;
+        if (lida && valor === undefined) k += 1;
         continue;
       }
       if (valor !== undefined) pastas.push(valor);
@@ -1987,8 +1992,13 @@ function lerEscritor(toks) {
       if (a[n] === "t" && valor !== undefined) pastas.push(valor);
       continue;
     }
-    if (/^(-e|-f|--expression=|--file=)/.test(a) && nome === "sed") scriptPorOpcao = true;
-    if (comValor.includes(a)) k += 1;
+    if (nome === "sed") {
+      if (/^-[ef]/.test(a)) scriptPorOpcao = true;
+      if (comValor.includes(a)) k += 1;
+      continue;
+    }
+    const n = [...a].findIndex((letra, i) => i > 0 && comValor.includes(`-${letra}`));
+    if (n > 0 && !a.slice(n + 1)) k += 1;
   }
   return { nome, args, pastas, posicionais, scriptPorOpcao };
 }
@@ -2054,31 +2064,77 @@ function pastasQueCria(toks, posCmd, ehPowerShell) {
   const cmd = posCmd === null || posCmd === undefined ? null : indiceDoCmdletPS(toks, posCmd);
   if (cmd === null) return [];
   const nome = nomeDeCmdletPS(cmd.nome);
-  const valores = toks.slice(cmd.k + 1).map((t) => t.v.replace(/^[-–—―]\w+:?/, "")).join(",").split(",").filter(Boolean);
-  if (!/^(mkdir|md)$/.test(nome) && !(/^(new-item|ni)$/.test(nome) && valores.some((v) => /^(d|cont)/i.test(v)))) return [];
-  // `-Path a -Name b` cria `a/b`: todo par conta. Pasta a mais aqui so faz a trava olhar mais um nome.
-  return valores.concat(valores.flatMap((a) => valores.map((b) => path.join(a, b))));
+  const ehMkdir = /^(mkdir|md)$/.test(nome);
+  if (!ehMkdir && !/^(new-item|ni)$/.test(nome)) return [];
+  const caminhos = [];
+  let filho = null;
+  let tipo = "";
+  for (let k = cmd.k + 1; k < toks.length; k += 1) {
+    const lido = /^[-–—―]([A-Za-z]+)(?::(.*))?$/s.exec(toks[k].v);
+    // Token citado so e parametro com dois-pontos, como em alvosDeCmdlet.
+    const m = lido && (!toks[k].q || lido[2] !== undefined) ? lido : null;
+    const param = m ? nomeDoParametro(m[1].toLowerCase(), "new-item") : "path";
+    if (param === null || PARAMETROS_SEM_VALOR.includes(param)) continue;
+    // `-Nome:valor` no mesmo token, `-Nome valor` no seguinte, ou o proprio token quando e posicional.
+    let valor = m ? m[2] : undefined;
+    if (!valor) {
+      const arg = lerArgumentoPS(toks, m ? Math.min(k + 1, toks.length - 1) : k);
+      valor = arg.t.v;
+      k = arg.k;
+    }
+    if (PARAMETROS_DE_CAMINHO_PS.includes(param)) caminhos.push(...valor.split(",").filter(Boolean));
+    else if (param === "name") filho = valor;
+    else if (param === "itemtype") tipo = valor;
+  }
+  if (!ehMkdir && !/^(d|cont)/i.test(tipo)) return [];
+  if (filho === null) return caminhos;
+  return caminhos.length ? caminhos.map((p) => path.join(p, filho)) : [filho];
+}
+
+// Comandos que leem os argumentos como texto, padrao ou arquivo de leitura: nome de escritor entre
+// eles nao executa. A lista e fechada de proposito: comando fora dela pode ser um lancador que a
+// trava nao conhece (`setsid cp a b.prw`), e ai o nome segue valendo.
+const COMANDOS_QUE_SO_LEEM = new Set([
+  "grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack", "echo", "printf", "git", "gh", "find",
+  "cat", "bat", "head", "tail", "less", "more", "wc", "ls", "dir", "tree", "file", "stat", "diff", "cmp", "comm",
+  "sort", "uniq", "cut", "tr", "awk", "gawk", "jq", "basename", "dirname", "realpath", "test", "[", "[[",
+  "which", "whereis", "type", "man", "help", "hash", "alias", "cd", "for", "case", "select", "export", "local", "declare", "readonly",
+  "select-string", "sls", "write-output", "write-host", "get-content", "gc", "get-childitem", "gci", "get-command", "gcm", "test-path", "findstr",
+]);
+
+const ehClausulaDeExec = (t) => /^-(exec|ok)(dir)?$/.test(t.v);
+
+/** Fim do comando que comeca em `p`: o `;` que fecha o `-exec` do `find`, ou o fim do segmento. */
+function fimDoComandoEm(toks, p) {
+  if (!toks.slice(0, p).some(ehClausulaDeExec)) return toks.length;
+  const fim = toks.findIndex((t, j) => j > p && /^\\?;$/.test(t.v));
+  return fim < 0 ? toks.length : fim;
 }
 
 /**
- * Indices de `toks` em que o shell executa um comando: a posicao de comando do segmento, sem contar
- * redirecionamento inicial (`2>/dev/null cp a b`), e o comando de cada `-exec` do `find`. Nome de
- * comando em qualquer outra posicao e argumento.
+ * Indices de `toks` em que um nome de escritor vale como comando: a posicao de comando do segmento,
+ * sem contar redirecionamento inicial (`2>/dev/null cp a b`), e o comando de cada `-exec` do `find`.
+ * Comando que nao e escritor nem so le (`COMANDOS_QUE_SO_LEEM`) pode repassar o que vem depois:
+ * todo nome de escritor dali em diante vale.
  */
 function posicoesDeExecucao(toks) {
-  const limpos = semRedirecionamento(toks).filter((t) => t.q || !/^[(){}]$/.test(t.v));
-  const cmd = posicaoDeComando(limpos);
-  if (cmd === null || cmd === undefined) return [];
-  const achados = [limpos[cmd]];
-  if (ehComando(limpos[cmd], "find", true)) {
-    for (let k = cmd + 1; k < limpos.length; k += 1) {
-      if (!/^-(exec|ok)(dir)?$/.test(limpos[k].v)) continue;
-      const resto = limpos.slice(k + 1);
-      const p = posicaoDeComando(resto);
-      if (p !== null && p !== undefined) achados.push(resto[p]);
+  const ehEscritor = (t) => ESCRITORES_COM_EXTENSAO.has(nomeDoComando(t));
+  const daClausula = (lista) => {
+    const cmd = posicaoDeComando(lista);
+    if (cmd === null || cmd === undefined) return [];
+    if (ehEscritor(lista[cmd])) return [lista[cmd]];
+    const nome = nomeDoComando(lista[cmd]);
+    if (!COMANDOS_QUE_SO_LEEM.has(nome)) return lista.slice(cmd).filter(ehEscritor);
+    if (nome === "git") {
+      // `git mv` grava como o `mv`; `submodule foreach` e `bisect run` repassam o comando.
+      let k = cmd + 1;
+      while (k < lista.length && lista[k].v.startsWith("-")) k += /^-[Cc]$/.test(lista[k].v) ? 2 : 1;
+      return k < lista.length && /^(mv|submodule|bisect)$/.test(lista[k].v) ? lista.slice(k).filter(ehEscritor) : [];
     }
-  }
-  return achados.map((t) => toks.indexOf(t));
+    if (nome !== "find") return [];
+    return lista.flatMap((t, k) => (k > cmd && ehClausulaDeExec(t) ? daClausula(lista.slice(k + 1, fimDoComandoEm(lista, k + 1))) : []));
+  };
+  return daClausula(semRedirecionamento(toks).filter((t) => t.q || !/^[(){}]$/.test(t.v))).map((t) => toks.indexOf(t));
 }
 
 /** Tira do julgamento de extensao os alvos empurrados desde `antes`; o de worktree segue igual. */
@@ -2364,8 +2420,10 @@ function barrarExtensaoExclusiva(alvos) {
   // A2: estado do repositorio e conducao por raiz e extensao sao lidos uma vez, nao por alvo.
   const estados = new Map();
   const conducoes = new Map();
-  for (const { dir } of alvos) {
-    if (typeof dir !== "string") continue;
+  for (const alvo of alvos) {
+    if (typeof alvo.dir !== "string") continue;
+    // `~` e `~/x` sao a pasta do usuario: a coleta os resolve como se fossem pasta do cwd.
+    const dir = alvo.dir.replace(/^.*[\\/]~(?=[\\/]|$)/s, () => os.homedir());
     const ext = path.extname(dir).toLowerCase();
     if (!ext || !exclusivasInstaladas.has(ext)) continue;
     if (ehScratchpad(dir)) continue;

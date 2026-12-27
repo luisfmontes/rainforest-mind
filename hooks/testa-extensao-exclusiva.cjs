@@ -285,6 +285,46 @@ function main() {
     console.log('pulado: caminho /c/ do Git Bash so existe no Windows (julgamento de worktree)');
   }
 
+  // Destino na pasta do usuario fica fora do repositorio: `~` e a casa, nao uma pasta do projeto.
+  for (const c of [
+    `cp ${SRC_A4} ~/backup/`, `cp ${SRC_A4} ~`, `cp -t ~/backup ${SRC_A4}`, `cp ${SRC_A4} ~/copia.prw`,
+    `cat ${SRC_A4} > ~/copia.prw`, `cat ${SRC_A4} | tee ~/copia.prw`,
+  ]) passa(`Bash ${c}`, comando('Bash', c));
+  for (const c of [`Copy-Item ${SRC_A4} ~/backup/`, `Copy-Item ${SRC_A4} ~/copia.prw`, `Copy-Item ${SRC_A4} ~`]) {
+    passa(`PowerShell ${c}`, comando('PowerShell', c));
+  }
+  barra('Bash cp para pasta com til no nome, dentro do repositorio', comando('Bash', `cp ${SRC_A4} cliente-a/v~1/X.prw`));
+  // Valor de opcao nao e arquivo gravado.
+  for (const c of [
+    `touch --reference ${SRC_A4} notas.txt`, `touch --ref ${SRC_A4} notas.txt`, `touch --reference=${SRC_A4} notas.txt`,
+    `touch -cr ${SRC_A4} notas.txt`, `touch -r ${SRC_A4} notas.txt`, 'sed -i --file regra.prw README.md',
+  ]) passa(`Bash ${c}`, comando('Bash', c));
+  for (const c of [
+    `touch --reference README.md ${SRC_A4}`, `touch -cr README.md ${SRC_A4}`, `touch --date now ${SRC_A4}`,
+    `touch --no-create ${SRC_A4}`, `sed -i --expression s/a/b/ ${SRC_A4}`, `sed -i --expression=s/a/b/ ${SRC_A4}`,
+    `sed -i --file regra.sed ${SRC_A4}`, `sed -i --follow-symlinks s/a/b/ ${SRC_A4}`, `git -C cliente-a mv src/fonte.prw src/outro.prw`,
+    `flock /tmp/l cp README.md ${SRC_A4}`,
+  ]) barra(`Bash ${c}`, comando('Bash', c));
+
+  // New-Item com -Value grande: o valor nao e caminho, e o gate segue barato e julgando.
+  for (const [nome, sep] of [['virgula', ','], ['espaco e virgula', ' , ']]) {
+    const grande = Array.from({ length: 20000 }, (_, i) => `d${i}`).join(sep);
+    for (const cmdlet of ['New-Item -ItemType File -Path', 'New-Item -ItemType Directory -Path', 'mkdir -Path']) {
+      const antes = Date.now();
+      const r = rodar(payload({ tool: 'PowerShell', input: { command: `${cmdlet} "${principal}/zz" -Value ${sep === ',' ? `"${grande}"` : grande}` }, cwd: wt, agente: RF }), CFG_SEM_MAPA);
+      const ms = Date.now() - antes;
+      verifica(`barra (worktree) ${cmdlet} no principal com -Value de 20 mil itens (${nome}), abaixo de 10 s`, r.exit === 2 && ms < 10000, `exit=${r.exit} ${ms} ms\n${String(r.err).slice(0, 300)}`);
+    }
+  }
+  passa('PowerShell -Value que cita pasta nao cria pasta', comando('PowerShell', `New-Item -ItemType File -Path notas.txt -Value directory,cliente-a/v1.2; Copy-Item ${SRC_A4} cliente-a/v1.2`));
+  for (const c of [
+    `New-Item cliente-a/v1.2 -ItemType Directory -Force; Copy-Item ${SRC_A4} cliente-a/v1.2`,
+    `ni -Type:Directory cliente-a/v1.2; Copy-Item ${SRC_A4} cliente-a/v1.2`,
+    `New-Item -it dir -Path cliente-a, x -Name v1.2; Copy-Item ${SRC_A4} cliente-a/v1.2`,
+    `mkdir x, cliente-a/v1.2 -Force; Copy-Item ${SRC_A4} cliente-a/v1.2`,
+    `md -Name v1.2 -Path cliente-a; Copy-Item ${SRC_A4} cliente-a/v1.2`,
+  ]) barra(`PowerShell ${c}`, comando('PowerShell', c));
+
   // Nome de escritor que e so argumento de outro comando nao escreve nada.
   for (const escritor of ['cp', 'mv', 'tee', 'sed -i', 'install', 'ln', 'touch', 'dd']) {
     for (const c of [
@@ -293,6 +333,9 @@ function main() {
       `echo ${escritor} cliente-a/src/fonte.prw cliente-a/src/outro.prw`,
       `git log --grep ${escritor} -- cliente-a/src/fonte.prw cliente-a/src/outro.prw`,
       `find cliente-a/src/fonte.prw -name ${escritor} -type f`,
+      `test ${escritor} = cliente-a/src/fonte.prw`,
+      `cat 2>/dev/null ${escritor} cliente-a/src/fonte.prw`,
+      `git -C . grep ${escritor} cliente-a/src/fonte.prw cliente-a/src/outro.prw`,
     ]) passa(`Bash ${c}`, comando('Bash', c));
     const ps = `Select-String ${escritor} cliente-a/src/fonte.prw, cliente-a/src/outro.prw`;
     passa(`PowerShell ${ps}`, comando('PowerShell', ps));
@@ -321,6 +364,21 @@ function main() {
     'find . -name x -exec env A=1 tee cliente-a/Fontes/X.prw \\;',
     'find . -name x -exec true \\; -execdir cp README.md cliente-a/Fontes/X.prw \\;',
     'echo README.md | xargs -I ARQ cp ARQ cliente-a/Fontes/X.prw',
+    // Lancador ou opcao que a trava nao conhece: o nome do escritor segue valendo.
+    'setsid cp README.md cliente-a/Fontes/X.prw',
+    'busybox sed -i s/a/b/ cliente-a/src/fonte.prw',
+    'ionice -c 3 cp README.md cliente-a/Fontes/X.prw',
+    'echo x | setsid tee cliente-a/Fontes/X.prw',
+    'xargs -L 1 cp README.md cliente-a/Fontes/X.prw',
+    'xargs --arg-file lista.txt cp -t cliente-a/Fontes cliente-a/src/fonte.prw',
+    'find . -name x -exec setsid cp README.md cliente-a/Fontes/X.prw \\;',
+    'setsid find . -name x -exec cp README.md cliente-a/Fontes/X.prw \\;',
+    'git mv README.md cliente-a/Fontes/X.prw',
+    'git -C . mv cliente-a/src/fonte.prw cliente-a/Fontes/',
+    'git submodule foreach cp README.md cliente-a/Fontes/X.prw',
+    // Fora do -exec, o `;` escapado e um argumento como outro qualquer.
+    'touch a.txt \\; cliente-a/Fontes/X.prw',
+    'tee a.txt ";" cliente-a/Fontes/X.prw b.txt',
   ]) barra(`Bash ${c}`, comando('Bash', c));
 
   // Casos legitimos que passam.

@@ -2118,16 +2118,13 @@ function pastaDoCliente(top, slug, pedida) {
   return { pasta, gates };
 }
 
-// Um `.gates.json` com design aprovado não volta a pendente em silêncio.
-function exigirDesignNaoAprovado(rel) {
-  let atual;
+// Design já aprovado no `.gates.json` do git: o fluxo começou em outra máquina, e o estado, que é
+// local, não veio (D8). O iniciar recria o estado e não toca no arquivo do time.
+function designAprovadoNoTime(rel) {
   try {
-    atual = JSON.parse(fs.readFileSync(path.join(RAIZ, rel), 'utf8'));
+    return JSON.parse(fs.readFileSync(path.join(RAIZ, rel), 'utf8')).design.status === 'aprovado';
   } catch {
-    return; // ausente: segue; ilegível: o gates-time recusa sem tocar no arquivo
-  }
-  if (atual && atual.design && atual.design.status === 'aprovado') {
-    recusarIniciar(`RECUSADO: ${rel} já existe com design '${atual.design.status}': o iniciar não o rebaixa para pendente.`);
+    return false; // ausente: segue; ilegível: o gates-time recusa sem tocar no arquivo
   }
 }
 
@@ -3061,7 +3058,6 @@ function main() {
       exigirRaizNoTopo(top);
       const branch = exigirBranchDeTrabalho(top, slug);
       const destino = pastaDoCliente(top, slug, pedida);
-      exigirDesignNaoAprovado(destino.gates);
       e.conducao = {
         territorio: conducao.nome,
         pasta: destino.pasta,
@@ -3070,7 +3066,13 @@ function main() {
         extensoes_exclusivas: conducao.extensoes_exclusivas,
         escritor: conducao.escritor,
       };
-      gates = gravarConduzido(slug, e, destino.gates);
+      if (designAprovadoNoTime(destino.gates)) {
+        gravar(slug, e);
+        gates = `retomada: ${destino.gates} ja tem o design aprovado e fica como esta.\n`
+          + 'O que era local nao veio: rode o varrer.cjs, marque o design com o documento do git e escreva o plano de novo.';
+      } else {
+        gates = gravarConduzido(slug, e, destino.gates);
+      }
     } else {
       gravar(slug, e);
     }
