@@ -211,6 +211,21 @@ function main() {
   try { v14 = chamar(repo(), { gravando: 123 }).v; } catch (e) { v14 = e; }
   verifica('erro inesperado vira nao conduzido, sem lancar', v14 === null);
 
+  // A5: mapa ilegível com trilho avisa no stderr e devolve null, com o stdout vazio.
+  ambiente({ plugins: [{ installPath: plugin('{ isto nao e json') }] });
+  const a5 = chamar(repo());
+  verifica('A5 mapa ilegivel com trilho: devolve null e avisa no stderr',
+    a5.v === null && a5.err.some((l) => l.startsWith('aviso: conducao ignorada no territorio caixa: territorio.json ilegivel')));
+  verifica('A5 mapa ilegivel com trilho: stdout vazio', a5.out.length === 0);
+  // Mesma raiz numa segunda avaliacao no mesmo processo: o aviso nao repete.
+  const a5b = chamar(repo());
+  verifica('A5 o aviso sai uma vez por processo', a5b.v === null && a5b.err.length === 0);
+  // Sem trilho a checagem barata vem antes: mapa ilegivel nao imprime nada.
+  ambiente({ plugins: [{ installPath: plugin('{ isto nao e json') }] });
+  const a5c = chamar(repo({ gates: false }));
+  verifica('A5 mapa ilegivel sem trilho: nada no stderr nem no stdout',
+    a5c.v === null && a5c.err.length === 0 && a5c.out.length === 0);
+
   // Caso positivo: os seis campos do retorno, um a um, mais o stdout vazio.
   const plugPath = plugin(mapaPadrao());
   ambiente({ plugins: [{ installPath: plugPath }] });

@@ -7,7 +7,7 @@
  *
  * Roda dentro de hook, a cada gravação: a checagem barata (`temTrilhoProtheus`) vem primeiro e
  * nada do registro de plugins é lido quando ela falha. Devolve o bloco da condução ou null; nunca
- * lança e nunca escreve no stdout. Avisos vão ao stderr (por territorio.cjs).
+ * lança e nunca escreve no stdout. Avisos vão ao stderr (mapa ilegível, por `avaliar`: A5).
  *
  * Sem efeito colateral além do negativo da varredura, em `<git common dir>/rainforest-conducao.json`
  * por 24 h (D2): sem extensão exclusiva o repositório não é ADVPL, e a varredura não se repete.
@@ -36,10 +36,20 @@ function temTrilhoProtheus(gitTop) {
   });
 }
 
-// Mapas válidos que declaram `conducao`. Um bloco malformado já saiu como aviso em territorio.cjs
-// e foi retirado do manifesto ali, então `conducao !== undefined` basta.
-function mapasComConducao() {
-  return descobrirCandidatos().filter((t) => t.manifesto && !t.invalido && t.manifesto.conducao !== undefined);
+// Mapas válidos que declaram `conducao`. Um mapa ilegível não entra aqui: sai como aviso em `avaliar` (A5).
+function mapasComConducao(todos) {
+  return todos.filter((t) => t.manifesto && !t.invalido && t.manifesto.conducao !== undefined);
+}
+
+// A5: território instalado que não lê não some em silêncio. Aviso no stderr, uma vez por raiz e por
+// processo. O resultado (sem mapa) não muda: quem decide é o resto de `avaliar`.
+const avisados = new Set();
+function avisarIlegiveis(todos) {
+  for (const t of todos) {
+    if (!t.invalido || avisados.has(t.raiz)) continue;
+    avisados.add(t.raiz);
+    console.error(`aviso: conducao ignorada no territorio ${t.plugin}: ${t.invalido}`);
+  }
 }
 
 function exclusivasDe(t) {
@@ -105,7 +115,9 @@ function negativoFresco(dados, chave, agora) {
 
 function avaliar(gitTop, gravando) {
   if (!temTrilhoProtheus(gitTop)) return null;
-  const candidatos = mapasComConducao();
+  const todos = descobrirCandidatos();
+  avisarIlegiveis(todos);
+  const candidatos = mapasComConducao(todos);
   if (candidatos.length === 0) return null;
   if (!ligado('fluxo', { projeto: gitTop })) return null;
 
