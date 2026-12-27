@@ -1,0 +1,42 @@
+# Impasse: 2026-12-26-rainforest-conduz-protheus
+
+Três revisões reprovaram. O teto recusa a próxima sem a palavra do dono do repositório.
+
+| revisão | causa | consertado em |
+|---|---|---|
+| 1 | trava de extensão cega a grafias do shell; rastro local incompleto; critério cortado no plano do time | `5c5b4f56` a `23ab6826` |
+| 2 | filtro de credencial sem modelo de ameaça; `verify` antigo aceito no `fechar`; retomada em outra máquina | `cc5fbf60` a `42af2235` |
+| 3 | comentário de shell lido como argumento; gates de máquina antigos aceitos no `fechar` | depois de `dd52fca7` |
+
+**Leitura:** a terceira não repete a segunda. A área B, que reprovou pelo filtro de credencial, passou.
+As duas médias que restam têm causa única cada uma: o leitor da extensão não separa comentário de
+comando, e só o `verify` guarda o commit que conferiu.
+
+**Opções para a próxima rodada:**
+
+- **A (recomendada)**: consertar os achados abaixo e fazer uma revisão extra.
+- **B**: tirar a trava de extensão (D5) desta entrega e revisar só o resto.
+- **C**: fechar o trabalho sem merge.
+
+## 3ª revisão: área A (trava de escrita)
+
+1. **[média]** Comentário vira argumento: em repositório conduzido, `# do not touch x.prw` antes de um
+   `grep`, ou `cp a b # backup do fonte.prw`, sai 2. Vale para Bash e PowerShell.
+2. **[baixa]** Repositório não conduzido com mapa instalado paga um `git` por pasta: `touch` de 20
+   `.prw` em 20 pastas vai de 0,5 s para 6 a 7 s.
+3. **[baixa]** `git -C <pasta> mv a.prw b.prw`, com o cwd fora do repositório, sai 0.
+
+## 3ª revisão: área B (gates do time)
+
+Aprovada, com dois baixos.
+
+1. **[baixa]** `failures` antigo de `tests_unit` sobrevive sob `status: ok`.
+2. **[baixa]** `patch` antigo de `deploy` sobrevive quando o gate é regravado.
+
+## 3ª revisão: área C (fechamento e retomada)
+
+1. **[média]** Código commitado depois do `verify`, com só o `verify` regravado: o `fechar` sai 0 com
+   `compile`, `lint`, `code_review`, `deploy` e `evidence` do código antigo.
+2. **[baixa]** A retomada em outra máquina regrava a aprovação do design que já está no git.
+3. **[baixa]** Commit de aprovação que o git não lê só avisa.
+4. **[baixa]** O comando do passo de fechamento mostra a pasta ignorada, não os arquivos dela.
