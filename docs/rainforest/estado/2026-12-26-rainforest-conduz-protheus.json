@@ -23,7 +23,7 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-27",
-    "tarefas_ok": 8,
+    "tarefas_ok": 9,
     "tarefas": 15,
     "em_voo": [
       {
@@ -35,12 +35,6 @@
       {
         "agente": "executor",
         "tarefa": "9: iniciar conduzido",
-        "desde": "2026-12-27",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "12: estado achado de outro worktree",
         "desde": "2026-12-27",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       }
@@ -70,7 +64,8 @@
       6,
       7,
       8,
-      11
+      11,
+      12
     ]
   },
   "revisar": {
