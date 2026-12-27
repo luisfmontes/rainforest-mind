@@ -25,7 +25,7 @@ const DICA_POWERSHELL = 'Em PowerShell, prefixe `& ` ao comando.';
 
 const EXTENSOES_CODIGO = new Set([
   '.js', '.cjs', '.mjs', '.ts', '.tsx', '.jsx',
-  '.py', '.sh', '.ps1', '.psm1', '.prw', '.prx', '.tlpp', '.ch',
+  '.py', '.sh', '.ps1', '.psm1', '.prw', '.prx', '.tlpp', '.ch', '.dart',
   '.go', '.rs', '.java', '.cs', '.rb', '.php', '.sql',
   '.c', '.h', '.cpp', '.bat', '.cmd'
 ]);

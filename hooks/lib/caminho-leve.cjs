@@ -235,6 +235,15 @@ function protheusAberto({ gitTop, branch, agora = Date.now() }) {
   return false;
 }
 
+/** Repositório conduzido pelo rainforest (predicado em hooks/lib/conducao.cjs, D1 a D3 do design
+ *  docs/rainforest/design/2026-12-26-rainforest-conduz-protheus.md). O require é tardio e condicionado
+ *  a existir o arquivo: caixas de bateria que copiam só este módulo seguem rodando sem ele. */
+function conduzido(gitTop) {
+  const arq = path.join(__dirname, 'conducao.cjs');
+  if (!fs.existsSync(arq)) return false;
+  return require(arq).conducaoDe(gitTop) !== null;
+}
+
 // Qual trilho de fluxo o repositório segue: `rainforest`, `protheus` ou null. Mora aqui
 // (e não no aviso-fluxo-comum) porque o estado.cjs também usa, e esta lib já vai junto
 // dele nas baterias com sandbox (revisao-bimestral-dez, volta 2).
@@ -244,6 +253,9 @@ function detectarTrilho(gitTop) {
   if (fs.existsSync(dirEstado)) {
     return 'rainforest';
   }
+
+  // Repositório conduzido (mapa com `conducao` + trilho protheus; `fluxo: false` já vence em conducaoDe)
+  if (conduzido(gitTop)) return 'rainforest';
 
   // Protheus: algum docs/plans/*.gates.json existe
   const dirPlans = path.join(gitTop, 'docs', 'plans');
