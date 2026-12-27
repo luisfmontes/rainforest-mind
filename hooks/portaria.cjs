@@ -26,7 +26,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
-const { leveDaBranch, protheusAberto, temPastaDePlans, detectarTrilho } = require(path.join(__dirname, "lib", "caminho-leve.cjs"));
+const { leveDaBranch, protheusAberto, temPastaDePlans, detectarTrilho, conduzido } = require(path.join(__dirname, "lib", "caminho-leve.cjs"));
 
 /**
  * Agentes que pertencem ao Claude Code, não a este repositório. Podem ser
@@ -1230,14 +1230,16 @@ function main() {
           diag.abertos.map((a) => `${a.slug} (espera ${a.esperado})`).join(", ");
       }
     }
+    // Repositorio conduzido: o plugin protheus nao abre fluxo ali, entao a saida so cita o rainforest (D17).
+    const citaProtheus = !conduzido(raiz);
     const motivo =
       `${abertura} ${condicao}: exige ${exige}; ` +
       `estagio aberto: ${estagioAtivo} (Issue #430, D3/D5)` +
       diagnostico +
-      (temPastaDePlans(raiz)
+      (citaProtheus && temPastaDePlans(raiz)
         ? `\n  trilho protheus: .gates.json procurado em '${raizBarras}/docs/plans' e '${raizBarras}/*/docs/plans'`
         : "") +
-      `\n  saida 1: abrir ou avancar o fluxo ate ${exige} (rainforest: /rainforest-mind:brainstorm ou ${iniciarDaMensagem}; protheus: /protheus:trabalhar)` +
+      `\n  saida 1: abrir ou avancar o fluxo ate ${exige} (rainforest: /rainforest-mind:brainstorm ou ${iniciarDaMensagem}${citaProtheus ? "; protheus: /protheus:trabalhar" : ""})` +
       saida2 +
       // Issue #442: o comando comeca por string entre aspas, que PowerShell so roda com `& `.
       "\n  em PowerShell, prefixe `& ` aos comandos acima";

@@ -2443,7 +2443,7 @@ function barrarExtensaoExclusiva(lerAlvos) {
     if (!ext || !exclusivasInstaladas.has(ext)) continue;
     if (ehScratchpad(dir)) continue;
     // A raiz sai do disco: um git por repositorio, nao um por pasta citada.
-    const achado = acharGitAcima(dirDe(dir));
+    const achado = acharGitAcima(caminhoReal(dirDe(dir)));
     if (!achado) continue;
     if (!estados.has(achado.dir)) estados.set(achado.dir, estadoDoRepo(achado.dir));
     const estado = estados.get(achado.dir);

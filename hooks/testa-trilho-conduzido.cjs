@@ -149,12 +149,25 @@ function main() {
   const conduzidoCfg = config({ conduzido: true });
   const semMapaCfg = config({ conduzido: false });
 
-  // Pronto 1: portaria não recusa agente do rainforest por trilho em repo conduzido sem fluxo aberto.
+  // Pronto 1: sem fluxo aberto, a recusa da portaria em repo conduzido é de estágio, não de trilho,
+  // e manda abrir o fluxo só do rainforest. Com o fluxo em `executar`, o executor passa.
   const r1 = repo();
   const p1 = rodar('portaria.cjs', despachoExecutor, { cfg: conduzidoCfg, cwd: r1 });
-  caso('portaria deixa passar o executor do rainforest em repo conduzido',
-    !p1.err.includes('segue o trilho protheus') && !p1.err.includes('/protheus:implement'),
+  caso('portaria em conduzido sem fluxo recusa por estagio e cita so o rainforest',
+    p1.status === 2 && p1.err.includes('exige executar') && p1.err.includes(BRAINSTORM) && !p1.err.includes('protheus:') && !p1.err.includes('trilho protheus'),
     `status ${p1.status}; stderr: ${p1.err.trim()}`);
+
+  const r1b = repo();
+  git(r1b, ['checkout', '-q', '-b', 'fluxo/demanda']);
+  escreve(r1b, 'docs/rainforest/estado/2027-01-05-demanda.json', JSON.stringify({
+    slug: '2027-01-05-demanda',
+    conducao: { pasta: 'cliente-a' },
+    design: { status: 'aprovado' },
+    plano: { status: 'ok' },
+  }));
+  const p1b = rodar('portaria.cjs', despachoExecutor, { cfg: conduzidoCfg, cwd: r1b });
+  caso('portaria deixa passar o executor do rainforest em conduzido com o fluxo em executar',
+    p1b.status === 0, `status ${p1b.status}; stderr: ${p1b.err.trim()}`);
 
   // Pronto 2: aviso de código sem fluxo, em repo conduzido, manda abrir o brainstorm e não cita o protheus.
   const r2 = repo();

@@ -445,6 +445,8 @@ function main() {
     ['comentario com redirecionamento', `grep User ${F} # antes > ${F}`],
     ['comentario dentro de bash -c', `bash -c 'grep User ${F} # touch ${F}'`],
     ['corpo de heredoc que e dado', `cat > notas.txt <<'EOF'\ntouch ${F}\nEOF`],
+    ['heredoc que e dado dentro de substituicao', `echo "$(cat <<'EOF'\nnao rode\ntouch ${F}\nEOF\n)"`],
+    ['heredoc com apostrofo dentro de substituicao', `echo "$(cat <<'EOF'\ndon't\ntouch ${F}\nEOF\n)"`],
   ]) passa(`Bash ${rotulo}`, comando('Bash', cmd));
   for (const [rotulo, cmd] of [
     ['comentario na linha de cima', `# antes do cp do ${F}\nGet-Content ${F}`],
@@ -463,6 +465,8 @@ function main() {
     ['heredoc que grava o fonte', `cat > ${F} <<'EOF'\n# x\nEOF`],
     ['heredoc que o bash executa', `bash <<'EOF'\ntouch ${F}\nEOF`],
     ['escrita dentro de bash -c com comentario', `bash -c 'touch ${F} # nota'`],
+    ['<< entre aspas de substituicao nao abre heredoc', `echo "$(echo 'a << FIM')"\ntouch ${F}\nFIM`],
+    ['<< entre aspas depois de substituicao nao abre heredoc', `echo "$(date) y" "a << FIM b"\ntouch ${F}\nFIM`],
   ]) barra(`Bash ${rotulo}`, comando('Bash', cmd));
   for (const [rotulo, cmd] of [
     ['comentario de bloco antes da escrita', `<# c #> New-Item ${F}`],
@@ -475,6 +479,17 @@ function main() {
   barra('git -C <pasta> mv de fora do repositorio', deFora(`git -C ${WT_SL}/cliente-a mv src/fonte.prw src/novo.prw`));
   barra('git -C cumulativo com -c no meio', deFora(`git -C ${WT_SL} -c a.b=c -C cliente-a mv src/fonte.prw src/novo.prw`));
   passa('git -C <pasta> mv de arquivo sem dono', deFora(`git -C ${WT_SL} mv README.md LEIA.md`));
+
+  // Atalho de pasta (junction) para dentro do repositorio conduzido: a raiz e a do destino real.
+  const OUTRO = path.join(RAIZ, 'outro-repo');
+  fs.mkdirSync(OUTRO);
+  spawnSync('git', ['init', '-q', OUTRO], { windowsHide: true });
+  for (const [rotulo, pasta] of [['fora de repositorio', FORA], ['dentro de outro repositorio', OUTRO]]) {
+    fs.symlinkSync(path.join(wt, 'cliente-a', 'src'), path.join(pasta, 'atalho'), 'junction');
+    barra(`Write por atalho ${rotulo}`, payload({ tool: 'Write', input: { file_path: path.join(pasta, 'atalho', 'fonte.prw'), content: 'x' }, cwd: pasta, agente: RF }));
+    barra(`Bash por atalho ${rotulo}`, payload({ tool: 'Bash', input: { command: 'touch atalho/fonte.prw' }, cwd: pasta, agente: RF }));
+  }
+  passa('Write de .prw fora de repositorio, ao lado do atalho', payload({ tool: 'Write', input: { file_path: path.join(FORA, 'x.prw'), content: 'x' }, cwd: FORA, agente: RF }));
 
   // A2: a trava custa processo git so para extensao exclusiva, e um por repositorio, nao um por alvo.
   // Conta os `git` que o gate abre com um preload que embrulha spawnSync/execFileSync. A base e o mesmo

@@ -193,7 +193,7 @@ GATE_MUTADO="$RAIZ/gate-sem-escrita.cjs"
 node -e '
 const fs = require("fs");
 let t = fs.readFileSync(process.argv[1], "utf8");
-const achar = "function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, criadas = new Set()) {";
+const achar = "function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, criadas = new Set(), soOQueRoda = false) {";
 if (!t.includes(achar)) { console.error("ANCORA NAO BATE"); process.exit(1); }
 t = t.replace(achar, achar + "\n  return [];");
 fs.writeFileSync(process.argv[2], t);
