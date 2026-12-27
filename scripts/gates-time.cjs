@@ -1,0 +1,727 @@
+#!/usr/bin/env node
+// @categoria: sensor
+/**
+ * Escritor único do `<slug>.gates.json` do time, em repositório conduzido (D12 a D15).
+ *
+ * Uso:
+ *   node scripts/gates-time.cjs gravar --slug <s> --gate <g> --status <st> [--json '<obj>'] [--ambiente <n>] [--ok '<frase>'] [--raiz <repo>]
+ *   node scripts/gates-time.cjs conferir --slug <s> [--pronto] [--raiz <repo>]
+ *   node scripts/gates-time.cjs autorizar --slug <s> --ambiente <n> --ok '<frase>' [--raiz <repo>]
+ *   node scripts/gates-time.cjs ambiente --slug <s> --nome <n> [--raiz <repo>]
+ *
+ * Exits: 0 feito; 1 uso errado; 2 recusa por regra; 3 falta algo no ambiente ou uma resposta do dev.
+ *
+ * O candidato vai para um arquivo temporário ao lado do alvo. Só o validador do plugin
+ * (check-gates.py, instalado) aprovando o candidato troca o arquivo, por renomeação. Reprovado,
+ * o arquivo anterior fica byte a byte igual e o temporário some em todo caminho de saída.
+ *
+ * Importável: `gravar`, `conferir`, `autorizar`, `ambiente` e `arquivosDaDemanda` devolvem
+ * `{ status, mensagem }` (ou o próprio `arquivosDaDemanda`), sem chamar process.exit.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { caminhoExecutavel } = require('../hooks/lib/resolver-executavel.cjs');
+const { caminhoDoc, conducaoDoEstado, destinoDentro } = require('../hooks/lib/pastas-docs.cjs');
+const { lerRegistro, desabilitados } = require('../hooks/lib/territorio.cjs');
+
+const TERRITORIO = path.join(__dirname, 'territorio.cjs');
+const SCHEMA_VERSION = 2;
+const EXT_IMAGEM = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+const IDS_CREDENCIAL = new Set(['credencial', 'chave-conhecida']);
+const RE_AUTH = /Authorization["']?\s*[:=]\s*["']?(?:Basic|Bearer)\s+(<[^>]*>|\S+)/i;
+const MASCARA = /^(\*{3,}|<[^>]*>)["'`,;)]*$/;
+const RE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const RE_NOME_AMBIENTE = /^[a-z0-9_.-]+$/;
+const FLAGS_COM_VALOR = new Set(['slug', 'gate', 'status', 'json', 'ambiente', 'ok', 'nome', 'raiz']);
+const FLAGS_BOOLEANAS = new Set(['pronto']);
+const SUBCOMANDOS = ['gravar', 'conferir', 'autorizar', 'ambiente'];
+
+class Falha extends Error {
+  constructor(status, mensagem) {
+    super(mensagem);
+    this.status = status;
+  }
+}
+
+// Ponto único de recusa do validador: quem reprova o candidato não grava.
+function recusar(validacao) {
+  throw new Falha(validacao.status, validacao.mensagem);
+}
+
+function hoje() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function normal(nome) {
+  return String(nome).trim().toLowerCase();
+}
+
+// Recusa de caminho/estado vinda de quem lê o estado vira recusa do script (exit 2).
+function comRecusa(fn) {
+  try {
+    return fn();
+  } catch (e) {
+    if (e && e.recusa) throw new Falha(2, e.message);
+    throw e;
+  }
+}
+
+function checarSlug(slug) {
+  if (slug === undefined || slug === '') throw new Falha(1, '--slug obrigatorio');
+  if (!RE_SLUG.test(slug) || slug.includes('..')) {
+    throw new Falha(2, 'slug invalido: so letras, digitos, ponto, traco e sublinhado, sem barra');
+  }
+}
+
+function lerJson(v) {
+  if (v === undefined) return {};
+  let obj = v;
+  if (typeof v === 'string') {
+    try {
+      obj = JSON.parse(v);
+    } catch {
+      throw new Falha(1, '--json nao e JSON valido'); // sem ecoar o conteudo
+    }
+  }
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw new Falha(1, '--json tem de ser um objeto');
+  return obj;
+}
+
+function git(raiz, args) {
+  const r = spawnSync(caminhoExecutavel('git'), ['-c', 'core.quotepath=false', ...args], {
+    cwd: raiz,
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (r.error || r.status !== 0) return null;
+  return r.stdout;
+}
+
+function devDoGit(raiz) {
+  const nome = (git(raiz, ['config', 'user.name']) || '').trim();
+  if (!nome) throw new Falha(3, 'git config user.name vazio: defina o nome do dev no git antes de gravar');
+  return nome;
+}
+
+// Branch padrão: a de origin/HEAD, senão main, senão master. null quando nenhuma existe.
+function branchPadrao(raiz) {
+  const candidatos = [];
+  const sym = git(raiz, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']);
+  if (sym && sym.trim().startsWith('refs/remotes/origin/')) {
+    candidatos.push(sym.trim().slice('refs/remotes/'.length));
+  }
+  candidatos.push('main', 'master');
+  for (const c of candidatos) {
+    if (git(raiz, ['rev-parse', '--verify', '-q', c]) !== null) return c;
+  }
+  return null;
+}
+
+/**
+ * Caminhos do diff entre o merge-base com a branch padrão e a árvore de trabalho, mais os não
+ * rastreados que o git não ignora. Devolve null quando o git não responde.
+ */
+function arquivosDaDemanda(raiz) {
+  const padrao = branchPadrao(raiz);
+  if (padrao === null) return null;
+  const base = git(raiz, ['merge-base', 'HEAD', padrao]);
+  if (base === null || !base.trim()) return null;
+  const diff = git(raiz, ['diff', '--name-only', '-z', base.trim()]);
+  if (diff === null) return null;
+  const novos = git(raiz, ['ls-files', '--others', '--exclude-standard', '-z']);
+  if (novos === null) return null;
+  return [...new Set([...diff.split('\0'), ...novos.split('\0')].filter(Boolean))];
+}
+
+function estadoConduzido(raiz, slug) {
+  const c = comRecusa(() => conducaoDoEstado(raiz, slug));
+  if (!c) throw new Falha(2, `o fluxo ${slug} nao e conduzido: o estado nao tem o campo conducao`);
+  return c;
+}
+
+function arquivoDeRegistro(raiz, slug) {
+  return path.join(raiz, 'docs', 'rainforest', 'conducao', `${slug}.json`);
+}
+
+function lerRegistroConducao(raiz, slug) {
+  let texto;
+  try {
+    texto = fs.readFileSync(arquivoDeRegistro(raiz, slug), 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return { aprovacoes: [], ambientes: [] };
+    throw new Falha(3, `nao foi possivel ler o registro de conducao: ${e.code || e.message}`);
+  }
+  let obj;
+  try {
+    obj = JSON.parse(texto);
+  } catch {
+    throw new Falha(2, 'registro de conducao existente nao e JSON valido: nao foi tocado');
+  }
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw new Falha(2, 'registro de conducao nao e objeto: nao foi tocado');
+  return {
+    aprovacoes: Array.isArray(obj.aprovacoes) ? obj.aprovacoes : [],
+    ambientes: Array.isArray(obj.ambientes) ? obj.ambientes : [],
+  };
+}
+
+function escreverRegistroConducao(raiz, slug, reg) {
+  const arq = comRecusa(() => destinoDentro(raiz, path.relative(raiz, arquivoDeRegistro(raiz, slug))));
+  const tmp = `${arq}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    fs.mkdirSync(path.dirname(arq), { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify(reg, null, 2) + '\n', 'utf8');
+    fs.renameSync(tmp, arq);
+  } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    throw new Falha(3, `nao foi possivel gravar o registro de conducao: ${e.code || e.message}`);
+  }
+}
+
+// Respostas do dev vêm do território local (territorio.cjs local ler). Exit 3 = nunca respondida.
+function respostaLocal(raiz, chave) {
+  const r = spawnSync(process.execPath, [TERRITORIO, 'local', 'ler', '--chave', chave, '--raiz', raiz], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 60000,
+  });
+  if (r.status === 0) return r.stdout.trim();
+  if (r.status === 3) return null;
+  throw new Falha(3, `territorio local nao respondeu para ${chave} (exit ${r.status}): ${(r.stderr || '').trim()}`);
+}
+
+function semProbat(raiz) {
+  const v = respostaLocal(raiz, 'sem_probat');
+  if (v === null) {
+    throw new Falha(3, `sem_probat nunca foi respondida. Grave a resposta: node scripts/territorio.cjs local gravar --chave sem_probat --valor sim|nao --raiz <repo>`);
+  }
+  return v;
+}
+
+function ambientesProprios(raiz) {
+  const v = respostaLocal(raiz, 'ambientes_proprios');
+  if (v === null) {
+    throw new Falha(3, 'ambientes_proprios nunca foi respondida. Grave a lista: node scripts/territorio.cjs local gravar --chave ambientes_proprios --valor <nomes separados por virgula> --raiz <repo>');
+  }
+  return v.split(',').map(normal).filter(Boolean);
+}
+
+// Ambiente próprio (lista local) ou autorizado nesta demanda (registro). Null: é de cliente.
+function classificarAmbiente(raiz, slug, nome) {
+  const n = normal(nome);
+  if (ambientesProprios(raiz).includes(n)) return 'proprio';
+  if (lerRegistroConducao(raiz, slug).ambientes.some((a) => a && a.nome === n)) return 'autorizado';
+  return null;
+}
+
+function exigeAmbiente(raiz, slug, nome) {
+  if (classificarAmbiente(raiz, slug, nome) === null) {
+    throw new Falha(2, `ambiente ${normal(nome)} e de cliente: sem ok proprio. Rode: node scripts/gates-time.cjs autorizar --slug ${slug} --ambiente ${normal(nome)} --ok '<frase literal do dev>'`);
+  }
+}
+
+function exigeOk(ok, gate) {
+  if (typeof ok !== 'string' || !ok.trim()) throw new Falha(2, `${gate} aprovado exige --ok com a frase literal do dev`);
+}
+
+function exigeExclusivo(raiz, conducao, gate) {
+  const lista = arquivosDaDemanda(raiz);
+  if (lista === null) throw new Falha(3, `${gate}: o git nao respondeu, nao da para ver os arquivos da demanda`);
+  const exts = (Array.isArray(conducao.extensoes_exclusivas) ? conducao.extensoes_exclusivas : []).map((x) => String(x).toLowerCase());
+  if (!lista.some((p) => exts.includes(path.extname(p).toLowerCase()))) {
+    throw new Falha(2, `${gate}: a demanda nao tem arquivo exclusivo (${exts.join(', ')}), o gate nao se grava`);
+  }
+}
+
+// Varre as evidências: credencial em texto (ou Authorization sem máscara) recusa; imagem só se conta.
+function escanearEvidencias(raiz, pasta) {
+  const dir = path.join(raiz, pasta);
+  const achados = [];
+  let prints = 0;
+  const { conferir: conferirPublicacao } = require('./conferir-publicacao.cjs');
+  const andar = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) {
+        andar(p);
+        continue;
+      }
+      if (!e.isFile()) continue;
+      if (EXT_IMAGEM.has(path.extname(e.name).toLowerCase())) {
+        prints += 1;
+        continue;
+      }
+      const rel = path.relative(raiz, p).split(path.sep).join('/');
+      const texto = fs.readFileSync(p, 'utf8');
+      // A linha de Authorization com valor mascarado é a forma pedida ao dev: o cabeçalho sai
+      // do texto antes do conferidor, e o resto da linha continua conferido.
+      const semMascarado = texto.split(/\r?\n/).map((linha, i) => {
+        const m = RE_AUTH.exec(linha);
+        if (!m) return linha;
+        if (MASCARA.test(m[1])) return linha.slice(0, m.index) + linha.slice(m.index + m[0].length);
+        achados.push(`${rel}:${i + 1} [Authorization sem mascara]`);
+        return linha;
+      });
+      for (const a of conferirPublicacao(semMascarado.join('\n'))) {
+        if (IDS_CREDENCIAL.has(a.id)) achados.push(`${rel}:${a.linha} [${a.id}]`);
+      }
+    }
+  };
+  if (fs.existsSync(dir)) andar(dir);
+  if (achados.length) {
+    throw new Falha(2, `evidencia com credencial, nada gravado. Mascare e rode de novo (o valor nao aparece aqui):\n  ${achados.join('\n  ')}`);
+  }
+  return prints;
+}
+
+// ---- Validador do plugin --------------------------------------------------------------
+
+function acharValidador(escritor) {
+  const plugin = String(escritor || '').split(':')[0];
+  if (!plugin) return null;
+  const registro = lerRegistro();
+  const ep = desabilitados();
+  for (const [chave, lista] of Object.entries(registro)) {
+    if (chave.split('@')[0] !== plugin || ep[chave] === false) continue;
+    for (const item of Array.isArray(lista) ? lista : []) {
+      if (!item || !item.installPath) continue;
+      const arq = path.join(item.installPath, 'skills', 'trabalhar', 'assets', 'check-gates.py');
+      if (fs.existsSync(arq)) return arq;
+    }
+  }
+  return null;
+}
+
+const INTERPRETADORES = [
+  { exe: 'python', pre: [] },
+  { exe: 'python3', pre: [] },
+  { exe: 'py', pre: ['-3'] },
+];
+
+function sonda(caminho, pre) {
+  const r = spawnSync(caminho, [...pre, '-c', 'import sys'], { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+  return !r.error && r.status === 0;
+}
+
+// Exit 0 aprova. Exit diferente de 0 com FALHOU no stdout reprova (2). Qualquer outra coisa tenta
+// o próximo interpretador; sem nenhum que sirva, sai 3 com o stderr do último.
+function validar(escritor, arquivos, flags) {
+  const script = acharValidador(escritor);
+  if (!script) {
+    return { status: 3, mensagem: `plugin ${String(escritor || '').split(':')[0] || '(sem escritor)'} ausente ou desabilitado: sem skills/trabalhar/assets/check-gates.py` };
+  }
+  let ultimo = '';
+  for (const { exe, pre } of INTERPRETADORES) {
+    const caminho = caminhoExecutavel(exe);
+    if (!sonda(caminho, pre)) continue;
+    const r = spawnSync(caminho, [...pre, script, ...flags, ...arquivos], {
+      encoding: 'utf8',
+      windowsHide: true,
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+      timeout: 120000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    if (r.error) {
+      ultimo = String(r.error.message);
+      continue;
+    }
+    if (r.status === 0) return { status: 0, mensagem: 'check-gates: aprovado' };
+    // O validador diz o arquivo na linha do FALHOU e os motivos nas seguintes: vai tudo.
+    if ((r.stdout || '').includes('FALHOU')) return { status: 2, mensagem: r.stdout.trim() };
+    ultimo = (r.stderr || '').trim();
+  }
+  return { status: 3, mensagem: `nenhum Python rodou o check-gates.py: ${ultimo || 'nenhum interpretador respondeu'}` };
+}
+
+// ---- Montagem por gate ----------------------------------------------------------------
+
+function chavesDe(dados, permitidas, gate) {
+  for (const k of Object.keys(dados)) {
+    if (!permitidas.includes(k)) throw new Falha(2, `chave desconhecida no --json de ${gate}: ${k}`);
+  }
+}
+
+function texto(obj, k, gate) {
+  const v = obj[k];
+  if (typeof v !== 'string' || !v.trim()) throw new Falha(2, `${gate}: campo ${k} obrigatorio (texto)`);
+  return v;
+}
+
+function inteiro(obj, k, gate) {
+  if (!Number.isInteger(obj[k])) throw new Falha(2, `${gate}: campo ${k} tem de ser inteiro`);
+  return obj[k];
+}
+
+function comandoEExit(dados, status, gate) {
+  chavesDe(dados, ['comando', 'exit'], gate);
+  const comando = texto(dados, 'comando', gate);
+  const exit = inteiro(dados, 'exit', gate);
+  if (status === 'ok' && exit !== 0) throw new Falha(2, `${gate} com ok exige exit 0`);
+  return { comando, exit };
+}
+
+function decisaoDe(d, exigir, ok) {
+  if (d === null || typeof d !== 'object' || Array.isArray(d)) throw new Falha(2, 'design: decisao tem de ser objeto');
+  const campos = ['escolha', 'alternativa_descartada', 'motivo', 'quem', 'prompt_id'];
+  chavesDe(d, campos, 'design.decisao');
+  const out = {};
+  for (const k of campos) if (d[k] !== undefined) out[k] = texto(d, k, 'design.decisao');
+  if (exigir) {
+    if (out.motivo === undefined) out.motivo = ok.trim(); // a frase do --ok vale como motivo quando o json não trouxe um
+    for (const k of ['escolha', 'alternativa_descartada', 'motivo', 'quem']) {
+      if (out[k] === undefined) throw new Falha(2, `design aprovado: decisao.${k} obrigatorio`);
+    }
+  }
+  return out;
+}
+
+function montarBlocked(status, dados, agora) {
+  if (status === 'aberto') {
+    chavesDe(dados, ['waiting_input'], 'blocked');
+    return { waiting_input: texto(dados, 'waiting_input', 'blocked'), since: agora };
+  }
+  chavesDe(dados, [], 'blocked');
+  return null; // limpo: a chave sai do arquivo
+}
+
+const GATES = new Map([
+  ['design', {
+    status: ['pendente', 'aprovado', 'reprovado'], owner: 'humano', aceitaOk: true,
+    montar({ status, dados, ok }) {
+      chavesDe(dados, ['doc', 'decisao'], 'design');
+      const campos = {};
+      if (dados.doc !== undefined) campos.doc = texto(dados, 'doc', 'design');
+      if (status === 'aprovado') {
+        exigeOk(ok, 'design');
+        if (dados.decisao === undefined) throw new Falha(2, 'design aprovado exige decisao no --json');
+      }
+      if (dados.decisao !== undefined) campos.decisao = decisaoDe(dados.decisao, status === 'aprovado', ok);
+      return { campos, aprovacao: status === 'aprovado' ? ok.trim() : null };
+    },
+  }],
+  ['verify', {
+    status: ['pendente', 'aprovado', 'reprovado'], owner: 'humano', aceitaOk: true,
+    montar({ status, dados, ok }) {
+      chavesDe(dados, [], 'verify');
+      if (status === 'aprovado') exigeOk(ok, 'verify');
+      return { campos: {}, aprovacao: status === 'aprovado' ? ok.trim() : null };
+    },
+  }],
+  ['plan', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ dados }) {
+      chavesDe(dados, ['file'], 'plan');
+      return { campos: { file: texto(dados, 'file', 'plan') } };
+    },
+  }],
+  ['ambiente', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ dados }) {
+      chavesDe(dados, ['tipo', 'url', 'justificativa', 'stack', 'empresa', 'hydrated_from'], 'ambiente');
+      const tipo = dados.tipo;
+      if (tipo !== 'sandbox' && tipo !== 'cliente') throw new Falha(2, 'ambiente: tipo tem de ser sandbox ou cliente');
+      const campos = { tipo };
+      if (tipo === 'cliente') {
+        if (dados.stack !== undefined) throw new Falha(2, 'ambiente cliente nao recebe stack');
+        campos.url = texto(dados, 'url', 'ambiente');
+        campos.justificativa = texto(dados, 'justificativa', 'ambiente');
+      } else {
+        if (dados.url !== undefined || dados.justificativa !== undefined) throw new Falha(2, 'ambiente sandbox nao recebe url nem justificativa');
+        campos.stack = texto(dados, 'stack', 'ambiente');
+      }
+      for (const k of ['empresa', 'hydrated_from']) if (dados[k] !== undefined) campos[k] = texto(dados, k, 'ambiente');
+      return { campos };
+    },
+  }],
+  ['lint', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ status, dados, raiz, conducao }) {
+      exigeExclusivo(raiz, conducao, 'lint');
+      return { campos: comandoEExit(dados, status, 'lint') };
+    },
+  }],
+  ['compile', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina', ambiente: true,
+    montar({ status, dados, raiz, conducao }) {
+      exigeExclusivo(raiz, conducao, 'compile');
+      return { campos: comandoEExit(dados, status, 'compile') };
+    },
+  }],
+  ['code_review', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ dados, raiz, conducao }) {
+      exigeExclusivo(raiz, conducao, 'code_review');
+      chavesDe(dados, ['agente'], 'code_review');
+      return { campos: { agente: texto(dados, 'agente', 'code_review') } };
+    },
+  }],
+  ['spec_review', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ dados }) {
+      chavesDe(dados, ['agente'], 'spec_review');
+      return { campos: { agente: texto(dados, 'agente', 'spec_review') } };
+    },
+  }],
+  ['deploy', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina', ambiente: true,
+    montar({ status, dados }) {
+      chavesDe(dados, ['validated'], 'deploy');
+      if (dados.validated !== undefined && typeof dados.validated !== 'boolean') throw new Falha(2, 'deploy: validated tem de ser true ou false');
+      if (status === 'ok' && dados.validated !== true) throw new Falha(2, 'deploy com ok exige validated: true');
+      return { campos: dados.validated === undefined ? {} : { validated: dados.validated } };
+    },
+  }],
+  ['tests_unit', {
+    status: ['ok', 'pendente', 'reprovado', 'dispensado'], owner: 'maquina',
+    montar({ status, dados, raiz, dev }) {
+      if (status === 'dispensado') {
+        chavesDe(dados, [], 'tests_unit');
+        if (semProbat(raiz) !== 'sim') throw new Falha(2, 'tests_unit dispensado so vale com sem_probat sim');
+        return {
+          campos: {
+            dispensa: {
+              dev,
+              categoria: 'outro',
+              motivo: 'sem PROBAT por decisão do dev',
+              tentativa: 'nenhuma: PROBAT não usado por decisão do dev',
+              registrado_em: hoje(),
+            },
+          },
+        };
+      }
+      chavesDe(dados, ['evidencia'], 'tests_unit');
+      if (status === 'ok') return { campos: { evidencia: texto(dados, 'evidencia', 'tests_unit') } };
+      return { campos: dados.evidencia === undefined ? {} : { evidencia: texto(dados, 'evidencia', 'tests_unit') } };
+    },
+  }],
+  ['qa_e2e', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ raiz, slug, dados }) {
+      chavesDe(dados, ['url'], 'qa_e2e');
+      escanearEvidencias(raiz, caminhoDoc('evidencias', slug, { raiz }));
+      return { campos: dados.url === undefined ? {} : { url: texto(dados, 'url', 'qa_e2e') } };
+    },
+  }],
+  ['evidence', {
+    status: ['ok', 'pendente', 'reprovado'], owner: 'maquina',
+    montar({ status, dados, raiz, slug }) {
+      chavesDe(dados, ['url', 'steps_without_print'], 'evidence');
+      const url = texto(dados, 'url', 'evidence');
+      const steps = inteiro(dados, 'steps_without_print', 'evidence');
+      if (steps < 0) throw new Falha(2, 'evidence: steps_without_print nao pode ser negativo');
+      const pasta = caminhoDoc('evidencias', slug, { raiz });
+      const prints = escanearEvidencias(raiz, pasta);
+      if (status === 'ok' && prints === 0) throw new Falha(2, `evidence ok exige ao menos um print em ${pasta}`);
+      return { campos: { url, steps_without_print: steps, prints } };
+    },
+  }],
+]);
+
+// ---- Operações ------------------------------------------------------------------------
+
+function gravar(opcoes = {}) {
+  const { raiz, slug, gate, status, ok, ambiente } = opcoes;
+  let tmp = null;
+  try {
+    checarSlug(slug);
+    if (gate === undefined) throw new Falha(1, '--gate obrigatorio');
+    if (!GATES.has(gate) && gate !== 'blocked') {
+      throw new Falha(1, `gate desconhecido: ${gate}. aceitos: ${[...GATES.keys(), 'blocked'].join(', ')}`);
+    }
+    if (status === undefined) throw new Falha(1, '--status obrigatorio');
+    const dados = lerJson(opcoes.json);
+    const conducao = estadoConduzido(raiz, slug);
+    const alvoRel = comRecusa(() => caminhoDoc('gates', slug, { raiz }));
+    const alvo = comRecusa(() => destinoDentro(raiz, alvoRel));
+    const agora = new Date().toISOString();
+
+    const candidato = { ...lerGatesAtual(alvo) };
+    candidato.schema_version = SCHEMA_VERSION;
+    candidato.slug = slug;
+    if (typeof conducao.branch === 'string' && conducao.branch) candidato.branch = conducao.branch;
+
+    let aprovacao = null;
+    if (gate === 'blocked') {
+      if (ok !== undefined || ambiente !== undefined) throw new Falha(1, 'blocked nao recebe --ok nem --ambiente');
+      if (status !== 'aberto' && status !== 'limpo') throw new Falha(2, 'blocked aceita so aberto ou limpo');
+      const valor = montarBlocked(status, dados, agora);
+      if (valor === null) delete candidato.blocked;
+      else candidato.blocked = valor;
+    } else {
+      const spec = GATES.get(gate);
+      if (!spec.status.includes(status)) {
+        throw new Falha(2, `status ${status} nao aceito em ${gate}: aceitos ${spec.status.join(', ')}`);
+      }
+      if (ok !== undefined) {
+        if (!spec.aceitaOk) throw new Falha(1, '--ok so vale para design e verify');
+        if (status !== 'aprovado') throw new Falha(2, '--ok so vale com status aprovado');
+      }
+      if (ambiente !== undefined && !spec.ambiente) throw new Falha(1, '--ambiente so vale para compile e deploy');
+      if (spec.ambiente) {
+        if (ambiente === undefined) throw new Falha(1, `${gate} exige --ambiente <nome>`);
+        exigeAmbiente(raiz, slug, ambiente);
+      }
+      const dev = devDoGit(raiz);
+      const resultado = spec.montar({ status, dados, ok, raiz, slug, conducao, dev });
+      aprovacao = resultado.aprovacao || null;
+      candidato[gate] = { status, at: agora, by: dev, owner: spec.owner, ...resultado.campos };
+    }
+
+    const conteudo = JSON.stringify(candidato, null, 2) + '\n';
+    tmp = `${alvo}.${process.pid}.${Date.now()}.tmp`;
+    try {
+      fs.mkdirSync(path.dirname(alvo), { recursive: true });
+      fs.writeFileSync(tmp, conteudo, 'utf8');
+    } catch (e) {
+      throw new Falha(3, `nao foi possivel escrever o candidato ao lado de ${alvoRel}: ${e.code || e.message}`);
+    }
+    const validacao = validar(conducao.escritor, [tmp], []);
+    validacao.mensagem = validacao.mensagem.split(tmp).join(alvoRel);
+    if (validacao.status !== 0) recusar(validacao);
+    try {
+      fs.renameSync(tmp, alvo);
+    } catch (e) {
+      throw new Falha(3, `nao foi possivel trocar ${alvoRel}: ${e.code || e.message}`);
+    }
+    tmp = null;
+    if (aprovacao !== null) {
+      const reg = lerRegistroConducao(raiz, slug);
+      reg.aprovacoes.push({ gate, frase: aprovacao, data: agora });
+      escreverRegistroConducao(raiz, slug, reg);
+    }
+    const aviso = gate === 'evidence' && status === 'ok' ? ' (print se confere a olho antes do commit)' : '';
+    return { status: 0, mensagem: `gravado: ${gate}=${status} em ${alvoRel}${aviso}` };
+  } catch (e) {
+    if (e instanceof Falha) return { status: e.status, mensagem: e.message };
+    throw e;
+  } finally {
+    if (tmp !== null) {
+      try {
+        fs.rmSync(tmp, { force: true });
+      } catch {
+        // limpeza do temporário: se falhar, o arquivo do alvo já está intacto
+      }
+    }
+  }
+}
+
+function lerGatesAtual(alvo) {
+  let texto;
+  try {
+    texto = fs.readFileSync(alvo, 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return {};
+    throw new Falha(3, `nao foi possivel ler o gates.json: ${e.code || e.message}`);
+  }
+  let obj;
+  try {
+    obj = JSON.parse(texto);
+  } catch {
+    throw new Falha(2, 'gates.json existente nao e JSON valido: nao foi tocado');
+  }
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw new Falha(2, 'gates.json existente nao e objeto: nao foi tocado');
+  return obj;
+}
+
+function conferir(opcoes = {}) {
+  try {
+    const { raiz, slug, pronto } = opcoes;
+    checarSlug(slug);
+    const conducao = estadoConduzido(raiz, slug);
+    const alvoRel = comRecusa(() => caminhoDoc('gates', slug, { raiz }));
+    const alvo = path.join(raiz, alvoRel);
+    if (!fs.existsSync(alvo)) throw new Falha(2, `${alvoRel} ausente: nada para conferir`);
+    const v = validar(conducao.escritor, [alvo], pronto ? ['--pronto-para-subir', '--exige-tests-unit'] : []);
+    if (v.status !== 0) return { status: v.status, mensagem: v.mensagem };
+    return { status: 0, mensagem: pronto ? `conferido: ${alvoRel} pronto para subir` : `conferido: ${alvoRel} aprovado` };
+  } catch (e) {
+    if (e instanceof Falha) return { status: e.status, mensagem: e.message };
+    throw e;
+  }
+}
+
+function autorizar(opcoes = {}) {
+  try {
+    const { raiz, slug, ambiente, ok } = opcoes;
+    checarSlug(slug);
+    if (ambiente === undefined || ambiente === '') throw new Falha(1, '--ambiente obrigatorio');
+    if (typeof ok !== 'string' || !ok.trim()) throw new Falha(1, '--ok obrigatorio: a frase literal do dev');
+    const nome = normal(ambiente);
+    if (!RE_NOME_AMBIENTE.test(nome)) throw new Falha(2, 'nome de ambiente so com letras, digitos, _, . e -');
+    estadoConduzido(raiz, slug);
+    const reg = lerRegistroConducao(raiz, slug);
+    if (!reg.ambientes.some((a) => a && a.nome === nome)) {
+      reg.ambientes.push({ nome, frase: ok.trim(), data: hoje() });
+      escreverRegistroConducao(raiz, slug, reg);
+    }
+    return { status: 0, mensagem: `autorizado: ambiente ${nome} neste fluxo, ate o fim da demanda` };
+  } catch (e) {
+    if (e instanceof Falha) return { status: e.status, mensagem: e.message };
+    throw e;
+  }
+}
+
+function ambiente(opcoes = {}) {
+  try {
+    const { raiz, slug, nome } = opcoes;
+    checarSlug(slug);
+    if (nome === undefined || normal(nome) === '') throw new Falha(1, '--nome obrigatorio');
+    estadoConduzido(raiz, slug);
+    const classe = classificarAmbiente(raiz, slug, nome);
+    if (classe === null) throw new Falha(2, `ambiente ${normal(nome)} e de cliente: sem ok proprio. Use autorizar antes de compilar ou publicar nele`);
+    return { status: 0, mensagem: `ambiente ${normal(nome)}: ${classe === 'proprio' ? 'proprio (lista local)' : 'autorizado neste fluxo'}` };
+  } catch (e) {
+    if (e instanceof Falha) return { status: e.status, mensagem: e.message };
+    throw e;
+  }
+}
+
+// ---- CLI ------------------------------------------------------------------------------
+
+function lerFlags(resto) {
+  const f = {};
+  for (let i = 0; i < resto.length; i++) {
+    const t = resto[i];
+    if (!t.startsWith('--')) throw new Falha(1, `argumento solto: ${t}`);
+    const nome = t.slice(2);
+    if (FLAGS_BOOLEANAS.has(nome)) {
+      f[nome] = true;
+      continue;
+    }
+    if (!FLAGS_COM_VALOR.has(nome)) throw new Falha(1, `flag desconhecida: ${t}`);
+    const v = resto[i + 1];
+    if (v === undefined || v.startsWith('--')) throw new Falha(1, `${t} sem valor`);
+    f[nome] = v;
+    i++;
+  }
+  return f;
+}
+
+function principal(argv) {
+  const [sub, ...resto] = argv;
+  try {
+    if (!SUBCOMANDOS.includes(sub)) {
+      throw new Falha(1, `uso: gates-time.cjs <${SUBCOMANDOS.join('|')}> [flags]`);
+    }
+    const f = lerFlags(resto);
+    const raiz = path.resolve(f.raiz || process.cwd());
+    if (sub === 'gravar') return gravar({ raiz, slug: f.slug, gate: f.gate, status: f.status, json: f.json, ambiente: f.ambiente, ok: f.ok });
+    if (sub === 'conferir') return conferir({ raiz, slug: f.slug, pronto: f.pronto === true });
+    if (sub === 'autorizar') return autorizar({ raiz, slug: f.slug, ambiente: f.ambiente, ok: f.ok });
+    return ambiente({ raiz, slug: f.slug, nome: f.nome });
+  } catch (e) {
+    if (e instanceof Falha) return { status: e.status, mensagem: e.message };
+    throw e;
+  }
+}
+
+if (require.main === module) {
+  const r = principal(process.argv.slice(2));
+  if (r.status === 0) console.log(r.mensagem);
+  else console.error(r.mensagem);
+  process.exit(r.status);
+}
+
+module.exports = { gravar, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };
