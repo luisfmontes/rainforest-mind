@@ -484,6 +484,7 @@ depois do bloco
 
 - item um
 - item dois
+prova: `CAMPO-DE-TESTE`
 
 ### 2. Tarefa seguinte [tipo: implementar]
 atende: D2
@@ -492,6 +493,14 @@ depende de: nenhuma
 mutacao: n/a
   motivo: fixture
 pronto quando: a segunda tarefa existe
+
+### 3. Tarefa terceira [tipo: implementar]
+atende: D3
+arquivos: `cliente-a/Fontes/SALDO.prw`
+depende de: nenhuma
+mutacao: n/a
+  motivo: fixture
+pronto quando: a terceira tarefa existe
 PLANO
 rodar gerar --slug "$S" --raiz "$R13"
 igual "criterio longo: gerar exit 0" "0" "$rc"
@@ -501,7 +510,11 @@ igual "criterio com bloco de codigo: a linha de codigo entra" "1" "$(grep -cF 'P
 igual "criterio depois do bloco: o texto seguinte entra" "1" "$(grep -cF 'depois do bloco' "$A13")"
 igual "lista depois de linha em branco: o segundo item entra" "1" "$(grep -cF 'item dois' "$A13")"
 igual "lista depois de linha em branco: o primeiro item entra" "1" "$(grep -cF 'item um' "$A13")"
-igual "criterio nao engole a tarefa seguinte" "1" "$(grep -cF '### T1 — Tarefa seguinte' "$A13")"
+igual "criterio nao engole a tarefa seguinte: a tarefa seguinte tem a propria linha" "1" "$(grep -cF '### T1 — Tarefa seguinte' "$A13")"
+igual "criterio nao engole a tarefa seguinte: a linha Pronto quando da T0 nao traz o titulo dela" "0" "$(grep -F 'Pronto quando' "$A13" | grep -c 'Tarefa seguinte')"
+igual "criterio nao engole o campo depois da lista: prova: nao entra no criterio" "0" "$(grep -c 'CAMPO-DE-TESTE' "$A13")"
+igual "criterio da tarefa 2, colado no cabecalho da 3, nao engole a 3" "0" "$(grep -F 'Pronto quando' "$A13" | grep -c 'Tarefa terceira')"
+igual "a tarefa 3 existe com a propria linha de titulo" "1" "$(grep -cF '### T2 — Tarefa terceira' "$A13")"
 rodar conferir --slug "$S" --raiz "$R13"
 igual "conferir aceita o que gerar grava (criterio longo): exit 0" "0" "$rc"
 
