@@ -212,7 +212,7 @@ conducao: referencia <caminho absoluto de skills/executar/references/repo-conduz
 - Repositório não conduzido: nenhuma linha `conducao:`, saída idêntica à de hoje.
 
 ### 5. Escritor único do gates.json [tipo: implementar]
-atende: D12, D13, D14, D15
+atende: D12, D13, D14, D15, D22
 arquivos: `scripts/gates-time.cjs`, `scripts/testa-gates-time.sh`, `test/fixtures/territorio/check-gates-falso.py`, `scripts/conferir-publicacao.cjs`
 depende de: 2, 4
 busca:
@@ -264,7 +264,7 @@ Subcomandos e regras:
 - Ambiente (D15): nome que não está em `ambientes_proprios` é de cliente e `compile` ou `deploy` nele sai 2 até existir ok. `autorizar --slug --ambiente <nome> --ok '<frase literal do Luís>'` grava em `docs/rainforest/conducao/<slug>.json`, vale até o fim da demanda e só para aquele nome. `ambiente --slug --nome <nome>` responde antes de compilar: exit 0 próprio ou autorizado, exit 2 cliente sem ok.
 - `tests_unit --status dispensado` só com `sem_probat: sim`; o script monta a dispensa com `categoria: "outro"`, `motivo: "sem PROBAT por decisão do dev"`, `tentativa: "nenhuma: PROBAT não usado por decisão do dev"`, `dev` do `git config user.name` e `registrado_em` do dia. `sem_probat` nunca respondido sai 3 com o comando que grava a resposta.
 - `design` e `verify` com status `aprovado` exigem `--ok '<frase literal>'`; `design` exige também `decisao` completa no `--json`.
-- Evidência em texto dentro de `<slug>-evidencias/` que case com os padrões `credencial` ou `chave-conhecida` de `conferir-publicacao.cjs` (os outros, como e-mail e telefone, não contam aqui), ou que traga cabeçalho `Authorization` com valor não mascarado (`Basic` ou `Bearer` seguido de algo diferente de `***` ou `<...>`), recusa `qa_e2e` e `evidence`, com arquivo e linha e sem ecoar o valor. A bateria monta a credencial falsa em execução, por junção de pedaços, para o fonte dela não ser recusado pelo conferidor. Imagem não é lida: a saída lembra que print se confere a olho.
+- Evidência em texto dentro de `<slug>-evidencias/` que case com os padrões `credencial` ou `chave-conhecida` de `conferir-publicacao.cjs` (os outros, como e-mail e telefone, não contam aqui), ou que traga cabeçalho `Authorization` com valor não mascarado (`Basic` ou `Bearer` seguido de algo diferente de `***` ou `<...>`), recusa `qa_e2e` e `evidence`, com arquivo e linha e sem ecoar o valor. A bateria monta a credencial falsa em execução, por junção de pedaços, para o fonte dela não ser recusado pelo conferidor. Cookie de sessão, URL com login e `curl` com dado de login sem máscara recusam do mesmo jeito; o limite do que o filtro cobre é a D22. Valor mascarado passa em qualquer dessas formas. Imagem não é lida: a saída lembra que print se confere a olho.
 - `conferir --slug [--pronto]` só roda o validador; `--pronto` acrescenta `--pronto-para-subir --exige-tests-unit`.
 - `gravar` e `conferir` sem estado conduzido: exit 2. Sem o plugin, sem Python, sem o validador, ou validador que não executa: exit 3 com o que falta e o arquivo intacto. Nunca instala.
 
@@ -444,7 +444,7 @@ Casos:
 - Repositório protheus sem mapa continua recusado como hoje; repositório comum continua igual.
 
 ### 10. marcar grava os gates e cobra o plano do time [tipo: implementar]
-atende: D4, D10, D13, D14, D20
+atende: D4, D10, D13, D14, D20, D23
 arquivos: `scripts/estado.cjs`, `scripts/testa-marcar-conduzido.sh`
 depende de: 6, 8, 9
 busca:
@@ -521,7 +521,7 @@ Ler antes: decisão D16; `resolver` em `hooks/lib/estagio-ativo.cjs`; `raizComEs
 Não mudam, e a bateria mede: a portaria, porque quem despacha é a sessão, no worktree dela; o `veredito-revisor`, que já procura nos outros worktrees; branch de agente que não casa com slug nenhum (`worktree-agent-…`), que segue sem estágio; repositório com o estado versionado, em que o cwd já tem a pasta e nada é procurado fora. Dois worktrees com fluxos diferentes abertos: vale o do slug que casa, nunca o primeiro achado.
 
 ### 13. Referência do repositório conduzido e ponteiros nas skills [tipo: docs]
-atende: D4, D13, D14, D15, D16
+atende: D4, D13, D14, D15, D16, D22, D23
 arquivos: `skills/executar/references/repo-conduzido.md`, `skills/executar/SKILL.md`, `skills/plano/SKILL.md`, `skills/fechar/SKILL.md`, `skills/brainstorm/SKILL.md`, `scripts/contrato-plugin-codex.cjs`
 depende de: 4, 10, 11
 mutacao: n/a

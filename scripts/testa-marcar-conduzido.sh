@@ -335,7 +335,7 @@ m "$A" $S fechar ok
 [ $rc = 0 ] && ! tem 'aviso: a aprovação'; caso "verify novo do dev sobre o codigo novo: fechar passa" $?
 cp "$SBP/est-novo" "$EST"; muda_json "$A/docs/rainforest/conducao/$S.json" 'for (const a of o.aprovacoes) delete a.head'
 m "$A" $S fechar ok
-[ $rc = 0 ] && tem "aprovação do 'verify' não tem commit gravado"; caso "registro sem o commit da aprovacao: avisa e passa" $?
+[ $rc = 2 ] && tem "aprovação do 'verify' não tem commit gravado" && tem 'grave o verify com a nova frase do dev'; caso "registro sem o commit da aprovacao (outra maquina): fechar sai 2" $?
 cp "$SBP/est-novo" "$EST"; cp "$SBP/reg" "$A/docs/rainforest/conducao/$S.json"
 m "$A" $S fechar ok
 [ $rc = 0 ]; caso "fechar ok com verify aprovado e commits so do time" $?

@@ -43,7 +43,8 @@ const RE_REFERENCIA = /^(?:\$[A-Z_][A-Z0-9_]*|\$\{(?:[Ee][Nn][Vv]:)?[A-Za-z_]\w*
 // O usuário de usuario:senha; o de $env:NOME tem dois-pontos dentro dele.
 const RE_USUARIO = /^(?:\$env:\w+:|\$\{env:\w+\}:|[^:]*:)/i;
 // O login acaba no último arroba antes da barra e não atravessa aspa, ? nem #.
-const RE_URL_COM_LOGIN = /:\/\/([^\s/"'`?#]+)@/g;
+// Senha com `?` ou `#` conta; porta seguida deles (`http://h:80?a=b@c`) e query não são login.
+const RE_URL_COM_LOGIN = /:\/\/([^\s/"'`?#]+|[^\s/"'`?#:]*:(?!\d+[?#]|[^\s/"'`]*[?#][\w.-]*=)[^\s/"'`]+)@/g;
 // Usuário com cara de token de API: em token: (senha vazia) o segredo é o próprio usuário.
 const RE_USUARIO_TOKEN = /^(?=.*\d)(?=.*[a-z])[\w.-]{16,}$/i;
 // Opções do curl que levam segredo, por tipo: login (usuario:senha), cookie (a=b) e token inteiro.
@@ -77,7 +78,9 @@ const RE_ENTRE_SET_COOKIES = /(?:\\[rn]|,\s*)(?=[^\s=;,"'\\]+=)/;
 const ORCAMENTO_DA_LINHA = 8 * 1024 * 1024;
 const LEITURA_MINIMA = 256;
 // Atributos de Set-Cookie que não são valor de cookie.
-const ATRIBUTOS_COOKIE = new Set(['path', 'domain', 'expires', 'max-age', 'maxage', 'samesite', 'secure', 'httponly', 'priority']);
+const ATRIBUTOS_COOKIE = new Set(['path', 'domain', 'expires', 'max-age', 'maxage', 'samesite', 'secure', 'httponly', 'priority', 'partitionkey']);
+// Chave de credencial com o valor mascarado (senha: ***, "token":"<redigido>"), nas chaves do conferidor.
+const RE_CHAVE_MASCARADA = /\b(?:(?:access|auth|refresh|api)[_-]?token|bearer|senha|password|api[_-]?key|apikey|secret|token|authorization)\\*["']?\s*[:=]\s*\\*["']?(\*{3,}|<[^<>\n]*>)(?=\\*["']|[\s,;&})\]]|$)/gi;
 const RE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const RE_NOME_AMBIENTE = /^[a-z0-9_.-]+$/;
 const FLAGS_COM_VALOR = new Set(['slug', 'gate', 'status', 'json', 'ambiente', 'ok', 'nome', 'raiz']);
@@ -343,6 +346,7 @@ function cookieSemMascara(valor, set) {
     if (eq < 0 && !pareceValor(t)) continue;
     const nome = (eq >= 0 ? t.slice(0, eq) : t).trim().toLowerCase();
     if (ATRIBUTOS_COOKIE.has(nome)) continue;
+    if (eq < 0 && /^System\.[\w.]+$/.test(t)) continue; // tipo do .NET que o PowerShell mostra no lugar do valor
     const v = semAspas(eq >= 0 ? t.slice(eq + 1) : t).trim();
     if (v !== '' && !mascarado(v)) return true;
   }
@@ -354,19 +358,33 @@ function cookieSemMascara(valor, set) {
 // dos atributos de cookie. Lista que não fecha se lê até o fim do trecho.
 function textosDaLista(resto) {
   const textos = [];
+  const peca = /["']|[\w$-]+|[[\]{},]/g;
   const chaveDeObjeto = /\s*:/y;
+  // Aspa que não fecha também não fecha nas posições seguintes: procurar de novo a cada uma é quadrático.
+  const string = { '"': /"(?:\\.|[^"\\])*"/y, "'": /'(?:\\.|[^'\\])*'/y };
   let aberto = 0;
   let chave = '';
-  for (const m of resto.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[\w$-]+|[[\]{},]/g)) {
-    if (/^[[{]/.test(m[0])) aberto++;
-    else if (/^[\]}]/.test(m[0]) && --aberto === 0) break;
-    if (/^[[\]{},]/.test(m[0])) { chave = ''; continue; }
-    const texto = semAspas(m[0]);
-    chaveDeObjeto.lastIndex = m.index + m[0].length;
+  for (let m = peca.exec(resto); m; m = peca.exec(resto)) {
+    let lido = m[0];
+    if (lido === '"' || lido === "'") {
+      if (!string[lido]) continue;
+      string[lido].lastIndex = m.index;
+      const s = string[lido].exec(resto);
+      if (!s) { string[lido] = null; continue; }
+      lido = s[0];
+      peca.lastIndex = m.index + lido.length;
+    }
+    if (/^[[{]/.test(lido)) aberto++;
+    else if (/^[\]}]/.test(lido) && --aberto === 0) break;
+    if (/^[[\]{},]/.test(lido)) { chave = ''; continue; }
+    const texto = semAspas(lido);
+    chaveDeObjeto.lastIndex = m.index + lido.length;
     if (chaveDeObjeto.test(resto)) { chave = texto.trim().toLowerCase(); continue; }
-    // Palavra sem aspas que não é chave é true, null ou número. O valor de um campo vai com o nome dele.
-    if (/^["']/.test(m[0]) && chave !== 'name' && !ATRIBUTOS_COOKIE.has(chave)) {
-      textos.push(chave && !texto.includes('=') ? `${chave}=${texto}` : texto);
+    // Palavra sem aspas que não é chave é true, null ou número. O valor de um campo vai com o nome
+    // dele, e fora de "value" só conta quando parece segredo ("type":"session" é configuração).
+    if (/^["']/.test(lido) && chave !== 'name' && !ATRIBUTOS_COOKIE.has(chave)) {
+      if (!chave || texto.includes('=')) textos.push(texto);
+      else if (chave === 'value' || pareceValor(texto)) textos.push(chave + '=' + texto);
     }
     chave = '';
   }
@@ -383,8 +401,8 @@ function valoresDeCookie(resto, abre, fecha, barras, limiteDaLista, set) {
   if (fecha) {
     if (RE_JSON_SEM_TEXTO.test(resto)) return [];
     if (resto[0] === '[') return textosDaLista(resto.slice(0, limiteDaLista));
-    const strings = linha.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g) || [];
-    return strings.length && /^["']/.test(linha) ? [semAspas(strings[0])] : [linha.split(/[,}]/, 1)[0]];
+    const string = /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/.exec(linha);
+    return [string ? semAspas(string[0]) : linha.split(/[,}]/, 1)[0]];
   }
   if (!abre) {
     const solta = linha[0] === '{' ? linha.slice(1).replace(/\}\s*$/, '') : linha;
@@ -495,7 +513,7 @@ function semMascaraNaLeitura(texto) {
   // A continuação vira espaços do mesmo tamanho: o comando fica numa linha e as posições não mudam.
   const juntado = texto.replace(/[\\`^][^\S\r\n]*(?:\r\n|\r|\n)/g, (m) => ' '.repeat(m.length));
   for (const l of juntado.matchAll(/[^\r\n]+/g)) {
-    const curls = [...l[0].matchAll(/\bcurl\b/gi)];
+    const curls = [...l[0].matchAll(/\bcurl\b(?!:\s)/gi)];
     for (const m of curls) {
       const de = m.index + m[0].length;
       const motivo = curlSemMascara(l[0].slice(de, de + leituraPor(curls.length)));
@@ -535,7 +553,20 @@ function semMascaraNaLeitura(texto) {
   return achados;
 }
 
-// Tira da linha o Authorization com valor mascarado, a forma pedida ao dev, e diz se sobrou um sem
+// Tira a chave de credencial com o valor mascarado: é a forma que a própria recusa pede. O conferidor
+// lê até o próximo espaço, e o que segue a máscara no JSON compacto viraria parte do valor. Fica quando
+// a palavra seguinte tem letra e dígito de segredo ("senha: *** abc12345").
+function tirarMascarados(linha) {
+  const seguinte = /["']?[^\S\n]+(\S+)/y;
+  return linha.replace(RE_CHAVE_MASCARADA, (inteiro, valor, pos) => {
+    if (!mascarado(valor)) return inteiro;
+    seguinte.lastIndex = pos + inteiro.length;
+    const palavra = (seguinte.exec(linha) || [])[1] || '';
+    return !/[:=]/.test(palavra) && palavra.length >= 8 && /\d/.test(palavra) && /[a-z]/i.test(palavra) ? inteiro : ' ';
+  });
+}
+
+// Tira da linha o que está mascarado, Authorization ou outra chave de credencial, e diz se sobrou um sem
 // máscara (texto do achado) ou null. O resto da linha volta para o conferidor.
 function separarAuth(linha) {
   let motivo = null;
@@ -546,7 +577,7 @@ function separarAuth(linha) {
     motivo = 'Authorization sem mascara';
     return inteiro;
   });
-  return { resto, semMascara: motivo };
+  return { resto: tirarMascarados(resto), semMascara: motivo };
 }
 
 // Todo texto que entra no gates.json ou no registro passa pelo conferidor de credencial.
@@ -859,10 +890,12 @@ const GATES = new Map([
   ['deploy', {
     status: ['ok', 'pendente', 'reprovado'], owner: 'maquina', ambiente: true,
     montar({ status, dados }) {
-      chavesDe(dados, ['validated'], 'deploy');
+      chavesDe(dados, ['validated', 'patch'], 'deploy');
       if (dados.validated !== undefined && typeof dados.validated !== 'boolean') throw new Falha(2, 'deploy: validated tem de ser true ou false');
       if (status === 'ok' && dados.validated !== true) throw new Falha(2, 'deploy com ok exige validated: true');
-      return { campos: dados.validated === undefined ? {} : { validated: dados.validated } };
+      const campos = dados.validated === undefined ? {} : { validated: dados.validated };
+      if (dados.patch !== undefined) campos.patch = texto(dados, 'patch', 'deploy');
+      return { campos };
     },
   }],
   ['tests_unit', {
@@ -915,19 +948,29 @@ const GATES = new Map([
   }],
 ]);
 
-// O que o time já registrou e este escritor não pede sobrevive à regravação do gate.
-const DO_TIME = {
-  design: ['doc', 'fontes', 'decisao'],
-  verify: ['doc'],
-  tests_unit: ['relatorio'],
-  ambiente: ['empresa', 'hydrated_from'],
+// O que este escritor produz em cada gate, refeito a cada gravação. O resto é do time e fica.
+const COMUNS = ['status', 'at', 'by', 'owner'];
+const PRODUZIDOS = {
+  plan: ['file'],
+  lint: ['comando', 'exit'],
+  compile: ['comando', 'exit'],
+  code_review: ['agente'],
+  spec_review: ['agente'],
+  deploy: ['validated'],
+  tests_unit: ['evidencia', 'dispensa'],
+  qa_e2e: ['url'],
+  evidence: ['url', 'steps_without_print', 'prints'],
+  ambiente: ['tipo', 'stack', 'url', 'justificativa'],
 };
 
-// A hidratação é do ambiente em que foi feita: em outro tipo, pilha ou endereço ela não vale.
+// A hidratação é do ambiente em que foi feita: em outro tipo, pilha ou endereço ela não vale. O
+// relatório de teste também não atravessa a dispensa.
 function camposDoTime(gate, anterior, campos) {
-  if (!DO_TIME[gate] || !anterior || typeof anterior !== 'object') return {};
+  if (!anterior || typeof anterior !== 'object' || Array.isArray(anterior)) return {};
   if (gate === 'ambiente' && ['tipo', 'stack', 'url'].some((k) => anterior[k] !== campos[k])) return {};
-  return Object.fromEntries(DO_TIME[gate].filter((k) => anterior[k] !== undefined).map((k) => [k, anterior[k]]));
+  if (gate === 'tests_unit' && (anterior.dispensa || campos.dispensa)) return {};
+  const refeitos = [...COMUNS, ...(PRODUZIDOS[gate] || [])];
+  return Object.fromEntries(Object.entries(anterior).filter(([k]) => !refeitos.includes(k)));
 }
 
 // ---- Operações ------------------------------------------------------------------------

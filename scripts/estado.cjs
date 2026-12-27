@@ -2229,7 +2229,7 @@ function exigirVerifyAprovado(slug) {
 
 // A aprovação do `verify` vale para o código que o dev viu. Refazer revisar e verificar sem reabrir
 // não tira o gate, então o fechar compara o commit da aprovação com o alvo. O commit mora no
-// registro local da condução: sem ele (outra máquina), avisa e segue.
+// registro local da condução: sem ele (outra máquina), não dá para comparar, e a conferência se refaz.
 function exigirVerifyDoCodigoAtual(slug, estado, alvo) {
   let head = null;
   try {
@@ -2238,8 +2238,10 @@ function exigirVerifyDoCodigoAtual(slug, estado, alvo) {
     // registro ilegível conta como sem commit gravado
   }
   if (!head) {
-    console.error("aviso: a aprovação do 'verify' não tem commit gravado nesta máquina: não dá para conferir se o código mudou depois dela.");
-    return;
+    recusarMarcar(2, [
+      "RECUSADO: a aprovação do 'verify' não tem commit gravado nesta máquina: não dá para conferir se o código mudou depois dela.",
+      'Peça a conferência de novo e grave o verify com a nova frase do dev.',
+    ].join('\n'));
   }
   const mudou = arquivosDeCodigoDesde(head, slug, estado, alvo);
   if (mudou.length) {
@@ -3772,7 +3774,10 @@ function main() {
           process.exit(2);
         }
       }
-      if (estagio === 'fechar' && estado.conducao) exigirVerifyDoCodigoAtual(slug, estado, alvoDoCodigo);
+      if (estagio === 'fechar' && estado.conducao) {
+        exigirVerifyAprovado(slug);
+        exigirVerifyDoCodigoAtual(slug, estado, alvoDoCodigo);
+      }
       // Contrato de veredito (D3, D6 — Tarefa 5): 'ok' so fecha 'revisar' se
       // a janela armada pelo ultimo 'exigir --estagio revisar' existir e for
       // toda 'ok'. Roda DEPOIS do backstop de mutacao (mesma ordem: as duas

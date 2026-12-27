@@ -2422,8 +2422,10 @@ function barrarExtensaoExclusiva(alvos) {
   const conducoes = new Map();
   for (const alvo of alvos) {
     if (typeof alvo.dir !== "string") continue;
-    // `~` e `~/x` sao a pasta do usuario: a coleta os resolve como se fossem pasta do cwd.
-    const dir = alvo.dir.replace(/^.*[\\/]~(?=[\\/]|$)/s, () => os.homedir());
+    // No shell, `~` e `~/x` sao a pasta do usuario, e a coleta os resolve como pasta do cwd. Caminho de
+    // Write/Edit nao passa pelo shell, e pasta `~` que existe no disco e ela mesma.
+    const dir = alvo.literal ? alvo.dir
+      : alvo.dir.replace(/^.*[\\/]~(?=[\\/]|$)/s, (pasta) => (fs.existsSync(pasta) ? pasta : os.homedir()));
     const ext = path.extname(dir).toLowerCase();
     if (!ext || !exclusivasInstaladas.has(ext)) continue;
     if (ehScratchpad(dir)) continue;
@@ -2497,7 +2499,7 @@ function main() {
 
   if (FERRAMENTAS_DE_ESCRITA.has(nome)) {
     const alvo = entrada.file_path || entrada.notebook_path || null;
-    if (alvo) { alvos = [{ dir: alvo, incerto: false }]; motivo = `Escrita (${nome}) em ${alvo}`; }
+    if (alvo) { alvos = [{ dir: alvo, incerto: false, literal: true }]; motivo = `Escrita (${nome}) em ${alvo}`; }
   } else if ((nome === "Bash" || nome === "PowerShell") && typeof entrada.command === "string") {
     const ehPS = nome === "PowerShell";
     if (!ehPS) {

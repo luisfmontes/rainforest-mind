@@ -293,6 +293,12 @@ function main() {
   for (const c of [`Copy-Item ${SRC_A4} ~/backup/`, `Copy-Item ${SRC_A4} ~/copia.prw`, `Copy-Item ${SRC_A4} ~`]) {
     passa(`PowerShell ${c}`, comando('PowerShell', c));
   }
+  barra('Write em pasta chamada ~ dentro do repositorio', payload({
+    tool: 'Write', input: { file_path: path.join(wt, '~', 'X.prw'), content: '' }, cwd: wt, agente: RF,
+  }));
+  fs.mkdirSync(path.join(wt, '~'));
+  barra('Bash cp para "~/" quando a pasta ~ existe no repositorio', comando('Bash', `cp ${SRC_A4} "~/X.prw"`));
+  fs.rmdirSync(path.join(wt, '~'));
   barra('Bash cp para pasta com til no nome, dentro do repositorio', comando('Bash', `cp ${SRC_A4} cliente-a/v~1/X.prw`));
   // Valor de opcao nao e arquivo gravado.
   for (const c of [

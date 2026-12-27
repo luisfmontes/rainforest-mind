@@ -739,6 +739,11 @@ para_pasta "vizinho: senha em variavel do PowerShell passa" "curl -u \"adm:\$env
 para_pasta "vizinho: senha em variavel do cmd passa" "curl -u adm:%PASS% x" 0 ''
 para_pasta "vizinho: login inteiro em variavel passa" "curl -u \"\$env:LOGIN\" x" 0 ''
 para_pasta "vizinho: $AUT com variavel passa" "curl -H \"$AUT: $BEA \$TOKEN\" x" 0 ''
+para_pasta "URL com interrogacao na senha recusa" "postgres://adm:x?$SEG@host.invalid/db" 2 "$URL_REAL"
+para_pasta "URL com cerquilha na senha recusa" "postgres://adm:x#$SEG@host.invalid/db" 2 "$URL_REAL"
+para_pasta "vizinho: porta e query com e-mail passa" "http://host.invalid:8080?email=fulano@empresa.invalid" 0 ''
+para_pasta "vizinho: porta e ancora com arroba passa" "http://host.invalid:8080#fulano@empresa" 0 ''
+para_pasta "vizinho: porta em variavel e query com e-mail passa" "http://host.invalid:{porta}?a=1&email=fulano@empresa.invalid" 0 ''
 para_pasta "vizinho: URL com senha mascarada passa" "https://adm:***@host.invalid" 0 ''
 para_pasta "vizinho: URL so com usuario passa" "https://git@host.invalid/x" 0 ''
 
@@ -792,12 +797,32 @@ done
 para_pasta "vizinho: -u do comando depois de ; colado passa" "curl http://h.invalid; docker run -u 1000:1000 img" 0 ''
 para_pasta "curl -u com ; colado depois da URL recusa" "curl -u adm:$SEG http://h.invalid; ls" 2 "$LOGIN_REAL"
 
+# A mascara que o proprio aviso pede (***) tem de passar no conferidor, em toda forma de chave.
+CRED1='log.txt:1 [credencial]'
+para_pasta "vizinho: senha mascarada passa" "$K: ***" 0 ''
+para_pasta "vizinho: variavel de senha mascarada passa" "PASS""WORD=***" 0 ''
+para_pasta "vizinho: JSON compacto com senha mascarada passa" "{\"$K\":\"***\",\"b\":1}" 0 ''
+para_pasta "vizinho: JSON compacto com <redigido> passa" "{\"$K\":\"<redigido>\",\"b\":1}" 0 ''
+para_pasta "vizinho: JSON indentado com senha mascarada passa" "{$NL  \"$K\": \"***\",$NL  \"b\": 1$NL}" 0 ''
+para_pasta "vizinho: senha mascarada com data depois passa" "$K: *** 2026-12-27" 0 ''
+para_pasta "senha com o valor colado na mascara recusa" "$K: ***$SEG" 2 "$CRED1"
+para_pasta "senha com o valor depois da mascara recusa" "$K: *** $SEG" 2 "$CRED1"
+para_pasta "segunda senha da linha sem mascara recusa" "{\"$K\":\"***\",\"pass""word\":\"$SEG\"}" 2 "$CRED1"
+para_pasta "valor real entre <> na senha recusa" "$K: <$SEG>" 2 "$CRED1"
+
+# Campo de cookie que o navegador exporta, tipo do .NET e a palavra curl numa frase nao sao segredo.
+para_pasta "vizinho: cookie do navegador com campo de texto passa" "{\"cookie\":{\"name\":\"sid\",\"value\":\"***\",\"sourceScheme\":\"Secure\",\"storeId\":\"firefox-default\",\"session\":true}}" 0 ''
+para_pasta "vizinho: tipo do .NET depois de Cookie passa" "Cookie: System.Net.CookieContainer" 0 ''
+para_pasta "vizinho: curl com dois-pontos numa frase passa" "Instale o curl: docker run -u 1000:1000 img" 0 ''
+para_pasta "cookie de nome session com valor real recusa" "Cookie: session=$SEG" 2 "$COO1"
+para_pasta "objeto de cookie com session real recusa" "{\"cookie\":{\"session\":\"$SEG\"}}" 2 "$COO1"
+
 # Texto grande feito de repeticao: a leitura e linear. O teto e folgado para maquina lenta.
 pasta_com x
 node -e '
   const b = String.fromCharCode(92); const n = (t, v) => t.repeat(v);
   require("fs").writeFileSync(process.argv[1], [n(b, 1 << 20), n("curl ", 100000), n("Cookie: ", 60000), n("\"cookies\":[", 60000), n("\"Cookie\": [\n", 60000), "Cookie: " + n("a=***; ", 60000),
-    String.fromCharCode(39) + "Cookie:" + n(b, 200000), n("\"cookie\":{", 60000), "\"cookie\": {" + n(" ", 200000), n("set-cookie: a=1, ", 60000), n("://a:b", 60000), n("\"name\":\"Authorization\",\"value\":\"", 30000)].join("\n"));
+    String.fromCharCode(39) + "Cookie:" + n(b, 200000), n("\"cookie\":{", 60000), "\"cookie\": {" + n(" ", 200000), n("set-cookie: a=1, ", 60000), n("://a:b", 60000), n("\"name\":\"Authorization\",\"value\":\"", 30000), "Cookie: {a: \"" + n(b + "\"", 200000), "\"cookie\": \"" + n(b + "\"", 200000), "\"cookie\": [\"" + n(b + "\"", 200000)].join("\n"));
 ' "$EVR/log.txt"
 ini=$(date +%s); G --gate qa_e2e --status ok; fim=$(date +%s)
 [ $((fim - ini)) -lt 60 ]; caso "texto de megabytes feito de repeticao nao trava o gravador" $?
@@ -835,6 +860,34 @@ caso "verify, tests_unit e design regravados mantem doc, relatorio e decisao do 
 G --gate ambiente --status ok --json '{"tipo":"sandbox","stack":"outra"}'
 v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.ambiente.stack==="outra" && g.ambiente.hydrated_from===undefined && g.ambiente.empresa===undefined' && v=0
 caso "vizinho: outra pilha nao herda a hidratacao da anterior" $v
+
+# Campo do time que este escritor nao produz fica em qualquer gate; o que ele produz se refaz.
+novo_repo r9f; com_fonte; semear; node -e '
+  const fs = require("fs"); const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  const base = { status: "ok", at: "2026-01-01T00:00:00Z", by: "x" };
+  g.deploy = { ...base, owner: "maquina", patch: "p.ptm", validated: true, ticket: "T1" };
+  g.compile = { ...base, owner: "maquina", comando: "velho", exit: 0, rpo: "custom" };
+  g.verify = { status: "pendente", at: base.at, by: "x", owner: "humano", fontes: ["A.prw"] };
+  g.qa_e2e = { ...base, owner: "maquina", url: "velha", roteiro: "r.md" };
+  g.tests_unit = { ...base, owner: "maquina", relatorio: "cliente-a/r.xml", junit: "j.xml", evidencia: "velha" };
+  fs.writeFileSync(process.argv[1], JSON.stringify(g, null, 2) + "\n");
+' "$GJ"
+G --gate deploy --ambiente amb_proprio --status pendente; r1=$rc
+G --gate compile --ambiente amb_proprio --status ok --json '{"comando":"novo","exit":0}'; r2=$rc
+G --gate verify --status reprovado; r3=$rc
+rm -rf "$R/cliente-a/docs/plans/$S-evidencias"; G --gate qa_e2e --status ok; r4=$rc
+v=1; [ "$r1$r2$r3$r4" = 0000 ] && prova "$GJ" 'g.deploy.patch==="p.ptm" && g.deploy.ticket==="T1" && g.deploy.validated===undefined && g.compile.rpo==="custom" && g.compile.comando==="novo" && g.verify.fontes.join()==="A.prw" && g.qa_e2e.roteiro==="r.md" && g.qa_e2e.url===undefined' && v=0
+caso "gate regravado mantem o campo do time e refaz o que e deste escritor" $v
+G --gate deploy --ambiente amb_proprio --status ok --json '{"validated":true,"patch":"novo.ptm"}'
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.deploy.patch==="novo.ptm" && g.deploy.validated===true && g.deploy.ticket==="T1"' && v=0
+caso "deploy aceita o patch no --json" $v
+G --gate deploy --ambiente amb_proprio --status ok --json '{"validated":true,"patch":1}'; espera "patch que nao e texto recusa" 2 'patch'
+G --gate tests_unit --status dispensado
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.tests_unit.status==="dispensado" && g.tests_unit.relatorio===undefined && g.tests_unit.junit===undefined && g.tests_unit.evidencia===undefined' && v=0
+caso "tests_unit dispensado nao guarda relatorio de teste que nao vale mais" $v
+G --gate tests_unit --status ok --json '{"evidencia":"rodei a mao"}'
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.tests_unit.dispensa===undefined && g.tests_unit.evidencia==="rodei a mao"' && v=0
+caso "tests_unit que sai da dispensa nao leva a dispensa junto" $v
 
 # Registro local que nao aceita gravacao: ou grava os dois, ou nenhum.
 OKD='{"decisao":{"escolha":"a","alternativa_descartada":"b","motivo":"c","quem":"d"}}'

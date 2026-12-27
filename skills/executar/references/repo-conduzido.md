@@ -59,7 +59,7 @@ git worktree add .claude/worktrees/<slug> -b fluxo/<slug> origin/main
 node scripts/estado.cjs iniciar --slug <AAAA-MM-DD-tema> --titulo "<título>" --pasta <cliente>
 ```
 
-Demanda que começou em outra máquina: na branch dela, o mesmo `iniciar` recria o estado e preserva o `.gates.json`. A varredura e o plano de máquina são locais e se refazem.
+Demanda que começou em outra máquina: na branch dela, o mesmo `iniciar` recria o estado e preserva o `.gates.json`. A varredura e o plano de máquina são locais e se refazem, e o `verify` se confere de novo: o `fechar` recusa o aprovado em outra máquina.
 
 Mais de um `docs/plans` no repositório sem `--pasta` é recusa, com a lista. O design sai no formato do time, no caminho de `--tipo design`:
 
@@ -147,7 +147,7 @@ O `.gates.json` só se grava por `gates-time.cjs`: ele valida com o validador do
 | `compile` `ok` | `advpls cli` saiu 0 e o log foi lido | `--ambiente <AMBIENTE> --json '{"comando":"<comando>","exit":0}'` |
 | `tests_unit` `ok` | teste por REST passou | `--json '{"evidencia":"<caminho>"}'` |
 | `tests_unit` `dispensado` | `sem_probat` vale `sim` | sem `--json` |
-| `deploy` `ok` | artefato conferido no ambiente | `--ambiente <AMBIENTE> --json '{"validated":true}'` |
+| `deploy` `ok` | artefato conferido no ambiente | `--ambiente <AMBIENTE> --json '{"validated":true}'`; `patch` é opcional |
 | `qa_e2e` `ok` | teste no navegador passou | `--json '{"url":"<url>"}'` |
 | `evidence` `ok` | todo passo com print em `<slug>-evidencias/` | `--json '{"url":"<url>","steps_without_print":0}'` |
 | `verify` `aprovado` | segunda parada: o dev conferiu | `--ok '<frase do dev>'` |
@@ -156,7 +156,7 @@ O `.gates.json` só se grava por `gates-time.cjs`: ele valida com o validador do
 
 Demanda sem ADVPL não grava `lint`, `compile` nem `code_review`. Não grave status sem o cenário: exit 2 é recusa por regra e 3 é falta de ambiente (validador, Python, `jsonschema`) ou de resposta do dev. Nos dois casos nada foi gravado, e nada se instala sem perguntar.
 
-**Evidência sem credencial.** `Authorization`, senha e token saem mascarados (`***`), e o script do teste lê a credencial de fora do repositório. O gravador recusa texto com credencial, mas não lê imagem: olhe cada print antes do commit. Demanda sem tela ainda precisa de um print: abra no navegador a requisição e a resposta reais do harness e fotografe.
+**Evidência sem credencial.** `Authorization`, senha e token saem mascarados (`***`), e o script do teste lê a credencial de fora do repositório. O gravador recusa senha, token, cookie e `Authorization` nas formas comuns. Ele não lê imagem nem formato próprio de ferramenta (HAR, `curl -v`, tabela do PowerShell, Postman): olhe cada print e cada arquivo desses antes do commit. Demanda sem tela ainda precisa de um print: abra no navegador a requisição e a resposta reais do harness e fotografe.
 
 ## Revisar e verificar
 
