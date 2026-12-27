@@ -474,7 +474,8 @@ arquivos: `cliente-a/Fontes/SALDO.prw`
 depende de: nenhuma
 mutacao: n/a
   motivo: fixture
-pronto quando: a regra cobre o caso #123 do chamado
+pronto quando: a regra cobre o chamado
+#123 corrige o caso do chamado
 o bloco abaixo sai inteiro:
 ```
 saldo.consulta(1)
@@ -495,8 +496,8 @@ PLANO
 rodar gerar --slug "$S" --raiz "$R13"
 igual "criterio longo: gerar exit 0" "0" "$rc"
 A13="$R13/cliente-a/docs/plans/$S-plan.md"
-igual "criterio com #123 entra no criterio" "1" "$(grep -cF 'Pronto quando:** a regra cobre o caso #123 do chamado' "$A13")"
-igual "criterio com bloco de codigo: a linha de codigo entra" "1" "$(grep -cF 'Pronto quando:** a regra cobre o caso #123 do chamado o bloco abaixo sai inteiro: ``` saldo.consulta(1) ```' "$A13")"
+igual "criterio com #123 numa linha de continuacao entra no criterio" "1" "$(grep -cF 'Pronto quando:** a regra cobre o chamado #123 corrige o caso do chamado' "$A13")"
+igual "criterio com bloco de codigo: a linha de codigo entra" "1" "$(grep -cF 'Pronto quando:** a regra cobre o chamado #123 corrige o caso do chamado o bloco abaixo sai inteiro: ``` saldo.consulta(1) ```' "$A13")"
 igual "criterio depois do bloco: o texto seguinte entra" "1" "$(grep -cF 'depois do bloco' "$A13")"
 igual "lista depois de linha em branco: o segundo item entra" "1" "$(grep -cF 'item dois' "$A13")"
 igual "lista depois de linha em branco: o primeiro item entra" "1" "$(grep -cF 'item um' "$A13")"
