@@ -6,7 +6,9 @@
     "status": "pendente"
   },
   "design": {
-    "status": "pendente"
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-26-rainforest-conduz-protheus.md",
+    "em": "2026-12-27"
   },
   "plano": {
     "status": "pendente"
