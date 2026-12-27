@@ -812,6 +812,10 @@ para_pasta "valor real entre <> na senha recusa" "$K: <$SEG>" 2 "$CRED1"
 
 # Campo de cookie que o navegador exporta, tipo do .NET e a palavra curl numa frase nao sao segredo.
 para_pasta "vizinho: cookie do navegador com campo de texto passa" "{\"cookie\":{\"name\":\"sid\",\"value\":\"***\",\"sourceScheme\":\"Secure\",\"storeId\":\"firefox-default\",\"session\":true}}" 0 ''
+para_pasta "vizinho: nome de cookie comprido com valor mascarado passa" "{\"cookie\":{\"name\":\"ASPSESSIONIDQQ12\",\"value\":\"***\"}}" 0 ''
+para_pasta "vizinho: caminho de cookie com consulta passa" "{\"cookie\":{\"name\":\"sid\",\"value\":\"***\",\"path\":\"/app?origem=menu\"}}" 0 ''
+para_pasta "vizinho: partitionKey do navegador passa" "{\"cookie\":{\"name\":\"sid\",\"value\":\"***\",\"partitionKey\":\"https://site2026.invalid\"}}" 0 ''
+para_pasta "objeto de cookie com value curto recusa" "{\"cookie\":{\"name\":\"sid\",\"value\":\"kf83x\"}}" 2 "$COO1"
 para_pasta "vizinho: tipo do .NET depois de Cookie passa" "Cookie: System.Net.CookieContainer" 0 ''
 para_pasta "vizinho: curl com dois-pontos numa frase passa" "Instale o curl: docker run -u 1000:1000 img" 0 ''
 para_pasta "cookie de nome session com valor real recusa" "Cookie: session=$SEG" 2 "$COO1"
@@ -826,6 +830,14 @@ node -e '
 ' "$EVR/log.txt"
 ini=$(date +%s); G --gate qa_e2e --status ok; fim=$(date +%s)
 [ $((fim - ini)) -lt 60 ]; caso "texto de megabytes feito de repeticao nao trava o gravador" $?
+# Sozinha no arquivo a lista recebe o orcamento de leitura inteiro: a aspa que nao fecha nao se procura de novo a cada uma.
+pasta_com x
+node -e '
+  const b = String.fromCharCode(92);
+  require("fs").writeFileSync(process.argv[1], "\"cookie\": [\"" + (b + "\"").repeat(300000) + "\n");
+' "$EVR/log.txt"
+ini=$(date +%s); G --gate qa_e2e --status ok; fim=$(date +%s)
+[ $((fim - ini)) -lt 60 ]; caso "lista de cookie com aspa que nao fecha nao trava o gravador" $?
 
 # O que o time ja registrou no design fica quando o status e regravado.
 novo_repo r9d; semear; node -e '

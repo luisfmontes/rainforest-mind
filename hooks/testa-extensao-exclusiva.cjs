@@ -307,7 +307,7 @@ function main() {
   ]) passa(`Bash ${c}`, comando('Bash', c));
   for (const c of [
     `touch --reference README.md ${SRC_A4}`, `touch -cr README.md ${SRC_A4}`, `touch --date now ${SRC_A4}`,
-    `touch --no-create ${SRC_A4}`, `sed -i --expression s/a/b/ ${SRC_A4}`, `sed -i --expression=s/a/b/ ${SRC_A4}`,
+    `touch --no-create ${SRC_A4}`, `sed -i --expression s/a/b/ ${SRC_A4}`, `sed -i --expression=s/a/b/ ${SRC_A4}`, `sed -i --expression=s/a/b/ ${SRC_A4} README.md`,
     `sed -i --file regra.sed ${SRC_A4}`, `sed -i --follow-symlinks s/a/b/ ${SRC_A4}`, `git -C cliente-a mv src/fonte.prw src/outro.prw`,
     `flock /tmp/l cp README.md ${SRC_A4}`,
   ]) barra(`Bash ${c}`, comando('Bash', c));
@@ -322,6 +322,7 @@ function main() {
       verifica(`barra (worktree) ${cmdlet} no principal com -Value de 20 mil itens (${nome}), abaixo de 10 s`, r.exit === 2 && ms < 10000, `exit=${r.exit} ${ms} ms\n${String(r.err).slice(0, 300)}`);
     }
   }
+  passa('PowerShell New-Item de arquivo nao cria pasta', comando('PowerShell', `New-Item -ItemType File -Path cliente-a/v1.2; Copy-Item ${SRC_A4} cliente-a/v1.2`));
   passa('PowerShell -Value que cita pasta nao cria pasta', comando('PowerShell', `New-Item -ItemType File -Path notas.txt -Value directory,cliente-a/v1.2; Copy-Item ${SRC_A4} cliente-a/v1.2`));
   for (const c of [
     `New-Item cliente-a/v1.2 -ItemType Directory -Force; Copy-Item ${SRC_A4} cliente-a/v1.2`,

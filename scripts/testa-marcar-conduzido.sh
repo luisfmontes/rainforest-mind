@@ -83,7 +83,7 @@ arquivos: \`$3\`
 depende de: nenhuma
 busca:
 - catalogo | saldo por lote | nada equivalente
-- repo | rg saldo | nada equivalente
+- repo | git grep saldo | nada equivalente
 desfecho: construir
 mutacao: n/a
   motivo: provado pelo harness
