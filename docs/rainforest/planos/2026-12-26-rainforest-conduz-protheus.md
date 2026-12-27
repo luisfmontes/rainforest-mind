@@ -224,6 +224,7 @@ mutacao:
   de: `if (validacao.status !== 0) recusar(validacao);`
   para: `if (false) recusar(validacao);`
   bateria: `bash scripts/testa-gates-time.sh`
+  timeout: `1800000`
   fixture: `testa-gates-time.sh, caso "validador reprova: exit 2 e o gates.json fica byte a byte igual"`
 prova: `bash scripts/testa-gates-time.sh`
 pronto quando: com um estado conduzido e um plugin de mentira que traz `skills/trabalhar/assets/check-gates.py`, `node scripts/gates-time.cjs gravar --slug <slug> --gate lint --status ok --json '{...}'` valida o candidato num arquivo temporário e só então troca o `<slug>.gates.json`, com `schema_version: 2` e sem chave fora da lista do formato; candidato reprovado sai 2 com a mensagem do validador e o arquivo anterior intacto — provado por `bash scripts/testa-gates-time.sh` imprimindo `0 falha(s)` e saindo 0.
@@ -308,6 +309,7 @@ mutacao:
   de: `if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));`
   para: `if (false) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));`
   bateria: `node hooks/testa-extensao-exclusiva.cjs`
+  timeout: `1800000`
   fixture: `testa-extensao-exclusiva.cjs, caso "executor grava .prw em worktree linkado de repo conduzido"`
 prova: `node hooks/testa-extensao-exclusiva.cjs`
 pronto quando: com o payload `PreToolUse` de `Write` em `cliente-a/Fontes/X.prw`, `agent_type: "rainforest-mind:executor"` e worktree linkado de repositório conduzido, o gate sai 2 e a mensagem manda despachar o `escritor` do mapa; o mesmo payload com `agent_type: "protheus:protheus-implementer"` sai 0 — provado por `node hooks/testa-extensao-exclusiva.cjs` imprimindo `0 falha(s)` e saindo 0.
