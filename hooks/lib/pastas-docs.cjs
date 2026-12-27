@@ -41,12 +41,60 @@ function pastaDe(tipo, { raiz, config } = {}) {
   return `docs/rainforest/${tipo}`;
 }
 
+// Tipos que só existem em repo conduzido (o time versiona; ver D7 e D9 do design).
+const TIPOS_CONDUZIDOS = ['plano-time', 'gates', 'evidencias'];
+
+function recusa(msg) {
+  const e = new Error(msg);
+  e.recusa = true;
+  return e;
+}
+
+// Campo `conducao` do estado do fluxo, ou null: arquivo ausente, ilegível, sem o
+// campo ou slug que não é nome de arquivo (com \u0000). Pasta com `..`, caminho
+// absoluto (inclusive letra de unidade) ou barra invertida lança: estado inválido.
+function conducaoDoEstado(raiz, slug) {
+  if (typeof slug !== 'string' || !slug || slug.includes('\u0000')) return null;
+  let estado;
+  try {
+    estado = JSON.parse(fs.readFileSync(path.join(raiz, 'docs', 'rainforest', 'estado', `${slug}.json`), 'utf8'));
+  } catch {
+    return null;
+  }
+  const c = estado && estado.conducao;
+  if (c === undefined || c === null) return null;
+  if (typeof c !== 'object' || typeof c.pasta !== 'string') {
+    throw recusa(`conducao invalida no estado ${slug}: esperado objeto com pasta texto`);
+  }
+  const pasta = c.pasta;
+  if (pasta.includes('\\') || pasta.startsWith('/') || /^[A-Za-z]:/.test(pasta) || pasta.split('/').includes('..')) {
+    throw recusa(`pasta de conducao invalida no estado ${slug}: ${JSON.stringify(pasta)}`);
+  }
+  return { ...c, pasta: pasta.replace(/\/+$/, '') };
+}
+
+function caminhoConduzido(tipo, slug, { pasta }) {
+  if (tipo === 'planos') return `docs/rainforest/planos/${slug}.md`;
+  const base = pasta ? `${pasta}/docs/plans` : 'docs/plans';
+  if (tipo === 'design') return `${base}/${slug}-design.md`;
+  if (tipo === 'plano-time') return `${base}/${slug}-plan.md`;
+  if (tipo === 'gates') return `${base}/${slug}.gates.json`;
+  if (tipo === 'evidencias') return `${base}/${slug}-evidencias/`;
+  throw new Error(`tipo inválido: ${tipo}`);
+}
+
 // Caminho RELATIVO do doc. Mapas não leva slug: devolve a pasta.
 function caminhoDoc(tipo, slug, { raiz, config } = {}) {
+  raiz = raiz || process.env.RFM_ESTADO_ROOT || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const conducao = conducaoDoEstado(raiz, slug);
+  if (tipo !== 'mapas' && conducao) return caminhoConduzido(tipo, slug, conducao);
+  if (TIPOS_CONDUZIDOS.includes(tipo)) {
+    throw recusa(`o fluxo ${slug} nao e conduzido: o tipo ${tipo} so existe em repositorio conduzido`);
+  }
   const pasta = pastaDe(tipo, { raiz, config });
   if (tipo === 'mapas') return pasta;
   if (pasta === `docs/rainforest/${tipo}`) return `${pasta}/${slug}.md`;
   return `${pasta}/${slug}${tipo === 'design' ? '-design' : '-plano'}.md`;
 }
 
-module.exports = { pastaDe, caminhoDoc };
+module.exports = { pastaDe, caminhoDoc, conducaoDoEstado };
