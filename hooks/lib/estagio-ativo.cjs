@@ -42,6 +42,46 @@ const { casaSlugComBranch, branchEsperada } = require('./slug-branch.cjs');
 const { proximo } = require("../../scripts/estado.cjs");
 
 // ============================================================================
+// ESTADO LOCAL EM OUTRO WORKTREE (D16 do design 2026-12-26)
+// ============================================================================
+
+// Com `docs/rainforest/` ignorado pelo git, o estado só existe no worktree da
+// sessão, e o worktree da tarefa nasce sem a pasta. Devolve a pasta de estado do
+// ÚNICO outro worktree que tem arquivo cujo slug casa com a branch; nenhum ou mais
+// de um é null. Só abre processo quando `cwd` é worktree linkado: nele o `.git` é
+// um arquivo que aponta para `<git-dir>/worktrees/<nome>`.
+function estadoEmOutroWorktree(cwd, branchBase) {
+  try {
+    const ponteiro = fs.readFileSync(path.join(cwd, '.git'), 'utf8').trim(); // diretório: lança
+    if (!/[\\/]worktrees[\\/][^\\/]+$/.test(ponteiro)) return null;
+    const saida = execFileSync(caminhoExecutavel('git'), ['worktree', 'list', '--porcelain'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5000,
+      windowsHide: true,
+    });
+    const achados = [];
+    for (const bloco of saida.replace(/\r/g, '').split('\n\n')) {
+      const linhas = bloco.split('\n');
+      if (!linhas[0].startsWith('worktree ')) continue;
+      if (linhas.some((l) => /^(bare|detached|prunable)\b/.test(l))) continue;
+      const raiz = linhas[0].slice('worktree '.length);
+      // Mesma regra de `ehWorktreeDeAgente` (contexto-sessao.cjs), repetida para não
+      // criar require que as caixas de bateria não copiam.
+      if (/[\\/]\.claude[\\/]worktrees[\\/]agent-/.test(raiz)) continue;
+      const dir = path.join(raiz, 'docs', 'rainforest', 'estado');
+      if (!fs.existsSync(dir)) continue;
+      const casa = fs.readdirSync(dir).some((f) => f.endsWith('.json') && casaSlugComBranch(f.slice(0, -5), branchBase));
+      if (casa) achados.push(dir);
+    }
+    return achados.length === 1 ? achados[0] : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// ============================================================================
 // RESOLVER
 // ============================================================================
 
@@ -71,10 +111,11 @@ function resolver({ cwd }) {
   const branchBase = branch.replace(/^.*?\//, '');
 
   // 3. Ler arquivos de estado de `docs/rainforest/estado/`
-  const dirEstado = path.join(cwd, 'docs', 'rainforest', 'estado');
+  let dirEstado = path.join(cwd, 'docs', 'rainforest', 'estado');
   let arquivos;
   try {
-    if (!fs.existsSync(dirEstado)) return null;
+    if (!fs.existsSync(dirEstado)) dirEstado = estadoEmOutroWorktree(cwd, branchBase);
+    if (!dirEstado) return null;
     arquivos = fs.readdirSync(dirEstado).filter((f) => f.endsWith('.json'));
   } catch (_) {
     return null;
@@ -126,7 +167,10 @@ function resolver({ cwd }) {
   }
 
   const { slug, estagio } = candidatos[0];
-  return { slug, estagio };
+  // `raiz` só aparece quando o estado veio de outro worktree: quem lê plano ou estado do
+  // fluxo depois do `resolver` tem de ler lá, não no cwd.
+  if (dirEstado === path.join(cwd, 'docs', 'rainforest', 'estado')) return { slug, estagio };
+  return { slug, estagio, raiz: path.resolve(dirEstado, '..', '..', '..') };
 }
 
 // Issue #447: quando `resolver` devolve null numa branch de trabalho, a portaria

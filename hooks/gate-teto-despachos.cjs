@@ -195,12 +195,13 @@ function main() {
   const slug = fluxo.slug;
   const sessao = sessaoDe(payload);
   const daJanela = !Object.prototype.hasOwnProperty.call(payload, "agent_id");
-  const decidido = tetoDoFluxo(raiz, slug);
+  const raizDoFluxo = fluxo.raiz || raiz; // estado ignorado pelo git mora só no worktree da sessão
+  const decidido = tetoDoFluxo(raizDoFluxo, slug);
   if (decidido.erro) {
     negar(`o teto do fluxo ${slug} esta ilegivel e o despacho foi NEGADO. ${decidido.erro}. Nada foi contado.`);
   }
   const teto = decidido.teto;
-  const dir = path.join(raizDeDados(raiz), "fluxos", slug);
+  const dir = path.join(raizDeDados(raizDoFluxo), "fluxos", slug);
   const arquivo = path.join(dir, "despachos.json");
   fs.mkdirSync(dir, { recursive: true });
 

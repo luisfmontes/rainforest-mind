@@ -213,7 +213,7 @@ conducao: referencia <caminho absoluto de skills/executar/references/repo-conduz
 
 ### 5. Escritor único do gates.json [tipo: implementar]
 atende: D12, D13, D14, D15
-arquivos: `scripts/gates-time.cjs`, `scripts/testa-gates-time.sh`, `test/fixtures/territorio/check-gates-falso.py`
+arquivos: `scripts/gates-time.cjs`, `scripts/testa-gates-time.sh`, `test/fixtures/territorio/check-gates-falso.py`, `scripts/conferir-publicacao.cjs`
 depende de: 2, 4
 busca:
 - repo | rg "gates.json" scripts hooks | há leitores (`caminho-leve.cjs`), nenhum escritor
@@ -499,7 +499,7 @@ Casos: estado ainda aberto sai 2 e nada é copiado, porque o principal passaria 
 
 ### 12. Estado local é achado a partir do worktree do agente [tipo: implementar]
 atende: D16
-arquivos: `hooks/lib/estagio-ativo.cjs`, `hooks/testa-estado-ignorado-worktree.cjs`
+arquivos: `hooks/lib/estagio-ativo.cjs`, `hooks/gate-teto-despachos.cjs`, `hooks/testa-estado-ignorado-worktree.cjs`
 depende de: 3, 10
 busca:
 - repo | rg "worktree list" hooks | o `veredito-revisor` já procura o estado do slug nos outros worktrees; o `estagio-ativo` só olha o cwd
