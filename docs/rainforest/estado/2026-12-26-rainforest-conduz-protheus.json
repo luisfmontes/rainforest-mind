@@ -21,18 +21,10 @@
     "em": "2026-12-27"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-27",
-    "tarefas_ok": 13,
+    "tarefas_ok": 15,
     "tarefas": 15,
-    "em_voo": [
-      {
-        "agente": "tester",
-        "tarefa": "14 repo conduzido de ponta a ponta",
-        "desde": "2026-12-27",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      }
-    ],
     "carimbos": [
       {
         "tarefa": 1,
@@ -64,6 +56,85 @@
       11,
       12,
       13
+    ],
+    "comando": "bash scripts/testa-repo-conduzido.sh",
+    "saida": "91 ok, 0 falha(s)",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-conducao.cjs, caso \"repo sem gates.json nao e conduzido, mesmo com mapa que casa\""
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-pastas-conducao.sh, caso \"estado conduzido com pasta: design no cliente, plano de maquina local\""
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-trilho-conduzido.cjs, caso \"portaria deixa passar o executor do rainforest em repo conduzido\""
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-territorio-conducao.sh, caso \"estagio executar em repo conduzido imprime escritor e modelo\""
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "testa-gates-time.sh, caso \"validador reprova: exit 2 e o gates.json fica byte a byte igual\""
+      },
+      {
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "testa-conferir-fluxo-conduzido.sh, caso \"creep isenta gates, plan e evidencias do proprio slug\""
+      },
+      {
+        "tarefa": 7,
+        "resultado": "vermelho",
+        "fixture": "testa-extensao-exclusiva.cjs, caso \"executor grava .prw em worktree linkado de repo conduzido\""
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "testa-plano-time.sh, caso \"colega editou o -plan.md: conferir sai 2\""
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "testa-iniciar-conduzido.sh, caso \"depois do iniciar, git status nao mostra docs/rainforest\""
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "testa-marcar-conduzido.sh, caso \"marcar plano ok com -plan.md editado a mao sai 2\""
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "testa-rastro-local.sh, caso \"worktree com rastro nao copiado continua seguro\""
+      },
+      {
+        "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "testa-estado-ignorado-worktree.cjs, caso \"worktree da tarefa sem estado acha o da sessao\""
+      },
+      {
+        "tarefa": 13,
+        "resultado": "n/a",
+        "motivo": "texto de skill, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 14,
+        "resultado": "vermelho",
+        "fixture": "testa-repo-conduzido.sh, caso \"o PR do time so tem design, plano, gates, evidencias e codigo\""
+      },
+      {
+        "tarefa": 15,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao, sem comportamento a inverter"
+      }
     ]
   },
   "revisar": {
