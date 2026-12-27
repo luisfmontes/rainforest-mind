@@ -23,19 +23,13 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-27",
-    "tarefas_ok": 7,
+    "tarefas_ok": 8,
     "tarefas": 15,
     "em_voo": [
       {
-        "agente": "executor",
-        "tarefa": "5 gates-time",
-        "desde": "2026-12-27T02:45:00-03:00",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "8 plano-time",
-        "desde": "2026-12-27T02:45:00-03:00",
+        "agente": "tester",
+        "tarefa": "5: bateria do gates-time",
+        "desde": "2026-12-27",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       }
     ],
@@ -63,6 +57,7 @@
       4,
       6,
       7,
+      8,
       11
     ]
   },
