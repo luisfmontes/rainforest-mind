@@ -45,12 +45,15 @@ const SEGREDO_DO_CURL = new Map([
 // Opções curtas do curl com valor: num bloco (-sSu a:b, -ua:b) o resto do bloco, ou o token seguinte, é o valor.
 const CURTAS_COM_VALOR = 'AbcCdDeEFhHKmoPQrtTuUwxXyYz';
 // Token de shell: aspas agrupam, e <com espaco> fica inteiro para a checagem de máscara.
-const RE_TOKEN = /(?:"[^"]*"|'[^']*'|<[^<>\n]*>|[^\s"'<]|["'<])+/g;
+// A aspa escapada (\") não abre nem fecha.
+const RE_TOKEN = /(?:"(?:\\.|[^"\\])*"|'[^']*'|\\["']|<[^<>\n]*>|[^\s"'<]|["'<])+/g;
+// Reserva para quando as aspas do comando não fecham como o shell as lê: a opção com segredo, onde estiver.
+const RE_OPCAO_COM_SEGREDO = /(?:^|\s)(?:-[sSkLifgvINn]*([uUb])\s*|--(user|proxy-user|cookie|oauth2-bearer)(?:\s+|=))((?:<[^<>\n]*>|[^\s"'`\\<])+)/g;
 // Nome do cabeçalho de cookie, com a aspa que o abre e a que o fecha (as duas são JSON).
 const RE_COOKIE = /(["'`]?)\b(?:Set-)?Cookie(["']?)\s*:[^\S\r\n]*/gi;
 // HAR: "name":"Cookie" e "value":"..." no mesmo objeto, nas duas ordens, e a lista "cookies":[{"name":..,"value":..}].
-const RE_HAR_NOME_VALOR = /"name"\s*:\s*"(?:Set-)?Cookie"[^{}]{0,300}?"value"\s*:\s*"([^"]*)"/gi;
-const RE_HAR_VALOR_NOME = /"value"\s*:\s*"([^"]*)"[^{}]{0,300}?"name"\s*:\s*"(?:Set-)?Cookie"/gi;
+const RE_HAR_NOME_VALOR = /"name"\s*:\s*"(?:Set-)?Cookie"[^{}]{0,300}?"value"\s*:\s*"((?:\\.|[^"\\])*)"/gi;
+const RE_HAR_VALOR_NOME = /"value"\s*:\s*"((?:\\.|[^"\\])*)"[^{}]{0,300}?"name"\s*:\s*"(?:Set-)?Cookie"/gi;
 const RE_HAR_LISTA = /"cookies"\s*:\s*\[([^\]]*)\]/gi;
 // Atributos de Set-Cookie que não são valor de cookie.
 const ATRIBUTOS_COOKIE = new Set(['path', 'domain', 'expires', 'max-age', 'samesite', 'secure', 'httponly']);
@@ -289,7 +292,7 @@ function lerTexto(arquivo, rel) {
 }
 
 const mascarado = (v) => RE_ASTERISCOS.test(v) || ehPlaceholderInteiro(v);
-const semAspas = (s) => s.replace(/["']/g, '');
+const semAspas = (s) => s.replace(/\\*["']/g, '');
 
 // Cookie: cada par nome=valor precisa ter o valor mascarado (atributos de Set-Cookie não contam).
 function cookieSemMascara(valor) {
@@ -305,27 +308,58 @@ function cookieSemMascara(valor) {
 }
 
 // Os valores de um cabeçalho de cookie, a partir do que vem depois dos dois-pontos.
-// JSON ("Cookie": "a=b" ou ["a=b"]): as strings. Entre aspas ('Cookie: a=b'): até a aspa que abriu.
-// Solto: até o fim da linha, parando no primeiro par que não continua com ';' (o resto é prosa).
-function valoresDeCookie(resto, abre, fecha) {
+// JSON ("Cookie": "a=b" ou ["a=b"]): as strings. Entre aspas ('Cookie: a=b'): até a aspa que abriu,
+// com no máximo as barras que ela tinha (a mais escapada é do valor). Solto: item a item.
+function valoresDeCookie(resto, abre, fecha, barras) {
   const linha = resto.split(/[\r\n]/, 1)[0];
   if (fecha) {
     if (/^null\b/.test(resto)) return [];
     const lista = /^\[([^\]]*)\]?/.exec(resto);
-    const strings = (lista ? lista[1] : linha).match(/"[^"]*"|'[^']*'/g) || [];
+    const strings = (lista ? lista[1] : linha).match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g) || [];
     if (lista) return strings.map(semAspas);
     return strings.length && /^["']/.test(linha) ? [semAspas(strings[0])] : [linha.split(/[,}]/, 1)[0]];
   }
-  if (abre) return [linha.split(abre, 1)[0]];
-  const pares = /^(?:[^=;\s"'\\]+\s*=\s*(?:"[^"]*"|'[^']*'|<[^<>]*>|[^;\s"'`\\]*)[^\S\r\n]*(?:;[^\S\r\n]*(?:(?:secure|httponly)\b|expires=[^;]*)?;?[^\S\r\n]*)*)+/i.exec(linha);
-  return [pares ? pares[0] : linha.split(/["'`\\]/, 1)[0]];
+  if (!abre) return cookieSolto(linha);
+  for (const m of linha.matchAll(/(\\*)(["'`])/g)) {
+    if (m[2] === abre && m[1].length <= barras) return [linha.slice(0, m.index)];
+  }
+  return [linha];
+}
+
+// Cookie sem aspas em volta: cada item entre ';', até a primeira aspa ou o fim da linha. Num par, o
+// que vem depois do valor é prosa. Item sem '=': o primeiro é o cookie pelado; os outros só contam
+// com uma palavra só. Os atributos quem dispensa é o cookieSemMascara.
+function cookieSolto(linha) {
+  const itens = [];
+  const par = /\s*(?:expires\s*=[^;]*|([^=;\s"'`\\]+\s*=\s*(?:"[^"]*"|'[^']*'|(?:<[^<>]*>|[^;\s"'`\\<]|<)*)))/iy;
+  const prosa = /[^;"'`\\]*/y;
+  for (let pos = 0; ; pos++) {
+    par.lastIndex = pos;
+    const m = par.exec(linha);
+    prosa.lastIndex = m ? par.lastIndex : pos;
+    const texto = prosa.exec(linha)[0].trim();
+    if (m) itens.push(m[1] || '');
+    else if (pos === 0 || !/\s/.test(texto)) itens.push(texto);
+    pos = prosa.lastIndex;
+    if (linha[pos] !== ';') return itens;
+  }
+}
+
+// Texto do achado quando o valor de uma opção do curl traz segredo à vista, ou null.
+function segredoDoCurl(tipo, valor) {
+  if (tipo === 'login') {
+    const senha = valor.includes(':') ? valor.slice(valor.indexOf(':') + 1) : '';
+    return senha !== '' && !mascarado(senha) ? 'curl com dado de login sem mascara' : null;
+  }
+  if (tipo === 'cookie') return valor.includes('=') && cookieSemMascara(valor) ? 'Cookie sem mascara' : null;
+  return valor !== '' && !mascarado(valor) ? 'curl com dado de login sem mascara' : null;
 }
 
 // Segredo na linha de comando do curl. Lê os tokens depois de 'curl' até o fim do comando.
 function curlSemMascara(resto) {
   const tokens = (resto.match(RE_TOKEN) || []);
   for (let i = 0; i < tokens.length; i++) {
-    if (/^(?:\|\|?|&&?|;)$/.test(tokens[i])) return null;
+    if (/^(?:\|\|?|&&?|;)$/.test(tokens[i])) break;
     const tok = semAspas(tokens[i]);
     let opcao = null;
     let valor = null;
@@ -344,22 +378,28 @@ function curlSemMascara(resto) {
     const tipo = SEGREDO_DO_CURL.get(opcao);
     if (opcao === null || (longa && !tipo)) continue;
     if (valor === undefined) valor = semAspas(tokens[++i] || '');
-    if (tipo === 'login') {
-      const senha = valor.includes(':') ? valor.slice(valor.indexOf(':') + 1) : '';
-      if (senha !== '' && !mascarado(senha)) return 'curl com dado de login sem mascara';
-    } else if (tipo === 'cookie' && valor.includes('=') && cookieSemMascara(valor)) {
-      return 'Cookie sem mascara';
-    } else if (tipo === 'token' && valor !== '' && !mascarado(valor)) {
-      return 'curl com dado de login sem mascara';
-    }
+    const motivo = tipo ? segredoDoCurl(tipo, valor) : null;
+    if (motivo) return motivo;
+  }
+  for (const m of resto.split(/[|;&]/, 1)[0].matchAll(RE_OPCAO_COM_SEGREDO)) {
+    const motivo = segredoDoCurl(SEGREDO_DO_CURL.get(m[1] || m[2]), m[3]);
+    if (motivo) return motivo;
   }
   return null;
 }
 
 // Curl e cookie no texto inteiro: comando quebrado em linhas (barra, crase ou ^ no fim) e HAR
-// indentado só se leem juntos. Aspa escapada vira aspa; nenhuma troca muda o número de linhas.
+// indentado só se leem juntos. Lê duas vezes, como está e com a aspa escapada virando aspa (comando
+// dentro de JSON): cada leitura vê o que a outra perde. Nenhuma troca muda o número de linhas.
 function semMascaraNoTexto(original) {
-  const texto = original.replace(/\\+(["'])/g, '$1');
+  const achados = new Map();
+  for (const texto of new Set([original, original.replace(/\\+(["'])/g, '$1')])) {
+    for (const a of semMascaraNaLeitura(texto)) achados.set(`${a.linha} ${a.motivo}`, a);
+  }
+  return [...achados.values()].sort((a, b) => a.linha - b.linha);
+}
+
+function semMascaraNaLeitura(texto) {
   const achados = [];
   const linhaDe = (pos) => (texto.slice(0, pos).match(/\r\n|\r|\n/g) || []).length + 1;
   const achar = (pos, motivo) => achados.push({ linha: linhaDe(pos), motivo });
@@ -370,14 +410,17 @@ function semMascaraNoTexto(original) {
   }
   for (const m of texto.matchAll(RE_COOKIE)) {
     const abre = m[2] ? '' : m[1];
-    if (valoresDeCookie(texto.slice(m.index + m[0].length), abre, m[2]).some(cookieSemMascara)) achar(m.index, 'Cookie sem mascara');
+    let barras = 0;
+    while (texto[m.index - 1 - barras] === '\\') barras++;
+    if (valoresDeCookie(texto.slice(m.index + m[0].length), abre, m[2], barras).some(cookieSemMascara)) achar(m.index, 'Cookie sem mascara');
   }
   for (const re of [RE_HAR_NOME_VALOR, RE_HAR_VALOR_NOME]) {
     for (const m of texto.matchAll(re)) if (cookieSemMascara(m[1])) achar(m.index, 'Cookie sem mascara');
   }
   for (const m of texto.matchAll(RE_HAR_LISTA)) {
-    for (const v of m[1].matchAll(/"value"\s*:\s*"([^"]*)"/gi)) {
-      if (v[1] !== '' && !mascarado(v[1])) achar(m.index + m[0].indexOf(m[1]) + v.index, 'Cookie sem mascara');
+    for (const v of m[1].matchAll(/"value"\s*:\s*"((?:\\.|[^"\\])*)"/gi)) {
+      const valor = semAspas(v[1]);
+      if (valor !== '' && !mascarado(valor)) achar(m.index + m[0].indexOf(m[1]) + v.index, 'Cookie sem mascara');
     }
   }
   return achados;
@@ -829,7 +872,7 @@ function gravar(opcoes = {}) {
     if (validacao.status !== 0) recusar(validacao);
     if (aprovacao !== null) {
       const reg = lerRegistroConducao(raiz, slug);
-      reg.aprovacoes.push({ gate, frase: aprovacao, data: agora });
+      reg.aprovacoes.push({ gate, frase: aprovacao, data: agora, head: (git(raiz, ['rev-parse', 'HEAD']) || '').trim() || null });
       registro = prepararRegistroConducao(raiz, slug, reg);
     }
     try {
@@ -858,6 +901,12 @@ function gravar(opcoes = {}) {
       }
     }
   }
+}
+
+// O commit sobre o qual o dev aprovou o gate pela última vez; null quando o registro local não diz.
+function headDaAprovacao({ raiz, slug, gate }) {
+  const ultima = lerRegistroConducao(raiz, slug).aprovacoes.filter((a) => a && a.gate === gate).pop();
+  return ultima && typeof ultima.head === 'string' ? ultima.head : null;
 }
 
 // Gates que falam do código da demanda: reaberto o executar, o que foi aprovado era o código antigo.
@@ -1009,4 +1058,4 @@ if (require.main === module) {
   process.exit(r.status);
 }
 
-module.exports = { gravar, invalidar, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };
+module.exports = { gravar, invalidar, headDaAprovacao, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };

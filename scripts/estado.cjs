@@ -2230,6 +2230,30 @@ function exigirVerifyAprovado(slug) {
   }
 }
 
+// A aprovação do `verify` vale para o código que o dev viu. Refazer revisar e verificar sem reabrir
+// não tira o gate, então o fechar compara o commit da aprovação com o alvo. O commit mora no
+// registro local da condução: sem ele (outra máquina), avisa e segue.
+function exigirVerifyDoCodigoAtual(slug, estado, alvo) {
+  let head = null;
+  try {
+    head = libDoTime(LIB_GATES).headDaAprovacao({ raiz: RAIZ, slug, gate: 'verify' });
+  } catch (_) {
+    // registro ilegível conta como sem commit gravado
+  }
+  if (!head) {
+    console.error("aviso: a aprovação do 'verify' não tem commit gravado nesta máquina: não dá para conferir se o código mudou depois dela.");
+    return;
+  }
+  const mudou = arquivosDeCodigoDesde(head, slug, estado, alvo);
+  if (mudou.length) {
+    recusarMarcar(2, [
+      "RECUSADO: 'fechar' com código alterado depois do 'verify' aprovado. O dev conferiu um código anterior:",
+      ...mudou.map((a) => `  ${a}`),
+      'Peça a conferência de novo e grave o verify com a nova frase do dev.',
+    ].join('\n'));
+  }
+}
+
 // Recusas do design, do revisar e do fechar, e o gate que o estágio grava (null quando não grava).
 function pedidoDeGate(slug, estagio, estado, extra) {
   if (estagio === 'fechar') exigirVerifyAprovado(slug);
@@ -3722,6 +3746,7 @@ function main() {
       if (refCodigo && !refCodigo.head && estagio === 'fechar') {
         console.error("aviso: 'verificar' sem HEAD gravado (estado antigo, ou verificar com --raiz): não dá para conferir se o código mudou depois dele.");
       }
+      let alvoDoCodigo = 'HEAD';
       if (refCodigo && refCodigo.head) {
         // #714: no `fechar`, o alvo pode ser a ponta do PR mergeado (branch nova da padrão).
         let alvo = 'HEAD';
@@ -3732,6 +3757,7 @@ function main() {
             process.exit(69);
           }
           alvo = alvoFechar;
+          alvoDoCodigo = alvo;
         }
         const recusa = recusaCodigoDepois(slug, estado, refCodigo.head, refCodigo.quem, estagio, alvo);
         if (recusa) {
@@ -3744,6 +3770,7 @@ function main() {
           process.exit(2);
         }
       }
+      if (estagio === 'fechar' && estado.conducao) exigirVerifyDoCodigoAtual(slug, estado, alvoDoCodigo);
       // Contrato de veredito (D3, D6 — Tarefa 5): 'ok' so fecha 'revisar' se
       // a janela armada pelo ultimo 'exigir --estagio revisar' existir e for
       // toda 'ok'. Roda DEPOIS do backstop de mutacao (mesma ordem: as duas

@@ -315,6 +315,28 @@ m "$A" $S fechar ok
 [ $rc = 2 ] && tem '2027-01-06-outro.gates.json'
 caso "gates de OUTRO slug derruba o fechar" $?
 g "$A" revert -n HEAD && commit "$A" "desfaz"
+# Codigo novo depois do verify com revisar e verificar refeitos sem reabrir: o verify era do codigo antigo.
+refaz() { # revisar e verificar de novo sobre o HEAD
+  e "$A" exigir --slug $S --estagio revisar; veredito "$A" $S ok
+  m "$A" $S revisar ok --json "{\"achados\":0,\"base\":\"$BASE\",\"head\":\"$(g "$A" rev-parse HEAD)\"}"
+  [ $rc = 0 ] && commit "$A" "spec_review refeito" && m "$A" $S verificar ok --json "{$VERIF,$LINT}"
+}
+EST_ANTES="$SBP/est-verify"; cp "$EST" "$EST_ANTES"
+printf 'mudou\n' >> "$A/cliente-a/Fontes/SALDO.prw"; commit "$A" "codigo depois do verify"
+refaz; [ $rc = 0 ]; caso "controle: revisar e verificar refeitos sobre o codigo novo" $?
+cp "$EST" "$SBP/est"; cp "$GATES" "$SBP/gates"
+json "$GATES" 'o.verify.status==="aprovado"' && m "$A" $S fechar ok
+[ $rc = 2 ] && tem "depois do 'verify' aprovado" && tem 'cliente-a/Fontes/SALDO.prw' && intacto
+caso "fechar com codigo novo depois do verify sai 2 sem o reabrir" $?
+saida=$(node "$SRC/scripts/gates-time.cjs" gravar --slug $S --gate verify --status aprovado --ok "conferi o novo" --raiz "$A" 2>&1); rc=$?
+commit "$A" "verify novo"
+cp "$EST" "$SBP/est-novo"; cp "$A/docs/rainforest/conducao/$S.json" "$SBP/reg"
+m "$A" $S fechar ok
+[ $rc = 0 ] && ! tem 'aviso: a aprovação'; caso "verify novo do dev sobre o codigo novo: fechar passa" $?
+cp "$SBP/est-novo" "$EST"; muda_json "$A/docs/rainforest/conducao/$S.json" 'for (const a of o.aprovacoes) delete a.head'
+m "$A" $S fechar ok
+[ $rc = 0 ] && tem "aprovação do 'verify' não tem commit gravado"; caso "registro sem o commit da aprovacao: avisa e passa" $?
+cp "$SBP/est-novo" "$EST"; cp "$SBP/reg" "$A/docs/rainforest/conducao/$S.json"
 m "$A" $S fechar ok
 [ $rc = 0 ]; caso "fechar ok com verify aprovado e commits so do time" $?
 
