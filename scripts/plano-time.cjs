@@ -116,8 +116,10 @@ function lerCabecalho(linhas, cerca) {
   return { titulo, campos };
 }
 
-// Critério de `pronto quando:` por número de tarefa. Vai até linha em branco, cabeçalho
-// ou campo de topo; várias linhas viram uma, e o trecho ` — provado por` sai.
+// Critério de `pronto quando:` por número de tarefa. Vai até cabeçalho de verdade (`#` a `######`
+// seguido de espaço, fora de cerca) ou campo de topo; linha em branco, `#123`, lista e bloco de
+// código entram no critério. As linhas vazias saem (filter) e várias linhas viram uma, e o trecho
+// ` — provado por` sai.
 function extrairProntos(linhas, cerca) {
   const prontos = new Map();
   let tarefa = null;
@@ -135,10 +137,9 @@ function extrairProntos(linhas, cerca) {
     }
     if (tarefa === null || !l.startsWith('pronto quando:')) continue;
     const partes = [l.slice('pronto quando:'.length).trim()];
-    for (let j = i + 1; j < linhas.length && !cerca[j]; j++) {
-      const c = linhas[j].trim();
-      if (c === '' || c.startsWith('#') || CAMPO_DE_TAREFA.test(linhas[j])) break;
-      partes.push(c);
+    for (let j = i + 1; j < linhas.length; j++) {
+      if (!cerca[j] && (/^#{1,6}\s/.test(linhas[j]) || CAMPO_DE_TAREFA.test(linhas[j]))) break;
+      partes.push(linhas[j].trim());
     }
     prontos.set(tarefa, partes.filter(Boolean).join(' ').split(SEPARADOR_PROVA)[0].trim());
   }

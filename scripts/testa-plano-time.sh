@@ -429,6 +429,53 @@ mkdir -p "$RH/docs-do-cliente" "$RH/cliente-a"; liga "$RH/docs-do-cliente" "$RH/
 rodar gerar --slug "$S" --raiz "$RH"
 igual "pasta que e link para dentro do repositorio: exit 0" "0" "$rc"
 
+echo "== 13. criterio que tem #123, bloco de codigo e lista entra inteiro =="
+R13="$RAIZ_SB/r13"; novo_repo "$R13"; estado "$R13" "$S" "$CONDUZIDO"
+maquina "$R13" "$S" <<'PLANO'
+# Plano: Criterio com varias linhas
+
+Design: `cliente-a/docs/plans/2027-01-05-saldo-lote-design.md`
+Módulo: SIGAEST
+Regressão: regressao fixa
+
+## Tarefas
+
+### 1. Criterio com #123, bloco e lista [tipo: implementar]
+atende: D1
+arquivos: `cliente-a/Fontes/SALDO.prw`
+depende de: nenhuma
+mutacao: n/a
+  motivo: fixture
+pronto quando: a regra cobre o caso #123 do chamado
+o bloco abaixo sai inteiro:
+```
+saldo.consulta(1)
+```
+depois do bloco
+
+- item um
+- item dois
+
+### 2. Tarefa seguinte [tipo: implementar]
+atende: D2
+arquivos: `cliente-a/Fontes/SALDO.prw`
+depende de: nenhuma
+mutacao: n/a
+  motivo: fixture
+pronto quando: a segunda tarefa existe
+PLANO
+rodar gerar --slug "$S" --raiz "$R13"
+igual "criterio longo: gerar exit 0" "0" "$rc"
+A13="$R13/cliente-a/docs/plans/$S-plan.md"
+igual "criterio com #123 entra no criterio" "1" "$(grep -cF 'Pronto quando:** a regra cobre o caso #123 do chamado' "$A13")"
+igual "criterio com bloco de codigo: a linha de codigo entra" "1" "$(grep -cF 'Pronto quando:** a regra cobre o caso #123 do chamado o bloco abaixo sai inteiro: ``` saldo.consulta(1) ```' "$A13")"
+igual "criterio depois do bloco: o texto seguinte entra" "1" "$(grep -cF 'depois do bloco' "$A13")"
+igual "lista depois de linha em branco: o segundo item entra" "1" "$(grep -cF 'item dois' "$A13")"
+igual "lista depois de linha em branco: o primeiro item entra" "1" "$(grep -cF 'item um' "$A13")"
+igual "criterio nao engole a tarefa seguinte" "1" "$(grep -cF '### T1 — Tarefa seguinte' "$A13")"
+rodar conferir --slug "$S" --raiz "$R13"
+igual "conferir aceita o que gerar grava (criterio longo): exit 0" "0" "$rc"
+
 echo "== 12. uso =="
 rodar
 igual "sem comando: exit 1" "1" "$rc"
