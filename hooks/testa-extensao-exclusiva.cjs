@@ -234,7 +234,34 @@ function main() {
     'CP.exe -t cliente-a/Fontes cliente-a/src/fonte.prw',
     '/usr/bin/cp.exe -t cliente-a/Fontes cliente-a/src/fonte.prw',
     'cp README.md cliente-a/Fontes/X.prw -t',
+    // Opcao longa com valor separado: o valor nao e a opcao seguinte.
+    `cp --suffix -t ${FORA_A4}/a.prw cliente-a/Fontes/X.prw`,
+    `cp --suf -t ${FORA_A4}/a.prw cliente-a/Fontes/X.prw`,
+    `mv --suffix -t ${FORA_A4}/a.txt cliente-a/Fontes/X.prw`,
+    `install --mode -t ${FORA_A4}/a.prw cliente-a/Fontes/X.prw`,
+    `install --strip-program -t ${FORA_A4}/a.prw cliente-a/Fontes/X.prw`,
+    // Pasta com ponto no nome, criada na mesma linha, ou com mais de uma origem.
+    'mkdir -p cliente-a/v1.2 && cp cliente-a/src/fonte.prw cliente-a/v1.2',
+    'mkdir -p cliente-a/v1.2/sub && cp cliente-a/src/fonte.prw cliente-a/v1.2',
+    'install -d cliente-a/v1.2 && cp cliente-a/src/fonte.prw cliente-a/v1.2',
+    "mkdir -p cliente-a/v1.2 && bash -c 'cp cliente-a/src/fonte.prw cliente-a/v1.2'",
+    'cp README.md cliente-a/src/fonte.prw cliente-a/v1.2',
+    // `cp` fora da primeira posicao do segmento, e nome em ANSI-C.
+    `2>/dev/null cp -t cliente-a/Fontes ${FORA_A4}/fonte.prw`,
+    `find . -name x -exec cp -t cliente-a/Fontes ${FORA_A4}/fonte.prw {} +`,
+    `$'cp' -t cliente-a/Fontes ${FORA_A4}/fonte.prw`,
   ]) barra(`Bash ${c}`, comando('Bash', c));
+  for (const c of [
+    'mkdir cliente-a/v1.2; Copy-Item cliente-a/src/fonte.prw cliente-a/v1.2',
+    'New-Item -ItemType Directory -Path cliente-a/v1.2; Copy-Item cliente-a/src/fonte.prw cliente-a/v1.2',
+    'New-Item -Type Directory -Path cliente-a -Name v1.2; Copy-Item cliente-a/src/fonte.prw cliente-a/v1.2',
+  ]) barra(`PowerShell ${c}`, comando('PowerShell', c));
+  for (const c of [
+    `cp --suffix .bak -t ${FORA_A4} ${SRC_A4}`,
+    'mkdir -p cliente-a/v1.2 && cp README.md cliente-a/v1.2',
+    'mkdir -p backup && cp cliente-a/src/fonte.prw backup/fonte.txt',
+    `2>/dev/null cp -t ${FORA_A4} ${SRC_A4}`,
+  ]) passa(`Bash ${c}`, comando('Bash', c));
   passa('Bash CP.exe -t <fora> com origem .prw do repositorio', comando('Bash', `CP.exe -t ${FORA_A4} ${SRC_A4}`));
   passa('Bash cp -S .bak -t <fora> com origem .prw do repositorio', comando('Bash', `cp -S .bak -t ${FORA_A4} ${SRC_A4}`));
 
@@ -246,7 +273,9 @@ function main() {
     const escritas = (a) => [`echo x > ${a}`, `echo x | tee ${a}`, `sed -i s/a/b/ ${a}`, `cp README.md ${a}`, `mv README.md ${a}`];
     for (const [nome, cwd] of [['principal', principal], ['fora de repositorio', FORA], ['worktree', wt]]) {
       const noCwd = (command) => payload({ tool: 'Bash', input: { command }, cwd, agente: RF });
-      for (const c of [...escritas(alvoPrinc), `cp -t ${msys(principal)} ${FORA_A4}/a.txt`]) {
+      for (const c of [...escritas(alvoPrinc), `cp -t ${msys(principal)} ${FORA_A4}/a.txt`,
+        `2>/dev/null cp -t ${msys(principal)} ${FORA_A4}/a.txt`,
+        `find ${FORA_A4} -name a.txt -exec cp -t ${msys(principal)} {} +`]) {
         const r = rodar(noCwd(c), CFG_SEM_MAPA);
         verifica(`barra (worktree, cwd ${nome}): ${c.split(' ').slice(0, 2).join(' ')} no checkout principal por /c/`, r.exit === 2, `exit=${r.exit}\n${r.err}`);
       }

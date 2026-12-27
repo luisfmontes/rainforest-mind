@@ -917,7 +917,7 @@ function lerArgumentoPS(toks, k) {
  * (splat) e alvo incerto, que o gate barra dentro de repositorio. Parametro
  * desconhecido ou ambiguo tambem.
  */
-function alvosDeCmdlet(toks, posCmd, base, empurra, alvos) {
+function alvosDeCmdlet(toks, posCmd, base, empurra, alvos, criadas) {
   if (posCmd === null || posCmd === undefined) return;
   const cmd = indiceDoCmdletPS(toks, posCmd);
   if (cmd === null) return;
@@ -1000,7 +1000,7 @@ function alvosDeCmdlet(toks, posCmd, base, empurra, alvos) {
   if (CMDLETS_DE_MOVER.has(nome) || CMDLETS_DE_COPIA.has(nome)) {
     const partes = (lista) => lista.flatMap((c) => c.v.split(","));
     const origens = partes([...caminhos, ...posicionais]);
-    for (const destino of partes(candidatos)) alvos.push(...nomeDentroDaPasta(base, destino, origens, false));
+    for (const destino of partes(candidatos)) alvos.push(...nomeDentroDaPasta(base, destino, origens, false, undefined, criadas));
   }
   // Lista (`a,<P>/b`): cada elemento e um alvo. Variavel, crase, subexpressao ou splat: incerto.
   for (const c of candidatos) {
@@ -1215,7 +1215,8 @@ function temForaDeAspas(texto, trecho) {
   return aspa !== null && texto.includes(trecho);
 }
 
-function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0) {
+// `criadas`: pastas que a propria linha cria antes de copiar, partilhadas com o que roda aninhado.
+function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, criadas = new Set()) {
   // #530 (D3): mais de 4 niveis de wrapper/substituicao nao sao conferidos. Barrar,
   // nao liberar sem olhar (D5 do design). O motivo chega ao stderr por `main`.
   if (profundidade > 4) {
@@ -1243,7 +1244,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   if (textoLido(comando, ferramenta).ehBash) {
     for (const corpo of corposDeSubstituicao(comando)) {
       if (segmentos.some((seg) => seg.includes(corpo))) continue;
-      alvos.push(...alvosBashEscrita(corpo, cwdInicial, ehPowerShell, profundidade + 1));
+      alvos.push(...alvosBashEscrita(corpo, cwdInicial, ehPowerShell, profundidade + 1, criadas));
     }
   }
 
@@ -1291,10 +1292,10 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const lido = textoLido(seg, ferramenta);
     if (lido.ehBash) {
       const { interno, ilegivel } = desempacotarWrapperDeString(lido.seg, { ferramenta });
-      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1));
+      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, criadas));
       // #530 (D6): cada corpo de crase ou `$(...)` roda como comando, a partir do cwd deste segmento.
       for (const corpo of corposDeSubstituicao(seg)) {
-        alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1));
+        alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1, criadas));
       }
     }
 
@@ -1327,7 +1328,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const posCmd = posicaoDeComando(toks);
     const ehCmd = (i, nome) => ehComando(toks[i], nome, i === posCmd);
     // D2 (#533): cmdlet de escrita do PowerShell, so na ferramenta PowerShell.
-    if (ehPowerShell) alvosDeCmdlet(toks, posCmd, base, empurra, alvos);
+    if (ehPowerShell) alvosDeCmdlet(toks, posCmd, base, empurra, alvos, criadas);
     // D5 (rodada 3): `iex`/`Invoke-Expression` com texto literal roda, de fato, o que
     // o texto diz — a mesma analise de cmdlet vale para o texto. Argumento nao literal: incerto.
     if (ehPowerShell && posCmd !== null && posCmd !== undefined) {
@@ -1344,11 +1345,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const literal = args.every((t) => !/[$`‘-„]/.test(t.v));
         // Sem argumento, o texto chega pelo pipeline (`$s | iex`): incerto (revisao de seguranca da rodada 3).
         if (!args.length || !literal || comParametro) empurra(base, null, "iex", true);
-        else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1));
+        else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1, criadas));
       }
     }
 
-    alvos.push(...alvosSoExtensao(toks, base, msys));
+    for (const p of pastasQueCria(toks, posCmd, ehPowerShell)) criadas.add(path.resolve(base, msys(p)));
+    alvos.push(...alvosSoExtensao(toks, base, msys, criadas));
 
     for (let i = 0; i < toks.length; i += 1) {
       // `tee arquivo`, `tee -a arquivo`
@@ -1371,10 +1373,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       if (ehCmd(i, "cp") || ehCmd(i, "mv")) {
         const tipo = ehCmd(i, "cp") ? "cp" : "mv";
         const pos = posicionaisApos(toks, i);
-        // Com `-t <dir>` o destino e a pasta. So conta quando este token e o comando do segmento, que e
-        // o que `lerEscritor` (e, por ela, `alvosSoExtensao`) leu.
-        const lido = i === posCmd ? lerEscritor(semRedirecionamento(toks)) : null;
+        // Com `-t <dir>` o destino e a pasta. Le a partir deste token, e nao do comando do segmento:
+        // `2>/dev/null cp -t P a` e `find -exec cp -t P {} +` tambem copiam para `P`.
+        const daqui = toks.slice(i);
+        const lido = lerEscritor(semRedirecionamento(daqui));
         const pastas = lido && lido.nome === tipo ? lido.pastas : [];
+        if (i !== posCmd) alvos.push(...alvosSoExtensao(daqui, base, msys, criadas));
         for (const pasta of pastas) empurra(base, pasta, tipo);
         if (pos.length >= 2) {
           const antes = alvos.length;
@@ -1915,6 +1919,12 @@ const OPCOES_COM_VALOR_DO_ESCRITOR = {
   touch: ["-d", "-r", "-t"], mkdir: ["-m"], install: ["-m", "-o", "-g", "-S"],
   cp: ["-S"], mv: ["-S"], ln: ["-S"], sed: ["-e", "-f", "-l"],
 };
+// Opcoes longas com valor obrigatorio, com o menor prefixo que o getopt aceita sem ambiguidade. Sem
+// `=`, o valor e o token seguinte (`cp --suffix -t a b`: o sufixo e `-t`, e `b` e o destino).
+const LONGAS_COM_VALOR_DO_ESCRITOR = {
+  cp: { suffix: 2, sparse: 2, "no-preserve": 4 }, mv: { suffix: 2 }, ln: { suffix: 2 },
+  install: { suffix: 2, mode: 1, owner: 1, group: 1, "strip-program": 6 },
+};
 // Escritores com o destino em `-t`/`--target-directory`.
 const ESCRITORES_COM_DESTINO = new Set(["cp", "mv", "ln", "install"]);
 
@@ -1929,8 +1939,8 @@ function lerEscritor(toks) {
   toks = toks.filter((t) => t.q || !/^[(){}]$/.test(t.v));
   const pos = posicaoDeComando(toks);
   if (pos === null || pos === undefined) return null;
-  const palavra = toks[pos].q ? toks[pos].v : toks[pos].v.replace(/^\(+/, "");
-  // Mesma tolerancia de `ehComando`: caixa, extensao do Windows, espaco e ponto no fim.
+  const palavra = toks[pos].v.replace(toks[pos].q ? /^\$/ : /^\(+/, "");
+  // Mesma tolerancia de `ehComando`: ANSI-C (`$'cp'`), caixa, extensao do Windows, espaco e ponto no fim.
   const nome = palavra.replace(/[\s.]+$/, "").split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|com)$/, "");
   if (!ESCRITORES_DA_REDE.has(nome)) return null;
   const args = toks.slice(pos + 1).map((t) => t.v);
@@ -1947,7 +1957,13 @@ function lerEscritor(toks) {
     if (comPasta && a.startsWith("--")) {
       // O getopt aceita a opcao longa abreviada (`--target=x`).
       const [, longa, , valor] = /^--([^=]*)(=(.*))?$/s.exec(a);
-      if (!longa || !"target-directory".startsWith(longa)) continue;
+      if (!longa) continue;
+      if (!"target-directory".startsWith(longa)) {
+        const levaValor = Object.entries(LONGAS_COM_VALOR_DO_ESCRITOR[nome])
+          .some(([opcao, minimo]) => longa.length >= minimo && opcao.startsWith(longa));
+        if (levaValor && valor === undefined) k += 1;
+        continue;
+      }
       if (valor !== undefined) pastas.push(valor);
       else if (k + 1 < args.length) pastas.push(args[k += 1]);
       continue;
@@ -2001,17 +2017,35 @@ function semRedirecionamento(toks) {
 /**
  * Copia ou mudanca para PASTA (`cp X.prw Fontes/`): o arquivo nasce la com o nome da origem. Devolve
  * `<pasta>/<nome da origem>`. O valor de `-t` e sempre pasta (`certo`). O ultimo posicional e pasta
- * quando existe como diretorio, termina em separador, ou nao existe e nao tem extensao: `mkdir -p Novo
- * && cp X.prw Novo` cria a pasta depois deste hook. Alvo `soExtensao`: serve so a trava de extensao
+ * quando existe como diretorio, termina em separador, a propria linha o cria (`criadas`: `mkdir -p
+ * v1.2 && cp X.prw v1.2` cria a pasta depois deste hook), ou nao existe e nao tem extensao. Alvo `soExtensao`: serve so a trava de extensao
  * exclusiva, nunca ao julgamento de worktree.
  */
-function nomeDentroDaPasta(base, destino, origens, certo, msys = (a) => a) {
+function nomeDentroDaPasta(base, destino, origens, certo, msys = (a) => a, criadas = new Set()) {
   if (!destino || /^[$`]/.test(destino)) return [];
   const pasta = path.resolve(base, msys(destino));
-  let ehPasta = certo || /[\\/]$/.test(destino);
+  // `mkdir -p a/b` cria `a` tambem.
+  let ehPasta = certo || /[\\/]$/.test(destino) || [...criadas].some((c) => !/^\.\.|^[A-Za-z]:/.test(path.relative(pasta, c)));
   if (!ehPasta) { try { ehPasta = fs.statSync(pasta).isDirectory(); } catch { ehPasta = !path.extname(destino); } }
   if (!ehPasta) return [];
   return origens.map((o) => path.basename(o)).filter(Boolean).map((nome) => ({ dir: path.join(pasta, nome), soExtensao: true }));
+}
+
+/** Pastas que o segmento cria: `mkdir`, `install -d` e, no PowerShell, `mkdir`/`md`/`New-Item -ItemType Directory`. */
+function pastasQueCria(toks, posCmd, ehPowerShell) {
+  if (!ehPowerShell) {
+    const lido = lerEscritor(semRedirecionamento(toks));
+    if (!lido) return [];
+    const cria = lido.nome === "mkdir" || (lido.nome === "install" && lido.args.some((a) => /^-[a-zA-Z]*d|^--d/.test(a)));
+    return cria ? lido.posicionais : [];
+  }
+  const cmd = posCmd === null || posCmd === undefined ? null : indiceDoCmdletPS(toks, posCmd);
+  if (cmd === null) return [];
+  const nome = nomeDeCmdletPS(cmd.nome);
+  const valores = toks.slice(cmd.k + 1).map((t) => t.v.replace(/^[-–—―]\w+:?/, "")).join(",").split(",").filter(Boolean);
+  if (!/^(mkdir|md)$/.test(nome) && !(/^(new-item|ni)$/.test(nome) && valores.some((v) => /^(d|cont)/i.test(v)))) return [];
+  // `-Path a -Name b` cria `a/b`: todo par conta. Pasta a mais aqui so faz a trava olhar mais um nome.
+  return valores.concat(valores.flatMap((a) => valores.map((b) => path.join(a, b))));
 }
 
 const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "tee", "dd", "touch"]);
@@ -2022,7 +2056,7 @@ const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "te
  * se escreve e nao para saber cada extensao (`tee a.txt b.prw`, `cp -t Fontes X.prw`). Tudo
  * `soExtensao`. Redirecionamento sai antes: ele ja e alvo por conta propria.
  */
-function alvosSoExtensao(toks, base, msys = (a) => a) {
+function alvosSoExtensao(toks, base, msys = (a) => a, criadas = new Set()) {
   const limpos = semRedirecionamento(toks);
   const lido = lerEscritor(limpos);
   if (!lido || !ESCRITORES_COM_EXTENSAO.has(lido.nome)) return [];
@@ -2038,7 +2072,8 @@ function alvosSoExtensao(toks, base, msys = (a) => a) {
     .map((alvo) => ({ dir: path.resolve(base, msys(alvo)), soExtensao: true }));
   if (!comPasta) return saida;
   if (pastas.length) for (const pasta of pastas) saida.push(...nomeDentroDaPasta(base, pasta, posicionais, true, msys));
-  else saida.push(...nomeDentroDaPasta(base, posicionais[posicionais.length - 1], posicionais.slice(0, -1), false, msys));
+  // Com duas origens ou mais, o destino so pode ser pasta.
+  else saida.push(...nomeDentroDaPasta(base, posicionais[posicionais.length - 1], posicionais.slice(0, -1), posicionais.length > 2, msys, criadas));
   return saida;
 }
 
