@@ -1398,7 +1398,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
           empurra(base, pos[pos.length - 1].v, tipo);
           // A4: em `cp -t <dir> origem` a ultima posicional e so origem. Segue no julgamento de worktree
           // (como antes) e sai so do julgamento de extensao, como o nome que nao esta em execucao.
-          if (!executa || (tipo === "cp" && pastas.length)) foraDaExtensao(alvos, antes);
+          // No PowerShell vale o mesmo: em `cp -Destination <dir> origem` a ultima e a origem, e quem
+          // julga a extensao do destino e `alvosDeCmdlet`.
+          if (!executa || (tipo === "cp" && (pastas.length || ehPowerShell))) foraDaExtensao(alvos, antes);
         }
         break;
       }

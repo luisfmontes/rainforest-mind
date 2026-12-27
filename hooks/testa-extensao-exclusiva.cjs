@@ -359,7 +359,12 @@ function main() {
     }
   }
   for (const c of ['cp README.md cliente-a/Fontes/X.prw', 'mv README.md -Destination cliente-a/Fontes/X.prw',
-    'cp cliente-a/src/fonte.prw cliente-a/Fontes']) barra(`PowerShell ${c}`, comando('PowerShell', c));
+    'cp cliente-a/src/fonte.prw cliente-a/Fontes', 'cp -Destination cliente-a/Fontes cliente-a/src/fonte.prw',
+    'cp -Destination cliente-a/Fontes/X.prw README.md']) barra(`PowerShell ${c}`, comando('PowerShell', c));
+  for (const c of [`cp -Destination ${FORA_A4} cliente-a/src/fonte.prw`,
+    `cp -Destination ${FORA_A4}/fonte.bak cliente-a/src/fonte.prw`,
+    `cp -Force -Destination ${FORA_A4} cliente-a/src/fonte.prw`,
+    `cp -Destination ${FORA_A4} -Path cliente-a/src/fonte.prw`]) passa(`PowerShell ${c}`, comando('PowerShell', c));
   // E onde o shell executa o nome, a trava segue valendo.
   for (const c of [
     '( cp README.md cliente-a/Fontes/X.prw )',

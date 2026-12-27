@@ -269,8 +269,13 @@
       {
         "texto": "pode cara vc ta no comando, pode seguir",
         "em": "2026-12-27"
+      },
+      {
+        "texto": "ja disse para parar de me perguntar sobre isso",
+        "em": "2026-12-27"
       }
-    ]
+    ],
+    "liberado_em": "2026-12-27"
   },
   "verificar": {
     "status": "pendente"
