@@ -216,8 +216,9 @@ function main() {
   const comPasta = arvore(r1, 'outra-pasta', 'fluxo/saldo-lote-t2');
   estado(comPasta, 'sem-relacao');
   const dono = medir(comPasta);
-  caso('worktree com a pasta propria e sem o slug segue null sem procurar fora',
-    dono.r === null && dono.listou === 0, dono.txt);
+  // A3 (era: "segue null sem procurar fora"): pasta propria sem o slug da branch agora procura fora.
+  caso('worktree com a pasta propria e sem o slug procura fora e acha o da sessao (A3)',
+    eh(dono.r, 'saldo-lote', 'revisar') && dono.listou === 1, dono.txt);
 
   // --- Estado versionado: o cwd já tem a pasta e vale a cópia dele.
   const r2 = repo({ ignorado: false });
@@ -262,6 +263,32 @@ function main() {
   const comSobras = medir(tarefa5);
   caso('agente, HEAD solto e worktree apagado sao pulados e a sessao vale',
     eh(comSobras.r, 'saldo-lote', 'executar'), comSobras.txt);
+
+  // --- A3: pasta local ignorada com estado de outro slug. O do outro worktree volta a ser achado.
+  const r6 = repo();
+  estado(arvore(r6, 'sessao', 'fluxo/saldo-lote'), 'saldo-lote', 'executar');
+  const tarefa6 = arvore(r6, 'tarefa', 'fluxo/saldo-lote-t1');
+  estado(tarefa6, 'saldo', 'plano'); // estado local de outro slug, como o piloto deixa
+  const a3 = medir(tarefa6);
+  caso('A3 pasta local com estado de outro slug acha o da sessao (info/exclude ignora docs/rainforest)',
+    eh(a3.r, 'saldo-lote', 'executar') && a3.listou === 1, a3.txt);
+
+  // Mesmo cenário sem a linha no info/exclude: segue como antes (a pasta local vale e nada e procurado).
+  const r7 = repo({ ignorado: false });
+  estado(arvore(r7, 'sessao', 'fluxo/saldo-lote'), 'saldo-lote', 'executar');
+  const tarefa7 = arvore(r7, 'tarefa', 'fluxo/saldo-lote-t1');
+  estado(tarefa7, 'saldo', 'plano');
+  const a3b = medir(tarefa7);
+  caso('A3 sem a linha no info/exclude a pasta local segue sem busca fora', a3b.r === null && a3b.listou === 0, a3b.txt);
+
+  // Arquivo local que casa com a branch vence o do outro worktree.
+  const r8 = repo();
+  estado(arvore(r8, 'sessao', 'fluxo/saldo-lote'), 'saldo-lote', 'revisar');
+  const tarefa8 = arvore(r8, 'tarefa', 'fluxo/saldo-lote-t1');
+  estado(tarefa8, 'saldo-lote', 'plano');
+  const a3c = medir(tarefa8);
+  caso('A3 arquivo local que casa com a branch vence o do outro worktree',
+    eh(a3c.r, 'saldo-lote', 'plano') && a3c.r.raiz === undefined && a3c.listou === 0, a3c.txt);
 }
 
 try {

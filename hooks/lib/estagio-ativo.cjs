@@ -85,6 +85,34 @@ function estadoEmOutroWorktree(cwd, branchBase) {
 // RESOLVER
 // ============================================================================
 
+// A3: a pasta local tem arquivo cujo slug casa com a branch? Erro de leitura conta como não.
+function temEstadoDaBranch(dir, branchBase) {
+  try {
+    return fs.readdirSync(dir).some((f) => f.endsWith('.json') && casaSlugComBranch(f.slice(0, -5), branchBase));
+  } catch (_) {
+    return false;
+  }
+}
+
+// A3: o info/exclude do git common dir ignora docs/rainforest? Aceita a forma que garantirExclude
+// (scripts/estado.cjs) grava e as equivalentes. Sem git, ou sem o arquivo, não ignora.
+const FORMAS_DE_IGNORAR_ESTADO = ['docs/rainforest', 'docs/rainforest/', '/docs/rainforest/'];
+function ignoraEstadoNoExclude(cwd) {
+  try {
+    const comum = execFileSync(caminhoExecutavel('git'), ['rev-parse', '--git-common-dir'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5000,
+      windowsHide: true,
+    }).trim();
+    const linhas = fs.readFileSync(path.resolve(cwd, comum, 'info', 'exclude'), 'utf8').split(/\r?\n/);
+    return linhas.some((l) => FORMAS_DE_IGNORAR_ESTADO.includes(l.trim()));
+  } catch (_) {
+    return false;
+  }
+}
+
 function resolver({ cwd }) {
   // cwd deve ser a raiz de um repositório git
   if (!cwd || typeof cwd !== 'string') return null;
@@ -115,6 +143,12 @@ function resolver({ cwd }) {
   let arquivos;
   try {
     if (!fs.existsSync(dirEstado)) dirEstado = estadoEmOutroWorktree(cwd, branchBase);
+    // A3: pasta local ignorada sem arquivo da branch não esconde o estado conduzido do outro worktree.
+    // Se o outro não existe, fica a pasta local.
+    const local = path.join(cwd, 'docs', 'rainforest', 'estado');
+    if (fs.existsSync(local) && !temEstadoDaBranch(local, branchBase) && ignoraEstadoNoExclude(cwd)) {
+      dirEstado = estadoEmOutroWorktree(cwd, branchBase) || local;
+    }
     if (!dirEstado) return null;
     arquivos = fs.readdirSync(dirEstado).filter((f) => f.endsWith('.json'));
   } catch (_) {
