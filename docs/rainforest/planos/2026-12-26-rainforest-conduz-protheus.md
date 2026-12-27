@@ -157,7 +157,7 @@ mutacao:
   de: `if (conduzido(gitTop)) return 'rainforest';`
   para: `if (false) return 'rainforest';`
   bateria: `node hooks/testa-trilho-conduzido.cjs`
-  fixture: `testa-trilho-conduzido.cjs, caso "portaria deixa passar o executor do rainforest em repo conduzido"`
+  fixture: `testa-trilho-conduzido.cjs, caso "portaria em conduzido sem fluxo recusa por estagio e cita so o rainforest"`
 prova: `node hooks/testa-trilho-conduzido.cjs`
 pronto quando: com o payload `PreToolUse` real de cada hook num repositório conduzido sem fluxo aberto, a portaria não recusa agente do rainforest por trilho, e o aviso de código sem fluxo sai mandando abrir `/rainforest-mind:brainstorm`, sem citar `/protheus:trabalhar`; a abertura (`node hooks/forma-gates.cjs SessionStart`) traz a linha de precedência transcrita abaixo; `Edit` em `lib/tela.dart` sem fluxo gera o aviso em qualquer repositório com fluxo — provado por `node hooks/testa-trilho-conduzido.cjs` imprimindo `0 falha(s)` e saindo 0.
 
@@ -306,11 +306,11 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `hooks/gate-worktree.cjs`
-  de: `if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));`
-  para: `if (false) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));`
+  de: `if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvosDeExtensao);`
+  para: `if (false) barrarExtensaoExclusiva(alvosDeExtensao);`
   bateria: `node hooks/testa-extensao-exclusiva.cjs`
   timeout: `1800000`
-  fixture: `testa-extensao-exclusiva.cjs, caso "executor grava .prw em worktree linkado de repo conduzido"`
+  fixture: `testa-extensao-exclusiva.cjs, caso "Write .prw em worktree de repo conduzido"`
 prova: `node hooks/testa-extensao-exclusiva.cjs`
 pronto quando: com o payload `PreToolUse` de `Write` em `cliente-a/Fontes/X.prw`, `agent_type: "rainforest-mind:executor"` e worktree linkado de repositório conduzido, o gate sai 2 e a mensagem manda despachar o `escritor` do mapa; o mesmo payload com `agent_type: "protheus:protheus-implementer"` sai 0 — provado por `node hooks/testa-extensao-exclusiva.cjs` imprimindo `0 falha(s)` e saindo 0.
 

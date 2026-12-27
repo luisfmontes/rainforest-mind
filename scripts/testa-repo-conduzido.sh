@@ -262,6 +262,7 @@ commit "design, plano do time e dispensa"
 [ "$(git show --name-only --format= HEAD | grep -cF "$BASE_PASTA/")" = 3 ]
 caso "commit antes do despacho leva design, -plan.md e gates" $?
 printf 'user function saldo()\nreturn\n' > cliente-a/Fontes/SALDO.prw
+commit "fonte integrado"
 roda node scripts/gates-time.cjs gravar --slug "$S" --gate blocked --status aberto --json '{"waiting_input":"url do ambiente"}'
 [ $rc = 0 ] && json "$GATES" 'o.blocked.waiting_input==="url do ambiente"'; caso "gate blocked aberto" $?
 roda node scripts/gates-time.cjs gravar --slug "$S" --gate blocked --status limpo
@@ -286,7 +287,7 @@ roda node scripts/gates-time.cjs gravar --slug "$S" --gate ambiente --status ok 
 [ $rc = 0 ] && json "$GATES" 'o.ambiente.status==="ok"'; caso "gate ambiente ok" $?
 roda node scripts/gates-time.cjs gravar --slug "$S" --gate compile --status ok --ambiente CLIENTE --json '{"comando":"advpls cli compile.ini","exit":0}'
 [ $rc = 0 ] && json "$GATES" 'o.compile.status==="ok"'; caso "gate compile ok no ambiente autorizado" $?
-commit "fonte, lint, review e compilacao"
+commit "lint, review e compilacao"
 roda node scripts/estado.cjs marcar --slug "$S" --estagio executar --status ok --json "{$MUT}"
 [ $rc = 2 ] && tem 'caixa:escritor, caixa:conferente' && json "$EST" 'o.executar.status!=="ok"'
 caso "executar sem os dois agentes do mapa e recusado" $?
@@ -394,6 +395,7 @@ roda node scripts/estado.cjs marcar --slug "$S2" --estagio plano --status ok --j
 roda node scripts/estado.cjs exigir --slug "$S2" --estagio executar
 [ $rc = 0 ] && json "$EST2" '!!o.executar.catraca_mutacao'; caso "py: exigir executar" $?
 printf 'print("saldo")\n' > cliente-b/relatorio.py
+commit "fonte py, design e plano"
 cp "$GATES2" "$SBP/antes"
 roda node scripts/gates-time.cjs gravar --slug "$S2" --gate lint --status ok --json '{"comando":"x","exit":0}'
 [ $rc = 2 ] && tem 'arquivo exclusivo' && cmp -s "$SBP/antes" "$GATES2"; caso "py: gravar lint sai 2 e nao grava" $?
@@ -404,7 +406,7 @@ roda node scripts/gates-time.cjs gravar --slug "$S2" --gate code_review --status
 mkdir -p "$EVID2"; printf 'GET /saldo 200\nAuthorization: Basic ***\n' > "$EVID2/requisicao.txt"
 roda node scripts/gates-time.cjs gravar --slug "$S2" --gate tests_unit --status ok --json '{"evidencia":"'"$EVID2"'/requisicao.txt"}'
 [ $rc = 0 ] && json "$GATES2" 'o.tests_unit.status==="ok"'; caso "py: gate tests_unit ok com a evidencia do teste por REST" $?
-commit "fonte py, design e plano"
+commit "teste por REST"
 roda node scripts/estado.cjs marcar --slug "$S2" --estagio executar --status ok --json "{$MUT}"
 [ $rc = 0 ] && ! tem caixa: && json "$EST2" 'o.executar.status==="ok" && !("territorio" in o.executar)'
 caso "py: executar fecha sem o agente de ADVPL" $?

@@ -45,7 +45,7 @@ const RE_USUARIO = /^(?:\$env:\w+:|\$\{env:\w+\}:|[^:]*:)/i;
 // O login acaba no último arroba antes da barra e não atravessa aspa, ? nem #.
 // Senha com `?` ou `#` conta; porta seguida deles (`http://h:80?a=b@c`) e query não são login.
 const RE_URL_COM_LOGIN = /:\/\/([^\s/"'`?#]+|[^\s/"'`?#:]*:(?!\d+[?#]|[^\s/"'`]*[?#][\w.-]*=)[^\s/"'`]+)@/g;
-// Usuário com cara de token de API: em token: (senha vazia) o segredo é o próprio usuário.
+// Usuário com cara de token de API: sem senha depois do dois-pontos, o segredo é o próprio usuário.
 const RE_USUARIO_TOKEN = /^(?=.*\d)(?=.*[a-z])[\w.-]{16,}$/i;
 // Opções do curl que levam segredo, por tipo: login (usuario:senha), cookie (a=b) e token inteiro.
 const SEGREDO_DO_CURL = new Map([
@@ -79,7 +79,7 @@ const ORCAMENTO_DA_LINHA = 8 * 1024 * 1024;
 const LEITURA_MINIMA = 256;
 // Atributos de Set-Cookie que não são valor de cookie.
 const ATRIBUTOS_COOKIE = new Set(['path', 'domain', 'expires', 'max-age', 'maxage', 'samesite', 'secure', 'httponly', 'priority', 'partitionkey']);
-// Chave de credencial com o valor mascarado (senha: ***, "token":"<redigido>"), nas chaves do conferidor.
+// Chave de credencial com o valor mascarado (asteriscos ou <redigido>), nas chaves do conferidor.
 const RE_CHAVE_MASCARADA = /\b(?:(?:access|auth|refresh|api)[_-]?token|bearer|senha|password|api[_-]?key|apikey|secret|token|authorization)\\*["']?\s*[:=]\s*\\*["']?(\*{3,}|<[^<>\n]*>)(?=\\*["']|[\s,;&})\]]|$)/gi;
 const RE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const RE_NOME_AMBIENTE = /^[a-z0-9_.-]+$/;
@@ -323,8 +323,8 @@ const leituraPor = (ocorrencias) => Math.max(LEITURA_MINIMA, Math.floor(ORCAMENT
 function loginSemMascara(login) {
   const usuario = RE_USUARIO.exec(login);
   if (!usuario || mascarado(login)) return false;
-  const senha = login.slice(usuario[0].length);
-  return senha === '' ? RE_USUARIO_TOKEN.test(usuario[0].slice(0, -1)) : !mascarado(senha);
+  const depois = login.slice(usuario[0].length);
+  return depois === '' ? RE_USUARIO_TOKEN.test(usuario[0].slice(0, -1)) : !mascarado(depois);
 }
 
 // Palavra solta só conta como segredo com tamanho ou dígito de segredo: "ok" e "enabled" são texto.
@@ -555,7 +555,7 @@ function semMascaraNaLeitura(texto) {
 
 // Tira a chave de credencial com o valor mascarado: é a forma que a própria recusa pede. O conferidor
 // lê até o próximo espaço, e o que segue a máscara no JSON compacto viraria parte do valor. Fica quando
-// a palavra seguinte tem letra e dígito de segredo ("senha: *** abc12345").
+// a palavra seguinte tem letra e dígito de segredo ("*** abc12345").
 function tirarMascarados(linha) {
   const seguinte = /["']?[^\S\n]+(\S+)/y;
   return linha.replace(RE_CHAVE_MASCARADA, (inteiro, valor, pos) => {
@@ -581,7 +581,7 @@ function separarAuth(linha) {
 }
 
 // Todo texto que entra no gates.json ou no registro passa pelo conferidor de credencial.
-// A chave vai junto do valor porque `{"senha": "abc"}` só se reconhece pelo nome do campo.
+// A chave vai junto do valor porque senha curta em JSON só se reconhece pelo nome do campo.
 function recusarCredencial(valor, onde, chave) {
   if (typeof valor === 'string') {
     const linhas = chave ? `${valor}\n${chave}: ${valor}` : valor;
@@ -956,8 +956,8 @@ const PRODUZIDOS = {
   compile: ['comando', 'exit'],
   code_review: ['agente'],
   spec_review: ['agente'],
-  deploy: ['validated'],
-  tests_unit: ['evidencia', 'dispensa'],
+  deploy: ['validated', 'patch'],
+  tests_unit: ['evidencia', 'dispensa', 'failures'],
   qa_e2e: ['url'],
   evidence: ['url', 'steps_without_print', 'prints'],
   ambiente: ['tipo', 'stack', 'url', 'justificativa'],
@@ -974,6 +974,17 @@ function camposDoTime(gate, anterior, campos) {
 }
 
 // ---- Operações ------------------------------------------------------------------------
+
+// O gate fica preso ao commit atual: código ainda solto na árvore não está nele, e o fechar
+// recusaria só no fim. Avisa na hora; não recusa, porque arquivo solto pode não ser da demanda.
+function avisarSolto(raiz, slug, gate, alvoRel) {
+  const doSlug = `${path.posix.dirname(alvoRel)}/${slug}`;
+  const soltos = (git(raiz, ['status', '--porcelain', '-z', '--no-renames', '--untracked-files=all']) || '').split('\0')
+    .map((l) => l.slice(3)).filter((f) => f && !f.startsWith(doSlug));
+  if (!soltos.length) return;
+  const lista = soltos.slice(0, 5).join(', ') + (soltos.length > 5 ? ` e mais ${soltos.length - 5}` : '');
+  console.error(`aviso: ${gate} gravado sobre o commit atual, com arquivo fora dele: ${lista}. Se for código da demanda, faça o commit e grave o gate de novo: o fechar compara com o commit.`);
+}
 
 function gravar(opcoes = {}) {
   const { raiz, slug, gate, status, ok, ambiente } = opcoes;
@@ -1038,9 +1049,11 @@ function gravar(opcoes = {}) {
     const validacao = validar(conducao.escritor, [tmp], []);
     validacao.mensagem = validacao.mensagem.split(tmp).join(alvoRel);
     if (validacao.status !== 0) recusar(validacao);
-    if (aprovacao !== null) {
+    if (aprovacao !== null || GATES_DO_CODIGO.includes(gate)) {
       const reg = lerRegistroConducao(raiz, slug);
-      reg.aprovacoes.push({ gate, frase: aprovacao, data: agora, head: (git(raiz, ['rev-parse', 'HEAD']) || '').trim() || null });
+      const head = (git(raiz, ['rev-parse', 'HEAD']) || '').trim() || null;
+      if (aprovacao !== null) reg.aprovacoes.push({ gate, frase: aprovacao, data: agora, head });
+      if (GATES_DO_CODIGO.includes(gate)) reg.commits = { ...reg.commits, [gate]: head };
       registro = prepararRegistroConducao(raiz, slug, reg);
     }
     const antes = registro !== null && fs.existsSync(alvo) ? fs.readFileSync(alvo) : null;
@@ -1062,6 +1075,7 @@ function gravar(opcoes = {}) {
         throw e;
       }
     }
+    if (GATES_DO_CODIGO.includes(gate) && ['ok', 'aprovado'].includes(status)) avisarSolto(raiz, slug, gate, alvoRel);
     const aviso = gate === 'evidence' && status === 'ok' ? ' (print se confere a olho antes do commit)' : '';
     return { status: 0, mensagem: `gravado: ${gate}=${status} em ${alvoRel}${aviso}` };
   } catch (e) {
@@ -1079,14 +1093,20 @@ function gravar(opcoes = {}) {
   }
 }
 
-// O commit sobre o qual o dev aprovou o gate pela última vez; null quando o registro local não diz.
-function headDaAprovacao({ raiz, slug, gate }) {
-  const ultima = lerRegistroConducao(raiz, slug).aprovacoes.filter((a) => a && a.gate === gate).pop();
-  return ultima && typeof ultima.head === 'string' ? ultima.head : null;
-}
-
 // Gates que falam do código da demanda: reaberto o executar, o que foi aprovado era o código antigo.
 const GATES_DO_CODIGO = ['verify', 'compile', 'lint', 'tests_unit', 'code_review', 'spec_review', 'deploy', 'qa_e2e', 'evidence'];
+
+// A dispensa do tests_unit não fala do código: vale para o código novo.
+const falaDoCodigo = (gates, g) => g in gates && !(g === 'tests_unit' && gates[g] && gates[g].status === 'dispensado');
+
+// Cada gate do código fechado no .gates.json e o commit sobre o qual foi gravado; `head` null
+// quando o registro, que é local, não diz (gravado em outra máquina).
+function commitsDosGates({ raiz, slug }) {
+  const gates = lerGatesAtual(comRecusa(() => destinoDentro(raiz, caminhoDoc('gates', slug, { raiz }))));
+  const { commits } = lerRegistroConducao(raiz, slug);
+  return GATES_DO_CODIGO.filter((g) => falaDoCodigo(gates, g) && gates[g] && ['ok', 'aprovado'].includes(gates[g].status))
+    .map((gate) => ({ gate, head: commits && typeof commits[gate] === 'string' ? commits[gate] : null }));
+}
 
 // Tira os gates do código do .gates.json (a dispensa do tests_unit é decisão do dev e fica). Sem o
 // arquivo, ou sem gate a tirar, sai 0 calado e não toca em nada. O estado.cjs chama ao reabrir.
@@ -1098,7 +1118,7 @@ function invalidar({ raiz, slug } = {}) {
     const alvoRel = comRecusa(() => caminhoDoc('gates', slug, { raiz }));
     const alvo = comRecusa(() => destinoDentro(raiz, alvoRel));
     const candidato = { ...lerGatesAtual(alvo) };
-    const saem = GATES_DO_CODIGO.filter((g) => g in candidato && !(g === 'tests_unit' && candidato[g] && candidato[g].status === 'dispensado'));
+    const saem = GATES_DO_CODIGO.filter((g) => falaDoCodigo(candidato, g));
     if (!saem.length) return { status: 0, mensagem: '' };
     for (const g of saem) delete candidato[g];
     tmp = `${alvo}.${process.pid}.${Date.now()}.tmp`;
@@ -1234,4 +1254,4 @@ if (require.main === module) {
   process.exit(r.status);
 }
 
-module.exports = { gravar, invalidar, headDaAprovacao, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };
+module.exports = { gravar, invalidar, commitsDosGates, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };

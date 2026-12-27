@@ -2227,30 +2227,34 @@ function exigirVerifyAprovado(slug) {
   }
 }
 
-// A aprovação do `verify` vale para o código que o dev viu. Refazer revisar e verificar sem reabrir
-// não tira o gate, então o fechar compara o commit da aprovação com o alvo. O commit mora no
-// registro local da condução: sem ele (outra máquina), não dá para comparar, e a conferência se refaz.
-function exigirVerifyDoCodigoAtual(slug, estado, alvo) {
-  let head = null;
+// Gate do código vale para o código em que foi gravado, seja o `verify` do dev, seja o de máquina.
+// Refazer revisar e verificar sem reabrir não tira nenhum, então o fechar compara o commit de cada
+// um com o alvo. O commit mora no registro local da condução: sem ele (outra máquina) não dá para
+// comparar, e o gate se refaz.
+function exigirGatesDoCodigoAtual(slug, estado, alvo) {
+  let gates = [];
   try {
-    head = libDoTime(LIB_GATES).headDaAprovacao({ raiz: RAIZ, slug, gate: 'verify' });
-  } catch (_) {
-    // registro ilegível conta como sem commit gravado
+    gates = libDoTime(LIB_GATES).commitsDosGates({ raiz: RAIZ, slug });
+  } catch (e) {
+    recusarMarcar(2, `RECUSADO: não deu para ler em que commit os gates foram gravados: ${e.mensagem || e.message}`);
   }
-  if (!head) {
-    recusarMarcar(2, [
-      "RECUSADO: a aprovação do 'verify' não tem commit gravado nesta máquina: não dá para conferir se o código mudou depois dela.",
-      'Peça a conferência de novo e grave o verify com a nova frase do dev.',
-    ].join('\n'));
+  const mudouDesde = new Map();
+  const linhas = [];
+  for (const { gate, head } of gates) {
+    if (!head || gitNoTopo(RAIZ, ['cat-file', '-e', `${head}^{commit}`]).status !== 0) {
+      linhas.push(`  ${gate}: sem commit gravado nesta máquina`);
+      continue;
+    }
+    if (!mudouDesde.has(head)) mudouDesde.set(head, arquivosDeCodigoDesde(head, slug, estado, alvo));
+    const mudou = mudouDesde.get(head);
+    if (mudou.length) linhas.push(`  ${gate}: código alterado depois dele: ${mudou.join(', ')}`);
   }
-  const mudou = arquivosDeCodigoDesde(head, slug, estado, alvo);
-  if (mudou.length) {
-    recusarMarcar(2, [
-      "RECUSADO: 'fechar' com código alterado depois do 'verify' aprovado. O dev conferiu um código anterior:",
-      ...mudou.map((a) => `  ${a}`),
-      'Peça a conferência de novo e grave o verify com a nova frase do dev.',
-    ].join('\n'));
-  }
+  if (!linhas.length) return;
+  recusarMarcar(2, [
+    "RECUSADO: 'fechar' com gate que não fala do código atual:",
+    ...linhas,
+    "Refaça cada um sobre o código commitado e grave de novo com o gates-time.cjs. O 'verify' leva a nova frase do dev; o 'spec_review' sai do marcar do 'revisar'.",
+  ].join('\n'));
 }
 
 // Recusas do design, do revisar e do fechar, e o gate que o estágio grava (null quando não grava).
@@ -2268,6 +2272,11 @@ function pedidoDeGate(slug, estagio, estado, extra) {
       recusarMarcar(2, "RECUSADO: 'revisar' em fluxo conduzido exige um veredito ok com agente gravado: é ele que assina o spec_review. Rode 'exigir --estagio revisar' e despache o revisor.");
     }
     return { gate: 'spec_review', status: 'ok', json: { agente: ultimo.agente } };
+  }
+  // Retomada em outra máquina: a aprovação que vale é a que veio no git, com quem a deu.
+  if (estado.conducao.retomada && designAprovadoNoTime(caminhoDoc('gates', slug, { raiz: RAIZ }))) {
+    console.log('design: fica a aprovação que veio no git; o gate não foi regravado.');
+    return null;
   }
   const decisao = ehObjetoSimples(extra.decisao) ? extra.decisao : {};
   const vazio = (v) => typeof v !== 'string' || !v.trim();
@@ -3069,9 +3078,10 @@ function main() {
         escritor: conducao.escritor,
       };
       if (designAprovadoNoTime(destino.gates)) {
+        e.conducao.retomada = true;
         gravar(slug, e);
         gates = `retomada: ${destino.gates} ja tem o design aprovado e fica como esta.\n`
-          + 'O que era local nao veio: rode o varrer.cjs, marque o design com o documento do git e escreva o plano de novo.';
+          + 'O que era local nao veio: rode o varrer.cjs, marque o design com o documento do git (a aprovacao dele ja vale) e escreva o plano de novo.';
       } else {
         gates = gravarConduzido(slug, e, destino.gates);
       }
@@ -3776,7 +3786,7 @@ function main() {
       }
       if (estagio === 'fechar' && estado.conducao) {
         exigirVerifyAprovado(slug);
-        exigirVerifyDoCodigoAtual(slug, estado, alvoDoCodigo);
+        exigirGatesDoCodigoAtual(slug, estado, alvoDoCodigo);
       }
       // Contrato de veredito (D3, D6 — Tarefa 5): 'ok' so fecha 'revisar' se
       // a janela armada pelo ultimo 'exigir --estagio revisar' existir e for
@@ -4015,6 +4025,8 @@ function main() {
       delete blocoNovo.liberado_em;
     }
     if (gateDoTime) gravarGateDoTime(slug, gateDoTime);
+    // A aprovação do git vale uma vez: design aprovado de novo depois disto leva a frase do dev.
+    if (estado.conducao && estagio === 'design' && status === 'aprovado') delete estado.conducao.retomada;
     if (estado.conducao && status === 'reprovado' && EXECUCAO.includes(estagio)) invalidarGatesDoTime(slug);
     estado[estagio] = blocoNovo;
     if (avisoPendencias) console.error(avisoPendencias);

@@ -215,7 +215,7 @@ cp "$H/$GATES" "$SBP/gates-antes"
 iniciar "$H" --slug "$S"
 [ $rc = 0 ] && tem "$GATES" && tem 'varrer.cjs' && cmp -s "$SBP/gates-antes" "$H/$GATES" && [ -f "$H/docs/rainforest/estado/$S.json" ]
 caso "design aprovado em outra maquina: retoma com o gates.json byte a byte" $?
-grep -q '"pasta"' "$H/docs/rainforest/estado/$S.json"
+json "$H/docs/rainforest/estado/$S.json" 'o.conducao.pasta==="cliente-a" && o.conducao.retomada===true'
 caso "retomada grava a conducao no estado" $?
 iniciar "$H" --slug "$S"
 [ $rc = 1 ] && tem 'ja existe' && cmp -s "$SBP/gates-antes" "$H/$GATES"

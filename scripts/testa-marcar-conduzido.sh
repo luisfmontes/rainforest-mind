@@ -326,19 +326,52 @@ printf 'mudou\n' >> "$A/cliente-a/Fontes/SALDO.prw"; commit "$A" "codigo depois 
 refaz; [ $rc = 0 ]; caso "controle: revisar e verificar refeitos sobre o codigo novo" $?
 cp "$EST" "$SBP/est"; cp "$GATES" "$SBP/gates"
 json "$GATES" 'o.verify.status==="aprovado"' && m "$A" $S fechar ok
-[ $rc = 2 ] && tem "depois do 'verify' aprovado" && tem 'cliente-a/Fontes/SALDO.prw' && intacto
+[ $rc = 2 ] && tem 'verify: código alterado depois dele: cliente-a/Fontes/SALDO.prw' && ! tem 'spec_review:' && intacto
 caso "fechar com codigo novo depois do verify sai 2 sem o reabrir" $?
 saida=$(node "$SRC/scripts/gates-time.cjs" gravar --slug $S --gate verify --status aprovado --ok "conferi o novo" --raiz "$A" 2>&1); rc=$?
 commit "$A" "verify novo"
+# Gate de maquina gravado sobre o codigo antigo: o verify novo nao o conserta. Lista todos de uma vez.
+cp "$GATES" "$SBP/gates-verify"; cp "$A/docs/rainforest/conducao/$S.json" "$SBP/reg-verify"; cp "$EST" "$SBP/est"
+ANTIGO=$(g "$A" log --format=%H --grep='codigo depois do verify' -n 1)^
+ANTIGO=$(g "$A" rev-parse "$ANTIGO")
+maquina_em() { # commit em que lint, compile e code_review foram gravados
+  muda_json "$GATES" 'for (const k of ["lint","compile","code_review"]) o[k]={status:"ok",at:"2027-01-05",by:"teste",owner:"maquina"}'
+  C="$1" muda_json "$A/docs/rainforest/conducao/$S.json" 'for (const k of ["lint","compile","code_review"]) o.commits[k]=process.env.C'
+  commit "$A" "gates de maquina"; cp "$GATES" "$SBP/gates"
+}
+maquina_em "$ANTIGO"; m "$A" $S fechar ok
+[ $rc = 2 ] && tem 'lint: código alterado' && tem 'compile: código alterado' && tem 'code_review: código alterado' && ! tem 'verify: ' && intacto
+caso "gates de maquina sobre codigo antigo: fechar sai 2 com a lista inteira" $?
+maquina_em "$(printf '%040d' 0 | tr 0 a)"; m "$A" $S fechar ok
+[ $rc = 2 ] && tem 'lint: sem commit gravado nesta máquina' && intacto
+caso "commit do gate que sumiu do repositorio: fechar sai 2, nao passa em silencio" $?
+muda_json "$GATES" 'for (const k of ["lint","compile","code_review"]) o[k].status="pendente"'; commit "$A" "gates pendentes"
+m "$A" $S fechar ok
+[ $rc = 0 ]; caso "vizinho: gate pendente nao afirma nada do codigo e nao barra" $?
+cp "$SBP/est" "$EST"; maquina_em "$(g "$A" rev-parse HEAD)"; m "$A" $S fechar ok
+[ $rc = 0 ]; caso "gates de maquina gravados sobre o codigo atual: fechar passa" $?
+cp "$SBP/est" "$EST"; cp "$SBP/gates-verify" "$GATES"; cp "$SBP/reg-verify" "$A/docs/rainforest/conducao/$S.json"; commit "$A" "volta os gates"
 cp "$EST" "$SBP/est-novo"; cp "$A/docs/rainforest/conducao/$S.json" "$SBP/reg"
 m "$A" $S fechar ok
 [ $rc = 0 ] && ! tem 'aviso: a aprovação'; caso "verify novo do dev sobre o codigo novo: fechar passa" $?
-cp "$SBP/est-novo" "$EST"; muda_json "$A/docs/rainforest/conducao/$S.json" 'for (const a of o.aprovacoes) delete a.head'
+cp "$SBP/est-novo" "$EST"; muda_json "$A/docs/rainforest/conducao/$S.json" 'delete o.commits'
 m "$A" $S fechar ok
-[ $rc = 2 ] && tem "aprovação do 'verify' não tem commit gravado" && tem 'grave o verify com a nova frase do dev'; caso "registro sem o commit da aprovacao (outra maquina): fechar sai 2" $?
+[ $rc = 2 ] && tem 'verify: sem commit gravado nesta máquina' && tem 'nova frase do dev'; caso "registro sem o commit da aprovacao (outra maquina): fechar sai 2" $?
 cp "$SBP/est-novo" "$EST"; cp "$SBP/reg" "$A/docs/rainforest/conducao/$S.json"
 m "$A" $S fechar ok
 [ $rc = 0 ]; caso "fechar ok com verify aprovado e commits so do time" $?
+
+echo "== 6b. retomada: a aprovacao do design que vale e a do git =="
+conduzido r; RT="$RAIZ_SB/r-wt"
+mkdir -p "$RT/cliente-a/docs/plans"; printf '{"schema_version":2,"slug":"%s","design":{"status":"aprovado","ok":"do colega"}}\n' "$S" > "$RT/$GATES_REL"
+commit "$RT" "design do colega"; cp "$RT/$GATES_REL" "$SBP/gates-colega"
+e "$RT" iniciar --slug $S --pasta cliente-a
+m "$RT" $S design aprovado
+[ $rc = 0 ] && tem 'aprovação que veio no git' && cmp -s "$SBP/gates-colega" "$RT/$GATES_REL"
+caso "retomada: design aprovado sem frase nova, gates.json byte a byte" $?
+m "$RT" $S design aprovado
+[ $rc = 2 ] && tem 'decisao.escolha' && cmp -s "$SBP/gates-colega" "$RT/$GATES_REL"
+caso "design aprovado de novo depois da retomada exige a frase do dev" $?
 
 echo "== 7. demanda so com .py =="
 conduzido b; B="$RAIZ_SB/b-wt"

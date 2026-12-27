@@ -98,8 +98,11 @@ semear() { # conteudo extra da raiz do gates.json (ja com o design do time)
   mkdir -p "$(dirname "$GJ")"
   printf '{"schema_version": 2, "slug": "%s", %s%s}\n' "$S" "$DESIGN_TIME" "${1:-}" > "$GJ"
 }
-guardar() { cp "$GJ" "$SBP/antes.json"; }
+guardar() { cp "$GJ" "$SBP/antes.json"; rm -f "$SBP/reg-antes.json"; [ ! -e "$REG" ] || cp "$REG" "$SBP/reg-antes.json"; }
 intacto() { cmp -s "$GJ" "$SBP/antes.json"; }
+reg_intacto() { # desde o ultimo guardar: mesmo conteudo, ou continua sem existir
+  if [ -e "$SBP/reg-antes.json" ]; then cmp -s "$REG" "$SBP/reg-antes.json"; else [ ! -e "$REG" ]; fi
+}
 
 echo "== 0. resposta do dev nunca dada =="
 novo_repo r0; com_fonte; semear; guardar
@@ -323,7 +326,7 @@ rodar autorizar --slug "$S" --ambiente amb_cliente; espera "autorizar sem --ok" 
 rodar autorizar --slug "$S" --ambiente amb_cliente --ok '  '; espera "autorizar com --ok em branco" 1 '--ok obrigatorio'
 rodar autorizar --slug "$S" --ok 'sim'; espera "autorizar sem --ambiente" 1 '--ambiente obrigatorio'
 rodar autorizar --slug "$S" --ambiente 'a b' --ok 'sim'; espera "autorizar nome com espaco" 2 'nome de ambiente'
-[ ! -e "$REG" ]; caso "autorizar recusado nao cria registro" $?
+reg_intacto; caso "autorizar recusado nao mexe no registro" $?
 rodar autorizar --slug "$S" --ambiente Amb_Cliente --ok 'pode compilar la'; espera "autorizar sai 0" 0 'autorizado: ambiente amb_cliente'
 prova "$REG" 'g.ambientes.length===1 && g.ambientes[0].nome==="amb_cliente" && g.ambientes[0].frase==="pode compilar la" && /^\d{4}-\d\d-\d\d$/.test(g.ambientes[0].data)'
 caso "autorizar guarda nome, frase e data" $?
@@ -474,7 +477,7 @@ G --gate qa_e2e --status ok --json "{\"url\":\"http://host.invalid/?$K=$SEG\"}";
 G --gate qa_e2e --status ok --json "{\"url\":\"http://fulano:$SEG@host.invalid/\"}"; sem_valor "url com usuario e valor secreto recusa"
 G --gate design --status aprovado --ok "ok, $K: $SEG" --json "$DECISAO"; sem_valor "credencial na frase do --ok recusa"
 G --gate blocked --status aberto --json "{\"kind\":\"pergunta\",\"prompt\":\"use $K: $SEG\"}"; sem_valor "credencial no blocked recusa"
-[ ! -e "$REG" ]; caso "recusa por credencial nao cria o registro" $?
+reg_intacto; caso "recusa por credencial nao mexe no registro" $?
 rodar autorizar --slug "$S" --ambiente amb_cliente --ok "sim, $K: $SEG"; sem_valor "credencial no autorizar recusa"
 min=$(printf '%s: %s' "$AUT" "$BEA" | tr 'A-Z' 'a-z'); curto="ab""c12"
 for esquema in "$AUT: $BAS" "$AUT: $BEA" "$min"; do
@@ -485,7 +488,7 @@ done
 G --gate blocked --status aberto --json "{\"waiting_input\":\"chamei com $min $curto e deu 401\"}"
 v=1; [ "$rc" = 2 ] && intacto && ! printf '%s' "$saida" | grep -qF "$curto" && v=0; caso "valor curto depois do esquema em minuscula recusa" $v
 G --gate blocked --status aberto --json "{\"waiting_input\":\"a primeira linha\\n$AUT: $BEA $SEG\"}"; sem_valor "cabecalho na segunda linha do texto recusa"
-[ ! -e "$REG" ]; caso "autorizar recusado nao cria o registro" $?
+reg_intacto; caso "autorizar com credencial nao mexe no registro" $?
 G --gate blocked --status aberto --json "{\"waiting_input\":\"chamei com $AUT: $BEA *** e deu 401\"}"; espera "vizinho: cabecalho mascarado no --json passa" 0 'gravado: blocked=aberto'
 G --gate blocked --status limpo; guardar
 limpa_ev; printf '%s: %s *** %s: %s\n' "$AUT" "$BEA" "$K" "$SEG" > "$EV/http.log"
@@ -732,7 +735,7 @@ para_pasta "URL com senha recusa" "GET https://adm:$SEG@host.invalid/x" 2 "$URL_
 para_pasta "URL de banco com senha recusa" "postgres://adm:$SEG@host.invalid/db" 2 "$URL_REAL"
 para_pasta "$AUT com <a> e valor grudado recusa" "$AUT: $BEA <a>$SEG" 2 'log.txt:1 [Authorization sem mascara]'
 para_pasta "$AUT com variavel e valor grudado recusa" "$AUT: $BEA \$TOKEN$SEG" 2 'log.txt:1 [Authorization sem mascara]'
-para_pasta "$AUT com variavel e padrao literal recusa" "$AUT: $BEA \${TOKEN:-$SEG}" 2 'log.txt:1 [Authorization sem mascara]'
+para_pasta "$AUT com variavel e padrao literal recusa" "$AUT: $BEA \${VALOR:-$SEG}" 2 'log.txt:1 [Authorization sem mascara]'
 para_pasta "vizinho: senha em variavel passa" "curl -u \"adm:\$PASS\" x" 0 ''
 para_pasta "vizinho: senha em variavel com chaves passa" "curl -u \"adm:\${PASS}\" x" 0 ''
 para_pasta "vizinho: senha em variavel do PowerShell passa" "curl -u \"adm:\$env:PASS\" x" 0 ''
@@ -758,7 +761,8 @@ para_pasta "Cookie depois de atributo sem texto recusa" "{\"cookie\": [{\"path\"
 para_pasta "vizinho: Cookie em lista de objetos mascarado passa" "{\"cookie\": [{\"name\": \"sid\", \"value\": \"***\", \"path\": \"/\"}], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: lista so com null passa" "{\"cookie\": [null], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: cookie true em JSON passa" "{\"cookie\": true, \"q\": \"a=b\"}" 0 ''
-para_pasta "vizinho: cookie com numero comprido em JSON passa" "{\"cookie\": 1700000000, \"q\": \"a=b\"}" 0 ''
+EPOCA=17; EPOCA="${EPOCA}00000000"
+para_pasta "vizinho: cookie com numero comprido em JSON passa" "{\"cookie\": $EPOCA, \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: set-cookie com lista vazia passa" "{\"set-cookie\": [], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: frase com cookie passa" "ok 3 - cookie: sessao expira" 0 ''
 
@@ -890,7 +894,7 @@ G --gate deploy --ambiente amb_proprio --status pendente; r1=$rc
 G --gate compile --ambiente amb_proprio --status ok --json '{"comando":"novo","exit":0}'; r2=$rc
 G --gate verify --status reprovado; r3=$rc
 rm -rf "$R/cliente-a/docs/plans/$S-evidencias"; G --gate qa_e2e --status ok; r4=$rc
-v=1; [ "$r1$r2$r3$r4" = 0000 ] && prova "$GJ" 'g.deploy.patch==="p.ptm" && g.deploy.ticket==="T1" && g.deploy.validated===undefined && g.compile.rpo==="custom" && g.compile.comando==="novo" && g.verify.fontes.join()==="A.prw" && g.qa_e2e.roteiro==="r.md" && g.qa_e2e.url===undefined' && v=0
+v=1; [ "$r1$r2$r3$r4" = 0000 ] && prova "$GJ" 'g.deploy.patch===undefined && g.deploy.ticket==="T1" && g.deploy.validated===undefined && g.compile.rpo==="custom" && g.compile.comando==="novo" && g.verify.fontes.join()==="A.prw" && g.qa_e2e.roteiro==="r.md" && g.qa_e2e.url===undefined' && v=0
 caso "gate regravado mantem o campo do time e refaz o que e deste escritor" $v
 G --gate deploy --ambiente amb_proprio --status ok --json '{"validated":true,"patch":"novo.ptm"}'
 v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.deploy.patch==="novo.ptm" && g.deploy.validated===true && g.deploy.ticket==="T1"' && v=0
@@ -902,6 +906,19 @@ caso "tests_unit dispensado nao guarda relatorio de teste que nao vale mais" $v
 G --gate tests_unit --status ok --json '{"evidencia":"rodei a mao"}'
 v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.tests_unit.dispensa===undefined && g.tests_unit.evidencia==="rodei a mao"' && v=0
 caso "tests_unit que sai da dispensa nao leva a dispensa junto" $v
+node -e 'const fs=require("fs"); const g=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); g.tests_unit.failures=3; g.tests_unit.junit="j.xml"; fs.writeFileSync(process.argv[1], JSON.stringify(g,null,2)+"\n");' "$GJ"
+G --gate tests_unit --status ok --json '{"evidencia":"rodei de novo"}'
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.tests_unit.failures===undefined && g.tests_unit.junit==="j.xml"' && v=0
+caso "tests_unit que passou nao guarda a contagem de falhas da rodada anterior" $v
+# Gate preso ao commit: arquivo da demanda ainda solto avisa na hora; os do proprio slug nao.
+printf 'docs/rainforest/\n' >> "$R/.git/info/exclude" # como o iniciar deixa: o rastro local nao entra no git
+(cd "$R" && git rm -r -q --cached --ignore-unmatch docs/rainforest && git add -A && git commit -q -m tudo)
+G --gate tests_unit --status ok --json '{"evidencia":"x"}'
+v=1; [ "$rc" = 0 ] && ! printf '%s' "$saida" | grep -qF 'arquivo fora dele' && v=0; caso "com o codigo commitado, gravar gate nao avisa (o .gates.json do slug nao conta)" $v
+printf 'x\n' > "$R/cliente-a/SOLTO.prw"
+G --gate tests_unit --status ok --json '{"evidencia":"x"}'
+v=1; [ "$rc" = 0 ] && printf '%s' "$saida" | grep -qF 'arquivo fora dele: cliente-a/SOLTO.prw' && v=0; caso "gate gravado com fonte solto avisa e diz o arquivo" $v
+rm "$R/cliente-a/SOLTO.prw"
 
 # Registro local que nao aceita gravacao: ou grava os dois, ou nenhum.
 OKD='{"decisao":{"escolha":"a","alternativa_descartada":"b","motivo":"c","quem":"d"}}'
