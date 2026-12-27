@@ -25,7 +25,8 @@
  * **versionado**, ao lado do design e do plano — ver o comentário de `DIR_ESTADO`.
  *
  * Uso:
- *   node scripts/estado.cjs iniciar  --slug <slug> [--titulo "..."]
+ *   node scripts/estado.cjs iniciar  --slug <slug> [--titulo "..."] [--pasta <cliente>]
+ *                                    (--pasta só em repositório conduzido; `.` é a raiz)
  *   node scripts/estado.cjs ler      --slug <slug>
  *   node scripts/estado.cjs deixado  --slug <slug>
  *   node scripts/estado.cjs destinar --slug <slug> --estagio <e> --json '{"destinos":[...]}'
@@ -65,7 +66,7 @@ const { caminhoExecutavel, executar } = require(path.join(__dirname, '..', 'hook
 // Trava por lock de PID (defeitos A/B fechados em 2026-08-23), ja usada por
 // scripts/ideias.cjs e scripts/divergencias.cjs — o `veredito` reusa em vez
 // de inventar uma terceira copia.
-const { caminhoDoc } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
+const { caminhoDoc, destinoDentro } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
 const { Trava, sleepSync } = require(path.join(__dirname, '..', 'hooks', 'lib', 'trava-jsonl.cjs'));
 // D12 — Tarefa 16: leitura do transcrito real do revisor (slug do primeiro
 // prompt, ultima mensagem de texto do assistente). Require DURO, nao
@@ -77,7 +78,7 @@ const { extrairUltimaLinha, validarVocabulario } = require(path.join(__dirname, 
 // Leitor do caminho leve (D6, D7): o predicado de "só leve", o casamento de branch e o
 // mapa do trilho protheus moram lá, uma cópia só, para o leitor do hook e o gravador
 // daqui não divergirem.
-const { soLeve, casaComBranch, caminhoMapaProtheus, detectarTrilho } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
+const { soLeve, casaComBranch, caminhoMapaProtheus, detectarTrilho, pastasDePlans } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
 // Defensivo, igual ao require de config.cjs mais abaixo: plugin antigo ou
 // cópia parcial não pode derrubar o script inteiro por um efeito colateral
 // best-effort. Sem o ledger, carimbarFluxo vira no-op.
@@ -2022,6 +2023,168 @@ function checkoutPrincipalForaDaPadrao(raiz) {
   }
 }
 
+// ------------------------------------ iniciar em repositório conduzido (D1, D3, D7, D11, D13)
+//
+// `conducao.cjs` e `gates-time.cjs` entram por require tardio: as caixas de bateria copiam este
+// arquivo sem eles, e sem as libs vale o comportamento de repositório não conduzido.
+
+const LINHA_EXCLUDE = '/docs/rainforest/';
+// Numa variável, e não no require: o conferir-caixas cobraria a lib de toda caixa que copia este arquivo.
+const LIB_GATES = path.join(__dirname, 'gates-time.cjs');
+
+function gitNoTopo(cwd, args) {
+  return spawnSync(caminhoExecutavel('git'), args, { cwd, encoding: 'utf8', stdio: 'pipe', windowsHide: true });
+}
+
+// { top, conducao }: o topo do repositório do cwd e o bloco do mapa, ou null quando não é conduzido.
+function conducaoDoCwd(cwd) {
+  const r = gitNoTopo(cwd, ['rev-parse', '--show-toplevel']);
+  const top = r.status === 0 ? r.stdout.trim() : '';
+  const libConducao = path.join(__dirname, '..', 'hooks', 'lib', 'conducao.cjs');
+  if (!top || !fs.existsSync(libConducao) || !fs.existsSync(LIB_GATES)) return { top, conducao: null };
+  try {
+    return { top, conducao: require(libConducao).conducaoDe(top) };
+  } catch (_) {
+    return { top, conducao: null };
+  }
+}
+
+function recusarIniciar(...linhas) {
+  for (const linha of linhas) console.error(linha);
+  process.exit(2);
+}
+
+// Pasta, branch e exclude saem do topo do git; o estado e o .gates.json, de RAIZ. Rodado de uma
+// subpasta, ou com a raiz apontando para outro checkout, cada um iria para um lugar.
+function exigirRaizNoTopo(top) {
+  const real = (p) => fs.realpathSync.native(path.resolve(p));
+  if (path.relative(real(top), real(RAIZ)) === '') return;
+  recusarIniciar(
+    `RECUSADO: o estado iria para ${RAIZ}, que não é a raiz deste repositório.`,
+    `Rode o iniciar de dentro de ${top}, sem RFM_ESTADO_ROOT nem CLAUDE_PROJECT_DIR apontando para outro lugar.`
+  );
+}
+
+// O estado é local: nascido na branch padrão, não acompanharia um worktree criado depois.
+function exigirBranchDeTrabalho(top, slug) {
+  const r = gitNoTopo(top, ['symbolic-ref', '-q', '--short', 'HEAD']);
+  const branch = r.status === 0 ? r.stdout.trim() : '';
+  if (branch && branch !== branchPadrao(top)) return branch;
+  recusarIniciar(
+    `RECUSADO: ${branch ? `este checkout está na branch padrão '${branch}'` : 'este checkout está com HEAD solto'}.`,
+    'O estado do fluxo conduzido é local e não acompanharia um worktree criado depois. Crie o worktree e rode o iniciar de dentro dele:',
+    `git worktree add .claude/worktrees/${slug} -b fluxo/${slug}`
+  );
+}
+
+function ehPasta(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+// Pasta do cliente (D11): '' é a raiz. Vem de --pasta ou do único docs/plans do repositório.
+function pastaDoCliente(top, slug, pedida) {
+  let pasta;
+  if (pedida === null) {
+    const candidatas = [path.join(top, 'docs', 'plans'), ...pastasDePlans(top)]
+      .filter(ehPasta)
+      .map((d) => path.relative(top, path.dirname(path.dirname(d))).split(path.sep).join('/'));
+    if (candidatas.length !== 1) {
+      recusarIniciar(
+        `RECUSADO: ${candidatas.length} pastas docs/plans neste repositório: diga qual com --pasta <cliente> ('.' é a raiz).`,
+        ...candidatas.map((c) => `  --pasta ${c || '.'}`)
+      );
+    }
+    [pasta] = candidatas;
+  } else {
+    if (path.isAbsolute(pedida) || /^([A-Za-z]:|\/)/.test(pedida) || pedida.includes('\\') || pedida.split('/').includes('..')) {
+      recusarIniciar(`RECUSADO: --pasta ${JSON.stringify(pedida)} tem de ser relativa à raiz, com '/' e sem '..'.`);
+    }
+    pasta = pedida.split('/').filter((s) => s && s !== '.').join('/');
+    if (!ehPasta(path.join(top, pasta, 'docs', 'plans'))) {
+      recusarIniciar(`RECUSADO: --pasta ${JSON.stringify(pedida)} não tem docs/plans em ${top}.`);
+    }
+  }
+  const gates = `${pasta ? `${pasta}/` : ''}docs/plans/${slug}.gates.json`;
+  try {
+    destinoDentro(top, gates);
+  } catch (e) {
+    if (!e.recusa) throw e;
+    recusarIniciar(`RECUSADO: ${e.message}`);
+  }
+  return { pasta, gates };
+}
+
+// Um `.gates.json` com design aprovado não volta a pendente em silêncio.
+function exigirDesignNaoAprovado(rel) {
+  let atual;
+  try {
+    atual = JSON.parse(fs.readFileSync(path.join(RAIZ, rel), 'utf8'));
+  } catch {
+    return; // ausente: segue; ilegível: o gates-time recusa sem tocar no arquivo
+  }
+  if (atual && atual.design && atual.design.status === 'aprovado') {
+    recusarIniciar(`RECUSADO: ${rel} já existe com design '${atual.design.status}': o iniciar não o rebaixa para pendente.`);
+  }
+}
+
+// Grava o estado e o gate `design: pendente`. Se o escritor de gates falhar, desfaz o que este
+// comando criou e sai com o exit e a mensagem dele.
+function gravarConduzido(slug, estado, gates) {
+  const alvoEstado = caminho(slug);
+  const alvoGates = path.join(RAIZ, gates);
+  const estadoAntes = fs.existsSync(alvoEstado) ? fs.readFileSync(alvoEstado) : null;
+  const gatesExistia = fs.existsSync(alvoGates);
+  // Da mais funda para a mais rasa: só as que ainda não existem.
+  const pastasNovas = [DIR_ESTADO, path.dirname(DIR_ESTADO), path.dirname(path.dirname(DIR_ESTADO))]
+    .filter((d) => !fs.existsSync(d));
+  gravar(slug, estado);
+  let r;
+  try {
+    r = require(LIB_GATES).gravar({ raiz: RAIZ, slug, gate: 'design', status: 'pendente' });
+  } catch (e) {
+    r = { status: 3, mensagem: `gates-time falhou: ${e.message}` };
+  }
+  if (r.status === 0) return r.mensagem;
+  if (estadoAntes === null) fs.rmSync(alvoEstado, { force: true });
+  else fs.writeFileSync(alvoEstado, estadoAntes);
+  if (!gatesExistia) fs.rmSync(alvoGates, { force: true });
+  for (const d of pastasNovas) {
+    try {
+      fs.rmdirSync(d);
+    } catch {
+      break; // tem conteúdo de outro: fica
+    }
+  }
+  console.error(r.mensagem);
+  process.exit(r.status);
+}
+
+// `/docs/rainforest/` no info/exclude do git common dir (vale em todos os worktrees do clone e
+// não aparece no diff). Idempotente; o que já havia no arquivo fica como estava.
+function garantirExclude(top) {
+  try {
+    const r = gitNoTopo(top, ['rev-parse', '--git-common-dir']);
+    if (r.status !== 0) throw new Error((r.stderr || '').trim() || 'git rev-parse --git-common-dir falhou');
+    const arq = path.resolve(top, r.stdout.trim(), 'info', 'exclude');
+    fs.mkdirSync(path.dirname(arq), { recursive: true });
+    const texto = fs.existsSync(arq) ? fs.readFileSync(arq, 'utf8') : '';
+    if (texto.split(/\r?\n/).includes(LINHA_EXCLUDE)) {
+      console.log(`exclude: a linha ${LINHA_EXCLUDE} ja estava em ${arq}`);
+      return;
+    }
+    const eol = texto.includes('\r\n') ? '\r\n' : '\n';
+    const quebra = texto && !texto.endsWith('\n') ? eol : '';
+    fs.appendFileSync(arq, `${quebra}${LINHA_EXCLUDE}${eol}`);
+    console.log(`exclude: linha ${LINHA_EXCLUDE} gravada em ${arq}`);
+  } catch (e) {
+    console.error(`AVISO: nao gravei ${LINHA_EXCLUDE} no info/exclude (${e.message}). Acrescente a linha a mao.`);
+  }
+}
+
 // -------------------------------------------- carimbo de veredito por tarefa (D8)
 //
 // O `plan_state.mjs` de um plugin de terceiro carimba cada veredito por
@@ -2419,7 +2582,7 @@ function regenerarPainel(slug) {
 // de qualquer gravacao. Flags globais (que se aplicam a multiplos subcomandos)
 // nao sao repetidas — estao listadas uma vez como aceitas universalmente.
 const FLAGS_POR_SUBCOMANDO = {
-  iniciar: ['slug', 'titulo'],
+  iniciar: ['slug', 'titulo', 'pasta'],
   ler: ['slug'],
   deixado: ['slug'],
   destinar: ['slug', 'estagio', 'json'],
@@ -2742,19 +2905,52 @@ function main() {
       console.error(`Clone dedicado a uma frente? Desligue a trava em .rainforest/config.json: "principal-livre": true`);
       process.exit(2);
     }
+    const { top, conducao } = conducaoDoCwd(process.cwd());
     // S7 (revisao-bimestral-dez, D11): repo do trilho protheus nao abre fluxo do rainforest.
-    if (repoDoTrilhoProtheus(process.cwd())) {
+    // Nao vale quando o mapa conduz o repositorio (D1).
+    if (!conducao && repoDoTrilhoProtheus(process.cwd())) {
       console.error('RECUSADO: este repositório segue o trilho protheus (docs/plans/*.gates.json, sem docs/rainforest/estado/).');
       console.error('Abra o trabalho pelo plugin protheus (/protheus:trabalhar), não pelo fluxo do rainforest.');
       console.error('Se este repositório também usa o fluxo do rainforest, crie docs/rainforest/estado/ e rode de novo.');
       process.exit(2);
     }
+    const temPasta = process.argv.includes('--pasta');
+    const pedida = arg('pasta', false);
+    if (temPasta && (pedida === null || !pedida.trim() || pedida.startsWith('--'))) {
+      recusarIniciar('RECUSADO: --pasta pede a pasta do cliente.');
+    }
+    if (temPasta && !conducao) {
+      recusarIniciar('RECUSADO: --pasta so vale em repositorio conduzido, e este nao e.');
+    }
     const e = novo(slug, arg('titulo', false));
     if (existente) e.leve = existente.leve;
-    gravar(slug, e);
+    let gates = null;
+    if (conducao) {
+      exigirRaizNoTopo(top);
+      const branch = exigirBranchDeTrabalho(top, slug);
+      const destino = pastaDoCliente(top, slug, pedida);
+      exigirDesignNaoAprovado(destino.gates);
+      e.conducao = {
+        territorio: conducao.nome,
+        pasta: destino.pasta,
+        branch,
+        docs: conducao.docs,
+        extensoes_exclusivas: conducao.extensoes_exclusivas,
+        escritor: conducao.escritor,
+      };
+      gates = gravarConduzido(slug, e, destino.gates);
+    } else {
+      gravar(slug, e);
+    }
+    if (conducao) garantirExclude(top);
     console.log(`iniciado: ${caminho(slug)}`);
-    console.log('commite este arquivo junto com o trabalho — e por ele que outra');
-    console.log('sessao, ou outro dev, retoma de onde parou.');
+    if (conducao) {
+      console.log('o estado e local: docs/rainforest/ fica fora do git deste repositorio, nao o commite.');
+      console.log(gates);
+    } else {
+      console.log('commite este arquivo junto com o trabalho — e por ele que outra');
+      console.log('sessao, ou outro dev, retoma de onde parou.');
+    }
     console.log(`proximo: ${proximo(e)}`);
     carimbarFluxo({ slug, estagio: 'design', aberto: proximo(e) });
     return;
@@ -3771,7 +3967,7 @@ function main() {
     return;
   }
 
-  console.error('uso: iniciar | ler | deixado | destinar | pendencia | marcar | proximo | exigir | liberar | listar | concluido | veredito | registrar-flake | liberar-teto | decidir | decididos | reabrir');
+  console.error('uso: iniciar [--pasta <cliente>] | ler | deixado | destinar | pendencia | marcar | proximo | exigir | liberar | listar | concluido | veredito | registrar-flake | liberar-teto | decidir | decididos | reabrir');
   process.exit(1);
   };
   return TRAVA_NO_COMANDO.includes(cmd) ? comTravaDoFluxo(slug, rodarComando) : rodarComando();
