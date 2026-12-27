@@ -629,7 +629,7 @@ R="$RAIZ_SB/r14x"; base_git "$R" trunk
 (cd "$R" && echo a > a.prw && git add -A && git commit -q -m base)
 da "sem origin/HEAD, main nem master devolve null" "$R" 'l===null'
 
-echo "== 9. arquivo apontado por tests_unit, formas novas de segredo, plan.file e validador por arquivo =="
+echo "== 15. arquivo apontado por tests_unit, formas novas de segredo, plan.file e validador por arquivo =="
 # B3: tests_unit que aponta para arquivo varre o arquivo; o mesmo arquivo mascarado passa.
 novo_repo r9a; com_fonte; semear; guardar
 EVR="$R/cliente-a/docs/plans/$S-evidencias"; mkdir -p "$EVR"
@@ -645,6 +645,18 @@ espera "vizinho: evidencia que e frase, e nao caminho, passa" 0 'gravado: tests_
 : > "$EVR/tela.png"
 G --gate tests_unit --status ok --json "{\"evidencia\":\"cliente-a/docs/plans/$S-evidencias/tela.png\"}"
 espera "vizinho: imagem apontada nao se le e passa" 0 'gravado: tests_unit=ok'
+# Caminho absoluto e pasta: dentro do repositorio varre, fora recusa.
+aponta() { G --gate tests_unit --status ok --json "$(node -p 'JSON.stringify({evidencia:process.argv[1]})' "$1")"; }
+RN="$(node -p 'process.argv[1].split(require("path").sep).join("/")' "$R")"
+printf 'GET /api HTTP/1.1\n%s: %s tokenfalso123\n' "$AUT" "$BEA" > "$EVR/rest.txt"
+aponta "$RN/cliente-a/docs/plans/$S-evidencias/rest.txt"; espera "tests_unit: caminho absoluto dentro do repositorio tambem e varrido" 2 'rest.txt:2 [Authorization sem mascara]'
+aponta "cliente-a/docs/plans/$S-evidencias"; espera "tests_unit: pasta apontada e varrida" 2 'rest.txt:2 [Authorization sem mascara]'
+printf '%s: %s ***\n' "$AUT" "$BEA" > "$EVR/rest.txt"
+aponta "$RN/cliente-a/docs/plans/$S-evidencias/rest.txt"; espera "vizinho: absoluto dentro do repositorio, mascarado, passa" 0 'gravado: tests_unit=ok'
+aponta "cliente-a/docs/plans/$S-evidencias"; espera "vizinho: pasta apontada e mascarada passa" 0 'gravado: tests_unit=ok'
+echo nota > "$RAIZ_SB/fora-do-repo.txt"
+aponta "$(node -p 'require("path").resolve(process.argv[1]).split(require("path").sep).join("/")' "$RAIZ_SB")/fora-do-repo.txt"; espera "tests_unit: arquivo absoluto fora do repositorio recusa" 2 'fora do repositorio'
+aponta "/nao-existe-aqui/teste-manual"; espera "vizinho: texto que parece caminho e nao existe passa" 0 'gravado: tests_unit=ok'
 
 # B8: formas de segredo que passam: curl -u/--user e Cookie, com os vizinhos mascarados.
 novo_repo r9b; com_fonte; semear; guardar
@@ -668,6 +680,37 @@ para_pasta "Cookie com um par sem mascara entre mascarados recusa" "Cookie: JSES
 para_pasta "vizinho: Cookie mascarado passa" "Cookie: JSESSIONID=***" 0 ''
 para_pasta "vizinho: Set-Cookie mascarado com atributos passa" "Set-Cookie: JSESSIONID=***; Path=/; HttpOnly" 0 ''
 para_pasta "vizinho: Cookie sem valor passa" "Cookie:" 0 ''
+NL=$'\n'
+para_pasta "curl com -u no meio do bloco curto recusa" "curl -sSu admin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl com -u colado no valor recusa" "curl -uadmin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl -u com aspas recusa" "curl -u \"admin:$SEG\" https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl -u com aspas escapadas em JSON recusa" "{\"cmd\":\"curl -u $BAR\"admin:$SEG$BAR\" x\"}" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl -u sem usuario recusa" "curl -u :$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl --proxy-user recusa" "curl --proxy-user admin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl -U recusa" "curl -U admin:$SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl --oauth2-bearer recusa" "curl --oauth2-bearer $SEG https://host.invalid" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl continuado com barra recusa na linha do curl" "nota${NL}curl -s $BAR${NL}  -u admin:$SEG $BAR${NL}  https://host.invalid" 2 'log.txt:2 [curl com dado de login sem mascara]'
+para_pasta "curl continuado com crase recusa" "curl -s \`${NL}  -u admin:$SEG" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl continuado com circunflexo recusa" "curl -s ^${NL}  -u admin:$SEG" 2 'log.txt:1 [curl com dado de login sem mascara]'
+para_pasta "curl -b com valor real recusa" "curl -b sessao=$SEG https://host.invalid" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "curl -H com Cookie real recusa" "curl -H 'Cookie: sessao=$SEG' https://host.invalid" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie em chave JSON recusa" "{\"Cookie\": \"sessao=$SEG\"}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "set-cookie em lista JSON recusa" "{\"set-cookie\": [\"a=***; Path=/\", \"sessao=$SEG\"]}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie em JSON escapado recusa" "{$BAR\"Cookie$BAR\": $BAR\"sessao=$SEG$BAR\"}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie com valor entre aspas recusa" "Cookie: sessao=\"$SEG\"" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie de HAR em linhas separadas recusa" "{${NL}\"name\": \"Cookie\",${NL}\"value\": \"sessao=$SEG\"${NL}}" 2 'log.txt:2 [Cookie sem mascara]'
+para_pasta "Cookie de HAR com value antes recusa" "{\"value\":\"sessao=$SEG\",\"name\":\"Set-Cookie\"}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "lista cookies de HAR recusa" "\"cookies\": [${NL}{\"name\":\"s\",\"value\":\"$SEG\"}]" 2 'log.txt:2 [Cookie sem mascara]'
+para_pasta "vizinho: curl com bloco curto e senha mascarada passa" "curl -sSu admin:*** https://host.invalid" 0 ''
+para_pasta "vizinho: curl continuado e mascarado passa" "curl -s $BAR${NL}  -u admin:<senha> https://host.invalid" 0 ''
+para_pasta "vizinho: porta e POST nao sao login passa" "curl -XPOST -o saida.txt http://host.invalid:8080/u" 0 ''
+para_pasta "vizinho: -u depois do pipe nao e do curl passa" "curl -s https://host.invalid | tar -u admin:$SEG" 0 ''
+para_pasta "vizinho: curl -b com arquivo passa" "curl -b cookies.txt https://host.invalid" 0 ''
+para_pasta "vizinho: Cookie mascarado em JSON passa" "{\"Cookie\": \"sessao=<valor>\", \"a\": 1}" 0 ''
+para_pasta "vizinho: set-cookie mascarado em lista passa" "{\"set-cookie\": [\"a=***; Path=/\"]}" 0 ''
+para_pasta "vizinho: HAR com Cookie mascarado passa" "{\"name\":\"Cookie\",\"value\":\"sessao=***\"}" 0 ''
+para_pasta "vizinho: HAR com lista cookies mascarada passa" "\"cookies\":[{\"name\":\"s\",\"value\":\"***\"}]" 0 ''
+para_pasta "vizinho: Expires no meio do Set-Cookie mascarado passa" "Set-Cookie: s=***; Expires=Wed, 21 Oct 2026 07:28:00 GMT; HttpOnly" 0 ''
 
 # plan.file: so caminho relativo, sem sair do repositorio (exit 2).
 novo_repo r9p; com_fonte; semear; guardar

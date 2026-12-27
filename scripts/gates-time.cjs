@@ -37,11 +37,21 @@ const RE_AUTH = /(?:Authorization|\bvalue)\\?["']?\s*[:=]\s*\\?["']?(?:Basic|Bea
 // Máscara é só asterisco ou placeholder em palavras (`<redigido>`, ver ehPlaceholderInteiro):
 // aceitar qualquer `<...>` deixaria passar o valor real embrulhado.
 const RE_ASTERISCOS = /^\*{3,}$/;
-// `curl -u usuario:senha`, `--user usuario:senha` e `--user=usuario:senha` (só num comando curl;
-// `-u usuario` sem senha não casa). A senha é o grupo 2.
-const RE_CURL_USER = /(?:^|\s)(?:-u|--user)(?:\s+|=)["']?([^\s"'`:]+):([^\s"'`]+)/g;
-// Cabeçalho `Cookie:` ou `Set-Cookie:` com valor; o valor vai até aspa, crase, barra invertida ou fim de linha.
-const RE_COOKIE = /\b(?:Set-)?Cookie\s*:\s*([^"'`\\\r\n]*)/gi;
+// Opções do curl que levam segredo, por tipo: login (usuario:senha), cookie (a=b) e token inteiro.
+const SEGREDO_DO_CURL = new Map([
+  ['u', 'login'], ['U', 'login'], ['user', 'login'], ['proxy-user', 'login'],
+  ['b', 'cookie'], ['cookie', 'cookie'], ['oauth2-bearer', 'token'],
+]);
+// Opções curtas do curl com valor: num bloco (-sSu a:b, -ua:b) o resto do bloco, ou o token seguinte, é o valor.
+const CURTAS_COM_VALOR = 'AbcCdDeEFhHKmoPQrtTuUwxXyYz';
+// Token de shell: aspas agrupam, e <com espaco> fica inteiro para a checagem de máscara.
+const RE_TOKEN = /(?:"[^"]*"|'[^']*'|<[^<>\n]*>|[^\s"'<]|["'<])+/g;
+// Nome do cabeçalho de cookie, com a aspa que o abre e a que o fecha (as duas são JSON).
+const RE_COOKIE = /(["'`]?)\b(?:Set-)?Cookie(["']?)\s*:[^\S\r\n]*/gi;
+// HAR: "name":"Cookie" e "value":"..." no mesmo objeto, nas duas ordens, e a lista "cookies":[{"name":..,"value":..}].
+const RE_HAR_NOME_VALOR = /"name"\s*:\s*"(?:Set-)?Cookie"[^{}]{0,300}?"value"\s*:\s*"([^"]*)"/gi;
+const RE_HAR_VALOR_NOME = /"value"\s*:\s*"([^"]*)"[^{}]{0,300}?"name"\s*:\s*"(?:Set-)?Cookie"/gi;
+const RE_HAR_LISTA = /"cookies"\s*:\s*\[([^\]]*)\]/gi;
 // Atributos de Set-Cookie que não são valor de cookie.
 const ATRIBUTOS_COOKIE = new Set(['path', 'domain', 'expires', 'max-age', 'samesite', 'secure', 'httponly']);
 const RE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -278,37 +288,110 @@ function lerTexto(arquivo, rel) {
   return texto;
 }
 
-// Cookie: cada par `nome=valor` precisa ter o valor mascarado (atributos de Set-Cookie não contam).
+const mascarado = (v) => RE_ASTERISCOS.test(v) || ehPlaceholderInteiro(v);
+const semAspas = (s) => s.replace(/["']/g, '');
+
+// Cookie: cada par nome=valor precisa ter o valor mascarado (atributos de Set-Cookie não contam).
 function cookieSemMascara(valor) {
   for (const item of valor.split(';')) {
     const t = item.trim();
     const eq = t.indexOf('=');
     const nome = (eq >= 0 ? t.slice(0, eq) : t).trim().toLowerCase();
     if (ATRIBUTOS_COOKIE.has(nome)) continue;
-    const v = eq >= 0 ? t.slice(eq + 1).trim() : t;
-    if (v !== '' && !(RE_ASTERISCOS.test(v) || ehPlaceholderInteiro(v))) return true;
+    const v = semAspas(eq >= 0 ? t.slice(eq + 1) : t).trim();
+    if (v !== '' && !mascarado(v)) return true;
   }
   return false;
 }
 
-// Tira da linha o Authorization com valor mascarado, a forma pedida ao dev, e diz qual forma sem
-// máscara sobrou (texto do achado) ou null. O resto da linha volta para o conferidor.
+// Os valores de um cabeçalho de cookie, a partir do que vem depois dos dois-pontos.
+// JSON ("Cookie": "a=b" ou ["a=b"]): as strings. Entre aspas ('Cookie: a=b'): até a aspa que abriu.
+// Solto: até o fim da linha, parando no primeiro par que não continua com ';' (o resto é prosa).
+function valoresDeCookie(resto, abre, fecha) {
+  const linha = resto.split(/[\r\n]/, 1)[0];
+  if (fecha) {
+    if (/^null\b/.test(resto)) return [];
+    const lista = /^\[([^\]]*)\]?/.exec(resto);
+    const strings = (lista ? lista[1] : linha).match(/"[^"]*"|'[^']*'/g) || [];
+    if (lista) return strings.map(semAspas);
+    return strings.length && /^["']/.test(linha) ? [semAspas(strings[0])] : [linha.split(/[,}]/, 1)[0]];
+  }
+  if (abre) return [linha.split(abre, 1)[0]];
+  const pares = /^(?:[^=;\s"'\\]+\s*=\s*(?:"[^"]*"|'[^']*'|<[^<>]*>|[^;\s"'`\\]*)[^\S\r\n]*(?:;[^\S\r\n]*(?:(?:secure|httponly)\b|expires=[^;]*)?;?[^\S\r\n]*)*)+/i.exec(linha);
+  return [pares ? pares[0] : linha.split(/["'`\\]/, 1)[0]];
+}
+
+// Segredo na linha de comando do curl. Lê os tokens depois de 'curl' até o fim do comando.
+function curlSemMascara(resto) {
+  const tokens = (resto.match(RE_TOKEN) || []);
+  for (let i = 0; i < tokens.length; i++) {
+    if (/^(?:\|\|?|&&?|;)$/.test(tokens[i])) return null;
+    const tok = semAspas(tokens[i]);
+    let opcao = null;
+    let valor = null;
+    const longa = /^--([a-z0-9-]+)(?:=([\s\S]*))?$/i.exec(tok);
+    if (longa) {
+      opcao = longa[1];
+      valor = longa[2];
+    } else if (/^-[^-\s]/.test(tok)) {
+      const j = [...tok].findIndex((c, k) => k > 0 && CURTAS_COM_VALOR.includes(c));
+      if (j > 0) {
+        opcao = tok[j];
+        valor = tok.slice(j + 1) || undefined;
+      }
+    }
+    // Longa sem segredo pode ou não levar valor: não consome o token seguinte.
+    const tipo = SEGREDO_DO_CURL.get(opcao);
+    if (opcao === null || (longa && !tipo)) continue;
+    if (valor === undefined) valor = semAspas(tokens[++i] || '');
+    if (tipo === 'login') {
+      const senha = valor.includes(':') ? valor.slice(valor.indexOf(':') + 1) : '';
+      if (senha !== '' && !mascarado(senha)) return 'curl com dado de login sem mascara';
+    } else if (tipo === 'cookie' && valor.includes('=') && cookieSemMascara(valor)) {
+      return 'Cookie sem mascara';
+    } else if (tipo === 'token' && valor !== '' && !mascarado(valor)) {
+      return 'curl com dado de login sem mascara';
+    }
+  }
+  return null;
+}
+
+// Curl e cookie no texto inteiro: comando quebrado em linhas (barra, crase ou ^ no fim) e HAR
+// indentado só se leem juntos. Aspa escapada vira aspa; nenhuma troca muda o número de linhas.
+function semMascaraNoTexto(original) {
+  const texto = original.replace(/\\+(["'])/g, '$1');
+  const achados = [];
+  const linhaDe = (pos) => (texto.slice(0, pos).match(/\r\n|\r|\n/g) || []).length + 1;
+  const achar = (pos, motivo) => achados.push({ linha: linhaDe(pos), motivo });
+  for (const m of texto.matchAll(/\bcurl\b/gi)) {
+    const depois = texto.slice(m.index + m[0].length).replace(/[\\`^][^\S\r\n]*(?:\r\n|\r|\n)/g, ' ');
+    const motivo = curlSemMascara(depois.split(/[\r\n]/, 1)[0]);
+    if (motivo) achar(m.index, motivo);
+  }
+  for (const m of texto.matchAll(RE_COOKIE)) {
+    const abre = m[2] ? '' : m[1];
+    if (valoresDeCookie(texto.slice(m.index + m[0].length), abre, m[2]).some(cookieSemMascara)) achar(m.index, 'Cookie sem mascara');
+  }
+  for (const re of [RE_HAR_NOME_VALOR, RE_HAR_VALOR_NOME]) {
+    for (const m of texto.matchAll(re)) if (cookieSemMascara(m[1])) achar(m.index, 'Cookie sem mascara');
+  }
+  for (const m of texto.matchAll(RE_HAR_LISTA)) {
+    for (const v of m[1].matchAll(/"value"\s*:\s*"([^"]*)"/gi)) {
+      if (v[1] !== '' && !mascarado(v[1])) achar(m.index + m[0].indexOf(m[1]) + v.index, 'Cookie sem mascara');
+    }
+  }
+  return achados;
+}
+
+// Tira da linha o Authorization com valor mascarado, a forma pedida ao dev, e diz se sobrou um sem
+// máscara (texto do achado) ou null. O resto da linha volta para o conferidor.
 function separarAuth(linha) {
   let motivo = null;
   const resto = linha.replace(RE_AUTH, (inteiro, valor) => {
-    if (RE_ASTERISCOS.test(valor) || ehPlaceholderInteiro(valor)) return '';
-    motivo = motivo || 'Authorization sem mascara';
+    if (mascarado(valor)) return '';
+    motivo = 'Authorization sem mascara';
     return inteiro;
   });
-  if (/\bcurl\b/i.test(linha)) {
-    for (const m of linha.matchAll(RE_CURL_USER)) {
-      const parteFinal = m[2];
-      if (!(RE_ASTERISCOS.test(parteFinal) || ehPlaceholderInteiro(parteFinal))) motivo = motivo || 'curl com dado de login sem mascara';
-    }
-  }
-  for (const m of linha.matchAll(RE_COOKIE)) {
-    if (cookieSemMascara(m[1])) motivo = motivo || 'Cookie sem mascara';
-  }
   return { resto, semMascara: motivo };
 }
 
@@ -320,7 +403,7 @@ function recusarCredencial(valor, onde, chave) {
     const url = /\b[a-z][a-z0-9+.-]*:\/\/[^\s/@]*:[^\s/@]+@/i.test(valor);
     const auth = linhas.split(/\r\n|\r|\n/).map(separarAuth);
     const resto = auth.map((a) => a.resto).join('\n');
-    if (url || auth.some((a) => a.semMascara) || conferirPublicacao(resto).some((a) => IDS_CREDENCIAL.has(a.id))) {
+    if (url || auth.some((a) => a.semMascara) || semMascaraNoTexto(linhas).length || conferirPublicacao(resto).some((a) => IDS_CREDENCIAL.has(a.id))) {
       throw new Falha(2, `${onde} traz credencial, nada gravado. Tire o valor e rode de novo`);
     }
   } else if (valor && typeof valor === 'object') {
@@ -331,7 +414,7 @@ function recusarCredencial(valor, onde, chave) {
 // Os achados de credencial de UM arquivo de texto, no formato `rel:linha [motivo]`.
 function achadosDoArquivo(arquivo, rel) {
   const texto = lerTexto(arquivo, rel);
-  const achados = [];
+  const achados = semMascaraNoTexto(texto).map((a) => `${rel}:${a.linha} [${a.motivo}]`);
   const semMascarado = texto.split(/\r\n|\r|\n/).map((linha, i) => {
     const { resto, semMascara } = separarAuth(linha);
     if (semMascara) achados.push(`${rel}:${i + 1} [${semMascara}]`);
@@ -370,20 +453,29 @@ function escanearEvidencias(raiz, pasta) {
   return prints;
 }
 
-// Evidência do tests_unit que aponta para arquivo dentro do repositório é varrida como as da
-// pasta de qa_e2e. Frase que não é caminho passa; caminho que existe e sai do repositório (link
-// ou ..) recusa, porque não dá para varrer o que não se lê dentro dele.
+// Evidência do tests_unit que aponta para arquivo ou pasta do repositório é varrida como as da pasta
+// de qa_e2e. Frase que não é caminho passa; caminho que existe e sai do repositório (absoluto, link
+// ou ..) recusa, porque a evidência tem de estar onde o time a lê.
 function varrerApontada(raiz, valor) {
+  const nativo = process.platform === 'win32' ? valor.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : valor;
+  const bruto = path.resolve(raiz, nativo);
+  if (!fs.existsSync(bruto)) return;
   let abs;
   try {
-    abs = destinoDentro(raiz, valor);
+    // Absoluto: compara os dois lados resolvidos, porque o temporário do CI vem em nome curto 8.3.
+    const relativo = path.isAbsolute(nativo) ? path.relative(fs.realpathSync.native(raiz), fs.realpathSync.native(bruto)) : nativo;
+    if (path.isAbsolute(relativo)) throw new Falha(2, 'evidencia aponta para fora do repositorio: copie para a pasta de evidencias do slug');
+    abs = destinoDentro(raiz, relativo);
   } catch (e) {
     if (!e.recusa) throw e;
-    if (!fs.existsSync(path.join(raiz, valor))) return;
     throw new Falha(2, e.message);
   }
-  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile() || EXT_IMAGEM.has(path.extname(abs).toLowerCase())) return;
   const rel = path.relative(raiz, abs).split(path.sep).join('/');
+  if (fs.statSync(abs).isDirectory()) {
+    escanearEvidencias(raiz, rel);
+    return;
+  }
+  if (!fs.statSync(abs).isFile() || EXT_IMAGEM.has(path.extname(abs).toLowerCase())) return;
   const achados = achadosDoArquivo(abs, rel);
   if (achados.length) {
     throw new Falha(2, `evidencia apontada com credencial, nada gravado. Mascare e rode de novo (o valor nao aparece aqui):\n  ${achados.join('\n  ')}`);
@@ -768,6 +860,37 @@ function gravar(opcoes = {}) {
   }
 }
 
+// Gates que falam do código da demanda: reaberto o executar, o que foi aprovado era o código antigo.
+const GATES_DO_CODIGO = ['verify', 'compile', 'lint', 'tests_unit', 'code_review', 'spec_review', 'deploy', 'qa_e2e', 'evidence'];
+
+// Tira os gates do código do .gates.json (a dispensa do tests_unit é decisão do dev e fica). Sem o
+// arquivo, ou sem gate a tirar, sai 0 calado e não toca em nada. O estado.cjs chama ao reabrir.
+function invalidar({ raiz, slug } = {}) {
+  let tmp = null;
+  try {
+    checarSlug(slug);
+    const conducao = estadoConduzido(raiz, slug);
+    const alvoRel = comRecusa(() => caminhoDoc('gates', slug, { raiz }));
+    const alvo = comRecusa(() => destinoDentro(raiz, alvoRel));
+    const candidato = { ...lerGatesAtual(alvo) };
+    const saem = GATES_DO_CODIGO.filter((g) => g in candidato && !(g === 'tests_unit' && candidato[g] && candidato[g].status === 'dispensado'));
+    if (!saem.length) return { status: 0, mensagem: '' };
+    for (const g of saem) delete candidato[g];
+    tmp = `${alvo}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(candidato, null, 2) + '\n', 'utf8');
+    const v = validar(conducao.escritor, [tmp], []);
+    if (v.status !== 0) recusar({ ...v, mensagem: v.mensagem.split(tmp).join(alvoRel) });
+    fs.renameSync(tmp, alvo);
+    tmp = null;
+    return { status: 0, mensagem: `invalidado em ${alvoRel}: ${saem.join(', ')} (grave de novo sobre o codigo novo)` };
+  } catch (e) {
+    if (e instanceof Falha) return { status: e.status, mensagem: e.message };
+    return { status: 3, mensagem: `nao foi possivel invalidar os gates: ${e.code || e.message}` };
+  } finally {
+    if (tmp !== null) fs.rmSync(tmp, { force: true });
+  }
+}
+
 function lerGatesAtual(alvo) {
   let texto;
   try {
@@ -886,4 +1009,4 @@ if (require.main === module) {
   process.exit(r.status);
 }
 
-module.exports = { gravar, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };
+module.exports = { gravar, invalidar, conferir, autorizar, ambiente, arquivosDaDemanda, GATES, Falha };

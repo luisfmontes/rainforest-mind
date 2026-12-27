@@ -2259,16 +2259,22 @@ function pedidoDeGate(slug, estagio, estado, extra) {
   return { gate: 'design', status: 'aprovado', ok: extra.ok, json };
 }
 
-function gravarGateDoTime(slug, pedido) {
+function chamarGatesDoTime(funcao, pedido) {
   let r;
   try {
-    r = libDoTime(LIB_GATES).gravar({ raiz: RAIZ, slug, ...pedido });
+    r = libDoTime(LIB_GATES)[funcao]({ raiz: RAIZ, ...pedido });
   } catch (e) {
     r = { status: 3, mensagem: `gates-time falhou: ${e.message}` };
   }
   if (r.status !== 0) recusarMarcar(r.status, r.mensagem);
-  console.log(r.mensagem);
+  if (r.mensagem) console.log(r.mensagem);
 }
+
+const gravarGateDoTime = (slug, pedido) => chamarGatesDoTime('gravar', { slug, ...pedido });
+
+// Reaberto o 'executar', o código vai mudar: o que o dev e as máquinas aprovaram era o código
+// antigo. O `verify` só mora no .gates.json, e sem isto o 'fechar' passaria com ele.
+const invalidarGatesDoTime = (slug) => chamarGatesDoTime('invalidar', { slug });
 
 // Item do mapa com `extensoes` (D13) só é cobrado quando a demanda traz arquivo com uma delas.
 // Sem como listar a demanda (null), cobra.
@@ -3975,6 +3981,7 @@ function main() {
       delete blocoNovo.liberado_em;
     }
     if (gateDoTime) gravarGateDoTime(slug, gateDoTime);
+    if (estado.conducao && status === 'reprovado' && EXECUCAO.includes(estagio)) invalidarGatesDoTime(slug);
     estado[estagio] = blocoNovo;
     if (avisoPendencias) console.error(avisoPendencias);
     gravar(slug, estado);
@@ -4067,6 +4074,7 @@ function main() {
     for (const e of ['revisar', 'verificar', 'fechar']) if (estado[e]) estado[e] = { ...estado[e], status: 'pendente', em: hoje() };
     const reaberturas = Array.isArray(estado.reaberturas) ? estado.reaberturas : [];
     estado.reaberturas = [...reaberturas, { em: hoje(), de, motivo: motivo.trim() }];
+    if (estado.conducao) invalidarGatesDoTime(slug);
     gravar(slug, estado);
     console.log(`reaberto: executar (de ${de})`);
     const p = proximo(estado);

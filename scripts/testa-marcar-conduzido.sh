@@ -100,15 +100,15 @@ AGENTES='"territorio":{"agentes":[{"tipo":"caixa:escritor"},{"tipo":"caixa:confe
 LINT='"territorio":{"comandos":[{"id":"lint","comando":"true","saida":"limpo","exit":0}]}'
 VERIF='"comando":"bash scripts/testa-saldo.sh","saida":"3 casos","sensor_externo":"bash scripts/testa-saldo.sh"'
 
-veredito_ok() { # worktree, slug
+veredito() { # worktree, slug, veredito
   local dir="$CFG/projects/p/$2/subagents" arq="$CFG/projects/p/$2/subagents/agent-v1.jsonl"
   mkdir -p "$dir"
-  node -e 'const fs=require("fs"); const [arq,slug]=process.argv.slice(1); fs.writeFileSync(arq,[
+  node -e 'const fs=require("fs"); const [arq,slug,v]=process.argv.slice(1); fs.writeFileSync(arq,[
     JSON.stringify({type:"user",message:{role:"user",content:"Slug: "+slug+"\nRevise o diff."}}),
-    JSON.stringify({type:"assistant",message:{role:"assistant",content:[{type:"text",text:"Revisado.\nVEREDITO: ok"}]}}),
-  ].join("\n")+"\n")' "$arq" "$2"
+    JSON.stringify({type:"assistant",message:{role:"assistant",content:[{type:"text",text:"Revisado.\nVEREDITO: "+v}]}}),
+  ].join("\n")+"\n")' "$arq" "$2" "$3"
   printf '{"agentType":"rainforest-mind:revisor"}' > "$dir/agent-v1.meta.json"
-  e "$1" veredito --slug "$2" --estagio revisar --veredito ok --agente rainforest-mind:revisor --agente-id v1 --transcrito "$arq"
+  e "$1" veredito --slug "$2" --estagio revisar --veredito "$3" --agente rainforest-mind:revisor --agente-id v1 --transcrito "$arq"
 }
 
 S=2027-01-05-saldo-lote
@@ -178,7 +178,7 @@ m "$A" $S executar ok --json "{$MUT,$AGENTES}"
 echo "== 4. revisar =="
 BASE=$(g "$A" rev-parse main)
 e "$A" exigir --slug $S --estagio revisar
-veredito_ok "$A" $S
+veredito "$A" $S ok
 [ $rc = 0 ]; caso "controle: veredito ok gravado" $?
 REV="{\"achados\":0,\"base\":\"$BASE\",\"head\":\"$(g "$A" rev-parse HEAD)\"}"
 cp "$GATES" "$SBP/gates"
@@ -254,11 +254,58 @@ caso "fechar com -plan.md editado sai 2" $?
 m "$A" $S fechar parcial
 [ $rc = 0 ] && cmp -s "$SBP/gates" "$GATES"
 caso "fechar parcial nao cobra o plano do time nem grava gate" $?
-cp "$EST" "$SBP/est-inteiro"
-m "$A" $S fechar reprovado
+# Reabrir ou reprovar: o codigo muda, entao saem os gates de maquina e o verify do dev. Ficam os que
+# nao falam do codigo. O -plan.md segue editado: reprovar nao cobra o plano do time.
+cp "$EST" "$SBP/est-inteiro"; cp "$GATES" "$SBP/gates-inteiro"
+muda_json "$GATES" 'const g=(status)=>({status,at:"2027-01-05",by:"teste",owner:"maquina"});
+  for (const k of ["compile","lint","code_review","deploy","qa_e2e"]) o[k]=g("ok");
+  o.evidence={...g("ok"),url:"http://exemplo.invalid",prints:1,steps_without_print:0};
+  o.ambiente={...g("ok"),tipo:"sandbox",stack:"local"};
+  o.blocked={waiting_input:"base do cliente",since:"2027-01-05"};
+  o.tests_unit={...g("dispensado"),dispensa:{dev:"teste",categoria:"outro",motivo:"m",tentativa:"t",registrado_em:"2027-01-05"}}'
+cp "$GATES" "$SBP/gates-cheio"
+volta() { cp "$SBP/est-inteiro" "$EST"; cp "$SBP/gates-cheio" "$GATES"; }
+so_do_time() { # caiu o que e do codigo; o que fica esta igual ao de antes
+  node -e 'const [a,b]=process.argv.slice(1,3).map((p)=>JSON.parse(require("fs").readFileSync(p,"utf8")));
+    for (const k of ["verify","compile","lint","code_review","spec_review","deploy","qa_e2e","evidence"]) { if (!(k in a) || k in b) process.exit(1); delete a[k]; }
+    process.exit(JSON.stringify(a)===JSON.stringify(b)?0:1)' "$SBP/gates-cheio" "$GATES"
+}
+for est in revisar verificar fechar; do
+  volta; [ $est != revisar ] || veredito "$A" $S reprovado
+  m "$A" $S $est reprovado
+  [ $rc = 0 ] && so_do_time
+  caso "$est reprovado tira verify e gates de maquina, sem cobrar o plano do time" $?
+done
+volta; e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
+[ $rc = 0 ] && so_do_time && json "$EST" 'o.executar.status==="parcial"'
+caso "reabrir tira verify e gates de maquina" $?
+cp "$SBP/est-inteiro" "$EST"; cp "$SBP/plan" "$PLAN"; cp "$EST" "$SBP/est"; cp "$GATES" "$SBP/gates"
+m "$A" $S fechar ok
+[ $rc = 2 ] && tem 'gate verify aprovado' && tem 'ausente' && intacto
+caso "refeito o ciclo, fechar sem verify novo do dev sai 2" $?
+volta; muda_json "$GATES" 'o.tests_unit={status:"ok",at:"2027-01-05",by:"teste",owner:"maquina",evidencia:"x"}'
+e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
+[ $rc = 0 ] && json "$GATES" '!("tests_unit" in o) && o.design.status==="aprovado"'
+caso "reabrir tira tests_unit ok (so a dispensa sobrevive ao codigo novo)" $?
+volta; cp "$EST" "$SBP/est"; cp "$GATES" "$SBP/gates"
+export CHECK_GATES_FALSO=sem-biblioteca
+e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
+[ $rc = 3 ] && tem 'jsonschema ausente' && intacto
+caso "reabrir com validador sem biblioteca: exit 3, estado e gates byte a byte" $?
+m "$A" $S verificar reprovado
+[ $rc = 3 ] && tem 'jsonschema ausente' && intacto
+caso "reprovar com validador sem biblioteca: exit 3, estado e gates byte a byte" $?
+muda_json "$GATES" 'for (const k of ["verify","compile","lint","code_review","spec_review","deploy","qa_e2e","evidence"]) delete o[k]'
+cp "$GATES" "$SBP/gates"
+e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
 [ $rc = 0 ] && cmp -s "$SBP/gates" "$GATES"
-caso "fechar reprovado nao cobra o plano do time nem grava gate" $?
-cp "$SBP/est-inteiro" "$EST"  # a reprovacao reabre o executar; os casos seguintes partem de antes dela
+caso "sem gate a tirar, reabrir nao chama o validador nem toca o arquivo" $?
+unset CHECK_GATES_FALSO
+cp "$SBP/est-inteiro" "$EST"; rm "$GATES"
+e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
+[ $rc = 0 ] && [ ! -e "$GATES" ]
+caso "gates.json ausente: reabrir passa e nao cria o arquivo" $?
+cp "$SBP/est-inteiro" "$EST"; cp "$SBP/gates-inteiro" "$GATES"  # os casos seguintes partem de antes
 cp "$SBP/plan" "$PLAN"
 commit "$A" "gates com verify"
 do_time; caso "controle: o commit antes do fechar traz gates, -plan.md e evidencias" $?
@@ -320,6 +367,10 @@ caso "sem branch padrao nao ha como listar a demanda: cobra" $?
 echo "== 9. fluxo sem conducao nao grava gate =="
 [ -z "$(find "$P" "$Q" "$N" -name '*.gates.json')" ] && json "$P/docs/rainforest/estado/c.json" 'o.design.status==="aprovado" && o.plano.status==="ok" && !("conducao" in o)'
 caso "design aprovado sem decisao segue passando e nenhum .gates.json nasce" $?
+muda_json "$P/docs/rainforest/estado/c.json" 'o.revisar={status:"ok"}'
+e "$P" reabrir --slug c --estagio executar --motivo "codigo mudou"
+[ $rc = 0 ] && [ "$saida" = "$(printf 'reaberto: executar (de revisar)\nproximo: executar')" ] && [ -z "$(find "$P" -name '*.gates.json')" ]
+caso "sem conducao: reabrir igual a hoje, sem gates do time" $?
 export CLAUDE_CONFIG_DIR="$CFG"
 
 echo "== 10. conduzido com lib ausente =="
