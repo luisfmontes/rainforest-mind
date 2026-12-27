@@ -2185,6 +2185,108 @@ function garantirExclude(top) {
   }
 }
 
+// ------------------------------------ marcar em repositório conduzido (D4, D10, D13, D14, D20)
+//
+// Mesmo require tardio do gates-time. Lib ausente num fluxo conduzido recusa: calado, o estágio
+// fecharia sem o gate.
+
+const LIB_PLANO_TIME = path.join(__dirname, 'plano-time.cjs');
+
+function recusarMarcar(status, mensagem) {
+  console.error(mensagem);
+  process.exit(status);
+}
+
+function libDoTime(arquivo) {
+  if (!fs.existsSync(arquivo)) {
+    recusarMarcar(2, `RECUSADO: fluxo conduzido sem ${path.basename(arquivo)} em ${path.dirname(arquivo)}: o estágio não fecha sem ele.`);
+  }
+  try {
+    return require(arquivo);
+  } catch (e) {
+    return recusarMarcar(3, `RECUSADO: ${path.basename(arquivo)} não carregou: ${e.message}`);
+  }
+}
+
+// O `-plan.md` do time tem de ser o gerado do plano de máquina (D10).
+function conferirPlanoDoTime(slug, estagio) {
+  if (estagio !== 'plano' && estagio !== 'fechar') return;
+  const r = libDoTime(LIB_PLANO_TIME).conferir({ slug, raiz: RAIZ });
+  if (r.status !== 0) recusarMarcar(r.status, r.mensagem);
+}
+
+function exigirVerifyAprovado(slug) {
+  let status = 'ausente';
+  let alvo = `${slug}.gates.json`;
+  try {
+    alvo = caminhoDoc('gates', slug, { raiz: RAIZ });
+    const gates = JSON.parse(fs.readFileSync(path.join(RAIZ, alvo), 'utf8'));
+    if (gates && gates.verify) status = gates.verify.status;
+  } catch (_) {
+    // arquivo ausente ou ilegível conta como não aprovado
+  }
+  if (status !== 'aprovado') {
+    recusarMarcar(2, `RECUSADO: 'fechar' exige o gate verify aprovado em ${alvo} (está: ${status}).`);
+  }
+}
+
+// Recusas do design, do revisar e do fechar, e o gate que o estágio grava (null quando não grava).
+function pedidoDeGate(slug, estagio, estado, extra) {
+  if (estagio === 'fechar') exigirVerifyAprovado(slug);
+  if (!['design', 'plano', 'revisar'].includes(estagio)) return null;
+  libDoTime(LIB_GATES);
+  if (estagio === 'plano') {
+    return { gate: 'plan', status: 'ok', json: { file: caminhoDoc('plano-time', slug, { raiz: RAIZ }) } };
+  }
+  if (estagio === 'revisar') {
+    const vereditos = (estado.revisar && estado.revisar.vereditos) || [];
+    const ultimo = vereditos.filter((v) => v.veredito === 'ok').pop();
+    if (!ultimo || typeof ultimo.agente !== 'string' || !ultimo.agente.trim()) {
+      recusarMarcar(2, "RECUSADO: 'revisar' em fluxo conduzido exige um veredito ok com agente gravado: é ele que assina o spec_review. Rode 'exigir --estagio revisar' e despache o revisor.");
+    }
+    return { gate: 'spec_review', status: 'ok', json: { agente: ultimo.agente } };
+  }
+  const decisao = ehObjetoSimples(extra.decisao) ? extra.decisao : {};
+  const vazio = (v) => typeof v !== 'string' || !v.trim();
+  const faltam = [
+    ...(vazio(extra.ok) ? ['ok'] : []),
+    ...['escolha', 'alternativa_descartada', 'motivo', 'quem'].filter((k) => vazio(decisao[k])).map((k) => `decisao.${k}`),
+  ];
+  if (faltam.length) {
+    recusarMarcar(2, `RECUSADO: 'design' aprovado em fluxo conduzido exige no --json: ${faltam.join(', ')} (texto não vazio; 'ok' é a frase literal do dev).`);
+  }
+  const json = extra.doc === undefined ? { decisao } : { doc: extra.doc, decisao };
+  return { gate: 'design', status: 'aprovado', ok: extra.ok, json };
+}
+
+function gravarGateDoTime(slug, pedido) {
+  let r;
+  try {
+    r = libDoTime(LIB_GATES).gravar({ raiz: RAIZ, slug, ...pedido });
+  } catch (e) {
+    r = { status: 3, mensagem: `gates-time falhou: ${e.message}` };
+  }
+  if (r.status !== 0) recusarMarcar(r.status, r.mensagem);
+  console.log(r.mensagem);
+}
+
+// Item do mapa com `extensoes` (D13) só é cobrado quando a demanda traz arquivo com uma delas.
+// Sem como listar a demanda (null), cobra.
+function itensDaDemanda(itens, raiz) {
+  if (!itens.some((i) => i.extensoes)) return itens;
+  let arquivos = null;
+  if (fs.existsSync(LIB_GATES)) {
+    try {
+      arquivos = require(LIB_GATES).arquivosDaDemanda(raiz);
+    } catch (_) {
+      arquivos = null;
+    }
+  }
+  if (arquivos === null) return itens;
+  const presentes = new Set(arquivos.map((a) => path.extname(a).toLowerCase()));
+  return itens.filter((i) => !i.extensoes || i.extensoes.some((x) => presentes.has(String(x).toLowerCase())));
+}
+
 // -------------------------------------------- carimbo de veredito por tarefa (D8)
 //
 // O `plan_state.mjs` de um plugin de terceiro carimba cada veredito por
@@ -3581,6 +3683,8 @@ function main() {
         process.exit(2);
       }
     }
+    // Gate do time que este fechamento grava: decidido junto das recusas, gravado antes do estado.
+    let gateDoTime = null;
     // Depois do `--json`, porque o `revisar` tira `base` e `head` de lá; e antes
     // do `gravar`, porque estado que já foi para o disco não desfecha.
     if (status === (FECHADO[estagio] || 'ok')) {
@@ -3754,6 +3858,8 @@ function main() {
         ...estado,
         [estagio]: { ...(estado[estagio] || {}), ...extra },
       };
+      if (estado.conducao) conferirPlanoDoTime(slug, estagio);
+      if (estado.conducao) gateDoTime = pedidoDeGate(slug, estagio, estado, extra);
       const recusa = conferirFechamento(estagio, slug, extra, estadoComExtra);
       if (recusa) {
         console.error(recusa);
@@ -3779,7 +3885,7 @@ function main() {
           return lista('comandos').some((c) => c.id === item.id && typeof c.comando === 'string' && c.comando
             && typeof c.saida === 'string' && c.saida && typeof c.exit === 'number');
         };
-        const exigiveis = itens.filter((i) => i.classe !== 'skill' && !(i.classe === 'mcp' && i.quem === 'agente'));
+        const exigiveis = itensDaDemanda(itens.filter((i) => i.classe !== 'skill' && !(i.classe === 'mcp' && i.quem === 'agente')), raizCodigo || RAIZ);
         const obrigatoriosSemEvidencia = exigiveis.filter((i) => i.obrigatorio && !temEvidencia(i)).map((i) => i.id);
         if (obrigatoriosSemEvidencia.length) { console.error(`RECUSADO: item obrigatorio do territorio sem evidencia: ${obrigatoriosSemEvidencia.join(', ')}`); process.exit(2); }
         for (const i of exigiveis) {
@@ -3868,6 +3974,7 @@ function main() {
       delete blocoNovo.tentativas;
       delete blocoNovo.liberado_em;
     }
+    if (gateDoTime) gravarGateDoTime(slug, gateDoTime);
     estado[estagio] = blocoNovo;
     if (avisoPendencias) console.error(avisoPendencias);
     gravar(slug, estado);
