@@ -429,7 +429,18 @@ G --gate design --status aprovado --ok "ok, $K: $SEG" --json "$DECISAO"; sem_val
 G --gate blocked --status aberto --json "{\"kind\":\"pergunta\",\"prompt\":\"use $K: $SEG\"}"; sem_valor "credencial no blocked recusa"
 [ ! -e "$REG" ]; caso "recusa por credencial nao cria o registro" $?
 rodar autorizar --slug "$S" --ambiente amb_cliente --ok "sim, $K: $SEG"; sem_valor "credencial no autorizar recusa"
+min=$(printf '%s: %s' "$AUT" "$BEA" | tr 'A-Z' 'a-z'); curto="ab""c12"
+for esquema in "$AUT: $BAS" "$AUT: $BEA" "$min"; do
+  G --gate blocked --status aberto --json "{\"waiting_input\":\"chamei com $esquema $SEG e deu 401\"}"; sem_valor "cabecalho [$esquema] no --json recusa"
+  G --gate design --status aprovado --ok "ok, use $esquema $SEG no teste" --json "$DECISAO"; sem_valor "cabecalho [$esquema] no --ok recusa"
+  rodar autorizar --slug "$S" --ambiente amb_cliente --ok "sim, $esquema $SEG agora"; sem_valor "cabecalho [$esquema] no autorizar recusa"
+done
+G --gate blocked --status aberto --json "{\"waiting_input\":\"chamei com $min $curto e deu 401\"}"
+v=1; [ "$rc" = 2 ] && intacto && ! printf '%s' "$saida" | grep -qF "$curto" && v=0; caso "valor curto depois do esquema em minuscula recusa" $v
+G --gate blocked --status aberto --json "{\"waiting_input\":\"a primeira linha\\n$AUT: $BEA $SEG\"}"; sem_valor "cabecalho na segunda linha do texto recusa"
 [ ! -e "$REG" ]; caso "autorizar recusado nao cria o registro" $?
+G --gate blocked --status aberto --json "{\"waiting_input\":\"chamei com $AUT: $BEA *** e deu 401\"}"; espera "vizinho: cabecalho mascarado no --json passa" 0 'gravado: blocked=aberto'
+G --gate blocked --status limpo; guardar
 limpa_ev; printf '%s: %s *** %s: %s\n' "$AUT" "$BEA" "$K" "$SEG" > "$EV/http.log"
 G --gate qa_e2e --status ok; espera "mascara na linha nao esconde outra credencial da mesma linha" 2 'http.log:1 [credencial]'
 EMAIL="fulano""@""exemplo"".com"; FONE="+55 ""11 9""8888""-7777"

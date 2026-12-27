@@ -266,13 +266,27 @@ function lerTexto(arquivo, rel) {
   return texto;
 }
 
+// Tira da linha o Authorization com valor mascarado, a forma pedida ao dev, e diz se sobrou
+// algum com valor real. O resto da linha volta para o conferidor.
+function separarAuth(linha) {
+  let semMascara = false;
+  const resto = linha.replace(RE_AUTH, (inteiro, valor) => {
+    if (RE_ASTERISCOS.test(valor) || ehPlaceholderInteiro(valor)) return '';
+    semMascara = true;
+    return inteiro;
+  });
+  return { resto, semMascara };
+}
+
 // Todo texto que entra no gates.json ou no registro passa pelo conferidor de credencial.
 // A chave vai junto do valor porque `{"senha": "abc"}` só se reconhece pelo nome do campo.
 function recusarCredencial(valor, onde, chave) {
   if (typeof valor === 'string') {
     const linhas = chave ? `${valor}\n${chave}: ${valor}` : valor;
     const url = /\b[a-z][a-z0-9+.-]*:\/\/[^\s/@]*:[^\s/@]+@/i.test(valor);
-    if (url || conferirPublicacao(linhas).some((a) => IDS_CREDENCIAL.has(a.id))) {
+    const auth = linhas.split(/\r\n|\r|\n/).map(separarAuth);
+    const resto = auth.map((a) => a.resto).join('\n');
+    if (url || auth.some((a) => a.semMascara) || conferirPublicacao(resto).some((a) => IDS_CREDENCIAL.has(a.id))) {
       throw new Falha(2, `${onde} traz credencial, nada gravado. Tire o valor e rode de novo`);
     }
   } else if (valor && typeof valor === 'object') {
@@ -299,15 +313,8 @@ function escanearEvidencias(raiz, pasta) {
       }
       const rel = path.relative(raiz, p).split(path.sep).join('/');
       const texto = lerTexto(p, rel);
-      // A linha de Authorization com valor mascarado é a forma pedida ao dev: o cabeçalho sai
-      // do texto antes do conferidor, e o resto da linha continua conferido.
       const semMascarado = texto.split(/\r\n|\r|\n/).map((linha, i) => {
-        let semMascara = false;
-        const resto = linha.replace(RE_AUTH, (inteiro, valor) => {
-          if (RE_ASTERISCOS.test(valor) || ehPlaceholderInteiro(valor)) return '';
-          semMascara = true;
-          return inteiro;
-        });
+        const { resto, semMascara } = separarAuth(linha);
         if (semMascara) achados.push(`${rel}:${i + 1} [Authorization sem mascara]`);
         return resto;
       });
