@@ -909,4 +909,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { conferir, PADROES, CEGO, TERMOS_PRIVADOS, carregarTermosPrivados };
+module.exports = { conferir, ehPlaceholderInteiro, PADROES, CEGO, TERMOS_PRIVADOS, carregarTermosPrivados };

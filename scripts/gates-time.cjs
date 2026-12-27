@@ -25,13 +25,18 @@ const { spawnSync } = require('child_process');
 const { caminhoExecutavel } = require('../hooks/lib/resolver-executavel.cjs');
 const { caminhoDoc, conducaoDoEstado, destinoDentro } = require('../hooks/lib/pastas-docs.cjs');
 const { lerRegistro, desabilitados } = require('../hooks/lib/territorio.cjs');
+const { conferir: conferirPublicacao, ehPlaceholderInteiro } = require('./conferir-publicacao.cjs');
 
 const TERRITORIO = path.join(__dirname, 'territorio.cjs');
 const SCHEMA_VERSION = 2;
 const EXT_IMAGEM = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const IDS_CREDENCIAL = new Set(['credencial', 'chave-conhecida']);
-const RE_AUTH = /Authorization["']?\s*[:=]\s*["']?(?:Basic|Bearer)\s+(<[^>]*>|\S+)/i;
-const MASCARA = /^(\*{3,}|<[^>]*>)["'`,;)]*$/;
+// Cabeçalho, JSON (também escapado dentro de log) e HAR, em que o valor vem no campo "value".
+// O valor vai até espaço, aspa, barra ou vírgula; máscara com texto grudado cai na última opção.
+const RE_AUTH = /(?:Authorization|\bvalue)\\?["']?\s*[:=]\s*\\?["']?(?:Basic|Bearer)\s+((?:<[^>]*>|\*{3,})(?=[\s"'`\\,;)}\]]|$)|[^\s"'\\,]+)/gi;
+// Máscara é só asterisco ou placeholder em palavras (`<redigido>`, ver ehPlaceholderInteiro):
+// aceitar qualquer `<...>` deixaria passar o valor real embrulhado.
+const RE_ASTERISCOS = /^\*{3,}$/;
 const RE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const RE_NOME_AMBIENTE = /^[a-z0-9_.-]+$/;
 const FLAGS_COM_VALOR = new Set(['slug', 'gate', 'status', 'json', 'ambiente', 'ok', 'nome', 'raiz']);
@@ -167,17 +172,29 @@ function lerRegistroConducao(raiz, slug) {
   };
 }
 
-function escreverRegistroConducao(raiz, slug, reg) {
+// Deixa o registro pronto num temporário e devolve quem o efetiva: assim o gravar descobre que o
+// registro não pode ser escrito antes de trocar o gates.json.
+function prepararRegistroConducao(raiz, slug, reg) {
   const arq = comRecusa(() => destinoDentro(raiz, path.relative(raiz, arquivoDeRegistro(raiz, slug))));
   const tmp = `${arq}.${process.pid}.${Date.now()}.tmp`;
   try {
     fs.mkdirSync(path.dirname(arq), { recursive: true });
     fs.writeFileSync(tmp, JSON.stringify(reg, null, 2) + '\n', 'utf8');
-    fs.renameSync(tmp, arq);
   } catch (e) {
     fs.rmSync(tmp, { force: true });
     throw new Falha(3, `nao foi possivel gravar o registro de conducao: ${e.code || e.message}`);
   }
+  return {
+    descartar: () => fs.rmSync(tmp, { force: true }),
+    efetivar: () => {
+      try {
+        fs.renameSync(tmp, arq);
+      } catch (e) {
+        fs.rmSync(tmp, { force: true });
+        throw new Falha(3, `nao foi possivel gravar o registro de conducao: ${e.code || e.message}`);
+      }
+    },
+  };
 }
 
 // Respostas do dev vêm do território local (territorio.cjs local ler). Exit 3 = nunca respondida.
@@ -235,12 +252,39 @@ function exigeExclusivo(raiz, conducao, gate) {
   }
 }
 
+// Texto da evidência para o conferidor. O PowerShell grava log em UTF-16; lido como UTF-8 ele
+// viraria letras intercaladas com NUL, que padrão nenhum reconhece. O que não se decodifica recusa.
+function lerTexto(arquivo, rel) {
+  const b = fs.readFileSync(arquivo);
+  let codificacao = 'utf-8';
+  if (b[0] === 0xff && b[1] === 0xfe) codificacao = 'utf-16le';
+  else if (b[0] === 0xfe && b[1] === 0xff) codificacao = 'utf-16be';
+  const texto = new TextDecoder(codificacao).decode(b);
+  if (texto.includes('\0')) {
+    throw new Falha(2, `evidencia ${rel} nao e imagem nem texto legivel (UTF-8 ou UTF-16 com BOM): nao da para conferir credencial`);
+  }
+  return texto;
+}
+
+// Todo texto que entra no gates.json ou no registro passa pelo conferidor de credencial.
+// A chave vai junto do valor porque `{"senha": "abc"}` só se reconhece pelo nome do campo.
+function recusarCredencial(valor, onde, chave) {
+  if (typeof valor === 'string') {
+    const linhas = chave ? `${valor}\n${chave}: ${valor}` : valor;
+    const url = /\b[a-z][a-z0-9+.-]*:\/\/[^\s/@]*:[^\s/@]+@/i.test(valor);
+    if (url || conferirPublicacao(linhas).some((a) => IDS_CREDENCIAL.has(a.id))) {
+      throw new Falha(2, `${onde} traz credencial, nada gravado. Tire o valor e rode de novo`);
+    }
+  } else if (valor && typeof valor === 'object') {
+    for (const [k, v] of Object.entries(valor)) recusarCredencial(v, `${onde}.${k}`, k);
+  }
+}
+
 // Varre as evidências: credencial em texto (ou Authorization sem máscara) recusa; imagem só se conta.
 function escanearEvidencias(raiz, pasta) {
   const dir = path.join(raiz, pasta);
   const achados = [];
   let prints = 0;
-  const { conferir: conferirPublicacao } = require('./conferir-publicacao.cjs');
   const andar = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
@@ -254,15 +298,18 @@ function escanearEvidencias(raiz, pasta) {
         continue;
       }
       const rel = path.relative(raiz, p).split(path.sep).join('/');
-      const texto = fs.readFileSync(p, 'utf8');
+      const texto = lerTexto(p, rel);
       // A linha de Authorization com valor mascarado é a forma pedida ao dev: o cabeçalho sai
       // do texto antes do conferidor, e o resto da linha continua conferido.
-      const semMascarado = texto.split(/\r?\n/).map((linha, i) => {
-        const m = RE_AUTH.exec(linha);
-        if (!m) return linha;
-        if (MASCARA.test(m[1])) return linha.slice(0, m.index) + linha.slice(m.index + m[0].length);
-        achados.push(`${rel}:${i + 1} [Authorization sem mascara]`);
-        return linha;
+      const semMascarado = texto.split(/\r\n|\r|\n/).map((linha, i) => {
+        let semMascara = false;
+        const resto = linha.replace(RE_AUTH, (inteiro, valor) => {
+          if (RE_ASTERISCOS.test(valor) || ehPlaceholderInteiro(valor)) return '';
+          semMascara = true;
+          return inteiro;
+        });
+        if (semMascara) achados.push(`${rel}:${i + 1} [Authorization sem mascara]`);
+        return resto;
       });
       for (const a of conferirPublicacao(semMascarado.join('\n'))) {
         if (IDS_CREDENCIAL.has(a.id)) achados.push(`${rel}:${a.linha} [${a.id}]`);
@@ -524,6 +571,7 @@ const GATES = new Map([
 function gravar(opcoes = {}) {
   const { raiz, slug, gate, status, ok, ambiente } = opcoes;
   let tmp = null;
+  let registro = null;
   try {
     checarSlug(slug);
     if (gate === undefined) throw new Falha(1, '--gate obrigatorio');
@@ -546,6 +594,7 @@ function gravar(opcoes = {}) {
     if (gate === 'blocked') {
       if (ok !== undefined || ambiente !== undefined) throw new Falha(1, 'blocked nao recebe --ok nem --ambiente');
       if (status !== 'aberto' && status !== 'limpo') throw new Falha(2, 'blocked aceita so aberto ou limpo');
+      recusarCredencial(dados, gate);
       const valor = montarBlocked(status, dados, agora);
       if (valor === null) delete candidato.blocked;
       else candidato.blocked = valor;
@@ -564,6 +613,8 @@ function gravar(opcoes = {}) {
         exigeAmbiente(raiz, slug, ambiente);
       }
       const dev = devDoGit(raiz);
+      recusarCredencial(dados, gate);
+      recusarCredencial(ok, '--ok');
       const resultado = spec.montar({ status, dados, ok, raiz, slug, conducao, dev });
       aprovacao = resultado.aprovacao || null;
       candidato[gate] = { status, at: agora, by: dev, owner: spec.owner, ...resultado.campos };
@@ -580,16 +631,21 @@ function gravar(opcoes = {}) {
     const validacao = validar(conducao.escritor, [tmp], []);
     validacao.mensagem = validacao.mensagem.split(tmp).join(alvoRel);
     if (validacao.status !== 0) recusar(validacao);
+    if (aprovacao !== null) {
+      const reg = lerRegistroConducao(raiz, slug);
+      reg.aprovacoes.push({ gate, frase: aprovacao, data: agora });
+      registro = prepararRegistroConducao(raiz, slug, reg);
+    }
     try {
       fs.renameSync(tmp, alvo);
     } catch (e) {
       throw new Falha(3, `nao foi possivel trocar ${alvoRel}: ${e.code || e.message}`);
     }
     tmp = null;
-    if (aprovacao !== null) {
-      const reg = lerRegistroConducao(raiz, slug);
-      reg.aprovacoes.push({ gate, frase: aprovacao, data: agora });
-      escreverRegistroConducao(raiz, slug, reg);
+    if (registro !== null) {
+      const pronto = registro;
+      registro = null;
+      pronto.efetivar();
     }
     const aviso = gate === 'evidence' && status === 'ok' ? ' (print se confere a olho antes do commit)' : '';
     return { status: 0, mensagem: `gravado: ${gate}=${status} em ${alvoRel}${aviso}` };
@@ -597,6 +653,7 @@ function gravar(opcoes = {}) {
     if (e instanceof Falha) return { status: e.status, mensagem: e.message };
     throw e;
   } finally {
+    if (registro !== null) registro.descartar();
     if (tmp !== null) {
       try {
         fs.rmSync(tmp, { force: true });
@@ -648,13 +705,14 @@ function autorizar(opcoes = {}) {
     checarSlug(slug);
     if (ambiente === undefined || ambiente === '') throw new Falha(1, '--ambiente obrigatorio');
     if (typeof ok !== 'string' || !ok.trim()) throw new Falha(1, '--ok obrigatorio: a frase literal do dev');
+    recusarCredencial(ok, '--ok');
     const nome = normal(ambiente);
     if (!RE_NOME_AMBIENTE.test(nome)) throw new Falha(2, 'nome de ambiente so com letras, digitos, _, . e -');
     estadoConduzido(raiz, slug);
     const reg = lerRegistroConducao(raiz, slug);
     if (!reg.ambientes.some((a) => a && a.nome === nome)) {
       reg.ambientes.push({ nome, frase: ok.trim(), data: hoje() });
-      escreverRegistroConducao(raiz, slug, reg);
+      prepararRegistroConducao(raiz, slug, reg).efetivar();
     }
     return { status: 0, mensagem: `autorizado: ambiente ${nome} neste fluxo, ate o fim da demanda` };
   } catch (e) {
