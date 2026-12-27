@@ -31,6 +31,12 @@
         "tarefa": "5: bateria do gates-time",
         "desde": "2026-12-27",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
+      },
+      {
+        "agente": "executor",
+        "tarefa": "9: iniciar conduzido",
+        "desde": "2026-12-27",
+        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       }
     ],
     "carimbos": [
