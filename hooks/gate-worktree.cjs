@@ -999,7 +999,8 @@ function alvosDeCmdlet(toks, posCmd, base, empurra, alvos) {
   }
   if (CMDLETS_DE_MOVER.has(nome) || CMDLETS_DE_COPIA.has(nome)) {
     const partes = (lista) => lista.flatMap((c) => c.v.split(","));
-    alvos.push(...nomeDentroDaPasta(base, partes(candidatos), partes([...caminhos, ...posicionais])));
+    const origens = partes([...caminhos, ...posicionais]);
+    for (const destino of partes(candidatos)) alvos.push(...nomeDentroDaPasta(base, destino, origens, false));
   }
   // Lista (`a,<P>/b`): cada elemento e um alvo. Variavel, crase, subexpressao ou splat: incerto.
   for (const c of candidatos) {
@@ -1258,9 +1259,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     if (!alvo) return;
     if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo });
     else {
-      alvos.push({ dir: path.resolve(base, alvo), tipo });
-      // A1: a forma normalizada entra so na trava de extensao (soExtensao), nunca no julgamento de worktree.
-      if (msys(alvo) !== alvo) alvos.push({ dir: path.resolve(base, msys(alvo)), soExtensao: true });
+      // `path.resolve` do Node le `/c/x` como pasta na raiz do disco: sem normalizar, a escrita no
+      // checkout principal pela forma do Git Bash saia como arquivo fora de repositorio.
+      alvos.push({ dir: path.resolve(base, msys(alvo)), tipo });
     }
   };
 
@@ -1370,14 +1371,17 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       if (ehCmd(i, "cp") || ehCmd(i, "mv")) {
         const tipo = ehCmd(i, "cp") ? "cp" : "mv";
         const pos = posicionaisApos(toks, i);
+        // Com `-t <dir>` o destino e a pasta. So conta quando este token e o comando do segmento, que e
+        // o que `lerEscritor` (e, por ela, `alvosSoExtensao`) leu.
+        const lido = i === posCmd ? lerEscritor(semRedirecionamento(toks)) : null;
+        const pastas = lido && lido.nome === tipo ? lido.pastas : [];
+        for (const pasta of pastas) empurra(base, pasta, tipo);
         if (pos.length >= 2) {
           const antes = alvos.length;
           empurra(base, pos[pos.length - 1].v, tipo);
           // A4: `cp -t <dir> origem`: a ultima posicional e so origem. Segue no julgamento de worktree
           // (como antes) e sai so do julgamento de extensao (`naoExtensao`).
-          if (tipo === "cp" && destinosDeT(toks.slice(i + 1).map((t) => t.v), "cp") > 0) {
-            for (const a of alvos.slice(antes)) a.naoExtensao = true;
-          }
+          if (tipo === "cp" && pastas.length) for (const a of alvos.slice(antes)) a.naoExtensao = true;
         }
         break;
       }
@@ -1915,72 +1919,99 @@ const OPCOES_COM_VALOR_DO_ESCRITOR = {
 const ESCRITORES_COM_DESTINO = new Set(["cp", "mv", "ln", "install"]);
 
 /**
- * Alvos de escrita de um escritor conhecido (#580, D1), na ordem dos tokens. `cp`, `mv`, `ln` e
- * `install`: o ultimo posicional e o valor de `-t`/`--target-directory` (tambem colado, `-t"$X"`,
- * e combinado, `-vt`); `mv` remove a origem, entao todos os posicionais. `sed`: os arquivos, so
- * com `-i`. `dd`: o valor de `of=`. Os demais: todos os posicionais. Comando que nao esta na lista
- * devolve vazio. O agrupamento (`(touch x)`, `{ touch x; }`) nao e comando nem alvo.
- * @returns {Array<{comando: string, alvo: string}>}
+ * Le um escritor conhecido (#580, D1) no comando do segmento: nome, valores de `-t`/
+ * `--target-directory` (`pastas`) e os demais posicionais. O bloco curto segue o getopt: a primeira
+ * letra com valor leva o resto do token, ou o token seguinte. Por isso `-Stmp` e sufixo, e nao pasta
+ * `mp`, e `-vt"$X"` e pasta. O agrupamento (`(touch x)`, `{ touch x; }`) nao e comando nem alvo.
+ * @returns {{nome: string, args: string[], pastas: string[], posicionais: string[], scriptPorOpcao: boolean}|null}
  */
-function alvosDeEscritor(toks) {
+function lerEscritor(toks) {
   toks = toks.filter((t) => t.q || !/^[(){}]$/.test(t.v));
   const pos = posicaoDeComando(toks);
-  if (pos === null || pos === undefined) return [];
+  if (pos === null || pos === undefined) return null;
   const palavra = toks[pos].q ? toks[pos].v : toks[pos].v.replace(/^\(+/, "");
-  const nome = palavra.split(/[\\/]/).pop().replace(/\.exe$/i, "");
-  if (!ESCRITORES_DA_REDE.has(nome)) return [];
+  // Mesma tolerancia de `ehComando`: caixa, extensao do Windows, espaco e ponto no fim.
+  const nome = palavra.replace(/[\s.]+$/, "").split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|com)$/, "");
+  if (!ESCRITORES_DA_REDE.has(nome)) return null;
   const args = toks.slice(pos + 1).map((t) => t.v);
-  const com = (alvo) => ({ comando: nome, alvo });
-  if (nome === "dd") return args.filter((a) => a.startsWith("of=")).map((a) => com(a.slice(3)));
-  if (nome === "sed" && !args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a))) return [];
+  const comPasta = ESCRITORES_COM_DESTINO.has(nome);
   const comValor = OPCOES_COM_VALOR_DO_ESCRITOR[nome] || [];
   const posicionais = [];
-  const destinos = [];
+  const pastas = [];
   let scriptPorOpcao = false;
   let fimDasOpcoes = false;
   for (let k = 0; k < args.length; k += 1) {
     const a = args[k];
     if (fimDasOpcoes || !a.startsWith("-") || a === "-") { posicionais.push(a); continue; }
     if (a === "--") { fimDasOpcoes = true; continue; }
-    const colado = /^--target-directory=(.*)$/s.exec(a);
-    if (colado && ESCRITORES_COM_DESTINO.has(nome)) { destinos.push(colado[1]); continue; }
-    const tColado = /^-[a-zA-Z]*t(.+)$/s.exec(a);
-    if (tColado && !a.startsWith("--") && ESCRITORES_COM_DESTINO.has(nome)) { destinos.push(tColado[1]); continue; }
-    if (/^(-[a-zA-Z]*t|--target-directory)$/.test(a) && ESCRITORES_COM_DESTINO.has(nome)) {
-      if (k + 1 < args.length) destinos.push(args[k + 1]);
-      k += 1;
+    if (comPasta && a.startsWith("--")) {
+      // O getopt aceita a opcao longa abreviada (`--target=x`).
+      const [, longa, , valor] = /^--([^=]*)(=(.*))?$/s.exec(a);
+      if (!longa || !"target-directory".startsWith(longa)) continue;
+      if (valor !== undefined) pastas.push(valor);
+      else if (k + 1 < args.length) pastas.push(args[k += 1]);
+      continue;
+    }
+    if (comPasta) {
+      const n = [...a].findIndex((letra, i) => i > 0 && (letra === "t" || comValor.includes(`-${letra}`)));
+      if (n < 0) continue;
+      const valor = a.slice(n + 1) || args[k += 1];
+      if (a[n] === "t" && valor !== undefined) pastas.push(valor);
       continue;
     }
     if (/^(-e|-f|--expression=|--file=)/.test(a) && nome === "sed") scriptPorOpcao = true;
     if (comValor.includes(a)) k += 1;
   }
+  return { nome, args, pastas, posicionais, scriptPorOpcao };
+}
+
+/**
+ * Alvos de escrita de um escritor conhecido (#580, D1), na ordem dos tokens. `cp`, `mv`, `ln` e
+ * `install`: as pastas de `-t` e o ultimo posicional; `mv` remove a origem, entao todos os
+ * posicionais. `sed`: os arquivos, so com `-i`. `dd`: o valor de `of=`. Os demais: todos os
+ * posicionais. Comando que nao esta na lista devolve vazio.
+ * @returns {Array<{comando: string, alvo: string}>}
+ */
+function alvosDeEscritor(toks) {
+  const lido = lerEscritor(toks);
+  if (!lido) return [];
+  const { nome, args, pastas, posicionais, scriptPorOpcao } = lido;
+  const com = (alvo) => ({ comando: nome, alvo });
+  if (nome === "dd") return args.filter((a) => a.startsWith("of=")).map((a) => com(a.slice(3)));
+  if (nome === "sed" && !args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a))) return [];
   let alvos;
-  if (nome === "mv") alvos = destinos.concat(posicionais);
-  else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = destinos.concat(posicionais.slice(-1));
+  if (nome === "mv") alvos = pastas.concat(posicionais);
+  else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = pastas.concat(posicionais.slice(-1));
   else if (nome === "sed") alvos = scriptPorOpcao ? posicionais : posicionais.slice(1);
   else alvos = posicionais;
   return alvos.map(com);
 }
 
-/**
- * Copia ou mudanca para PASTA (`cp X.prw Fontes/`): o arquivo nasce la com o nome da origem. Devolve
- * `<pasta>/<nome da origem>` para cada destino que ja e diretorio ou termina em separador. Alvo
- * `soExtensao`: serve so a trava de extensao exclusiva, nunca ao julgamento de worktree.
- */
-function nomeDentroDaPasta(base, destinos, origens, msys = (a) => a) {
+/** Tokens do segmento sem os redirecionamentos (operador e alvo). */
+function semRedirecionamento(toks) {
   const saida = [];
-  for (const destino of destinos) {
-    if (!destino || /[$`]/.test(destino)) continue;
-    const pasta = path.resolve(base, msys(destino));
-    let ehPasta = /[\\/]$/.test(destino);
-    if (!ehPasta) { try { ehPasta = fs.statSync(pasta).isDirectory(); } catch {} }
-    if (!ehPasta) continue;
-    for (const origem of origens) {
-      const nome = path.basename(origem);
-      if (nome && !/[$`]/.test(nome)) saida.push({ dir: path.join(pasta, nome), soExtensao: true });
-    }
+  for (let i = 0; i < toks.length; i += 1) {
+    const m = toks[i].q ? null : toks[i].v.match(OPERADOR_REDIRECT);
+    if (!m) saida.push(toks[i]);
+    else if (!m[2]) i += 1;
   }
   return saida;
+}
+
+/**
+ * Copia ou mudanca para PASTA (`cp X.prw Fontes/`): o arquivo nasce la com o nome da origem. Devolve
+ * `<pasta>/<nome da origem>`. O valor de `-t` e sempre pasta (`certo`). O ultimo posicional e pasta
+ * quando existe como diretorio, termina em separador, ou nao existe e nao tem extensao: `mkdir -p Novo
+ * && cp X.prw Novo` cria a pasta depois deste hook. Alvo `soExtensao`: serve so a trava de extensao
+ * exclusiva, nunca ao julgamento de worktree.
+ */
+function nomeDentroDaPasta(base, destino, origens, certo, msys = (a) => a) {
+  if (!destino || /^[$`]/.test(destino)) return [];
+  const pasta = path.resolve(base, msys(destino));
+  let ehPasta = certo || /[\\/]$/.test(destino);
+  if (!ehPasta) { try { ehPasta = fs.statSync(pasta).isDirectory(); } catch { ehPasta = !path.extname(destino); } }
+  if (!ehPasta) return [];
+  return origens.map((o) => path.basename(o)).filter(Boolean).map((nome) => ({ dir: path.join(pasta, nome), soExtensao: true }));
 }
 
 const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "tee", "dd", "touch"]);
@@ -1991,57 +2022,23 @@ const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "te
  * se escreve e nao para saber cada extensao (`tee a.txt b.prw`, `cp -t Fontes X.prw`). Tudo
  * `soExtensao`. Redirecionamento sai antes: ele ja e alvo por conta propria.
  */
-/**
- * A4: quantos destinos `-t`/`--target-directory` o `cp`/`ln`/`install` traz. Mesma leitura de
- * `alvosDeEscritor` (que nao muda): ali os destinos saem antes da ultima posicional.
- */
-function destinosDeT(args, nome) {
-  const comValor = OPCOES_COM_VALOR_DO_ESCRITOR[nome] || [];
-  let n = 0;
-  let fimDasOpcoes = false;
-  for (let k = 0; k < args.length; k += 1) {
-    const a = args[k];
-    if (fimDasOpcoes || !a.startsWith("-") || a === "-") continue;
-    if (a === "--") { fimDasOpcoes = true; continue; }
-    if (/^--target-directory=/s.test(a)) { n += 1; continue; }
-    if (/^-[a-zA-Z]*t.+$/s.test(a) && !a.startsWith("--")) { n += 1; continue; }
-    if (/^(-[a-zA-Z]*t|--target-directory)$/.test(a)) {
-      if (k + 1 < args.length) n += 1;
-      k += 1;
-      continue;
-    }
-    if (comValor.includes(a)) k += 1;
-  }
-  return n;
-}
-
 function alvosSoExtensao(toks, base, msys = (a) => a) {
-  const semRedirect = [];
-  for (let i = 0; i < toks.length; i += 1) {
-    const m = toks[i].q ? null : toks[i].v.match(OPERADOR_REDIRECT);
-    if (!m) semRedirect.push(toks[i]);
-    else if (!m[2]) i += 1;
-  }
-  let escritos = alvosDeEscritor(semRedirect).filter((a) => ESCRITORES_COM_EXTENSAO.has(a.comando));
-  if (!escritos.length) return [];
-  // A4: com `-t`, a ultima posicional de cp/ln/install e so origem; os n primeiros sao os destinos.
-  // `mv` remove a origem e segue com tudo.
-  const cmd = escritos[0].comando;
-  if (cmd !== "mv" && ESCRITORES_COM_DESTINO.has(cmd)) {
-    const sem = semRedirect.filter((t) => t.q || !/^[(){}]$/.test(t.v));
-    const args = sem.slice(posicaoDeComando(sem) + 1).map((t) => t.v);
-    const n = destinosDeT(args, cmd);
-    if (n > 0) escritos = escritos.slice(0, n);
-  }
+  const limpos = semRedirecionamento(toks);
+  const lido = lerEscritor(limpos);
+  if (!lido || !ESCRITORES_COM_EXTENSAO.has(lido.nome)) return [];
+  const { nome, pastas, posicionais } = lido;
+  const comPasta = ESCRITORES_COM_DESTINO.has(nome);
+  let escritos = alvosDeEscritor(limpos).map((a) => a.alvo);
+  // A4: com `-t`, a ultima posicional de cp/ln/install e so origem. `mv` remove a origem e segue com tudo.
+  if (comPasta && nome !== "mv" && pastas.length) escritos = pastas;
   const saida = escritos
     // Variavel no meio do caminho nao esconde a extensao (`Fontes/$f.prw`); a que abre o alvo e
     // barrada antes, porque ali nem a pasta se conhece.
-    .filter((a) => a.alvo && !/^[$`]/.test(a.alvo))
-    .map((a) => ({ dir: path.resolve(base, msys(a.alvo)), soExtensao: true }));
-  if (ESCRITORES_COM_DESTINO.has(escritos[0].comando)) {
-    const origens = semRedirect.slice(1).map((t) => t.v).filter((v) => !v.startsWith("-"));
-    saida.push(...nomeDentroDaPasta(base, escritos.map((a) => a.alvo), origens, msys));
-  }
+    .filter((alvo) => alvo && !/^[$`]/.test(alvo))
+    .map((alvo) => ({ dir: path.resolve(base, msys(alvo)), soExtensao: true }));
+  if (!comPasta) return saida;
+  if (pastas.length) for (const pasta of pastas) saida.push(...nomeDentroDaPasta(base, pasta, posicionais, true, msys));
+  else saida.push(...nomeDentroDaPasta(base, posicionais[posicionais.length - 1], posicionais.slice(0, -1), false, msys));
   return saida;
 }
 

@@ -305,8 +305,8 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `hooks/gate-worktree.cjs`
-  de: `if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.concat(soExtensao));`
-  para: `if (false) barrarExtensaoExclusiva(alvos.concat(soExtensao));`
+  de: `if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));`
+  para: `if (false) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));`
   bateria: `node hooks/testa-extensao-exclusiva.cjs`
   fixture: `testa-extensao-exclusiva.cjs, caso "executor grava .prw em worktree linkado de repo conduzido"`
 prova: `node hooks/testa-extensao-exclusiva.cjs`

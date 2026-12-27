@@ -216,6 +216,46 @@ function main() {
     worktreeA4.exit === 2 && !worktreeA4.err.includes('extensao exclusiva'),
     `exit=${worktreeA4.exit}\n${worktreeA4.err}`);
 
+  // Bloco curto lido como o getopt: `-Stmp` e `-oroot` levam o valor junto, nao sao `-t`.
+  for (const c of [
+    'cp -Stmp README.md cliente-a/Fontes/X.prw',
+    'cp -St README.md cliente-a/Fontes/X.prw',
+    'install -oroot README.md cliente-a/Fontes/X.prw',
+    'install -Dmt README.md cliente-a/Fontes/X.prw',
+    `cp -vtcliente-a/Fontes ${FORA_A4}/fonte.prw`,
+    `cp --target=cliente-a/Fontes ${FORA_A4}/fonte.prw`,
+    // O valor de `-t` e pasta mesmo sem existir ainda, ou com variavel no meio.
+    'mkdir -p cliente-a/Novo && cp -t cliente-a/Novo cliente-a/src/fonte.prw',
+    'mkdir -p cliente-a/Novo && cp cliente-a/src/fonte.prw cliente-a/Novo',
+    'for d in A B; do cp -t cliente-a/Fontes/$d cliente-a/src/fonte.prw; done',
+    'for d in A B; do cp cliente-a/src/fonte.prw cliente-a/Fontes/$d; done',
+    'for f in A B; do cp -t cliente-a/Fontes $f.prw; done',
+    // Nome do comando na forma do Windows: mesma leitura de `cp`.
+    'CP.exe -t cliente-a/Fontes cliente-a/src/fonte.prw',
+    '/usr/bin/cp.exe -t cliente-a/Fontes cliente-a/src/fonte.prw',
+    'cp README.md cliente-a/Fontes/X.prw -t',
+  ]) barra(`Bash ${c}`, comando('Bash', c));
+  passa('Bash CP.exe -t <fora> com origem .prw do repositorio', comando('Bash', `CP.exe -t ${FORA_A4} ${SRC_A4}`));
+  passa('Bash cp -S .bak -t <fora> com origem .prw do repositorio', comando('Bash', `cp -S .bak -t ${FORA_A4} ${SRC_A4}`));
+
+  // Julgamento de worktree com `/c/...`: a forma do Git Bash e o mesmo arquivo de `C:/...`.
+  if (process.platform === 'win32') {
+    const msys = (p) => `/${p[0].toLowerCase()}${p.slice(2).replace(/\\/g, '/')}`;
+    const alvoPrinc = `${msys(principal)}/zz.txt`;
+    const alvoWt = `${msys(wt)}/zz.txt`;
+    const escritas = (a) => [`echo x > ${a}`, `echo x | tee ${a}`, `sed -i s/a/b/ ${a}`, `cp README.md ${a}`, `mv README.md ${a}`];
+    for (const [nome, cwd] of [['principal', principal], ['fora de repositorio', FORA], ['worktree', wt]]) {
+      const noCwd = (command) => payload({ tool: 'Bash', input: { command }, cwd, agente: RF });
+      for (const c of [...escritas(alvoPrinc), `cp -t ${msys(principal)} ${FORA_A4}/a.txt`]) {
+        const r = rodar(noCwd(c), CFG_SEM_MAPA);
+        verifica(`barra (worktree, cwd ${nome}): ${c.split(' ').slice(0, 2).join(' ')} no checkout principal por /c/`, r.exit === 2, `exit=${r.exit}\n${r.err}`);
+      }
+    }
+    for (const c of escritas(alvoWt)) passa(`(worktree) ${c.split(' ')[0]} no proprio worktree por /c/`, comando('Bash', c), CFG_SEM_MAPA);
+  } else {
+    console.log('pulado: caminho /c/ do Git Bash so existe no Windows (julgamento de worktree)');
+  }
+
   // Casos legitimos que passam.
   for (const c of [
     'cp -t ferramentas README.md',

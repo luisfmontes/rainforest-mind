@@ -20,6 +20,7 @@ O rainforest passa a conduzir repositório Protheus, do design ao PR, quando o p
 - **Duas respostas suas ficam na máquina.** `territorio.cjs local gravar` guarda se você dispensa PROBAT e quais ambientes são seus. Nos seus, o deploy não pede autorização; em qualquer outro, pede.
 - **Fonte ADVPL só pelo agente certo.** Em repositório conduzido, agente do rainforest que tenta gravar `.prw`, `.prx`, `.tlpp` ou `.ch` é barrado, e a mensagem diz qual agente despachar.
 - **Aviso de código sem fluxo vê Flutter.** Arquivo `.dart` entra na lista, em qualquer repositório com fluxo.
+- **A trava de worktree entende `/c/...`.** Agente que escrevia no checkout principal pelo caminho do Git Bash passava em alguns casos; agora é barrado como em `C:/...`. Vale em qualquer repositório.
 
 ## 2.45.6 — 2026-12-26
 
