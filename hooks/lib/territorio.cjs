@@ -64,6 +64,7 @@ function validarConducao(c) {
 function validarForma(m) {
   const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const str = (v) => typeof v === 'string' && v !== '';
+  const extensoesValidas = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && x.startsWith('.'));
   if (!str(m.nome)) return 'campo nome ausente ou nao e texto';
   // Bloco `conducao` (D1, D2): malformado não invalida o mapa; só a condução se perde, com aviso.
   if (m.conducao !== undefined) {
@@ -85,6 +86,10 @@ function validarForma(m) {
       for (const [k, it] of e[lista].entries()) {
         if (!obj(it)) return `campo ${onde}.${lista}[${k}] nao e um objeto`;
         for (const c of campos) if (!str(it[c])) return `campo ${onde}.${lista}[${k}].${c} ausente ou nao e texto`;
+        // D13: `extensoes` vale só em agentes e comandos; ausente, o item vale sempre, como hoje.
+        if ((lista === 'agentes' || lista === 'comandos') && it.extensoes !== undefined && !extensoesValidas(it.extensoes)) {
+          return `campo ${onde}.${lista}[${k}].extensoes nao e lista nao vazia de textos que comecem com ponto`;
+        }
       }
     }
     if (e.skills !== undefined) {
