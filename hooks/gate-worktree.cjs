@@ -1370,7 +1370,15 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       if (ehCmd(i, "cp") || ehCmd(i, "mv")) {
         const tipo = ehCmd(i, "cp") ? "cp" : "mv";
         const pos = posicionaisApos(toks, i);
-        if (pos.length >= 2) empurra(base, pos[pos.length - 1].v, tipo);
+        if (pos.length >= 2) {
+          const antes = alvos.length;
+          empurra(base, pos[pos.length - 1].v, tipo);
+          // A4: `cp -t <dir> origem`: a ultima posicional e so origem. Segue no julgamento de worktree
+          // (como antes) e sai so do julgamento de extensao (`naoExtensao`).
+          if (tipo === "cp" && destinosDeT(toks.slice(i + 1).map((t) => t.v), "cp") > 0) {
+            for (const a of alvos.slice(antes)) a.naoExtensao = true;
+          }
+        }
         break;
       }
     }
@@ -1983,6 +1991,30 @@ const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "te
  * se escreve e nao para saber cada extensao (`tee a.txt b.prw`, `cp -t Fontes X.prw`). Tudo
  * `soExtensao`. Redirecionamento sai antes: ele ja e alvo por conta propria.
  */
+/**
+ * A4: quantos destinos `-t`/`--target-directory` o `cp`/`ln`/`install` traz. Mesma leitura de
+ * `alvosDeEscritor` (que nao muda): ali os destinos saem antes da ultima posicional.
+ */
+function destinosDeT(args, nome) {
+  const comValor = OPCOES_COM_VALOR_DO_ESCRITOR[nome] || [];
+  let n = 0;
+  let fimDasOpcoes = false;
+  for (let k = 0; k < args.length; k += 1) {
+    const a = args[k];
+    if (fimDasOpcoes || !a.startsWith("-") || a === "-") continue;
+    if (a === "--") { fimDasOpcoes = true; continue; }
+    if (/^--target-directory=/s.test(a)) { n += 1; continue; }
+    if (/^-[a-zA-Z]*t.+$/s.test(a) && !a.startsWith("--")) { n += 1; continue; }
+    if (/^(-[a-zA-Z]*t|--target-directory)$/.test(a)) {
+      if (k + 1 < args.length) n += 1;
+      k += 1;
+      continue;
+    }
+    if (comValor.includes(a)) k += 1;
+  }
+  return n;
+}
+
 function alvosSoExtensao(toks, base, msys = (a) => a) {
   const semRedirect = [];
   for (let i = 0; i < toks.length; i += 1) {
@@ -1990,8 +2022,17 @@ function alvosSoExtensao(toks, base, msys = (a) => a) {
     if (!m) semRedirect.push(toks[i]);
     else if (!m[2]) i += 1;
   }
-  const escritos = alvosDeEscritor(semRedirect).filter((a) => ESCRITORES_COM_EXTENSAO.has(a.comando));
+  let escritos = alvosDeEscritor(semRedirect).filter((a) => ESCRITORES_COM_EXTENSAO.has(a.comando));
   if (!escritos.length) return [];
+  // A4: com `-t`, a ultima posicional de cp/ln/install e so origem; os n primeiros sao os destinos.
+  // `mv` remove a origem e segue com tudo.
+  const cmd = escritos[0].comando;
+  if (cmd !== "mv" && ESCRITORES_COM_DESTINO.has(cmd)) {
+    const sem = semRedirect.filter((t) => t.q || !/^[(){}]$/.test(t.v));
+    const args = sem.slice(posicaoDeComando(sem) + 1).map((t) => t.v);
+    const n = destinosDeT(args, cmd);
+    if (n > 0) escritos = escritos.slice(0, n);
+  }
   const saida = escritos
     // Variavel no meio do caminho nao esconde a extensao (`Fontes/$f.prw`); a que abre o alvo e
     // barrada antes, porque ali nem a pasta se conhece.
@@ -2356,7 +2397,7 @@ function main() {
     const barrar = escritaLida.find((a) => a.tipo === "barrar");
     if (barrar) barraSemConferir(barrar.motivo);
     soExtensao = escritaLida.filter((a) => a.soExtensao);
-    const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar" && !a.soExtensao).map((a) => ({ dir: a.dir, incerto: !!a.incerto }));
+    const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar" && !a.soExtensao).map((a) => ({ dir: a.dir, incerto: !!a.incerto, naoExtensao: !!a.naoExtensao }));
     if (verbo) {
       // `incerto` viaja junto (nao so como alvo extra em cwdInicial) — ver o
       // comentario em `alvosBash`.
@@ -2429,7 +2470,7 @@ function main() {
     }
   }
 
-  if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.concat(soExtensao));
+  if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvos.filter((a) => !a.naoExtensao).concat(soExtensao));
   if (!alvos.length) process.exit(0);
 
   for (const { dir, incerto, rede } of alvos) {

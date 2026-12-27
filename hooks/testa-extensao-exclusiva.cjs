@@ -112,7 +112,7 @@ const OUTRO = 'protheus:protheus-implementer';
 
 function main() {
   prepararConfigs();
-  const { wt } = repoConduzido('conduzido');
+  const { principal, wt } = repoConduzido('conduzido');
   const FORA = path.join(RAIZ, 'fora');
   fs.mkdirSync(FORA, { recursive: true });
   fs.mkdirSync(path.join(wt, 'cliente-a', 'Fontes'), { recursive: true });
@@ -199,6 +199,22 @@ function main() {
   } else {
     console.log('pulado: caminho /c/ do Git Bash so existe no Windows (A1)');
   }
+
+  // A4: cp/ln/install com -t: a origem nao vira destino. Origem .prw do repositorio com destino fora
+  // passa; destino no repositorio e `mv -t` seguem barrados.
+  const SRC_A4 = 'cliente-a/Fontes/base.prw';
+  const FORA_A4 = FORA.replace(/\\/g, '/');
+  passa('A4 cp -t <fora> com origem .prw do repositorio', comando('Bash', `cp -t ${FORA_A4} ${SRC_A4}`));
+  passa('A4 cp -vt <fora> com origem .prw do repositorio', comando('Bash', `cp -vt ${FORA_A4} ${SRC_A4}`));
+  passa('A4 cp --target-directory=<fora> com origem .prw do repositorio', comando('Bash', `cp --target-directory=${FORA_A4} ${SRC_A4}`));
+  barra('A4 cp -t Fontes com origem .prw de fora', comando('Bash', 'cp -t cliente-a/Fontes outro.prw'));
+  barra('A4 mv -t <fora> com origem .prw do repositorio', comando('Bash', `mv -t ${FORA_A4} ${SRC_A4}`));
+  // Julgamento de worktree intacto: origem no checkout principal segue barrada, e nao por extensao.
+  const PRINC_A4 = principal.replace(/\\/g, '/');
+  const worktreeA4 = rodar(comando('Bash', `cp -t ${FORA_A4} ${PRINC_A4}/README.md`), CFG_COM_MAPA);
+  verifica('A4 worktree: cp -t com origem no checkout principal segue barrado, sem ser por extensao',
+    worktreeA4.exit === 2 && !worktreeA4.err.includes('extensao exclusiva'),
+    `exit=${worktreeA4.exit}\n${worktreeA4.err}`);
 
   // Casos legitimos que passam.
   for (const c of [
