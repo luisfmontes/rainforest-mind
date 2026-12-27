@@ -907,6 +907,15 @@ function lerArgumentoPS(toks, k) {
   return { t: { v, q }, k: j };
 }
 
+/** O cmdlet de escrita em posicao de comando que `alvosDeCmdlet` le: `{ k, nome }`, ou null. */
+function cmdletDeEscrita(toks, posCmd) {
+  if (posCmd === null || posCmd === undefined) return null;
+  const cmd = indiceDoCmdletPS(toks, posCmd);
+  if (cmd === null) return null;
+  const nome = nomeDeCmdletPS(cmd.nome);
+  return CMDLETS_DE_ESCRITA.has(nome) ? { k: cmd.k, nome } : null;
+}
+
 /**
  * D2 e D5 de um segmento (#533, rodadas 2 e 3). O candidato a alvo e: o valor de
  * `-Path`/`-LiteralPath`/`-FilePath`/`-PSPath` se houver, senao o PRIMEIRO posicional
@@ -918,12 +927,10 @@ function lerArgumentoPS(toks, k) {
  * desconhecido ou ambiguo tambem.
  */
 function alvosDeCmdlet(toks, posCmd, base, empurra, alvos, criadas) {
-  if (posCmd === null || posCmd === undefined) return;
-  const cmd = indiceDoCmdletPS(toks, posCmd);
+  const cmd = cmdletDeEscrita(toks, posCmd);
   if (cmd === null) return;
   const iNome = cmd.k;
-  const nome = nomeDeCmdletPS(cmd.nome);
-  if (!CMDLETS_DE_ESCRITA.has(nome)) return;
+  const nome = cmd.nome;
   const posicionais = [];
   const caminhos = [];
   const destinos = [];
@@ -1355,10 +1362,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     for (const p of pastasQueCria(toks, posCmd, ehPowerShell)) criadas.add(path.resolve(base, msys(p)));
     // Nome de escritor so vale como escritor onde o shell o executa: em `grep -n cp x.prw` ele e texto.
     const execucao = posicoesDeExecucao(toks);
+    const cmdletLido = ehPowerShell ? cmdletDeEscrita(toks, posCmd) : null;
+    const lidoComoCmdlet = cmdletLido === null ? -1 : cmdletLido.k;
     for (const p of execucao) {
       // No PowerShell, `cp` e `mv` sao Copy-Item e Move-Item: `alvosDeCmdlet` ja os leu, e aqui
       // `-Destination` viraria `-t ination`.
-      if (ehPowerShell && (ehComando(toks[p], "cp", true) || ehComando(toks[p], "mv", true))) continue;
+      if (p === lidoComoCmdlet && (ehComando(toks[p], "cp", true) || ehComando(toks[p], "mv", true))) continue;
       alvos.push(...alvosSoExtensao(toks.slice(p, fimDoComandoEm(toks, p)), baseDoGit(toks, p, base, msys), msys, criadas));
     }
 
@@ -1390,7 +1399,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         // Com `-t <dir>` o destino e a pasta. So onde o shell executa o nome (`2>/dev/null cp -t P a`,
         // `find -exec cp -t P {} +`): em `rg cp -t sh` o `-t` e de outro comando.
         const executa = execucao.includes(i);
-        const lido = executa && !ehPowerShell ? lerEscritor(semRedirecionamento(toks.slice(i))) : null;
+        const lido = executa && i !== lidoComoCmdlet ? lerEscritor(semRedirecionamento(toks.slice(i))) : null;
         const pastas = lido && lido.nome === tipo ? lido.pastas : [];
         for (const pasta of pastas) empurra(base, pasta, tipo);
         if (pos.length >= 2) {
@@ -1398,9 +1407,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
           empurra(base, pos[pos.length - 1].v, tipo);
           // A4: em `cp -t <dir> origem` a ultima posicional e so origem. Segue no julgamento de worktree
           // (como antes) e sai so do julgamento de extensao, como o nome que nao esta em execucao.
-          // No PowerShell vale o mesmo: em `cp -Destination <dir> origem` a ultima e a origem, e quem
-          // julga a extensao do destino e `alvosDeCmdlet`.
-          if (!executa || (tipo === "cp" && (pastas.length || ehPowerShell))) foraDaExtensao(alvos, antes);
+          // No PowerShell vale o mesmo em `cp -Destination <dir> origem`, mas so para o `cp` que
+          // `alvosDeCmdlet` leu e julgou: `cp.exe` e `wsl cp` seguem pelo ultimo posicional.
+          if (!executa || (tipo === "cp" && (pastas.length || i === lidoComoCmdlet))) foraDaExtensao(alvos, antes);
         }
         break;
       }
