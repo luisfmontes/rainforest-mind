@@ -23,12 +23,12 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-27",
-    "tarefas_ok": 11,
+    "tarefas_ok": 13,
     "tarefas": 15,
     "em_voo": [
       {
-        "agente": "executor",
-        "tarefa": "10 marcar grava os gates e cobra o plano do time",
+        "agente": "tester",
+        "tarefa": "14 repo conduzido de ponta a ponta",
         "desde": "2026-12-27",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       }
@@ -60,8 +60,10 @@
       7,
       8,
       9,
+      10,
       11,
-      12
+      12,
+      13
     ]
   },
   "revisar": {
