@@ -97,4 +97,24 @@ function caminhoDoc(tipo, slug, { raiz, config } = {}) {
   return `${pasta}/${slug}${tipo === 'design' ? '-design' : '-plano'}.md`;
 }
 
-module.exports = { pastaDe, caminhoDoc, conducaoDoEstado };
+// Caminho absoluto de `rel` para gravar, ou recusa: link simbólico no destino, ou pasta
+// existente do caminho que resolve para fora da raiz, levaria a gravação para outro lugar.
+function destinoDentro(raiz, rel) {
+  const abs = path.join(raiz, rel);
+  let final = null;
+  try {
+    final = fs.lstatSync(abs);
+  } catch {
+    // ainda não existe: vale a checagem do ancestral
+  }
+  if (final && final.isSymbolicLink()) throw recusa(`${rel} e um link simbolico: nada gravado`);
+  let ancestral = path.dirname(abs);
+  while (!fs.existsSync(ancestral) && path.dirname(ancestral) !== ancestral) ancestral = path.dirname(ancestral);
+  const dentro = path.relative(fs.realpathSync.native(raiz), fs.realpathSync.native(ancestral));
+  if (dentro === '..' || dentro.startsWith(`..${path.sep}`) || path.isAbsolute(dentro)) {
+    throw recusa(`${rel} resolve para fora do repositorio: nada gravado`);
+  }
+  return abs;
+}
+
+module.exports = { pastaDe, caminhoDoc, conducaoDoEstado, destinoDentro };
