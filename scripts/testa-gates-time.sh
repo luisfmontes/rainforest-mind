@@ -721,6 +721,56 @@ para_pasta "vizinho: HAR com Cookie mascarado passa" "{\"name\":\"Cookie\",\"val
 para_pasta "vizinho: HAR com lista cookies mascarada passa" "\"cookies\":[{\"name\":\"s\",\"value\":\"***\"}]" 0 ''
 para_pasta "vizinho: Expires no meio do Set-Cookie mascarado passa" "Set-Cookie: s=***; Expires=Wed, 21 Oct 2026 07:28:00 GMT; HttpOnly" 0 ''
 
+# Referencia de variavel: so o valor inteiro dispensa a mascara.
+LOGIN_REAL='log.txt:1 [curl com dado de login sem mascara]'; URL_REAL='log.txt:1 [URL com senha sem mascara]'
+para_pasta "variavel com valor padrao literal recusa" "curl -u adm:\${PASS:-$SEG} x" 2 "$LOGIN_REAL"
+para_pasta "variavel com texto grudado recusa" "curl -u adm:\${PASS}$SEG x" 2 "$LOGIN_REAL"
+para_pasta "usuario em variavel e senha literal recusa" "curl -u \$USER:$SEG x" 2 "$LOGIN_REAL"
+para_pasta "usuario do PowerShell em variavel e senha literal recusa" "curl -u \$env:USER:$SEG x" 2 "$LOGIN_REAL"
+para_pasta "senha que comeca com cifrao recusa" "curl -u adm:\$z$SEG x" 2 "$LOGIN_REAL"
+para_pasta "URL com senha recusa" "GET https://adm:$SEG@host.invalid/x" 2 "$URL_REAL"
+para_pasta "URL de banco com senha recusa" "postgres://adm:$SEG@host.invalid/db" 2 "$URL_REAL"
+para_pasta "$AUT com <a> e valor grudado recusa" "$AUT: $BEA <a>$SEG" 2 'log.txt:1 [Authorization sem mascara]'
+para_pasta "$AUT com variavel e valor grudado recusa" "$AUT: $BEA \$TOKEN$SEG" 2 'log.txt:1 [Authorization sem mascara]'
+para_pasta "$AUT com variavel e padrao literal recusa" "$AUT: $BEA \${TOKEN:-$SEG}" 2 'log.txt:1 [Authorization sem mascara]'
+para_pasta "vizinho: senha em variavel passa" "curl -u \"adm:\$PASS\" x" 0 ''
+para_pasta "vizinho: senha em variavel com chaves passa" "curl -u \"adm:\${PASS}\" x" 0 ''
+para_pasta "vizinho: senha em variavel do PowerShell passa" "curl -u \"adm:\$env:PASS\" x" 0 ''
+para_pasta "vizinho: senha em variavel do cmd passa" "curl -u adm:%PASS% x" 0 ''
+para_pasta "vizinho: login inteiro em variavel passa" "curl -u \"\$env:LOGIN\" x" 0 ''
+para_pasta "vizinho: $AUT com variavel passa" "curl -H \"$AUT: $BEA \$TOKEN\" x" 0 ''
+para_pasta "vizinho: URL com senha mascarada passa" "https://adm:***@host.invalid" 0 ''
+para_pasta "vizinho: URL so com usuario passa" "https://git@host.invalid/x" 0 ''
+
+# Cookie: valor JSON que nao e texto e frase com a palavra nao sao cabecalho.
+para_pasta "set-cookie em lista com ] no texto recusa" "{\"set-cookie\": [\"a=[***]\", \"b=$SEG\"]}" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "Cookie pelado seguido de prosa recusa" "Cookie: $SEG foi enviado" 2 'log.txt:1 [Cookie sem mascara]'
+para_pasta "vizinho: cookie true em JSON passa" "{\"cookie\": true, \"q\": \"a=b\"}" 0 ''
+para_pasta "vizinho: set-cookie com lista vazia passa" "{\"set-cookie\": [], \"q\": \"a=b\"}" 0 ''
+para_pasta "vizinho: frase com cookie passa" "ok 3 - cookie: sessao expira" 0 ''
+
+# Texto grande feito de repeticao: a leitura e linear. O teto e folgado para maquina lenta.
+pasta_com x
+node -e '
+  const b = String.fromCharCode(92); const n = (t, v) => t.repeat(v);
+  require("fs").writeFileSync(process.argv[1], [n(b, 1 << 20), n("curl ", 100000), n("Cookie: ", 60000), n("\"cookies\":[", 60000), "Cookie: " + n("a=***; ", 60000)].join("\n"));
+' "$EVR/log.txt"
+ini=$(date +%s); G --gate qa_e2e --status ok; fim=$(date +%s)
+[ $((fim - ini)) -lt 60 ]; caso "texto de megabytes feito de repeticao nao trava o gravador" $?
+
+# O que o time ja registrou no design fica quando o status e regravado.
+novo_repo r9d; semear; node -e '
+  const fs = require("fs"); const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  g.design = { status: "pendente", doc: "cliente-a/docs/plans/do-time.md", fontes: ["NOVO.prw"] };
+  fs.writeFileSync(process.argv[1], JSON.stringify(g, null, 2) + "\n");
+' "$GJ"
+G --gate design --status pendente
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.design.doc==="cliente-a/docs/plans/do-time.md" && g.design.fontes.join()==="NOVO.prw" && g.design.status==="pendente"' && v=0
+caso "design regravado mantem doc e fontes do time" $v
+G --gate design --status pendente --json '{"doc":"cliente-a/docs/plans/outro.md"}'
+v=1; [ "$rc" = 0 ] && prova "$GJ" 'g.design.doc==="cliente-a/docs/plans/outro.md" && g.design.fontes.join()==="NOVO.prw"' && v=0
+caso "doc informado no --json substitui o do time" $v
+
 # plan.file: so caminho relativo, sem sair do repositorio (exit 2).
 novo_repo r9p; com_fonte; semear; guardar
 G --gate plan --status ok --json '{"file":"/abs/p.md"}'; espera "plan.file com barra inicial recusa" 2 'relativo ao repositorio'

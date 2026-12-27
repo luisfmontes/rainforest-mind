@@ -179,7 +179,7 @@ O teto de 600 bytes do `testa-forma-gates.cjs` segue valendo fora de repositóri
 
 ### 4. Território fala de condução e guarda as escolhas do dev [tipo: implementar]
 atende: D4, D13, D14, D15
-arquivos: `scripts/territorio.cjs`, `hooks/lib/territorio.cjs`, `scripts/testa-territorio-conducao.sh`
+arquivos: `scripts/territorio.cjs`, `hooks/lib/territorio.cjs`, `scripts/testa-territorio-conducao.sh`, `scripts/lib/gravar-atomico.cjs`, `scripts/conta.cjs`, `scripts/testa-estado-territorio.sh`
 depende de: 1
 busca:
 - repo | rg "territorios" scripts hooks | o arquivo local só é lido, dentro de imprimirEstagio; ninguém grava
@@ -324,7 +324,7 @@ Regra de parada (D6): protege do engano, por ferramenta de edição ou pelo shel
 
 ### 8. Plano do time gerado do plano de máquina [tipo: implementar]
 atende: D10
-arquivos: `scripts/plano-time.cjs`, `scripts/testa-plano-time.sh`
+arquivos: `scripts/plano-time.cjs`, `scripts/testa-plano-time.sh`, `scripts/lib/gravar-atomico.cjs`
 depende de: 2, 6
 busca:
 - repo | rg "Tasks de Implementa" scripts skills | nenhum gerador

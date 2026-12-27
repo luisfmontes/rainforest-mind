@@ -1350,13 +1350,24 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     }
 
     for (const p of pastasQueCria(toks, posCmd, ehPowerShell)) criadas.add(path.resolve(base, msys(p)));
-    alvos.push(...alvosSoExtensao(toks, base, msys, criadas));
+    // Nome de escritor so vale como escritor onde o shell o executa: em `grep -n cp x.prw` ele e texto.
+    const execucao = posicoesDeExecucao(toks);
+    for (const p of execucao) {
+      // No PowerShell, `cp` e `mv` sao Copy-Item e Move-Item: `alvosDeCmdlet` ja os leu, e aqui
+      // `-Destination` viraria `-t ination`.
+      if (ehPowerShell && (ehComando(toks[p], "cp", true) || ehComando(toks[p], "mv", true))) continue;
+      // O `\;` fecha o comando do `-exec` e nao e argumento dele.
+      const fim = toks.findIndex((t, j) => j > p && /^\\?;$/.test(t.v));
+      alvos.push(...alvosSoExtensao(toks.slice(p, fim < 0 ? undefined : fim), base, msys, criadas));
+    }
 
     for (let i = 0; i < toks.length; i += 1) {
       // `tee arquivo`, `tee -a arquivo`
       if (ehCmd(i, "tee")) {
         const pos = posicionaisApos(toks, i);
+        const antes = alvos.length;
         if (pos.length) empurra(base, pos[0].v, "tee");
+        if (!execucao.includes(i)) foraDaExtensao(alvos, antes);
         break;
       }
       // `sed -i arquivo` — so com a flag de edicao no lugar. O alvo e o ULTIMO
@@ -1365,7 +1376,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const temInPlace = toks.slice(i + 1).some((t) => !t.q && /^-[a-z]*i/.test(t.v));
         if (!temInPlace) break;
         const pos = posicionaisApos(toks, i);
+        const antes = alvos.length;
         if (pos.length) empurra(base, pos[pos.length - 1].v, "sed");
+        if (!execucao.includes(i)) foraDaExtensao(alvos, antes);
         break;
       }
       // `cp origem destino`, `mv origem destino` — o destino e o ultimo posicional,
@@ -1373,19 +1386,18 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       if (ehCmd(i, "cp") || ehCmd(i, "mv")) {
         const tipo = ehCmd(i, "cp") ? "cp" : "mv";
         const pos = posicionaisApos(toks, i);
-        // Com `-t <dir>` o destino e a pasta. Le a partir deste token, e nao do comando do segmento:
-        // `2>/dev/null cp -t P a` e `find -exec cp -t P {} +` tambem copiam para `P`.
-        const daqui = toks.slice(i);
-        const lido = lerEscritor(semRedirecionamento(daqui));
+        // Com `-t <dir>` o destino e a pasta. So onde o shell executa o nome (`2>/dev/null cp -t P a`,
+        // `find -exec cp -t P {} +`): em `rg cp -t sh` o `-t` e de outro comando.
+        const executa = execucao.includes(i);
+        const lido = executa && !ehPowerShell ? lerEscritor(semRedirecionamento(toks.slice(i))) : null;
         const pastas = lido && lido.nome === tipo ? lido.pastas : [];
-        if (i !== posCmd) alvos.push(...alvosSoExtensao(daqui, base, msys, criadas));
         for (const pasta of pastas) empurra(base, pasta, tipo);
         if (pos.length >= 2) {
           const antes = alvos.length;
           empurra(base, pos[pos.length - 1].v, tipo);
-          // A4: `cp -t <dir> origem`: a ultima posicional e so origem. Segue no julgamento de worktree
-          // (como antes) e sai so do julgamento de extensao (`naoExtensao`).
-          if (tipo === "cp" && pastas.length) for (const a of alvos.slice(antes)) a.naoExtensao = true;
+          // A4: em `cp -t <dir> origem` a ultima posicional e so origem. Segue no julgamento de worktree
+          // (como antes) e sai so do julgamento de extensao, como o nome que nao esta em execucao.
+          if (!executa || (tipo === "cp" && pastas.length)) foraDaExtensao(alvos, antes);
         }
         break;
       }
@@ -2046,6 +2058,32 @@ function pastasQueCria(toks, posCmd, ehPowerShell) {
   if (!/^(mkdir|md)$/.test(nome) && !(/^(new-item|ni)$/.test(nome) && valores.some((v) => /^(d|cont)/i.test(v)))) return [];
   // `-Path a -Name b` cria `a/b`: todo par conta. Pasta a mais aqui so faz a trava olhar mais um nome.
   return valores.concat(valores.flatMap((a) => valores.map((b) => path.join(a, b))));
+}
+
+/**
+ * Indices de `toks` em que o shell executa um comando: a posicao de comando do segmento, sem contar
+ * redirecionamento inicial (`2>/dev/null cp a b`), e o comando de cada `-exec` do `find`. Nome de
+ * comando em qualquer outra posicao e argumento.
+ */
+function posicoesDeExecucao(toks) {
+  const limpos = semRedirecionamento(toks).filter((t) => t.q || !/^[(){}]$/.test(t.v));
+  const cmd = posicaoDeComando(limpos);
+  if (cmd === null || cmd === undefined) return [];
+  const achados = [limpos[cmd]];
+  if (ehComando(limpos[cmd], "find", true)) {
+    for (let k = cmd + 1; k < limpos.length; k += 1) {
+      if (!/^-(exec|ok)(dir)?$/.test(limpos[k].v)) continue;
+      const resto = limpos.slice(k + 1);
+      const p = posicaoDeComando(resto);
+      if (p !== null && p !== undefined) achados.push(resto[p]);
+    }
+  }
+  return achados.map((t) => toks.indexOf(t));
+}
+
+/** Tira do julgamento de extensao os alvos empurrados desde `antes`; o de worktree segue igual. */
+function foraDaExtensao(alvos, antes) {
+  for (const a of alvos.slice(antes)) a.naoExtensao = true;
 }
 
 const ESCRITORES_COM_EXTENSAO = new Set(["cp", "mv", "ln", "install", "sed", "tee", "dd", "touch"]);

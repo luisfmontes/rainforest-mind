@@ -156,6 +156,26 @@ out=$(copiar "$pr" s 2>&1); igual "12 principal sai 2" "2" "$?"
 sg="$RAIZ_SB/semgit"; rastro "$sg" s; estado "$sg" s sim
 out=$(copiar "$sg" s 2>&1); igual "12 sem git sai 3" "3" "$?"
 
+echo "== 13. duas demandas com o mesmo mapa: a segunda copia ao lado, com aviso =="
+wt=$(novoRepo c13); R13="$RAIZ_SB/c13"; wt2="$RAIZ_SB/c13-worktrees/c13b"; M=docs/rainforest/mapas
+(cd "$R13" && git worktree add -q --detach "$wt2" HEAD) >/dev/null 2>&1
+rastro "$wt" s; estado "$wt" s sim; echo "cobertura da s" > "$wt/$M/COBERTURA.md"; echo "corpo" > "$wt/docs/rainforest/planos/s.pr.md"
+rastro "$wt2" z; estado "$wt2" z sim; echo "cobertura da z" > "$wt2/$M/COBERTURA.md"
+copiar "$wt" s >/dev/null 2>&1; igual "13 primeira demanda sai 0" "0" "$?"
+verdade "13 corpo do PR copiado" "$(existe "$R13/docs/rainforest/planos/s.pr.md")"
+antigo "$wt2"; igual "13 antes de copiar, o worktree da segunda fica preso" "nao" "$([ "$(status_de "$R13" c13b)" = limpo ] && echo sim || echo nao)"
+out=$(copiar "$wt2" z 2>&1); igual "13 segunda demanda sai 0" "0" "$?"
+verdade "13 aviso diz onde ficou" "$(printf '%s' "$out" | grep -qF "o deste fluxo ficou em $M/COBERTURA.z.md" && echo sim || echo nao)"
+igual "13 o mapa do principal nao muda" "cobertura da s" "$(cat "$R13/$M/COBERTURA.md")"
+igual "13 o mapa da segunda ficou ao lado" "cobertura da z" "$(cat "$R13/$M/COBERTURA.z.md")"
+verdade "13 estado da segunda copiado" "$(existe "$R13/docs/rainforest/estado/z.json")"
+igual "13 depois de copiar, o worktree da segunda sai limpo" "limpo" "$(status_de "$R13" c13b)"
+copiar "$wt2" z >/dev/null 2>&1; igual "13 repetir sai 0" "0" "$?"
+echo "cobertura da z, revista" > "$wt2/$M/COBERTURA.md"
+out=$(copiar "$wt2" z 2>&1); igual "13 mapa mudado depois da copia sai 2" "2" "$?"
+igual "13 e a copia anterior fica" "cobertura da z" "$(cat "$R13/$M/COBERTURA.z.md")"
+verdade "13 a recusa diz como sair" "$(printf '%s' "$out" | grep -q 'antes de remover o worktree' && echo sim || echo nao)"
+
 echo ""
 echo "$ok ok"
 echo "$falhou falha(s)"

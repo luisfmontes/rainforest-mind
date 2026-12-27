@@ -31,6 +31,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { gravarJson } = require('./lib/gravar-atomico.cjs');
 // A descoberta e a resolução do mapa moram na lib, usada também pelos hooks (condução).
 const { pluginsDisponiveis, descobrirCandidatos, lerApontamento, resolver } = require('../hooks/lib/territorio.cjs');
 
@@ -86,19 +87,6 @@ function imprimirConducao(c, estagio) {
 // Pasta das respostas do dev: mesmo caminho para `estagio` (leitura) e `local` (gravação).
 function arquivoLocalDe(nome) {
   return path.join(os.homedir(), '.rainforest', 'territorios', `${nome}.json`);
-}
-
-// Escrita atômica (modelo: scripts/conta.cjs, gravarAtomico): tmp no mesmo diretório e rename por cima.
-function gravarAtomico(arq, obj) {
-  fs.mkdirSync(path.dirname(arq), { recursive: true });
-  const tmp = `${arq}.${process.pid}.${Date.now()}.tmp`;
-  try {
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
-    fs.renameSync(tmp, arq);
-  } catch (e) {
-    fs.rmSync(tmp, { force: true });
-    throw e;
-  }
 }
 
 // {arquivo} vem do repo em que se trabalha (nome de arquivo pode ser de terceiro) e a linha
@@ -242,7 +230,7 @@ function cmdLocal(acao, resto) {
   }
   valores[chave] = valor;
   try {
-    gravarAtomico(arq, valores);
+    gravarJson(arq, valores);
   } catch (err) {
     console.error(`nao foi possivel gravar ${arq}: ${err.message}`);
     process.exit(3);

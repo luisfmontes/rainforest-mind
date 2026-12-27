@@ -12,10 +12,13 @@
  *
  * O que vai: só arquivo ignorado e não rastreado pelo git (um arquivo versionado
  * chega ao principal pelo próprio git). Lista: `estado/<slug>.json`,
- * `planos/<slug>.md`, `varredura/<slug>.txt`, `conducao/<slug>.json` (os ok do
- * usuário por gate e ambiente) e, em `portoes/`, o que se chama `<slug>` seguido de
- * `.`, `-` ou `/`. `provas/` e `recibos/` não existem em `docs/rainforest/` (o recibo
+ * `planos/<slug>.md` e `.pr.md`, `varredura/<slug>.txt`, `conducao/<slug>.json` (os ok
+ * do usuário por gate e ambiente), `reguas/<slug>.md` e `-rodadas.tsv`, `mapas/` inteiro
+ * e, em `portoes/`, o que se chama `<slug>` seguido de `.`, `-` ou `/`. `provas/` e `recibos/` não existem em `docs/rainforest/` (o recibo
  * fica em `.rainforest/colheita/`, fora desta pasta), então não entram.
+ *
+ * Mapa não tem slug no nome, e o `COBERTURA.md` é reescrito a cada demanda: quando o do
+ * principal é outro, o deste fluxo entra ao lado como `<nome>.<slug><ext>`, com aviso.
  *
  * Prefixo entre slugs: com `s` e `s-2`, o nome `s-2.md` casa `s-` e `copiar s`
  * leva também o arquivo de `s-2` em `portoes/`. É mais que o necessário, nunca
@@ -31,6 +34,7 @@ const { caminhoExecutavel } = require(path.join(__dirname, "..", "hooks", "lib",
 const { proximo } = require("./estado.cjs");
 
 const RAIZ_REL = "docs/rainforest";
+const MAPAS_REL = `${RAIZ_REL}/mapas`;
 
 function git(dir, args) {
   return execFileSync(caminhoExecutavel("git"), args, {
@@ -92,6 +96,26 @@ function mesmoArquivo(origem, destino) {
   return hashDe(origem) === hashDe(destino);
 }
 
+/** Nome do mapa deste fluxo quando o principal já tem outro com o nome original. */
+function mapaDoSlug(rel, slug) {
+  const { dir, name, ext } = path.posix.parse(rel);
+  return `${dir}/${name}.${slug}${ext}`;
+}
+
+/**
+ * O arquivo já está no principal? No mesmo caminho ou, sendo mapa, ao lado dele com o
+ * nome de um slug. O `copiar` e o `rastroCopiado` respondem por aqui.
+ */
+function estaNoPrincipal(dir, principal, rel) {
+  const origem = path.join(dir, rel);
+  if (mesmoArquivo(origem, path.join(principal, rel))) return true;
+  if (!rel.startsWith(`${MAPAS_REL}/`)) return false;
+  const pasta = path.join(principal, path.dirname(rel));
+  const { name, ext } = path.posix.parse(rel);
+  if (!fs.existsSync(pasta)) return false;
+  return fs.readdirSync(pasta).some((n) => n.startsWith(`${name}.`) && n.endsWith(ext) && mesmoArquivo(origem, path.join(pasta, n)));
+}
+
 /** true se o arquivo é ignorado pelo git e não rastreado (`check-ignore` não casa rastreado). */
 function ignorado(dir, rel) {
   const r = spawnSync(caminhoExecutavel("git"), ["check-ignore", "-q", "--", rel], {
@@ -110,12 +134,13 @@ function arquivosDoSlug(dir, slug) {
   const pastas = [
     `${RAIZ_REL}/estado/${slug}.json`,
     `${RAIZ_REL}/planos/${slug}.md`,
+    `${RAIZ_REL}/planos/${slug}.pr.md`,
     `${RAIZ_REL}/varredura/${slug}.txt`,
     `${RAIZ_REL}/conducao/${slug}.json`,
     `${RAIZ_REL}/reguas/${slug}.md`,
     `${RAIZ_REL}/reguas/${slug}-rodadas.tsv`,
     // Mapa é por fatia, sem slug no nome. No worktree só existe o que este fluxo escreveu.
-    `${RAIZ_REL}/mapas`,
+    MAPAS_REL,
   ];
   const pastaPortoes = path.join(dir, RAIZ_REL, "portoes");
   if (fs.existsSync(pastaPortoes)) {
@@ -151,7 +176,7 @@ function rastroCopiado(dir, caminho) {
     if (!principal || real(principal) === real(dir)) return false;
     const arquivos = arquivosDe(dir, rel);
     if (!arquivos || arquivos.length === 0) return false;
-    return arquivos.every((f) => mesmoArquivo(path.join(dir, f), path.join(principal, f)));
+    return arquivos.every((f) => estaNoPrincipal(dir, principal, f));
   } catch {
     return false;
   }
@@ -208,29 +233,34 @@ function copiar(dir, slug) {
   const aCopiar = [];
   let jaCopiados = 0;
   for (const rel of candidatos) {
-    const destino = path.join(principal, rel);
-    const st = lstatOuNull(destino);
+    if (estaNoPrincipal(dir, principal, rel)) {
+      jaCopiados++;
+      continue;
+    }
+    const ocupado = rel.startsWith(`${MAPAS_REL}/`) && lstatOuNull(path.join(principal, rel));
+    const relDestino = ocupado ? mapaDoSlug(rel, slug) : rel;
+    const st = lstatOuNull(path.join(principal, relDestino));
     if (!st) {
-      aCopiar.push(rel);
+      aCopiar.push({ rel, relDestino });
       continue;
     }
     if (!st.isFile() || st.isSymbolicLink()) {
-      console.error(`RECUSADO: destino nao e arquivo regular, nada copiado: ${rel}`);
+      console.error(`RECUSADO: destino nao e arquivo regular, nada copiado: ${relDestino}`);
       return 2;
     }
-    if (hashDe(destino) !== hashDe(path.join(dir, rel))) {
-      console.error(`RECUSADO: destino diferente, sem sobrescrever, nada copiado: ${rel}`);
-      return 2;
-    }
-    jaCopiados++;
+    console.error(`RECUSADO: destino diferente, sem sobrescrever, nada copiado: ${relDestino}`);
+    console.error('  Compare os dois arquivos, junte o que faltar no do principal ou renomeie um deles, e rode de novo antes de remover o worktree.');
+    return 2;
   }
 
-  for (const rel of aCopiar) {
-    fs.mkdirSync(path.dirname(path.join(principal, rel)), { recursive: true });
-    fs.copyFileSync(path.join(dir, rel), path.join(principal, rel));
+  for (const { rel, relDestino } of aCopiar) {
+    const destino = path.join(principal, relDestino);
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    fs.copyFileSync(path.join(dir, rel), destino);
+    if (relDestino !== rel) console.log(`aviso: o principal ja tem outro ${rel}; o deste fluxo ficou em ${relDestino}`);
   }
   for (const rel of candidatos) {
-    if (!mesmoArquivo(path.join(dir, rel), path.join(principal, rel))) {
+    if (!estaNoPrincipal(dir, principal, rel)) {
       console.error(`RECUSADO: conferencia por hash falhou depois da copia: ${rel}`);
       return 2;
     }

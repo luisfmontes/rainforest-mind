@@ -21,6 +21,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { caminhoDoc, conducaoDoEstado, destinoDentro } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
 const { extrairTarefas, lerMarkdown, mascaraDeCerca } = require(path.join(__dirname, 'conferir-fluxo.cjs'));
+const { gravarTexto, gravarJson } = require(path.join(__dirname, 'lib', 'gravar-atomico.cjs'));
 const { parseDependencias, ErroCamadas } = require(path.join(__dirname, 'lib', 'camadas.cjs'));
 
 const USO = 'uso: plano-time.cjs gerar|conferir --slug <slug> [--raiz <dir>] [--sobrescrever]';
@@ -91,24 +92,11 @@ function lerRegistro(arq) {
   return obj;
 }
 
-// Grava por temporário ao lado e troca por renomeação: o arquivo nunca fica pela metade.
-function gravarAtomico(arq, conteudo) {
-  fs.mkdirSync(path.dirname(arq), { recursive: true });
-  const tmp = `${arq}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, conteudo, 'utf8');
-  try {
-    fs.renameSync(tmp, arq);
-  } catch (e) {
-    fs.rmSync(tmp, { force: true });
-    throw e;
-  }
-}
-
 // Guarda o hash do gerado no registro, preservando os outros campos.
 function gravarHashGerado(raiz, slug, hash) {
   const arq = caminhoRegistro(raiz, slug);
   const obj = { ...lerRegistro(arq), plano_gerado: hash };
-  gravarAtomico(arq, JSON.stringify(obj, null, 2) + '\n');
+  gravarJson(arq, obj);
 }
 
 function valorEntreCrases(valor) {
@@ -281,7 +269,7 @@ function gerar({ slug, raiz, sobrescrever = false } = {}) {
         throw recusa(`${alvo} foi editado fora do gerador (o conteudo nao e o ultimo gerado, ou nao ha registro dele): nada regravado. Leve a mudanca ao plano de maquina e rode gerar; se a edicao do time deve ser descartada, use --sobrescrever.`);
       }
     }
-    gravarAtomico(arquivo, texto);
+    gravarTexto(arquivo, texto);
     gravarHashGerado(r, slug, hash);
     return { status: 0, mensagem: `gravado: ${alvo}` };
   });

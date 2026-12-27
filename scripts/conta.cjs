@@ -22,6 +22,7 @@ const path = require('node:path');
 const { decidir, avaliarVida } = require('./lib/conta-decidir.cjs');
 const { spawnSync } = require('node:child_process');
 const { mover, gravarAtomico: gravarCred, prefixo: prefixoDoLogin } = require('./lib/conta-mover.cjs');
+const { gravarJson: gravarAtomico } = require('./lib/gravar-atomico.cjs');
 const { acharExecutavelClaude } = require('./lib/achar-executavel-claude.cjs');
 const API = require('./lib/conta-api.cjs');
 const UNIFICAR = require('./lib/conta-unificar.cjs');
@@ -147,19 +148,6 @@ function lerJson(arq, padrao) {
     if (e.code === 'ENOENT' && padrao !== undefined) return padrao;
     // Só o nome do arquivo: a mensagem do JSON.parse traz um trecho do conteúdo (talvez um token).
     if (e instanceof SyntaxError) throw new Error(`JSON inválido em ${path.basename(arq)}`);
-    throw e;
-  }
-}
-
-// Escrita atômica: tmp no mesmo diretório e rename por cima.
-function gravarAtomico(arq, obj) {
-  fs.mkdirSync(path.dirname(arq), { recursive: true });
-  const tmp = `${arq}.${process.pid}.${Date.now()}.tmp`;
-  try {
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
-    fs.renameSync(tmp, arq);
-  } catch (e) {
-    fs.rmSync(tmp, { force: true });
     throw e;
   }
 }

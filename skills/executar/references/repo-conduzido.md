@@ -160,7 +160,7 @@ Demanda sem ADVPL não grava `lint`, `compile` nem `code_review`. Não grave sta
 
 O briefing do `revisor` leva a linha `Slug: <slug>` e pede o `VEREDITO:` no fim; sem elas o veredito não é gravado. Ele recebe o diff, o design e o `-plan.md`. O plano de máquina vai colado. Aprovado, o `marcar --estagio revisar` grava `spec_review`. Durante a revisão nada mais é gravado.
 
-`deploy`, `qa_e2e`, `evidence` e `verify` entram depois, e commit só desses arquivos do slug não reabre o ciclo. Conserto em fonte reabre: `reabrir` e `reprovado` tiram do `.gates.json` o `verify` e os gates de máquina (fica a dispensa de `tests_unit`), e cada um se grava de novo sobre o código novo, com nova frase do dev no `verify`. Mesmo sem `reabrir`, o `fechar` recusa código commitado depois do `verify`. Com ADVPL no diff, o `marcar --estagio verificar` leva também o lint do mapa: `"territorio":{"comandos":[{"id":"lint","comando":"<comando>","saida":"<saída>","exit":0}]}`.
+`deploy`, `qa_e2e`, `evidence` e `verify` entram depois, e commit só desses arquivos do slug não reabre o ciclo. Conserto em fonte reabre: `reabrir` e `reprovado` tiram do `.gates.json` o `verify` e os gates de máquina (ficam `design`, `plan`, `ambiente` e a dispensa de `tests_unit`), e cada um se grava de novo sobre o código novo, com nova frase do dev no `verify`. Mesmo sem `reabrir`, o `fechar` recusa código commitado depois do `verify`. Com ADVPL no diff, o `marcar --estagio verificar` leva também o lint do mapa: `"territorio":{"comandos":[{"id":"lint","comando":"<comando>","saida":"<saída>","exit":0}]}`.
 
 ## Fechar
 
@@ -171,7 +171,7 @@ node scripts/gates-time.cjs conferir --slug <slug> --pronto
 ```
 
 2. Abra o PR com `git push -u origin <branch>`, na forma do estágio `fechar`. O diff só pode ter código, design, `-plan.md`, `.gates.json` e evidências.
-3. Com o PR mergeado e o estágio `fechar` em `ok`, copie o rastro local para o checkout principal. **Só então** remova o worktree: arquivo ignorado some com ele.
+3. Com o PR mergeado e o estágio `fechar` em `ok`, copie o rastro local para o checkout principal. **Só remova o worktree se o `copiar` saiu 0**: arquivo ignorado some com ele. Exit 2 por destino diferente nomeia o arquivo: compare os dois, junte ou renomeie, e copie de novo.
 
 ```
 node scripts/rastro-local.cjs copiar --slug <slug>

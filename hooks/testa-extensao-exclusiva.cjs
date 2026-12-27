@@ -285,6 +285,44 @@ function main() {
     console.log('pulado: caminho /c/ do Git Bash so existe no Windows (julgamento de worktree)');
   }
 
+  // Nome de escritor que e so argumento de outro comando nao escreve nada.
+  for (const escritor of ['cp', 'mv', 'tee', 'sed -i', 'install', 'ln', 'touch', 'dd']) {
+    for (const c of [
+      `grep -n ${escritor} cliente-a/src/fonte.prw`,
+      `grep -rn ${escritor} cliente-a/src/fonte.prw cliente-a/src/outro.prw`,
+      `echo ${escritor} cliente-a/src/fonte.prw cliente-a/src/outro.prw`,
+      `git log --grep ${escritor} -- cliente-a/src/fonte.prw cliente-a/src/outro.prw`,
+      `find cliente-a/src/fonte.prw -name ${escritor} -type f`,
+    ]) passa(`Bash ${c}`, comando('Bash', c));
+    const ps = `Select-String ${escritor} cliente-a/src/fonte.prw, cliente-a/src/outro.prw`;
+    passa(`PowerShell ${ps}`, comando('PowerShell', ps));
+  }
+  passa('Bash rg cp -t sh, sem mapa e com cwd no principal', payload({
+    tool: 'Bash', input: { command: 'rg cp -t sh' }, cwd: principal, agente: RF,
+  }), CFG_SEM_MAPA);
+  for (const [rotulo, cfg] of [['com mapa', CFG_COM_MAPA], ['sem mapa', CFG_SEM_MAPA]]) {
+    for (const nome of ['cp', 'mv']) {
+      const c = `${nome} ${FORA_A4}/fonte.prw -Destination ${FORA_A4}/copia.prw`;
+      passa(`PowerShell ${nome} -Destination de fora para fora, cwd no principal, ${rotulo}`, payload({
+        tool: 'PowerShell', input: { command: c }, cwd: principal, agente: RF,
+      }), cfg);
+    }
+  }
+  for (const c of ['cp README.md cliente-a/Fontes/X.prw', 'mv README.md -Destination cliente-a/Fontes/X.prw',
+    'cp cliente-a/src/fonte.prw cliente-a/Fontes']) barra(`PowerShell ${c}`, comando('PowerShell', c));
+  // E onde o shell executa o nome, a trava segue valendo.
+  for (const c of [
+    '( cp README.md cliente-a/Fontes/X.prw )',
+    '{ cp README.md cliente-a/Fontes/X.prw; }',
+    '2>/dev/null mv README.md cliente-a/Fontes/X.prw',
+    'echo x | 2>/dev/null tee cliente-a/Fontes/X.prw',
+    'if true; then sed -i s/a/b/ cliente-a/src/fonte.prw; fi',
+    'find . -name cp -exec mv README.md cliente-a/Fontes/X.prw \\;',
+    'find . -name x -exec env A=1 tee cliente-a/Fontes/X.prw \\;',
+    'find . -name x -exec true \\; -execdir cp README.md cliente-a/Fontes/X.prw \\;',
+    'echo README.md | xargs -I ARQ cp ARQ cliente-a/Fontes/X.prw',
+  ]) barra(`Bash ${c}`, comando('Bash', c));
+
   // Casos legitimos que passam.
   for (const c of [
     'cp -t ferramentas README.md',
