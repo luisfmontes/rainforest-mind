@@ -267,4 +267,4 @@ function temPastaDePlans(gitTop) {
   });
 }
 
-module.exports = { leveDaBranch, leveValido, casaComBranch, soLeve, caminhoMapaProtheus, protheusAberto, temPastaDePlans, detectarTrilho };
+module.exports = { leveDaBranch, leveValido, casaComBranch, soLeve, caminhoMapaProtheus, protheusAberto, temPastaDePlans, detectarTrilho, pastasDePlans };
