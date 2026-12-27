@@ -23,18 +23,12 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-27",
-    "tarefas_ok": 9,
+    "tarefas_ok": 11,
     "tarefas": 15,
     "em_voo": [
       {
-        "agente": "tester",
-        "tarefa": "5: bateria do gates-time",
-        "desde": "2026-12-27",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      },
-      {
         "agente": "executor",
-        "tarefa": "9: iniciar conduzido",
+        "tarefa": "10 marcar grava os gates e cobra o plano do time",
         "desde": "2026-12-27",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       }
@@ -61,9 +55,11 @@
       2,
       3,
       4,
+      5,
       6,
       7,
       8,
+      9,
       11,
       12
     ]
