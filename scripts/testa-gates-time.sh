@@ -738,6 +738,7 @@ para_pasta "vizinho: senha em variavel com chaves passa" "curl -u \"adm:\${PASS}
 para_pasta "vizinho: senha em variavel do PowerShell passa" "curl -u \"adm:\$env:PASS\" x" 0 ''
 para_pasta "vizinho: senha em variavel do cmd passa" "curl -u adm:%PASS% x" 0 ''
 para_pasta "vizinho: login inteiro em variavel passa" "curl -u \"\$env:LOGIN\" x" 0 ''
+para_pasta "vizinho: usuario e senha em variaveis do PowerShell passa" "curl -u \"\$env:USER:\$env:PASS\" x" 0 ''
 para_pasta "vizinho: $AUT com variavel passa" "curl -H \"$AUT: $BEA \$TOKEN\" x" 0 ''
 para_pasta "URL com interrogacao na senha recusa" "postgres://adm:x?$SEG@host.invalid/db" 2 "$URL_REAL"
 para_pasta "URL com cerquilha na senha recusa" "postgres://adm:x#$SEG@host.invalid/db" 2 "$URL_REAL"
@@ -757,6 +758,7 @@ para_pasta "Cookie depois de atributo sem texto recusa" "{\"cookie\": [{\"path\"
 para_pasta "vizinho: Cookie em lista de objetos mascarado passa" "{\"cookie\": [{\"name\": \"sid\", \"value\": \"***\", \"path\": \"/\"}], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: lista so com null passa" "{\"cookie\": [null], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: cookie true em JSON passa" "{\"cookie\": true, \"q\": \"a=b\"}" 0 ''
+para_pasta "vizinho: cookie com numero comprido em JSON passa" "{\"cookie\": 1700000000, \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: set-cookie com lista vazia passa" "{\"set-cookie\": [], \"q\": \"a=b\"}" 0 ''
 para_pasta "vizinho: frase com cookie passa" "ok 3 - cookie: sessao expira" 0 ''
 
