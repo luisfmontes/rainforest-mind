@@ -36,7 +36,7 @@ editar() { # arquivo, expressao sed: troca o texto por um arquivo temporario da 
 }
 mtime() { stat -c %Y "$1"; }
 cmp_ok() { cmp -s "$1" "$2"; echo $?; }
-conta() { printf '%s' "$saida" | grep -c "$1"; }
+conta() { printf '%s' "$saida" | grep -c -e "$1"; }
 
 S=2027-01-05-saldo-lote
 CONDUZIDO='{"conducao":{"territorio":"territorio-a","pasta":"cliente-a","branch":"fluxo/saldo-lote","docs":"gates-v2","extensoes_exclusivas":[".prw",".prx",".tlpp",".ch"],"escritor":"protheus:protheus-implementer"}}'
@@ -129,20 +129,48 @@ igual "colega editou o -plan.md: conferir sai 2" "2" "$rc"
 igual "colega editou o -plan.md: aponta a primeira linha diferente (17)" "1" "$(conta 'a 17;')"
 igual "colega editou o -plan.md: mostra a linha encontrada" "1" "$(conta 'Nota editada pelo colega')"
 rodar gerar --slug "$S" --raiz "$R1"
-igual "gerar sobre -plan.md editado e nao versionado: exit 2" "2" "$rc"
-igual "gerar recusa: diz que nao esta versionado" "1" "$(conta 'nao esta versionado')"
+igual "gerar sobre -plan.md editado pelo colega: exit 2" "2" "$rc"
+igual "gerar recusa: diz que foi editado fora do gerador e pede --sobrescrever" "1" "$(conta 'editado fora do gerador')"
 igual "gerar recusado nao apaga a edicao do colega" "1" "$(grep -c 'Nota editada pelo colega' "$ALVO1")"
 commit_tudo "$R1"
 rodar gerar --slug "$S" --raiz "$R1"
-igual "gerar sobre -plan.md versionado e limpo: regrava, exit 0" "0" "$rc"
-igual "versionado e limpo: arquivo volta ao gerado" "0" "$(cmp_ok "$ESPERADO" "$ALVO1")"
-editar "$ALVO1" 's/Nota da rotina/Nota de novo editada/'
+igual "gerar sobre -plan.md editado pelo colega e commitado: exit 2 (o hash manda, nao o git)" "2" "$rc"
+igual "editado pelo colega e commitado: arquivo do colega segue intacto" "1" "$(cmp_ok "$ESPERADO" "$ALVO1")"
+editar "$ALVO1" 's/Nota editada pelo colega/Nota de novo editada/'
 rodar gerar --slug "$S" --raiz "$R1"
 igual "gerar com alteracao nao commitada: exit 2" "2" "$rc"
-igual "gerar com alteracao nao commitada: diz que tem alteracao" "1" "$(conta 'alteracao nao commitada')"
+igual "gerar com alteracao nao commitada: diz que foi editado e pede --sobrescrever" "1" "$(conta 'editado fora do gerador')"
 rodar gerar --slug "$S" --raiz "$R1" --sobrescrever
 igual "gerar --sobrescrever sobre a edicao: exit 0" "0" "$rc"
 igual "--sobrescrever: arquivo volta ao gerado" "0" "$(cmp_ok "$ESPERADO" "$ALVO1")"
+
+echo "== 3b. guarda por hash do gerado: plano de maquina mudou, registro sem hash, campos preservados =="
+R3b="$RAIZ_SB/r3b"; novo_repo "$R3b"; estado "$R3b" "$S" "$CONDUZIDO"
+mkdir -p "$R3b/docs/rainforest/planos"; cp "$R1/docs/rainforest/planos/$S.md" "$R3b/docs/rainforest/planos/$S.md"
+A3b="$R3b/cliente-a/docs/plans/$S-plan.md"; REG3b="$R3b/docs/rainforest/conducao/$S.json"
+rodar gerar --slug "$S" --raiz "$R3b"
+igual "3b gerar inicial: exit 0" "0" "$rc"
+igual "3b gerar inicial guarda o hash do gerado no registro" "1" "$(grep -c '"plano_gerado"' "$REG3b")"
+editar "$R3b/docs/rainforest/planos/$S.md" 's/Nota da rotina/Nota regerada/'
+rodar gerar --slug "$S" --raiz "$R3b"
+igual "3b plano de maquina mudou e o disco e o ultimo gerado: regrava, exit 0" "0" "$rc"
+igual "3b regerado traz a mudanca do plano de maquina" "1" "$(grep -c 'Nota regerada' "$A3b")"
+editar "$A3b" 's/Nota regerada/Nota do colega/'
+rm -f "$REG3b"
+rodar gerar --slug "$S" --raiz "$R3b"
+igual "3b arquivo editado e registro sem hash: exit 2" "2" "$rc"
+igual "3b registro sem hash: a recusa traz --sobrescrever" "1" "$(conta '--sobrescrever')"
+igual "3b registro sem hash: arquivo do colega intacto" "1" "$(grep -c 'Nota do colega' "$A3b")"
+printf '%s' '{"aprovacoes":[{"gate":"design"}]}' > "$REG3b"
+rodar gerar --slug "$S" --raiz "$R3b" --sobrescrever
+igual "3b --sobrescrever regrava: exit 0" "0" "$rc"
+igual "3b --sobrescrever preserva aprovacoes do registro" "1" "$(grep -c '"aprovacoes"' "$REG3b")"
+HASH3b="$(node -e 'process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(process.argv[1],"utf8"),"utf8").digest("hex"))' "$A3b")"
+igual "3b o hash guardado e o sha256 do gerado gravado" "1" "$(grep -c "\"plano_gerado\": \"$HASH3b\"" "$REG3b")"
+rm -f "$REG3b"
+rodar gerar --slug "$S" --raiz "$R3b"
+igual "3b arquivo igual ao gerado sem registro: nada regravado, exit 0" "1" "$(conta 'nada regravado')"
+igual "3b arquivo igual sem registro: guarda o hash que faltava" "1" "$(grep -c '"plano_gerado"' "$REG3b")"
 
 echo "== 4. -plan.md em CRLF, sem edicao =="
 R2="$RAIZ_SB/r2"; novo_repo "$R2"; estado "$R2" "$S" "$CONDUZIDO"

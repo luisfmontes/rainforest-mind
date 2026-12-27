@@ -336,6 +336,11 @@ G --gate compile --status ok --ambiente amb_cliente2 --json "$C"; espera "ok de 
 estado "$R" outra-demanda "$CONDUZIDO"
 rodar ambiente --slug outra-demanda --nome amb_cliente; espera "ok de uma demanda nao vale para outra" 2 'e de cliente'
 rodar ambiente --slug "$S"; espera "ambiente sem --nome" 1 '--nome obrigatorio'
+# B2: o registro traz plano_gerado (do plano-time); autorizar grava o registro de novo e não pode apagá-lo.
+node -e 'const fs=require("fs"); const f=process.argv[1]; const g=JSON.parse(fs.readFileSync(f,"utf8")); g.plano_gerado="abc123"; fs.writeFileSync(f, JSON.stringify(g));' "$REG"
+rodar autorizar --slug "$S" --ambiente amb_novo_x --ok 'segunda frase'
+prova "$REG" 'g.plano_gerado==="abc123" && g.ambientes.length===2'
+caso "autorizar preserva o plano_gerado do registro" $?
 printf '{ nao json' > "$REG"; cp "$REG" "$SBP/reg-antes.json"
 rodar autorizar --slug "$S" --ambiente amb_novo --ok 'sim'
 v=1; [ "$rc" = 2 ] && cmp -s "$REG" "$SBP/reg-antes.json" && v=0

@@ -18,9 +18,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const crypto = require('crypto');
 const { caminhoDoc, conducaoDoEstado, destinoDentro } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
-const { caminhoExecutavel } = require(path.join(__dirname, '..', 'hooks', 'lib', 'resolver-executavel.cjs'));
 const { extrairTarefas, lerMarkdown, mascaraDeCerca } = require(path.join(__dirname, 'conferir-fluxo.cjs'));
 const { parseDependencias, ErroCamadas } = require(path.join(__dirname, 'lib', 'camadas.cjs'));
 
@@ -67,30 +66,49 @@ function executar(fn) {
   }
 }
 
-function git(raiz, args) {
-  const r = spawnSync(caminhoExecutavel('git'), args, {
-    cwd: raiz,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  });
-  if (r.error) throw ambiente(`git indisponivel: ${r.error.message}`);
-  return r;
+// Guarda do `-plan.md`: o registro de condução do slug guarda o sha256 do último texto gerado
+// (`plano_gerado`). Edição do time, commitada ou não, tem hash diferente e o gerar recusa. Só
+// regrava por cima quando o disco ainda é o último gerado (plano de máquina mudou) ou com
+// --sobrescrever.
+function sha256(texto) {
+  return crypto.createHash('sha256').update(texto, 'utf8').digest('hex');
 }
 
-// Regrava por cima de `-plan.md` existente só quando o disco é a última versão
-// versionada e limpa: qualquer outra coisa pode ser edição de colega.
-function conferirVersionadoELimpo(raiz, alvo) {
-  const ls = git(raiz, ['ls-files', '--error-unmatch', '--', alvo]);
-  if (ls.status === 1) {
-    throw recusa(`${alvo} nao esta versionado: nao da para saber se o que esta no disco e o ultimo gerado. Use --sobrescrever se for isso mesmo.`);
+function caminhoRegistro(raiz, slug) {
+  return destinoDentro(raiz, path.join('docs', 'rainforest', 'conducao', `${slug}.json`));
+}
+
+// Registro ausente: objeto vazio. Ilegível ou que não é objeto: recusa, e nada é tocado.
+function lerRegistro(arq) {
+  if (!fs.existsSync(arq)) return {};
+  let obj;
+  try {
+    obj = JSON.parse(fs.readFileSync(arq, 'utf8'));
+  } catch {
+    throw recusa(`${arq} nao e JSON valido: nada gravado`);
   }
-  if (ls.status !== 0) throw ambiente(`git ls-files falhou (exit ${ls.status}) em ${alvo}`);
-  const diff = git(raiz, ['diff', '--quiet', 'HEAD', '--', alvo]);
-  if (diff.status === 1) {
-    throw recusa(`${alvo} tem alteracao nao commitada: gerar recusa para nao apagar a edicao. Use --sobrescrever se for isso mesmo.`);
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw recusa(`${arq} nao e objeto: nada gravado`);
+  return obj;
+}
+
+// Grava por temporário ao lado e troca por renomeação: o arquivo nunca fica pela metade.
+function gravarAtomico(arq, conteudo) {
+  fs.mkdirSync(path.dirname(arq), { recursive: true });
+  const tmp = `${arq}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, conteudo, 'utf8');
+  try {
+    fs.renameSync(tmp, arq);
+  } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    throw e;
   }
-  if (diff.status !== 0) throw ambiente(`git diff falhou (exit ${diff.status}) em ${alvo}`);
+}
+
+// Guarda o hash do gerado no registro, preservando os outros campos.
+function gravarHashGerado(raiz, slug, hash) {
+  const arq = caminhoRegistro(raiz, slug);
+  const obj = { ...lerRegistro(arq), plano_gerado: hash };
+  gravarAtomico(arq, JSON.stringify(obj, null, 2) + '\n');
 }
 
 function valorEntreCrases(valor) {
@@ -250,14 +268,21 @@ function gerar({ slug, raiz, sobrescrever = false } = {}) {
     const r = raizPadrao(raiz);
     const { alvo, texto } = montarPara(r, slug);
     const arquivo = destinoDentro(r, alvo);
+    const hash = sha256(texto);
+    const reg = lerRegistro(caminhoRegistro(r, slug));
     if (fs.existsSync(arquivo)) {
-      if (lerMarkdown(arquivo) === texto) {
+      const atual = lerMarkdown(arquivo);
+      if (atual === texto) {
+        if (reg.plano_gerado !== hash) gravarHashGerado(r, slug, hash);
         return { status: 0, mensagem: `ok: ${alvo} ja esta igual ao gerado; nada regravado` };
       }
-      if (!sobrescrever) conferirVersionadoELimpo(r, alvo);
+      // Só o disco que ainda é o último gerado (hash registrado) pode ser regravado sem --sobrescrever.
+      if (!sobrescrever && sha256(atual) !== reg.plano_gerado) {
+        throw recusa(`${alvo} foi editado fora do gerador (o conteudo nao e o ultimo gerado, ou nao ha registro dele): nada regravado. Leve a mudanca ao plano de maquina e rode gerar; se a edicao do time deve ser descartada, use --sobrescrever.`);
+      }
     }
-    fs.mkdirSync(path.dirname(arquivo), { recursive: true });
-    fs.writeFileSync(arquivo, texto, 'utf8');
+    gravarAtomico(arquivo, texto);
+    gravarHashGerado(r, slug, hash);
     return { status: 0, mensagem: `gravado: ${alvo}` };
   });
 }

@@ -176,7 +176,9 @@ function lerRegistroConducao(raiz, slug) {
     throw new Falha(2, 'registro de conducao existente nao e JSON valido: nao foi tocado');
   }
   if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw new Falha(2, 'registro de conducao nao e objeto: nao foi tocado');
+  // Os outros campos (plano_gerado, do plano-time) voltam junto: a gravação seguinte os reescreve.
   return {
+    ...obj,
     aprovacoes: Array.isArray(obj.aprovacoes) ? obj.aprovacoes : [],
     ambientes: Array.isArray(obj.ambientes) ? obj.ambientes : [],
   };
