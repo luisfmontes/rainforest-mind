@@ -229,6 +229,8 @@ node scripts/conferir-fluxo.cjs cobertura --slug <slug>
 
 ## Fechar
 
+Repo conduzido (`conducao` no estado): `plano-time.cjs gerar` antes do `marcar` — `skills/executar/references/repo-conduzido.md`.
+
 **Antes do `ok`, leitor cego** se o plano tem tarefa `implementar`, `configurar`,
 `teste` ou sem tipo: um `general-purpose` sonnet, sem a conversa, lê design e plano
 como o executor haiku leria. Briefing em `references/leitor-cego.md`. Achado

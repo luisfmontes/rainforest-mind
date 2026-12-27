@@ -34,6 +34,7 @@ node scripts/territorio.cjs estagio executar
 - `modo: soma`: despache os dois, o declarado e o do rainforest.
 - `mcp=orquestrador` no agente: ele não enxerga o MCP; **você** consulta as `mcp:` do estágio e cola o resultado no briefing (D8).
 - `aviso: ...`: item indisponível, papel padrão do rainforest; anuncie em uma linha (regra 14, D5). Exit 2 é item obrigatório ausente: pare.
+- `conducao: rainforest`: leia `references/repo-conduzido.md` antes do primeiro despacho.
 
 Com `modo: substitui`, troque o `subagent_type` do despacho pelo agente declarado, mantendo `isolation: "worktree"`.
 Ao fechar, os agentes despachados vão no `--json`: `"territorio":{"agentes":[{"tipo":"<tipo>"}]}` (D9).

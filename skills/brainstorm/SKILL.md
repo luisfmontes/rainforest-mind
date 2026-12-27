@@ -122,6 +122,7 @@ leia o bloco:
 - `mcp: <tool> quem=agente`: você **não** consulta; a consulta fica com o agente declarado, e o brainstorm segue sem o resultado. Esse item não entra na evidência do estágio: o `marcar` não a cobra de você, mesmo se obrigatório.
 - `skill: <plugin>:<skill>`: carregue quando o tema tocar nela (D1: o conhecimento mora lá, o mapa só aponta).
 - `aviso: ...`: item indisponível, vale o papel padrão; anuncie em uma linha (regra 14, D5).
+- `conducao: rainforest`: o design sai no formato do time — `skills/executar/references/repo-conduzido.md`.
 
 Ao fechar o design, o `--json` do `marcar` leva as tools que consultou:
 `"territorio":{"mcp":[{"tool":"<tool>"}]}` (D9).

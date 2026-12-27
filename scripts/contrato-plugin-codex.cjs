@@ -48,7 +48,9 @@ const ANCORA_CORPOS_SKILLS = {
   // skill `pr` (mattpocock v1.3) acrescentou o template do corpo do PR.
   // fechar re-medido em 2026-12-03: a revisao bimestral de dezembro acrescentou de proposito a conferencia
   // de versao antes do PR e o aviso do CI refeito pelo commit de estado (tarefa 9).
-  fechar: { bytes: 15756, sha256: 'd58c93af27559a0524042b64418769b4391ca7f3930b0e779f722157c23a0d69' },
+  // fechar re-medido em 2026-12-27: o fluxo rainforest-conduz-protheus (tarefa 13) acrescentou de proposito
+  // a linha do repo conduzido na secao 4 (copiar o rastro antes de remover o worktree).
+  fechar: { bytes: 15888, sha256: 'e725ce4305968649b040c6da2dcb09aaa12cfd19391a4133ab272dd99cc8a174' },
   // fechar, modo-dev e regua re-medidos em 2026-10-05: a revisao bimestral
   // acrescentou texto de proposito (E4, E25, E27, E30).
   // modo-dev re-medido em 2026-11-13: o fluxo reuso-antes-de-criar (tarefa 10)

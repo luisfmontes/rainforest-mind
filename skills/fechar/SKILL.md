@@ -92,6 +92,8 @@ git worktree remove <caminho>
 git worktree prune
 ```
 
+Repo conduzido (`conducao` no estado): só depois de `rastro-local.cjs copiar` — `skills/executar/references/repo-conduzido.md`.
+
 Invoque a skill `limpar` para isso — ela já separa o que tem trabalho
 pendente do que está limpo, e decide o que remove sem perguntar.
 

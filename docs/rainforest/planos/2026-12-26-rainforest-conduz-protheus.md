@@ -522,7 +522,7 @@ Não mudam, e a bateria mede: a portaria, porque quem despacha é a sessão, no 
 
 ### 13. Referência do repositório conduzido e ponteiros nas skills [tipo: docs]
 atende: D4, D13, D14, D15, D16
-arquivos: `skills/executar/references/repo-conduzido.md`, `skills/executar/SKILL.md`, `skills/plano/SKILL.md`, `skills/fechar/SKILL.md`, `skills/brainstorm/SKILL.md`
+arquivos: `skills/executar/references/repo-conduzido.md`, `skills/executar/SKILL.md`, `skills/plano/SKILL.md`, `skills/fechar/SKILL.md`, `skills/brainstorm/SKILL.md`, `scripts/contrato-plugin-codex.cjs`
 depende de: 4, 10, 11
 mutacao: n/a
   motivo: texto de skill, sem comportamento a inverter; os comandos citados são medidos nas tarefas 4, 5, 10 e 11 e percorridos na 14
