@@ -23,37 +23,19 @@
   "executar": {
     "status": "parcial",
     "catraca_mutacao": "2026-12-27",
-    "tarefas_ok": 2,
+    "tarefas_ok": 7,
     "tarefas": 15,
     "em_voo": [
       {
         "agente": "executor",
-        "tarefa": "3 trilho e avisos",
-        "desde": "2026-12-27T04:38:57Z",
+        "tarefa": "5 gates-time",
+        "desde": "2026-12-27T02:45:00-03:00",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       },
       {
         "agente": "executor",
-        "tarefa": "4 territorio conducao",
-        "desde": "2026-12-27T04:38:57Z",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "6 conferir-fluxo",
-        "desde": "2026-12-27T04:38:57Z",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "7 trava de extensao",
-        "desde": "2026-12-27T04:38:57Z",
-        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
-      },
-      {
-        "agente": "executor",
-        "tarefa": "11 rastro local",
-        "desde": "2026-12-27T04:38:57Z",
+        "tarefa": "8 plano-time",
+        "desde": "2026-12-27T02:45:00-03:00",
         "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d"
       }
     ],
@@ -76,7 +58,12 @@
     "em": "2026-12-27",
     "integradas": [
       1,
-      2
+      2,
+      3,
+      4,
+      6,
+      7,
+      11
     ]
   },
   "revisar": {
