@@ -43,7 +43,7 @@ estado() { # raiz, slug, sim|nao
   [ "$3" = nao ] && fech='{"status":"pendente"}'
   printf '{"slug":"%s","design":{"status":"aprovado"},"plano":{"status":"ok"},"executar":{"status":"ok"},"revisar":{"status":"ok"},"verificar":{"status":"ok"},"fechar":%s}' "$2" "$fech" > "$f"
 }
-# Rastro do slug: plano, varredura, portão e conducao.
+# Rastro do slug: plano, varredura, portão, conducao, régua (com as rodadas) e mapa.
 rastro() {
   mkdir -p "$1/docs/rainforest/planos" "$1/docs/rainforest/varredura" "$1/docs/rainforest/portoes"
   echo "plano $2" > "$1/docs/rainforest/planos/$2.md"
@@ -51,6 +51,10 @@ rastro() {
   echo "portao $2" > "$1/docs/rainforest/portoes/$2.md"
   mkdir -p "$1/docs/rainforest/conducao"
   echo "{}" > "$1/docs/rainforest/conducao/$2.json"
+  mkdir -p "$1/docs/rainforest/reguas" "$1/docs/rainforest/mapas/fatia-a"
+  echo "regua $2" > "$1/docs/rainforest/reguas/$2.md"
+  echo "1 abc" > "$1/docs/rainforest/reguas/$2-rodadas.tsv"
+  echo "mapa" > "$1/docs/rainforest/mapas/fatia-a/mapa.md"
 }
 
 echo "== 1. estado aberto: sai 2 e nada e copiado =="
@@ -76,6 +80,9 @@ igual "3 segunda copia sai 0" "0" "$rc2"
 verdade "3 planos copiado com o mesmo conteudo" "$(cmp -s "$wt/docs/rainforest/planos/s.md" "$RAIZ_SB/c3/docs/rainforest/planos/s.md" && echo sim || echo nao)"
 
 verdade "3 conducao copiado com o mesmo conteudo" "$(cmp -s "$wt/docs/rainforest/conducao/s.json" "$RAIZ_SB/c3/docs/rainforest/conducao/s.json" && echo sim || echo nao)"
+for f in reguas/s.md reguas/s-rodadas.tsv mapas/fatia-a/mapa.md; do
+  verdade "3 $f copiado com o mesmo conteudo" "$(cmp -s "$wt/docs/rainforest/$f" "$RAIZ_SB/c3/docs/rainforest/$f" && echo sim || echo nao)"
+done
 
 echo "== 4. docs/rainforest versionado no git: sai 0 dizendo que nao ha o que copiar =="
 rv="$RAIZ_SB/c4"; mkdir -p "$rv"

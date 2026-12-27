@@ -114,7 +114,8 @@ function agentesEmVoo(dir) {
   try {
     const ativo = resolver({ cwd: dir });
     if (!ativo || !ativo.slug) return null;
-    const caminho = path.join(dir, "docs", "rainforest", "estado", `${ativo.slug}.json`);
+    // Em repositório conduzido o estado é local e pode morar em outro worktree (`raiz`).
+    const caminho = path.join(ativo.raiz || dir, "docs", "rainforest", "estado", `${ativo.slug}.json`);
     const estado = JSON.parse(fs.readFileSync(caminho, "utf8"));
     const bloco = estado[ativo.estagio];
     const voo = bloco && typeof bloco === "object" && Array.isArray(bloco.em_voo)

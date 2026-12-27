@@ -92,7 +92,7 @@ git worktree remove <caminho>
 git worktree prune
 ```
 
-Repo conduzido (`conducao` no estado): só depois de `rastro-local.cjs copiar` — `skills/executar/references/repo-conduzido.md`.
+Repo conduzido (`conducao` no estado): pule este passo agora. O worktree só sai depois do merge, do `marcar --estagio fechar --status ok` e do `rastro-local.cjs copiar`, que recusa fluxo aberto — `skills/executar/references/repo-conduzido.md`.
 
 Invoque a skill `limpar` para isso — ela já separa o que tem trabalho
 pendente do que está limpo, e decide o que remove sem perguntar.

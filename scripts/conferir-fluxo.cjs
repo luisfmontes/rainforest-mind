@@ -472,7 +472,8 @@ function mascaraDeCerca(linhas) {
  * `| D<n> | Ponto | Decisão | Quem |`. A tabela só vale no modo conduzido, e só dentro de
  * `## Decisões` (ou `## Decisões fechadas`); fora dessa seção, e dentro de cerca de código,
  * não conta. Devolve as ocorrências na ordem do documento, com repetição, para quem confere
- * buraco e número repetido. É a única leitura: cmdDesign e extrairDecisoes usam esta.
+ * buraco e número repetido. extrairDecisoes lê sempre por aqui; cmdDesign, só no modo
+ * conduzido (no outro ele tem o laço próprio).
  */
 function lerDecisoes(conteudo, { conduzido = false } = {}) {
   const linhas = conteudo.split('\n');

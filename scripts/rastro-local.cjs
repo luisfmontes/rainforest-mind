@@ -112,6 +112,10 @@ function arquivosDoSlug(dir, slug) {
     `${RAIZ_REL}/planos/${slug}.md`,
     `${RAIZ_REL}/varredura/${slug}.txt`,
     `${RAIZ_REL}/conducao/${slug}.json`,
+    `${RAIZ_REL}/reguas/${slug}.md`,
+    `${RAIZ_REL}/reguas/${slug}-rodadas.tsv`,
+    // Mapa é por fatia, sem slug no nome. No worktree só existe o que este fluxo escreveu.
+    `${RAIZ_REL}/mapas`,
   ];
   const pastaPortoes = path.join(dir, RAIZ_REL, "portoes");
   if (fs.existsSync(pastaPortoes)) {
