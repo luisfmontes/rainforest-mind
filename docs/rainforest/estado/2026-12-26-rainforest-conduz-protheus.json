@@ -21,7 +21,7 @@
     "em": "2026-12-27"
   },
   "executar": {
-    "status": "ok",
+    "status": "parcial",
     "catraca_mutacao": "2026-12-27",
     "tarefas_ok": 15,
     "tarefas": 15,
@@ -136,41 +136,53 @@
         "motivo": "documentacao e numero de versao, sem comportamento a inverter"
       }
     ],
-    "reaberturas": 3
+    "reaberturas": 4,
+    "reaberto_por": {
+      "estagio": "revisar",
+      "data": "2026-12-27"
+    }
   },
   "revisar": {
     "status": "reprovado",
     "snapshot": {
-      "head": "dd52fca7f4431c850de933b16ae76c74138b08e2",
+      "head": "f6d1f2aa34fb1f9d38e21604cef38a2f49ddc96a",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "aa311b88d54c76986",
+        "agente_id": "acc9581e5f7ada299",
         "veredito": "ok",
         "em": "2026-12-27",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa311b88d54c76986.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-acc9581e5f7ada299.jsonl"
       },
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "ad88a47190a9cba78",
-        "veredito": "reprovado",
+        "agente_id": "a433efdaad318662b",
+        "veredito": "ok",
         "em": "2026-12-27",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-ad88a47190a9cba78.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a433efdaad318662b.jsonl"
       },
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "acea9f2e18882135b",
+        "agente_id": "aa55e2f71ad7e9897",
         "veredito": "reprovado",
         "em": "2026-12-27",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-acea9f2e18882135b.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa55e2f71ad7e9897.jsonl"
       }
     ],
-    "achados": 14,
+    "achados": [
+      "[media] hooks/gate-worktree.cjs:1401 cp -Destination <fora> <origem.prw> no PowerShell e barrado; a base deixava passar",
+      "[baixa] hooks/gate-worktree.cjs:1395 fd cp -t f lido como cp",
+      "[baixa] hooks/testa-estado-ignorado-worktree.cjs:97 fixture sem a barra inicial do exclude real",
+      "[baixa] scripts/gates-time.cjs:646 evidencia com sufixo nao e varrida",
+      "[baixa] scripts/gates-time.cjs:980 avisarSolto lista painel local",
+      "[baixa] scripts/estado.cjs:2276 retomada descarta decisao nova no primeiro design aprovado",
+      "[baixa] skills/executar/references/repo-conduzido.md:165 texto sobre regravar gate"
+    ],
     "faltou": "trava de extensao fura com /c/, gates antigos valem depois de reabrir, bateria 6 vermelha, -plan.md editado some, evidencia de teste sem varredura",
     "em": "2026-12-27",
-    "tentativas": 3,
+    "tentativas": 4,
     "voltas": [
       {
         "volta": 1,
@@ -223,11 +235,36 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a10f104967af89baa.jsonl"
           }
         ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa311b88d54c76986",
+            "veredito": "ok",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa311b88d54c76986.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad88a47190a9cba78",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-ad88a47190a9cba78.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acea9f2e18882135b",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-acea9f2e18882135b.jsonl"
+          }
+        ]
       }
     ],
     "base": "b8702c69a7968970103bfbefe0d329cc663cc094",
     "head": "0cbb526c43d8aba81b70c2e374d03e1abdda6912",
-    "liberado_em": "2026-12-27",
     "rodadas_extra": [
       {
         "texto": "pode cara vc ta no comando, pode seguir",

@@ -40,3 +40,18 @@ Aprovada, com dois baixos.
 2. **[baixa]** A retomada em outra máquina regrava a aprovação do design que já está no git.
 3. **[baixa]** Commit de aprovação que o git não lê só avisa.
 4. **[baixa]** O comando do passo de fechamento mostra a pasta ignorada, não os arquivos dela.
+
+## 4ª revisão (rodada extra, `f6d1f2aa`)
+
+Áreas B e C aprovadas. A área A reprovou por um achado médio novo:
+
+1. **[média]** No PowerShell, em repositório conduzido, `cp -Destination <pasta de fora> <origem.prw>` sai 2
+   e a base deixava passar. O laço de `cp`/`mv` toma o último posicional, a origem, como destino.
+   Conserto medido em cópia: incluir `ehPowerShell` na condição de `hooks/gate-worktree.cjs:1401`. As 4 cópias
+   para fora voltam a passar, e as 7 escritas dentro do repositório seguem barradas.
+2. **[baixa]** `fd cp -t f` é lido como `cp`, e a fixture do `info/exclude` não usa a forma real.
+
+**Opções:**
+
+- **A (recomendada)**: consertar o médio com caso de teste e revisar só esse conserto.
+- **B**: tirar a trava de extensão (D5) desta entrega.
