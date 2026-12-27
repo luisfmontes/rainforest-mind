@@ -37,7 +37,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { caminhoExecutavel } = require(path.join(__dirname, '..', 'hooks', 'lib', 'resolver-executavel.cjs'));
 const { contarOcorrencias } = require(path.join(__dirname, '..', 'hooks', 'lib', 'contar-ocorrencias.cjs'));
-const { caminhoDoc } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
+const { caminhoDoc, conducaoDoEstado } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
 const { lerTetoDeclarado, tetoPadrao } = require(path.join(__dirname, '..', 'hooks', 'lib', 'teto-despachos.cjs'));
 const { calcularCamadas, ErroCamadas, parseDependencias, globMatches, acoplamentos } = require(path.join(__dirname, 'lib', 'camadas.cjs'));
 
@@ -122,12 +122,18 @@ function lerMarkdown(arquivo) {
  */
 function cmdDesign() {
   const slug = arg('slug');
+  const conduzido = conduzidoOuRecusa(slug);
   const arquivo = arg('design', false) || docDoEstado(slug, 'design') || path.join(RAIZ, caminhoDoc('design', slug, { raiz: RAIZ }));
 
   const conteudo = lerMarkdown(arquivo);
   if (!conteudo) {
     console.error(`RECUSADO: arquivo não existe: ${arquivo}`);
     process.exit(2);
+  }
+
+  if (conduzido) {
+    cmdDesignConduzido(slug, conteudo);
+    return;
   }
 
   // Verifica seções obrigatórias (como linhas exatas, não como substring)
@@ -247,6 +253,7 @@ function cmdDesign() {
  */
 function cmdCobertura() {
   const slug = arg('slug');
+  const conduzido = conduzidoOuRecusa(slug);
 
   // Lê design
   const arquivo_design = arg('design', false) || docDoEstado(slug, 'design') || path.join(RAIZ, caminhoDoc('design', slug, { raiz: RAIZ }));
@@ -265,7 +272,7 @@ function cmdCobertura() {
   }
 
   // Extrai decisões do design
-  const decisoes_design = extrairDecisoes(conteudo_design);
+  const decisoes_design = extrairDecisoes(conteudo_design, { conduzido });
 
   // Extrai tarefas e seus atende do plano
   const tarefas = extrairTarefas(conteudo_plano);
@@ -460,16 +467,24 @@ function mascaraDeCerca(linhas) {
   return dentro;
 }
 
-function extrairDecisoes(conteudo) {
-  const decisoes = new Set();
+/**
+ * Decisões do design, nas duas formas (D9): lista `- **D<n> — <texto>**` e linha de tabela
+ * `| D<n> | Ponto | Decisão | Quem |`. A tabela só vale no modo conduzido, e só dentro de
+ * `## Decisões` (ou `## Decisões fechadas`); fora dessa seção, e dentro de cerca de código,
+ * não conta. Devolve as ocorrências na ordem do documento, com repetição, para quem confere
+ * buraco e número repetido. É a única leitura: cmdDesign e extrairDecisoes usam esta.
+ */
+function lerDecisoes(conteudo, { conduzido = false } = {}) {
   const linhas = conteudo.split('\n');
   const cerca = mascaraDeCerca(linhas);
+  const cabecalhos = conduzido ? ['## Decisões', '## Decisões fechadas'] : ['## Decisões fechadas'];
+  const decisoes = [];
   let em_decisoes = false;
 
   for (let i = 0; i < linhas.length; i++) {
     if (cerca[i]) continue;
     const linha = linhas[i];
-    if (linha === '## Decisões fechadas') {
+    if (cabecalhos.includes(linha)) {
       em_decisoes = true;
       continue;
     }
@@ -477,15 +492,100 @@ function extrairDecisoes(conteudo) {
       em_decisoes = false;
       continue;
     }
-    if (em_decisoes && linha.startsWith('- **D')) {
-      const match = linha.match(/^- \*\*D(\d+) — /);
-      if (match) {
-        decisoes.add(parseInt(match[1], 10));
-      }
+    if (!em_decisoes) continue;
+    const lista = linha.match(/^- \*\*D(\d+) — (.*)$/);
+    if (lista) {
+      decisoes.push({ n: parseInt(lista[1], 10), decisao: lista[2].replace(/\*\*\s*$/, '').trim(), linha: i + 1 });
+      continue;
     }
+    if (!conduzido) continue;
+    const tabela = linha.match(/^\|(.*)\|\s*$/);
+    if (!tabela) continue;
+    const celulas = tabela[1].split('|').map((c) => c.trim());
+    const id = celulas[0].match(/^D(\d+)$/);
+    if (id) decisoes.push({ n: parseInt(id[1], 10), decisao: celulas[2] || '', linha: i + 1 });
+  }
+  return decisoes;
+}
+
+function extrairDecisoes(conteudo, { conduzido = false } = {}) {
+  return new Set(lerDecisoes(conteudo, { conduzido }).map((d) => d.n));
+}
+
+/**
+ * Pergunta ao ESTADO se o fluxo é conduzido (regra comum do plano: script pergunta ao estado,
+ * nunca ao mapa). Estado com `conducao` inválida sai com exit 2 e a mensagem de quem recusou.
+ */
+function conduzidoOuRecusa(slug) {
+  try {
+    return conducaoDoEstado(RAIZ, slug) !== null;
+  } catch (e) {
+    if (!e.recusa) throw e;
+    console.error(`RECUSADO: ${e.message}`);
+    process.exit(2);
+  }
+}
+
+/**
+ * Design do time (D9, repo conduzido): `## Objetivo`, `## Decisões` (ou `## Decisões fechadas`),
+ * `## 4.1` a `## 4.6` (prefixo seguido de espaço ou fim de linha) e `## Fora do escopo`, nessa
+ * ordem de checagem. Decisões em tabela ou em lista, sem buraco, sem repetida, sem célula vazia.
+ * Varredura só no arquivo local, que precisa existir e não estar vazio: a citação dela no
+ * design não é cobrada, porque o arquivo não está no git do time.
+ */
+function cmdDesignConduzido(slug, conteudo) {
+  const linhas = conteudo.split('\n');
+  const cerca = mascaraDeCerca(linhas);
+  const fora = linhas.filter((_, i) => !cerca[i]);
+  const recusaSecao = (titulo) => {
+    console.error(`RECUSADO: seção obrigatória ausente: ${titulo}`);
+    process.exit(2);
+  };
+  const temSecao = (titulo) => fora.includes(titulo);
+  const temPrefixo = (prefixo) => fora.some((l) => l === prefixo || l.startsWith(`${prefixo} `));
+
+  if (!temSecao('## Objetivo')) recusaSecao('## Objetivo');
+  if (!temSecao('## Decisões') && !temSecao('## Decisões fechadas')) recusaSecao('## Decisões');
+  for (let n = 1; n <= 6; n++) {
+    if (!temPrefixo(`## 4.${n}`)) recusaSecao(`## 4.${n}`);
+  }
+  if (!temSecao('## Fora do escopo')) recusaSecao('## Fora do escopo');
+
+  const arquivoVarredura = path.join(RAIZ, 'docs', 'rainforest', 'varredura', `${slug}.txt`);
+  if (!fs.existsSync(arquivoVarredura) || fs.statSync(arquivoVarredura).size === 0) {
+    console.error(`RECUSADO: varredura local ausente ou vazia: ${arquivoVarredura}`);
+    process.exit(2);
   }
 
-  return decisoes;
+  const decisoes = lerDecisoes(conteudo, { conduzido: true });
+  if (decisoes.length === 0) {
+    console.error('RECUSADO: nenhuma decisão encontrada (lista D<n> ou tabela em ## Decisões)');
+    process.exit(2);
+  }
+  const vazia = decisoes.find((d) => d.decisao === '');
+  if (vazia) {
+    console.error(`RECUSADO: decisão D${vazia.n} sem texto na decisão (linha ${vazia.linha})`);
+    process.exit(2);
+  }
+  const numeros = decisoes.map((d) => d.n);
+  const ordenadas = [...new Set(numeros)].sort((a, b) => a - b);
+  if (ordenadas[0] !== 1) {
+    console.error(`RECUSADO: decisões devem começar em D1, encontrado D${ordenadas[0]}`);
+    process.exit(2);
+  }
+  for (let i = 0; i < ordenadas.length; i++) {
+    if (ordenadas[i] !== i + 1) {
+      console.error(`RECUSADO: buraco na seqüência de decisões: esperado D${i + 1}, pulou para D${ordenadas[i]}`);
+      process.exit(2);
+    }
+  }
+  const repetidas = [...new Set(numeros.filter((v, i) => numeros.indexOf(v) !== i))];
+  if (repetidas.length > 0) {
+    console.error(`RECUSADO: decisão(ões) repetida(s): D${repetidas.join(', D')}`);
+    process.exit(2);
+  }
+
+  console.log(`ok: ${ordenadas.length} decisão(ões) válida(s)`);
 }
 
 function extrairTarefas(conteudo) {
@@ -849,6 +949,16 @@ function globsIsentos({ slug, design, plano, globsDoPlano }) {
   // (`fluxo-9-design-portaria.md`, `fluxo-6-design-portoes.md`), e derivar do slug
   // fazia o design DO PRÓPRIO FLUXO aparecer como creep do fluxo — o arquivo que
   // autoriza o trabalho acusado de estar fora dele.
+  // Condução do slug (D20): o campo `conducao` do estado. Slug com NUL ou estado sem o
+  // campo não isenta nada. Estado com `conducao` inválida também não isenta, e não lança
+  // daqui: esta função é chamada pela trava de código, que não captura. Sem a isenção, o
+  // creep acusa os arquivos do time, e a recusa aparece ali com o nome deles.
+  let conducao = null;
+  try {
+    conducao = conducaoDoEstado(RAIZ, slug);
+  } catch (e) {
+    if (!e.recusa) throw e;
+  }
   const planoIsento = plano || caminhoDoc('planos', slug, { raiz: RAIZ });
   const globs_isentos = [
     design || caminhoDoc('design', slug, { raiz: RAIZ }),
@@ -888,7 +998,19 @@ function globsIsentos({ slug, design, plano, globsDoPlano }) {
     const m = g.match(/^skills\/([^/]+)\/SKILL\.md$/);
     if (m) globs_isentos.push(`skills/${m[1]}/references/`);
   }
+  // Time conduzido (D20): plano do time, gates e evidências do PRÓPRIO slug entram aqui, na
+  // função que a trava de código depois do `revisar` também usa (`arquivosDeCodigoDesde`).
+  if (conducao) globs_isentos.push(...globsDoTime(slug));
   return globs_isentos;
+}
+
+/**
+ * Os três arquivos do time deste slug (D20): plano do time, gates e a pasta de evidências,
+ * pelo `caminhoDoc`, que já sai da pasta do cliente. Só do próprio slug: o `.gates.json` de
+ * outro slug na mesma pasta continua sendo creep. Chamado só com o slug conduzido.
+ */
+function globsDoTime(slug) {
+  return ['plano-time', 'gates', 'evidencias'].map((tipo) => caminhoDoc(tipo, slug, { raiz: RAIZ }));
 }
 
 /**
@@ -1448,7 +1570,9 @@ function cmdDeriva() {
     // prosa depois dele, e a linha inteira não era caminho.
     const linhaDesign = /^Design:\s*`?([^`\s]+)/m.exec(conteudo);
     const design = linhaDesign ? lerMarkdown(path.join(RAIZ, linhaDesign[1])) : null;
-    const decisoes = design ? [...extrairDecisoes(design)] : [...citadas];
+    // Design em `docs/plans/` é o do time (D9): as decisões dele moram em tabela.
+    const conduzido = !!linhaDesign && /(^|\/)docs\/plans\//.test(barra(linhaDesign[1]));
+    const decisoes = design ? [...extrairDecisoes(design, { conduzido })] : [...citadas];
     const perdida = new Set();
     const comAncora = new Set();
     for (const a of ancoras) {

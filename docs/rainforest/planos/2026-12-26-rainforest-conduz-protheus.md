@@ -289,7 +289,7 @@ pronto quando: com um design no formato do time (`## Objetivo`, `## Decisões` c
 
 Ler antes: `cmdDesign`, `extrairDecisoes`, `globsIsentos` e `globMatches` em `scripts/conferir-fluxo.cjs`; `arquivosDeCodigoDesde` em `scripts/estado.cjs`, que chama `globsIsentos` direto; `conducaoDoEstado` e `caminhoDoc` da tarefa 2.
 
-A isenção entra dentro de `globsIsentos`, antes do `return`, e não no `creep`: assim a trava de código depois do `revisar`, que chama a mesma função pelo `estado.cjs`, herda. Um caso prova por essa segunda porta: commit só com o `.gates.json` do slug depois do `revisar ok` não derruba `exigir --estagio verificar`, e commit com o de outro slug derruba.
+A isenção entra dentro de `globsIsentos`, antes do `return`, e não no `creep`: assim a trava de código depois do `revisar`, que chama a mesma função pelo `estado.cjs`, herda. Um caso prova por essa segunda porta: commit só com o `.gates.json` do slug depois do `revisar ok` não derruba `marcar --estagio verificar --status ok`, e commit com o de outro slug derruba.
 
 As seções `## 4.1` a `## 4.6` casam pelo prefixo `## 4.<n>` seguido de espaço ou fim de linha, porque o título depois do número varia. `## Decisões` e `## Decisões fechadas` valem as duas.
 
