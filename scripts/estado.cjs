@@ -1255,7 +1255,7 @@ const RESULTADOS_MUTACAO = ['vermelho', 'n/a'];
  *  esconde vira esquecimento, entao o aviso sai em toda execucao. */
 const FIXTURE_EXIGIDA_DESDE = '2026-08-23';
 
-const COMO_DECLARAR = "Ex.: --json '{\"tarefas_ok\":2,\"tarefas\":2,\"mutacao\":["
+const COMO_DECLARAR = "Ex.: --json '{\"comando\":\"node x.cjs\",\"saida\":\"ok: 3 casos\",\"tarefas_ok\":2,\"tarefas\":2,\"mutacao\":["
   + '{"tarefa":1,"resultado":"vermelho","fixture":"nome-do-caso-de-teste"},'
   + '{"tarefa":4,"resultado":"n/a","motivo":"tarefa so reescreve doc"}]}\'';
 

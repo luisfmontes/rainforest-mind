@@ -256,12 +256,15 @@ Reaberto (`revisar`), `flaky` ou teto: `skills/revisar/references/laco.md`.
 Todas fechadas, e só então:
 
 ```
-node scripts/estado.cjs marcar --slug <slug> --estagio executar --status ok --json '{"tarefas_ok":M,"tarefas":M,"mutacao":[{"tarefa":1,"resultado":"vermelho"},{"tarefa":4,"resultado":"n/a","motivo":"tarefa so reescreve doc"}]}'
+node scripts/estado.cjs marcar --slug <slug> --estagio executar --status ok --json '{"comando":"<comando>","saida":"<saida>","tarefas_ok":M,"tarefas":M,"mutacao":[{"tarefa":1,"resultado":"vermelho","fixture":"<caso-de-teste>"},{"tarefa":4,"resultado":"n/a","motivo":"tarefa so reescreve doc"}]}'
 ```
+
+`comando` e `saida` são a prova que você rodou na integração; sem eles o `ok` recusa.
 
 O campo `mutacao` é **obrigatório no `ok`** (e só nele: `parcial` e
 `reprovado` não o cobram) — um item por tarefa do plano. `resultado` aceita
-`vermelho` ou `n/a`, e `n/a` exige `motivo` não vazio. **`verde` não é
+`vermelho`, que exige `fixture` (o caso de teste que exercita a mutação), ou
+`n/a`, que exige `motivo` não vazio. **`verde` não é
 resposta aceita**: bateria que continua verde com o conserto invertido é
 exatamente o defeito que a catraca mede. O que se declara aqui é o resultado
 que a **integração** obteve ao re-rodar `conferir-mutacao.cjs` — o campo

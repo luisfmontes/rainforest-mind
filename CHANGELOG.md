@@ -16,6 +16,13 @@ CI que o GitHub não chegou a iniciar deixa de parecer teste quebrado.
 
 - **Saída própria no `esperar-ci`.** Com cobrança recusada, limite de gastos atingido ou falta de máquina, o GitHub marca o check como falho sem rodar nenhum passo. O script respondia "CI não verde" e mandava consertar código que não tinha defeito. Agora sai 9, mostra o motivo que o GitHub deu e o workflow de cada job, e manda rodar os comandos dele na sua máquina antes do merge. Se houver qualquer check vermelho de verdade ou pendente no meio, continua sendo CI vermelho.
 
+## 2.47.1 — 2026-12-28
+
+Os exemplos de fechamento do `executar` e do `verificar` passam a ser aceitos como estão escritos.
+
+- **Faltavam campos nos exemplos.** O do `executar` não trazia `fixture`, `comando` nem `saida`; o do `verificar` não trazia `sensor_externo`; e a recusa da catraca mostrava uma forma que também era recusada. Quem copiava descobria os campos uma recusa por vez. Agora os três trazem o que o script exige.
+- **Exemplo passa a ser testado.** A bateria dos exemplos prescritos roda essas três formas no `estado.cjs` de verdade, numa pasta temporária.
+
 ## 2.47.0 — 2026-12-28
 
 Issue que você decidiu não fazer agora fecha sem inventar critério de pronto.

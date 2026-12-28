@@ -10,6 +10,10 @@
  *
  * O `gh` real nunca roda: um stub entra à frente do PATH e responde só o que o
  * gate lê (`pr view --json body` e `issue view --json comments`).
+ *
+ * Também roda no `scripts/estado.cjs` real, numa raiz temporária, os exemplos de
+ * `marcar --status ok` de `executar` e `verificar` e o exemplo que a recusa da
+ * catraca imprime: exemplo que o próprio script recusa é falha.
  */
 
 const fs = require('fs');
@@ -170,6 +174,78 @@ function rodarNoGate(comando, env, dirSandbox) {
   return r.status;
 }
 
+const ESTADO = path.join(SRC, 'scripts', 'estado.cjs');
+
+/** O `--json` do primeiro exemplo de `marcar --estagio <estagio> --status ok` da skill. */
+function exemploDeFechamento(estagio) {
+  const texto = fs.readFileSync(path.join(SRC, 'skills', estagio, 'SKILL.md'), 'utf8');
+  const corrido = texto.replace(/\\\r?\n\s*/g, ' ');
+  const m = new RegExp(`^node scripts/estado\\.cjs marcar .*--estagio ${estagio} --status ok .*--json '(.*)'\\s*$`, 'm').exec(corrido);
+  return m && m[1];
+}
+
+/** Troca os marcadores do exemplo por valores plausíveis; marcador novo sobra e reprova no JSON. */
+function preencher(json) {
+  return json
+    .replace('<comando>', 'pytest -q')
+    .replace('<saida>', '3 passed')
+    .replace('<ferramenta>', 'pytest')
+    .replace('<caso-de-teste>', 'caso-x')
+    .replace(/:M\b/g, ':2');
+}
+
+/** Raiz temporária com o fluxo `caixa` aberto até antes do estágio pedido. */
+function rodarFechamento(estagio, json, dirSandbox) {
+  const raiz = fs.mkdtempSync(path.join(dirSandbox, 'estado-'));
+  const env = { ...process.env, RFM_ESTADO_ROOT: raiz, RFM_ROOT: raiz };
+  delete env.CLAUDE_PROJECT_DIR;
+  const rodar = (cmd, args) => cp.spawnSync(cmd, args, { cwd: raiz, env, encoding: 'utf8', windowsHide: true, timeout: 60000 });
+  rodar('git', ['init', '-q']);
+  rodar('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'base']);
+  const passos = [
+    ['iniciar', '--slug', 'caixa', '--titulo', 'caixa'],
+    ['marcar', '--slug', 'caixa', '--estagio', 'design', '--status', 'aprovado'],
+    ['marcar', '--slug', 'caixa', '--estagio', 'plano', '--status', 'ok'],
+    ['exigir', '--slug', 'caixa', '--estagio', 'executar'],
+  ];
+  for (const p of passos) {
+    const r = rodar(process.execPath, [ESTADO, ...p]);
+    if (r.status !== 0) return { status: 'preparo', texto: `${p.join(' ')}: ${r.stdout}${r.stderr}` };
+  }
+  if (estagio === 'verificar') {
+    // O caminho até `revisar ok` pede veredito de revisor; aqui só importa o fechamento.
+    const arq = path.join(raiz, 'docs', 'rainforest', 'estado', 'caixa.json');
+    const estado = JSON.parse(fs.readFileSync(arq, 'utf8'));
+    estado.executar = { ...estado.executar, status: 'ok' };
+    estado.revisar = { status: 'ok' };
+    fs.writeFileSync(arq, JSON.stringify(estado, null, 2));
+  }
+  const r = rodar(process.execPath, [ESTADO, 'marcar', '--slug', 'caixa', '--estagio', estagio, '--status', 'ok', '--json', json]);
+  return { status: r.status, texto: `${r.stdout}${r.stderr}` };
+}
+
+/** Exemplos de fechamento aceitos pelo script. Devolve as falhas. */
+function conferirFechamentos(dirSandbox) {
+  const falhas = [];
+  const conferir = (nome, estagio, json, esperado) => {
+    const r = json ? rodarFechamento(estagio, json, dirSandbox) : { status: 'sem exemplo', texto: '' };
+    const ok = r.status === esperado;
+    console.log(`${nome} | ${json} | ${r.status}${ok ? '' : ' [FALHA]'}`);
+    if (!ok) falhas.push(`${nome}: esperado ${esperado}, saiu ${r.status}: ${r.texto.trim()}`);
+    return r;
+  };
+  for (const estagio of ['executar', 'verificar']) {
+    const json = exemploDeFechamento(estagio);
+    conferir(`skills/${estagio}/SKILL.md`, estagio, json && preencher(json), 0);
+  }
+  // Controle: sem os campos o script recusa, e a forma que a recusa ensina passa.
+  const semMutacao = conferir('controle executar sem mutacao', 'executar', '{"comando":"pytest -q","saida":"3 passed","tarefas_ok":2,"tarefas":2}', 2);
+  const ensinado = /--json '(\{.*\})'/.exec(semMutacao.texto);
+  conferir('exemplo impresso na recusa da catraca', 'executar', ensinado && ensinado[1], 0);
+  conferir('controle verificar sem sensor', 'verificar', '{"comando":"pytest -q","saida":"3 passed"}', 2);
+  return falhas;
+}
+
 function main() {
   const falhas = [];
   let ok = 0;
@@ -237,6 +313,7 @@ function main() {
     // desligado deixaria todas as formas verdes.
     const controle = rodarNoGate('gh issue close 1', env, dirSandbox);
     console.log(`controle | gh issue close 1 | ${controle}`);
+    falhas.push(...conferirFechamentos(dirSandbox));
     if (controle !== 2) falhas.push(`controle: gh issue close 1 deveria sair 2 (gate barrando), saiu ${controle}`);
   } finally {
     fs.rmSync(dirSandbox, { recursive: true, force: true });
