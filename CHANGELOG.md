@@ -18,7 +18,7 @@ O rainforest passa a conduzir repositório Protheus, do design ao PR, quando o p
 - **O time continua vendo o que já via.** Design, plano, gates e evidências vão para `docs/plans` no formato atual. O estado do fluxo fica fora do git do repositório.
 - **O que você roda de diferente.** `estado.cjs iniciar --pasta <cliente>` escolhe a pasta quando há mais de uma. `plano-time.cjs gerar` escreve o `-plan.md`, `gates-time.cjs` é o único que grava o `.gates.json`, e `rastro-local.cjs copiar` guarda o estado antes de o worktree sair.
 - **Duas respostas suas ficam na máquina.** `territorio.cjs local gravar` guarda se você dispensa PROBAT e quais ambientes são seus. Nos seus, compilar e publicar não pedem autorização; em qualquer outro, pedem.
-- **Fonte ADVPL só pelo agente certo.** Quem grava `.prw`, `.prx`, `.tlpp` e `.ch` é o agente ADVPL do plugin. É regra de despacho: o fechamento da execução cobra que esse agente tenha rodado, mas nenhum gate barra a gravação por outro.
+- **Fonte ADVPL só pelo agente certo.** Quem grava `.prw`, `.prx`, `.tlpp` e `.ch` é o agente ADVPL do plugin. É regra de despacho: o fechamento da execução cobra que esse agente seja declarado como evidência, mas nenhum gate barra a gravação por outro.
 - **Aviso de código sem fluxo vê Flutter.** Arquivo `.dart` entra na lista, em qualquer repositório com fluxo.
 
 ## 2.45.6 — 2026-12-26
