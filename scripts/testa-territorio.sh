@@ -246,5 +246,17 @@ out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
 [ $rc = 0 ] && [ "$out" = "sem territorio" ]
 caso "clone aninhado respeita o proprio .gitignore" $?
 
+# --- submodulo nao inicializado: a pasta existe sem .git, e quem responde nela e o repositorio de fora
+RU="$TMP/sem-init"; G clone -q "$RSUB" "$RU" 2>/dev/null
+[ -d "$RU/src" ] && [ ! -e "$RU/src/.git" ]; montou=$?
+out=$(GIT_TRACE2_EVENT="$TMP/trace.json" T estagio revisar --raiz "$RU" 2>&1); rc=$?
+chamadas=$(grep -c '"event":"start".*"ls-files"' "$TMP/trace.json")
+[ $montou = 0 ] && [ $rc = 0 ] && [ "$out" = "sem territorio" ] && [ "$chamadas" = 2 ]
+caso "submodulo nao inicializado nao casa nem repete a consulta ao git" $?
+RI="$TMP/ignora-tudo"; mkdir -p "$RI"; git -C "$RI" init -q; echo '*' > "$RI/.gitignore"; echo x > "$RI/solto.abc"
+out=$(T estagio revisar --raiz "$RI" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "repositorio cujo .gitignore cobre tudo nao casa pelo disco" $?
+
 echo "total=$total vermelhas:[${vermelhas%,}]"
 [ -z "$vermelhas" ]

@@ -148,10 +148,12 @@ function descobrirCandidatos() {
 // O que o git ignora (cache de editor, anexo baixado) não diz que o repositório é do território.
 // Os versionados respondem quase sempre; os novos só são listados quando eles não bastam.
 // Submódulo e clone aninhado saem do `ls-files` só como pasta: a busca entra neles, cada um com o
-// próprio git, na profundidade que resta.
+// próprio git, na profundidade que resta. Sem `.git` próprio (submódulo não inicializado) não há o
+// que ler ali: quem responde é o repositório de fora, com a mesma pasta de novo.
 // null: não é repositório git, ou a raiz é pasta que o repositório de cima ignora; quem chama varre
 // o disco.
 function temExtensaoNoGit(raiz, extensoes, nivel) {
+  const temGitProprio = (dir) => fs.existsSync(path.join(dir, '.git'));
   const alcanca = (pastas) => nivel + pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p));
   let vazio = true;
   for (const modo of [['--cached', '--stage'], ['--others', '--exclude-standard']]) {
@@ -168,9 +170,10 @@ function temExtensaoNoGit(raiz, extensoes, nivel) {
         return true;
       }
     }
-    if (aninhados.some((p) => alcanca(p) && temExtensao(path.join(raiz, ...p), extensoes, nivel + p.length))) return true;
+    const entrar = aninhados.filter((p) => alcanca(p) && temGitProprio(path.join(raiz, ...p)));
+    if (entrar.some((p) => temExtensao(path.join(raiz, ...p), extensoes, nivel + p.length))) return true;
   }
-  return vazio && gitDeHook(raiz, ['check-ignore', '.']) !== null ? null : false;
+  return vazio && !temGitProprio(raiz) && gitDeHook(raiz, ['check-ignore', '.']) !== null ? null : false;
 }
 
 function temExtensao(raiz, extensoes, nivel = 0) {
