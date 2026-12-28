@@ -147,19 +147,24 @@ function descobrirCandidatos() {
 
 // O que o git ignora (cache de editor, anexo baixado) não diz que o repositório é do território.
 // Os versionados respondem quase sempre; os novos só são listados quando eles não bastam.
-// null: não é repositório git, e quem chama varre o disco.
+// null: não é repositório git, ou a raiz é pasta que o repositório de cima ignora inteira (as duas
+// listas voltam vazias sem dizer nada sobre ela); quem chama varre o disco.
 function temExtensaoNoGit(raiz, extensoes) {
   const casa = (rel) => {
     const pastas = rel.split('/').slice(0, -1);
     return pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p))
       && extensoes.includes(path.posix.extname(rel).toLowerCase());
   };
+  let vazio = true;
   for (const modo of [['--cached'], ['--others', '--exclude-standard']]) {
     const saida = gitDeHook(raiz, ['ls-files', '-z', ...modo]);
     if (saida === null) return null;
     if (saida.split('\0').some(casa)) return true;
+    if (saida) vazio = false;
   }
-  return false;
+  if (!vazio) return false;
+  const prefixo = gitDeHook(raiz, ['rev-parse', '--show-prefix']);
+  return prefixo === null || prefixo.trim() ? null : false;
 }
 
 function temExtensao(raiz, extensoes) {

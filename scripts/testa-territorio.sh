@@ -79,6 +79,22 @@ out=$(TH "$H2" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.abc 2>&1); r
 [ $rc = 3 ] && echo "$out" | grep -q 'lint' && echo "$out" | grep -q 'sintetico.json'
 caso "variavel sem valor no config local sai 3 nomeando a variavel" $?
 
+# --- comando com extensoes so vale para fonte com uma delas (repositorio que so tem exemplo da linguagem)
+PLUGE="$TMP/plugin-ext"; cp -r "$FIX/sintetico" "$PLUGE"
+node -e 'const fs=require("fs"),f=process.argv[1],m=JSON.parse(fs.readFileSync(f,"utf8"));m.estagios.verificar.comandos[0].extensoes=[".abc"];fs.writeFileSync(f,JSON.stringify(m))' "$PLUGE/territorio.json"
+CFGE="$TMP/cfg-ext"; monta_config "$CFGE" "$PLUGE"
+TE() { local h="$1"; shift; command -v cygpath >/dev/null 2>&1 && h="$(cygpath -m "$h")"; HOME="$h" USERPROFILE="$h" CLAUDE_CONFIG_DIR="$CFGE" node "$SRC/scripts/territorio.cjs" "$@"; }
+out=$(TE "$H2" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.py 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico' && ! echo "$out" | grep -q '^comando: lint'
+caso "fonte de outra extensao nao cobra variavel nem imprime o comando" $?
+out=$(TE "$H1" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.ABC 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'comando: lint /bin/true x.ABC obrigatorio=true'
+caso "fonte da extensao, em maiuscula, imprime o comando" $?
+r1=0; TE "$H2" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.abc >/dev/null 2>&1 || r1=$?
+r2=0; TE "$H2" estagio verificar --raiz "$FIX/repo-abc" >/dev/null 2>&1 || r2=$?
+[ $r1 = 3 ] && [ $r2 = 3 ]
+caso "fonte da extensao, ou sem --arquivo, segue cobrando a variavel" $?
+
 # --- itens indisponiveis (D5): manifesto alterado numa copia, plugin "ausente" nao instalado
 PLUG6="$TMP/plugin6"; cp -r "$FIX/sintetico" "$PLUG6"
 sed -i 's/sintetico:revisor/ausente:revisor/' "$PLUG6/territorio.json"
@@ -189,6 +205,16 @@ RS="$TMP/sem-git"; mkdir -p "$RS/src"; echo x > "$RS/src/a.abc"
 out=$(GIT_CEILING_DIRECTORIES="$TMP" T estagio revisar --raiz "$RS" 2>&1); rc=$?
 [ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
 caso "pasta fora de repositorio git segue pela varredura do disco" $?
+RP="$TMP/repo-pai"; mkdir -p "$RP/clones/filho"; git -C "$RP" init -q; echo 'clones/' > "$RP/.gitignore"
+echo x > "$RP/clones/filho/a.abc"
+out=$(T estagio revisar --raiz "$RP/clones/filho" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "pasta que o repositorio de cima ignora inteira segue pela varredura do disco" $?
+RC="$TMP/repo-so-cache"; mkdir -p "$RC/.vscode"; git -C "$RC" init -q; echo '*' > "$RC/.vscode/.gitignore"
+echo x > "$RC/.vscode/solto.abc"
+out=$(T estagio revisar --raiz "$RC" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "repositorio que so tem arquivo ignorado nao casa" $?
 
 echo "total=$total vermelhas:[${vermelhas%,}]"
 [ -z "$vermelhas" ]

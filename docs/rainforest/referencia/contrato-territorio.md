@@ -86,7 +86,7 @@ manifesto imprime `estagio sem declaracao`. Campo omitido tem o padrão da colun
 | `estagios.<estagio>.comandos[].id` | Identificador do comando; é a chave da evidência no `marcar`. | Sempre declare. |
 | `estagios.<estagio>.comandos[].comando` | Linha de comando com variáveis `{nome}`. `{arquivo}` vem de `--arquivo`; as demais, do config local. | Mapa inválido; sempre declare. |
 | `estagios.<estagio>.comandos[].obrigatorio` | Comando obrigatório precisa de evidência (comando, saída e exit) no `marcar`. | `false`. |
-| `estagios.<estagio>.comandos[].extensoes[]` | O mesmo que em `agentes[]`. | O item vale sempre. |
+| `estagios.<estagio>.comandos[].extensoes[]` | O mesmo que em `agentes[]`. Com `--arquivo` de outra extensão, o comando não é impresso e a variável dele não é cobrada. | O item vale sempre. |
 
 ## Descoberta do território
 
@@ -107,7 +107,7 @@ manifesto imprime `estagio sem declaracao`. Campo omitido tem o padrão da colun
    apontamento **vence** a detecção: escolhe o candidato de mesmo `nome`; nome sem candidato sai 2
    nomeando o `nome`. Sem apontamento, vale o primeiro candidato cuja detecção casa: alguma
    extensão de `deteccao.extensoes` em algum arquivo até 5 níveis abaixo da raiz (em repositório git, só os
-   versionados e os novos que o `.gitignore` não cobre; fora dele, o disco, sem `.git` e `node_modules`), ou algum caminho de `deteccao.arquivos` existente.
+   versionados e os novos que o `.gitignore` não cobre; fora dele, ou em pasta que o repositório de cima ignora inteira, o disco, sem `.git` e `node_modules`), ou algum caminho de `deteccao.arquivos` existente.
 4. **Sem território**, o script imprime `sem territorio` e sai 0; as skills seguem como sempre.
 
 Saída com território: `territorio: <nome>`, depois, na ordem, `modo: ...`, uma linha por agente
