@@ -171,5 +171,24 @@ se=$(CLAUDE_CONFIG_DIR="$CFGF" node "$SRC/scripts/territorio.cjs" estagio revisa
 [ $rc = 0 ] && [ "$so" = "sem territorio" ] && echo "$se" | grep -q 'aviso: plugin zz ignorado' && echo "$se" | grep -q 'agentes' && ! echo "$se" | grep -qE 'TypeError|^\s+at '
 caso "manifesto com forma errada que nao casa so avisa" $?
 
+# --- deteccao em repositorio git: arquivo ignorado nao conta (cache de editor, anexo baixado)
+RG="$TMP/repo-git"; mkdir -p "$RG/.vscode/cache" "$RG/src"; git -C "$RG" init -q
+echo '.vscode/' > "$RG/.gitignore"; echo x > "$RG/.vscode/cache/solto.abc"
+out=$(T estagio revisar --raiz "$RG" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "arquivo ignorado pelo git nao faz o territorio casar" $?
+echo x > "$RG/src/novo.ABC"
+out=$(T estagio revisar --raiz "$RG" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "arquivo novo, ainda sem git add, faz casar" $?
+rm "$RG/src/novo.ABC"; echo x > "$RG/.vscode/forcado.abc"; git -C "$RG" add -f .vscode/forcado.abc 2>/dev/null
+out=$(T estagio revisar --raiz "$RG" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "arquivo versionado casa mesmo em pasta ignorada" $?
+RS="$TMP/sem-git"; mkdir -p "$RS/src"; echo x > "$RS/src/a.abc"
+out=$(GIT_CEILING_DIRECTORIES="$TMP" T estagio revisar --raiz "$RS" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "pasta fora de repositorio git segue pela varredura do disco" $?
+
 echo "total=$total vermelhas:[${vermelhas%,}]"
 [ -z "$vermelhas" ]

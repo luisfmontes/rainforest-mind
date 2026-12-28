@@ -10,6 +10,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { gitDeHook } = require('./resolver-executavel.cjs');
 
 const IGNORADAS = new Set(['.git', 'node_modules']);
 const PROFUNDIDADE_MAX = 5;
@@ -144,7 +145,29 @@ function descobrirCandidatos() {
   return candidatos;
 }
 
-function temExtensao(dir, extensoes, nivel) {
+// O que o git ignora (cache de editor, anexo baixado) não diz que o repositório é do território.
+// Os versionados respondem quase sempre; os novos só são listados quando eles não bastam.
+// null: não é repositório git, e quem chama varre o disco.
+function temExtensaoNoGit(raiz, extensoes) {
+  const casa = (rel) => {
+    const pastas = rel.split('/').slice(0, -1);
+    return pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p))
+      && extensoes.includes(path.posix.extname(rel).toLowerCase());
+  };
+  for (const modo of [['--cached'], ['--others', '--exclude-standard']]) {
+    const saida = gitDeHook(raiz, ['ls-files', '-z', ...modo]);
+    if (saida === null) return null;
+    if (saida.split('\0').some(casa)) return true;
+  }
+  return false;
+}
+
+function temExtensao(raiz, extensoes) {
+  const noGit = temExtensaoNoGit(raiz, extensoes);
+  return noGit === null ? temExtensaoNoDisco(raiz, extensoes, 0) : noGit;
+}
+
+function temExtensaoNoDisco(dir, extensoes, nivel) {
   if (nivel > PROFUNDIDADE_MAX) return false;
   let entradas;
   try {
@@ -154,7 +177,7 @@ function temExtensao(dir, extensoes, nivel) {
   }
   for (const e of entradas) {
     if (e.isDirectory()) {
-      if (!IGNORADAS.has(e.name) && temExtensao(path.join(dir, e.name), extensoes, nivel + 1)) return true;
+      if (!IGNORADAS.has(e.name) && temExtensaoNoDisco(path.join(dir, e.name), extensoes, nivel + 1)) return true;
     } else if (extensoes.includes(path.extname(e.name).toLowerCase())) {
       return true;
     }
@@ -165,7 +188,7 @@ function temExtensao(dir, extensoes, nivel) {
 function detecta(t, raiz) {
   const d = (t.manifesto && t.manifesto.deteccao) || {};
   const exts = (Array.isArray(d.extensoes) ? d.extensoes : []).filter((x) => typeof x === 'string').map((x) => x.toLowerCase());
-  if (exts.length && temExtensao(raiz, exts, 0)) return true;
+  if (exts.length && temExtensao(raiz, exts)) return true;
   return (Array.isArray(d.arquivos) ? d.arquivos : []).some((a) => typeof a === 'string' && fs.existsSync(path.join(raiz, a)));
 }
 

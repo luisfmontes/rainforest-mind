@@ -106,8 +106,8 @@ manifesto imprime `estagio sem declaracao`. Campo omitido tem o padrão da colun
 3. **Escolha.** Se o repositório tem `.rainforest/territorio` (primeira linha = `nome`), esse
    apontamento **vence** a detecção: escolhe o candidato de mesmo `nome`; nome sem candidato sai 2
    nomeando o `nome`. Sem apontamento, vale o primeiro candidato cuja detecção casa: alguma
-   extensão de `deteccao.extensoes` em algum arquivo até 5 níveis abaixo da raiz (ignora `.git` e
-   `node_modules`), ou algum caminho de `deteccao.arquivos` existente.
+   extensão de `deteccao.extensoes` em algum arquivo até 5 níveis abaixo da raiz (em repositório git, só os
+   versionados e os novos que o `.gitignore` não cobre; fora dele, o disco, sem `.git` e `node_modules`), ou algum caminho de `deteccao.arquivos` existente.
 4. **Sem território**, o script imprime `sem territorio` e sai 0; as skills seguem como sempre.
 
 Saída com território: `territorio: <nome>`, depois, na ordem, `modo: ...`, uma linha por agente

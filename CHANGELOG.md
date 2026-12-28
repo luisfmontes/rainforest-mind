@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.46.1 — 2026-12-27
+
+O território não casa mais por arquivo que o git ignora.
+
+- **Cache e anexo não contam.** A detecção por extensão varria o disco: um fonte guardado pelo editor em `.vscode/`, ou um anexo baixado numa pasta ignorada, bastava para um projeto que nada tem de Protheus ser tratado como Protheus. Agora só contam os arquivos versionados e os novos que o `.gitignore` não cobre. Fora de repositório git, nada muda.
+
 ## 2.46.0 — 2026-12-27
 
 O rainforest passa a conduzir repositório Protheus, do design ao PR, quando o plugin do território traz um mapa que declara condução. Sem esse mapa instalado, nada muda.
@@ -18,7 +24,7 @@ O rainforest passa a conduzir repositório Protheus, do design ao PR, quando o p
 - **O time continua vendo o que já via.** Design, plano, gates e evidências vão para `docs/plans` no formato atual. O estado do fluxo fica fora do git do repositório.
 - **O que você roda de diferente.** `estado.cjs iniciar --pasta <cliente>` escolhe a pasta quando há mais de uma. `plano-time.cjs gerar` escreve o `-plan.md`, `gates-time.cjs` é o único que grava o `.gates.json`, e `rastro-local.cjs copiar` guarda o estado antes de o worktree sair.
 - **Duas respostas suas ficam na máquina.** `territorio.cjs local gravar` guarda se você dispensa PROBAT e quais ambientes são seus. Nos seus, compilar e publicar não pedem autorização; em qualquer outro, pedem.
-- **Fonte ADVPL só pelo agente certo.** Quem grava `.prw`, `.prx`, `.tlpp` e `.ch` é o agente ADVPL do plugin. É regra de despacho: o fechamento da execução cobra que esse agente tenha rodado, mas nenhum gate barra a gravação por outro.
+- **Fonte ADVPL só pelo agente certo.** Quem grava `.prw`, `.prx`, `.tlpp` e `.ch` é o agente ADVPL do plugin. É regra de despacho: o fechamento da execução cobra que esse agente seja declarado como evidência, mas nenhum gate barra a gravação por outro.
 - **Aviso de código sem fluxo vê Flutter.** Arquivo `.dart` entra na lista, em qualquer repositório com fluxo.
 
 ## 2.45.6 — 2026-12-26

@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-27-deteccao-versionada",
+  "titulo": "fluxo/deteccao-versionada",
+  "criado_em": "2026-12-27",
+  "leve": {
+    "motivo": "Hotfix de uma funcao: deteccao do territorio ignora o que o git ignora, com bateria e mutacao",
+    "data": "2026-12-27"
+  }
+}
