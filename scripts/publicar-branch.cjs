@@ -314,8 +314,10 @@ function esperarRegistro(pr) {
 const MOTIVO_NAO_INICIADO = /^The job was not (started because|acquired by Runner)/;
 
 function lerJson(args) {
+  const r = executar('gh', args);
+  if (r.status !== 0) return null;
   try {
-    return JSON.parse(executar('gh', args).stdout);
+    return JSON.parse(r.stdout);
   } catch {
     return null;
   }

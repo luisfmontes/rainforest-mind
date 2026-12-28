@@ -81,9 +81,10 @@ if (args[0] === 'api') {
   // repos/<dono>/<repo>/actions/jobs/<id> e .../check-runs/<id>/annotations, uma variavel por id.
   const m = /\/(actions\/jobs|check-runs)\/(\d+)/.exec(args[1] || '');
   const v = m && process.env[(m[1] === 'check-runs' ? 'STUB_NOTA_' : 'STUB_JOB_') + m[2]];
-  if (!v) { process.stderr.write('gh: Not Found (HTTP 404)\n'); process.exit(1); }
+  // No 404 o gh real escreve o corpo do erro no stdout e sai 1.
+  if (!v) { process.stdout.write('{"message":"Not Found","status":"404"}\n'); process.stderr.write('gh: Not Found (HTTP 404)\n'); process.exit(1); }
   process.stdout.write(v + '\n');
-  process.exit(0);
+  process.exit(Number(process.env.STUB_API_EXIT || 0));
 }
 if (args[0] === 'pr' && args[1] === 'checks') process.exit(Number(process.env.STUB_CHECKS_EXIT || 0));
 if (args[0] === 'pr' && args[1] === 'view') {
@@ -348,8 +349,18 @@ um "$LK/99"
 [ "$CODIGO" -eq 5 ]; afirma "(g47) API do job falha: sai 5 (exit=$CODIGO)" $?
 um "https://ci.exemplo.com/build/11"
 [ "$CODIGO" -eq 5 ]; afirma "(g48) check de fora do Actions: sai 5 (exit=$CODIGO)" $?
+export STUB_JOB_16='{"status":"completed","steps":[],"runner_id":0}'
+um "$LK/16"
+[ "$CODIGO" -eq 5 ]; afirma "(g49) job sem passo e anotacao que nao da para ler: sai 5 (exit=$CODIGO)" $?
+export STUB_API_EXIT=1
+um "$LK/11"
+[ "$CODIGO" -eq 5 ]; afirma "(g50) API sai 1 com corpo valido: sai 5 (exit=$CODIGO)" $?
+unset STUB_API_EXIT
+export STUB_CHECKS_JSON="[{\"name\":\"a\",\"bucket\":\"fail\",\"link\":\"$LK/11\"},{\"name\":\"d\",\"bucket\":\"skipping\"}]"
+roda "$CAIXA" esperar-ci --pr 7
+[ "$CODIGO" -eq 9 ]; afirma "(g51) nao iniciado com dependente pulado: sai 9 (exit=$CODIGO)" $?
 export STUB_CHECKS_EXIT=0
-unset STUB_CHECKS_JSON STUB_JOB_11 STUB_NOTA_11 STUB_JOB_12 STUB_NOTA_12 STUB_JOB_13 STUB_NOTA_13 STUB_JOB_14 STUB_NOTA_14 STUB_JOB_15 STUB_NOTA_15
+unset STUB_CHECKS_JSON STUB_JOB_11 STUB_NOTA_11 STUB_JOB_12 STUB_NOTA_12 STUB_JOB_13 STUB_NOTA_13 STUB_JOB_14 STUB_NOTA_14 STUB_JOB_15 STUB_NOTA_15 STUB_JOB_16
 
 # #576 e #591: 8 so quando nenhum workflow DO CHECKOUT alcanca PR e o PR nao tem
 # check. Os casos seguintes tiram os workflows da caixa (caixa_limpa) e os põem de

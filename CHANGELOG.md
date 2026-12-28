@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.48.1 — 2026-12-28
+
+A recusa do `verificar` por falta de evidência passa a mostrar um exemplo que funciona.
+
+- **O exemplo era recusado.** Faltando `comando` ou `saida` no `verificar`, o script imprimia uma forma sem `sensor_externo`, e copiá-la levava a outra recusa. Agora a forma impressa fecha o estágio.
+- **Caminho com contrabarra no `sensor_externo`.** Repetir ao pé da letra um `comando` como `bash scripts\testa-x.sh` era recusado, porque só um dos lados tinha a barra convertida.
+- **`esperar-ci` mais rígido na saída 9.** Se a consulta ao GitHub falha, a resposta dela não conta como prova de que o job não iniciou.
+
 ## 2.48.0 — 2026-12-28
 
 CI que o GitHub não chegou a iniciar deixa de parecer teste quebrado.

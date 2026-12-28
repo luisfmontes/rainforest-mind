@@ -145,7 +145,7 @@ push. Ver `skills/executar/references/modo-autonomo.md`.
 | `6` | `confirmar-merge` | o state não virou `MERGED` (ou o PR fechou): não declare merge; mostre o `gh pr view` |
 | `7` | `esperar-ci` | CI verde com `fechar-mergear` desligada: pare no PR aberto e informe o número |
 | `8` | `esperar-ci` | repositório sem CI de PR (nenhum workflow alcança o PR, que está sem check): a evidência é o `verificar`; com `fechar-mergear` ligada mergeie, senão pare no PR aberto |
-| `9` | `esperar-ci` | o GitHub não iniciou o job (cobrança, sem máquina): não `reabrir`. Rode aqui, no HEAD do PR, os comandos do workflow citado e cole a saída no PR; tudo verde, siga como no `8` |
+| `9` | `esperar-ci` | o GitHub não iniciou o job (cobrança, sem máquina): não `reabrir`. Rode aqui, no HEAD do PR, os comandos do workflow citado e cole a saída no PR; todos verdes, siga como no `8` |
 | `69` | qualquer um | ambiente (rede, `gh` ausente ou sem auth, remoto não GitHub): anuncie em uma linha (regra 14) |
 
 A chave `fechar-mergear` vem desligada por padrão: em repositório de cliente, o
