@@ -12,9 +12,10 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
 ## 2.47.1 — 2026-12-28
 
-O exemplo de fechamento do `executar` passa a ser aceito como está escrito.
+Os exemplos de fechamento do `executar` e do `verificar` passam a ser aceitos como estão escritos.
 
-- **Faltavam dois campos no exemplo.** A skill mostrava o `marcar --estagio executar --status ok` sem `comando` e `saida`, que o próprio script exige. Quem copiava o exemplo levava a recusa e descobria os campos por tentativa. Agora o exemplo traz os dois e diz o que eles provam.
+- **Faltavam campos nos exemplos.** O do `executar` não trazia `fixture`, `comando` nem `saida`; o do `verificar` não trazia `sensor_externo`; e a recusa da catraca mostrava uma forma que também era recusada. Quem copiava descobria os campos uma recusa por vez. Agora os três trazem o que o script exige.
+- **Exemplo passa a ser testado.** A bateria dos exemplos prescritos roda essas três formas no `estado.cjs` de verdade, numa pasta temporária.
 
 ## 2.47.0 — 2026-12-28
 
