@@ -1481,11 +1481,12 @@ function verificarCatracaMutacao(slug, bloco, estado, extra) {
 // continua legível — isso significa `exigir`/`proximo` não explodem, não que
 // fechamento antigo passa sem evidência.
 
-/** Os exemplos impressos na recusa. `verificar` também cobra `sensor_externo` (D3). */
+/** Os exemplos impressos na recusa: `executar` também cobra `mutacao`, `verificar` cobra `sensor_externo` (D3). */
 function exemplosDeEvidencia(estagio) {
+  if (estagio === 'executar') return COMO_DECLARAR;
   const forma = (comando, saida) => {
-    const evidencia = estagio === 'verificar' ? { comando, saida, sensor_externo: comando } : { comando, saida };
-    return `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '${JSON.stringify(evidencia)}'`;
+    const evidencia = JSON.stringify({ comando, saida, sensor_externo: comando });
+    return `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '${evidencia}'`;
   };
   return `Exemplos:\n${forma('node x.cjs', 'ok: 3 casos')}\n${forma('bash script.sh', 'resultado esperado')}`;
 }

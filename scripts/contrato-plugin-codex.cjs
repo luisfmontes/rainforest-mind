@@ -50,7 +50,9 @@ const ANCORA_CORPOS_SKILLS = {
   // de versao antes do PR e o aviso do CI refeito pelo commit de estado (tarefa 9).
   // fechar re-medido em 2026-12-27: o fluxo rainforest-conduz-protheus (tarefa 13) acrescentou de proposito
   // a linha do repo conduzido na secao 4 (copiar o rastro antes de remover o worktree).
-  fechar: { bytes: 16004, sha256: 'ead024d15358b2b7c4a51960d8ae9d22718950589c1d227411645134495be283' },
+  // fechar re-medido em 2026-12-28: a linha 9 da tabela de saidas (job que o GitHub nao iniciou) entrou de
+  // proposito, e duas linhas da tabela e uma frase do menu encurtaram para caber no teto (2.48.0). Antes: 16004.
+  fechar: { bytes: 16126, sha256: 'a2fdb321a6f30785ed42ba2c9f34c11c1bc48bcdf9529e354396827338ef5a41' },
   // fechar, modo-dev e regua re-medidos em 2026-10-05: a revisao bimestral
   // acrescentou texto de proposito (E4, E25, E27, E30).
   // modo-dev re-medido em 2026-11-13: o fluxo reuso-antes-de-criar (tarefa 10)

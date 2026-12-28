@@ -243,10 +243,17 @@ function conferirFechamentos(dirSandbox) {
   const ensinado = /--json '(\{.*\})'/.exec(semMutacao.texto);
   conferir('exemplo impresso na recusa da catraca', 'executar', ensinado && ensinado[1], 0);
   conferir('controle verificar sem sensor', 'verificar', '{"comando":"pytest -q","saida":"3 passed"}', 2);
-  const semSaida = conferir('controle verificar sem saida', 'verificar', '{"comando":"pytest -q"}', 2);
-  const formas = [...semSaida.texto.matchAll(/--json '(\{.*\})'/g)].map((m) => m[1]);
-  if (formas.length !== 2) falhas.push(`recusa sem saida: esperado 2 exemplos, veio ${formas.length}`);
-  for (const f of formas) conferir('exemplo impresso na recusa por falta de evidencia', 'verificar', f, 0);
+  // No `executar` a falta de `mutacao` recusa antes, com outro texto: o controle declara a dele.
+  const semSaidaDe = {
+    executar: '{"comando":"pytest -q","tarefas_ok":2,"tarefas":2,"mutacao":[{"tarefa":1,"resultado":"n/a","motivo":"so doc"}]}',
+    verificar: '{"comando":"pytest -q"}',
+  };
+  for (const [estagio, quantos] of [['executar', 1], ['verificar', 2]]) {
+    const semSaida = conferir(`controle ${estagio} sem saida`, estagio, semSaidaDe[estagio], 2);
+    const formas = [...semSaida.texto.matchAll(/--json '(\{.*\})'/g)].map((m) => m[1]);
+    if (formas.length !== quantos) falhas.push(`recusa do ${estagio} sem saida: esperado ${quantos} exemplo(s), veio ${formas.length}`);
+    for (const f of formas) conferir(`exemplo impresso na recusa do ${estagio} por falta de evidencia`, estagio, f, 0);
+  }
   return falhas;
 }
 

@@ -145,7 +145,7 @@ out=$(T local ler --chave sem_probat --raiz "$RC" 2>&1); rc=$?
 caso "local ler devolve o valor gravado, exit 0" $?
 
 cp "$LOC" "$SBP/antes.json"
-for par in 'sem_probat|talvez' 'ambientes_proprios|P12 LUIS' 'ambientes_proprios|a,,b' 'ambientes_proprios|'; do
+for par in 'sem_probat|talvez' 'ambientes_proprios|DEV A' 'ambientes_proprios|a,,b' 'ambientes_proprios|'; do
   chave="${par%%|*}"; valor="${par#*|}"
   out=$(T local gravar --chave "$chave" --valor "$valor" --raiz "$RC" 2>&1); rc=$?
   [ $rc = 2 ] && cmp -s "$LOC" "$SBP/antes.json"
