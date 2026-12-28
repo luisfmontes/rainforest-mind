@@ -256,8 +256,10 @@ Reaberto (`revisar`), `flaky` ou teto: `skills/revisar/references/laco.md`.
 Todas fechadas, e só então:
 
 ```
-node scripts/estado.cjs marcar --slug <slug> --estagio executar --status ok --json '{"tarefas_ok":M,"tarefas":M,"mutacao":[{"tarefa":1,"resultado":"vermelho"},{"tarefa":4,"resultado":"n/a","motivo":"tarefa so reescreve doc"}]}'
+node scripts/estado.cjs marcar --slug <slug> --estagio executar --status ok --json '{"comando":"<comando>","saida":"<saida>","tarefas_ok":M,"tarefas":M,"mutacao":[{"tarefa":1,"resultado":"vermelho"},{"tarefa":4,"resultado":"n/a","motivo":"tarefa so reescreve doc"}]}'
 ```
+
+`comando` e `saida` são a prova que você rodou na integração; sem eles o `ok` recusa.
 
 O campo `mutacao` é **obrigatório no `ok`** (e só nele: `parcial` e
 `reprovado` não o cobram) — um item por tarefa do plano. `resultado` aceita
