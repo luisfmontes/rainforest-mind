@@ -77,6 +77,14 @@ if (args[0] === 'pr' && args[1] === 'checks' && args.includes('--json')) {
   process.stdout.write((process.env.STUB_CHECKS_JSON || '[{"name":"baterias","bucket":"pass"}]') + '\n');
   process.exit(0);
 }
+if (args[0] === 'api') {
+  // repos/<dono>/<repo>/actions/jobs/<id> e .../check-runs/<id>/annotations, uma variavel por id.
+  const m = /\/(actions\/jobs|check-runs)\/(\d+)/.exec(args[1] || '');
+  const v = m && process.env[(m[1] === 'check-runs' ? 'STUB_NOTA_' : 'STUB_JOB_') + m[2]];
+  if (!v) { process.stderr.write('gh: Not Found (HTTP 404)\n'); process.exit(1); }
+  process.stdout.write(v + '\n');
+  process.exit(0);
+}
 if (args[0] === 'pr' && args[1] === 'checks') process.exit(Number(process.env.STUB_CHECKS_EXIT || 0));
 if (args[0] === 'pr' && args[1] === 'view') {
   process.stdout.write(JSON.stringify({ state: process.env.STUB_STATE || 'OPEN' }) + '\n');
@@ -293,6 +301,55 @@ export STUB_CHECKS_JSON='nao e json'
 roda "$CAIXA" esperar-ci --pr 7
 [ "$CODIGO" -eq 5 ]; afirma "(g10) JSON ilegivel: sai 5 (exit=$CODIGO)" $?
 unset STUB_CHECKS_JSON
+
+# Job que o GitHub nao iniciou (forma real de 2026-12: cobranca = failure, falta de
+# maquina = cancelled; os dois com steps [] e runner_id 0) sai 9, nunca 5 nem 0.
+LK='https://github.com/dono/repo/actions/runs/1/job'
+VAZIO='{"status":"completed","steps":[],"runner_id":0}'
+COBRANCA='[{"message":"The job was not started because recent account payments have failed or your spending limit needs to be increased."}]'
+MAQUINA='[{"message":"Due to capacity constraints, jobs may wait."},{"message":"The job was not acquired by Runner of type hosted even after multiple attempts"}]'
+export STUB_JOB_11="$VAZIO" STUB_NOTA_11="$COBRANCA" STUB_JOB_12="$VAZIO" STUB_NOTA_12="$MAQUINA"
+
+export STUB_CHECKS_EXIT=1 STUB_CHECKS_JSON="[{\"name\":\"a\",\"bucket\":\"fail\",\"workflow\":\"wf-a\",\"link\":\"$LK/11\"},{\"name\":\"b\",\"bucket\":\"pass\"}]"
+roda "$CAIXA" esperar-ci --pr 7
+[ "$CODIGO" -eq 9 ]; afirma "(g40) job nao iniciado por cobranca: sai 9 (exit=$CODIGO)" $?
+grep -q "a (workflow wf-a): The job was not started because" "$ERRO"; afirma "(g40) stderr traz o check, o workflow e o motivo" $?
+grep -q "rode aqui, no HEAD do PR" "$ERRO"; afirma "(g40) stderr manda rodar o workflow aqui" $?
+! grep -q "merge autorizado" "$SAIDA" "$ERRO"; afirma "(g40) nao diz merge autorizado" $?
+
+export STUB_CHECKS_EXIT=0 STUB_CHECKS_JSON="[{\"name\":\"m\",\"bucket\":\"cancel\",\"workflow\":\"wf-m\",\"link\":\"$LK/12\"}]"
+roda "$CAIXA" esperar-ci --pr 7
+[ "$CODIGO" -eq 9 ]; afirma "(g41) watch sai 0 e job cancelado por falta de maquina: sai 9 (exit=$CODIGO)" $?
+
+# Um vermelho de verdade ao lado do nao iniciado: 5.
+export STUB_CHECKS_EXIT=1 STUB_JOB_13='{"status":"completed","steps":[{"name":"x"}],"runner_id":0}' STUB_NOTA_13="$COBRANCA"
+export STUB_CHECKS_JSON="[{\"name\":\"a\",\"bucket\":\"fail\",\"link\":\"$LK/11\"},{\"name\":\"c\",\"bucket\":\"fail\",\"link\":\"$LK/13\"}]"
+roda "$CAIXA" esperar-ci --pr 7
+[ "$CODIGO" -eq 5 ]; afirma "(g42) um nao iniciado e um com passos: sai 5 (exit=$CODIGO)" $?
+grep -q "a (fail), c (fail)" "$ERRO"; afirma "(g42) stderr nomeia os dois" $?
+
+# Nao iniciado ao lado de um pendente (watch interrompido): 5, nao 9.
+export STUB_CHECKS_JSON="[{\"name\":\"a\",\"bucket\":\"fail\",\"link\":\"$LK/11\"},{\"name\":\"p\",\"bucket\":\"pending\"}]"
+roda "$CAIXA" esperar-ci --pr 7
+[ "$CODIGO" -eq 5 ]; afirma "(g43) nao iniciado com outro pendente: sai 5 (exit=$CODIGO)" $?
+
+# Vizinhos que tem de seguir 5, um por prova: com passo, com runner, sem o motivo
+# (cancelado na fila ou workflow invalido), API que falha e link de fora do Actions.
+um() { export STUB_CHECKS_JSON="[{\"name\":\"v\",\"bucket\":\"fail\",\"link\":\"$1\"}]"; roda "$CAIXA" esperar-ci --pr 7; }
+um "$LK/13"
+[ "$CODIGO" -eq 5 ]; afirma "(g44) job com passo: sai 5 (exit=$CODIGO)" $?
+export STUB_JOB_14='{"status":"completed","steps":[],"runner_id":9}' STUB_NOTA_14="$COBRANCA"
+um "$LK/14"
+[ "$CODIGO" -eq 5 ]; afirma "(g45) job com runner: sai 5 (exit=$CODIGO)" $?
+export STUB_JOB_15="$VAZIO" STUB_NOTA_15='[{"message":"Canceling since a higher priority waiting request exists"}]'
+um "$LK/15"
+[ "$CODIGO" -eq 5 ]; afirma "(g46) sem passo e sem o motivo do GitHub: sai 5 (exit=$CODIGO)" $?
+um "$LK/99"
+[ "$CODIGO" -eq 5 ]; afirma "(g47) API do job falha: sai 5 (exit=$CODIGO)" $?
+um "https://ci.exemplo.com/build/11"
+[ "$CODIGO" -eq 5 ]; afirma "(g48) check de fora do Actions: sai 5 (exit=$CODIGO)" $?
+export STUB_CHECKS_EXIT=0
+unset STUB_CHECKS_JSON STUB_JOB_11 STUB_NOTA_11 STUB_JOB_12 STUB_NOTA_12 STUB_JOB_13 STUB_NOTA_13 STUB_JOB_14 STUB_NOTA_14 STUB_JOB_15 STUB_NOTA_15
 
 # #576 e #591: 8 so quando nenhum workflow DO CHECKOUT alcanca PR e o PR nao tem
 # check. Os casos seguintes tiram os workflows da caixa (caixa_limpa) e os põem de

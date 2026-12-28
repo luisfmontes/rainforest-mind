@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.48.0 — 2026-12-28
+
+CI que o GitHub não chegou a iniciar deixa de parecer teste quebrado.
+
+- **Saída própria no `esperar-ci`.** Com cobrança recusada, limite de gastos atingido ou falta de máquina, o GitHub marca o check como falho sem rodar nenhum passo. O script respondia "CI não verde" e mandava consertar código que não tinha defeito. Agora sai 9, mostra o motivo que o GitHub deu e o workflow de cada job, e manda rodar os comandos dele na sua máquina antes do merge. Se houver qualquer check vermelho de verdade ou pendente no meio, continua sendo CI vermelho.
+
 ## 2.47.0 — 2026-12-28
 
 Issue que você decidiu não fazer agora fecha sem inventar critério de pronto.
