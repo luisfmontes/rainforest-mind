@@ -184,7 +184,7 @@ function exemploDeFechamento(estagio) {
   return m && m[1];
 }
 
-/** Troca os marcadores do exemplo por valores plausíveis; marcador novo sobra e reprova no JSON. */
+/** Troca os marcadores do exemplo por valores plausíveis; marcador novo fora de aspas reprova no JSON. */
 function preencher(json) {
   return json
     .replace('<comando>', 'pytest -q')
@@ -243,6 +243,10 @@ function conferirFechamentos(dirSandbox) {
   const ensinado = /--json '(\{.*\})'/.exec(semMutacao.texto);
   conferir('exemplo impresso na recusa da catraca', 'executar', ensinado && ensinado[1], 0);
   conferir('controle verificar sem sensor', 'verificar', '{"comando":"pytest -q","saida":"3 passed"}', 2);
+  const semSaida = conferir('controle verificar sem saida', 'verificar', '{"comando":"pytest -q"}', 2);
+  const formas = [...semSaida.texto.matchAll(/--json '(\{.*\})'/g)].map((m) => m[1]);
+  if (formas.length !== 2) falhas.push(`recusa sem saida: esperado 2 exemplos, veio ${formas.length}`);
+  for (const f of formas) conferir('exemplo impresso na recusa por falta de evidencia', 'verificar', f, 0);
   return falhas;
 }
 

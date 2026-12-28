@@ -41,7 +41,7 @@ function Update-ClaudePlugins {
 
     $desejados = @(
         'rainforest-mind@rainforest-mind',
-        'apontamento-horas@tbcagro'
+        'outro-plugin@outra-org'
     )
 
     $alvos = @()

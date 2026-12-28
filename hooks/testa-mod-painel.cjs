@@ -347,19 +347,19 @@ caso("nome de mensagem com ESC e override bidi chega limpo", async () => {
   afirma(!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(t), "controle na figura: " + JSON.stringify(t));
 });
 
-// Primeira linha real do ListAgents (Claude Code 2.1.341, 11/12/2026), copiada da saida da ferramenta.
-const LISTAGEM_REAL = "This session is Handover heredoc inverter custo [57eb11] — the name other sessions use to message it (it is not listed below; a message to it would be a message to yourself).\n\nPeer sessions (9):\n  abapa-11 [4fe3f3]  ·  interactive  ·  busy  ·  started 3h ago\n";
+// Primeira linha real do ListAgents (Claude Code 2.1.341, 11/12/2026), copiada da saida da ferramenta, com o nome do par trocado.
+const LISTAGEM_REAL = "This session is Handover heredoc inverter custo [57eb11] — the name other sessions use to message it (it is not listed below; a message to it would be a message to yourself).\n\nPeer sessions (9):\n  outra-sessao [4fe3f3]  ·  interactive  ·  busy  ·  started 3h ago\n";
 
 caso("enderecoDaListagem le nome [ref] da primeira linha real do ListAgents", async () => {
   const m = await importar(PAINEL);
   igual(m.enderecoDaListagem(LISTAGEM_REAL), "Handover heredoc inverter custo [57eb11]", "sessao principal");
-  igual(m.enderecoDaListagem("This process's main session is abapa-11 [4fe3f3] — the name other sessions use to message it (it is not listed below; ...)."), "abapa-11 [4fe3f3]", "de dentro de subagente");
+  igual(m.enderecoDaListagem("This process's main session is outra-sessao [4fe3f3] — the name other sessions use to message it (it is not listed below; ...)."), "outra-sessao [4fe3f3]", "de dentro de subagente");
 });
 
 caso("enderecoDaListagem sem a linha da propria sessao devolve null (nunca o nome de um par)", async () => {
   const m = await importar(PAINEL);
   igual(m.enderecoDaListagem("\nNo reachable agents — no other Claude session is running on this machine right now."), null, "sem sessoes");
-  igual(m.enderecoDaListagem("Peer sessions (1):\n  abapa-11 [4fe3f3]  ·  interactive"), null, "so pares");
+  igual(m.enderecoDaListagem("Peer sessions (1):\n  outra-sessao [4fe3f3]  ·  interactive"), null, "so pares");
   igual(m.enderecoDaListagem(undefined), null, "ausente");
   igual(m.enderecoDaListagem(42), null, "fora de forma");
 });

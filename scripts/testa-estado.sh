@@ -2035,6 +2035,11 @@ esperado "verificar aceita sensor externo declarado (sensor_externo)" 0 \
   $ES marcar --slug sens-ext --estagio verificar --status ok \
     --json '{"comando":"bash scripts/testa-estado.sh","saida":"0 falha(s)","sensor_externo":"bash scripts/testa-estado.sh"}'
 
+ateVerificar sens-ext-contrabarra
+esperado "verificar aceita sensor_externo com contrabarra igual ao comando" 0 \
+  $ES marcar --slug sens-ext-contrabarra --estagio verificar --status ok \
+    --json '{"comando":"bash scripts\\testa-x.sh","saida":"0 falha(s)","sensor_externo":"bash scripts\\testa-x.sh"}'
+
 ateVerificar sens-ext-vazio
 esperado "verificar RECUSA sensor_externo vazio" 2 \
   $ES marcar --slug sens-ext-vazio --estagio verificar --status ok \

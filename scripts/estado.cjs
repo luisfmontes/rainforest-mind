@@ -1481,6 +1481,15 @@ function verificarCatracaMutacao(slug, bloco, estado, extra) {
 // continua legível — isso significa `exigir`/`proximo` não explodem, não que
 // fechamento antigo passa sem evidência.
 
+/** Os exemplos impressos na recusa. `verificar` também cobra `sensor_externo` (D3). */
+function exemplosDeEvidencia(estagio) {
+  const forma = (comando, saida) => {
+    const evidencia = estagio === 'verificar' ? { comando, saida, sensor_externo: comando } : { comando, saida };
+    return `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '${JSON.stringify(evidencia)}'`;
+  };
+  return `Exemplos:\n${forma('node x.cjs', 'ok: 3 casos')}\n${forma('bash script.sh', 'resultado esperado')}`;
+}
+
 /** @returns {string|null} mensagem de recusa, ou null se passou/não se aplica */
 function validarEvidenciaNoFechamento(estagio, extra) {
   // Só valida para os estágios que exigem
@@ -1490,9 +1499,7 @@ function validarEvidenciaNoFechamento(estagio, extra) {
   if (!extra || typeof extra !== 'object') {
     return `RECUSADO: fechar '${estagio}' exige comando e saida no --json.\n`
       + `Presença é tudo — strings vazias ou só espaço não contam.\n`
-      + `Exemplos:\n`
-      + `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '{"comando":"node x.cjs","saida":"ok: 3 casos"}'\n`
-      + `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '{"comando":"bash script.sh","saida":"resultado esperado"}'`;
+      + exemplosDeEvidencia(estagio);
   }
 
   const comando = extra.comando;
@@ -1508,9 +1515,7 @@ function validarEvidenciaNoFechamento(estagio, extra) {
     if (saidaVazio) faltam.push('saida');
     return `RECUSADO: fechar '${estagio}' exige ${faltam.join(' e ')} no --json.\n`
       + `Presença é tudo — strings vazias ou só espaço não contam.\n`
-      + `Exemplos:\n`
-      + `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '{"comando":"node x.cjs","saida":"ok: 3 casos"}'\n`
-      + `  node scripts/estado.cjs marcar --slug <slug> --estagio ${estagio} --status ok --json '{"comando":"bash script.sh","saida":"resultado esperado"}'`;
+      + exemplosDeEvidencia(estagio);
   }
 
   return null;
@@ -1658,10 +1663,10 @@ function verificarSensorNaEvidencia(estagio, extra) {
   if (comandoCitaPecaSensor(comando, sensores)) return null;
 
   const sensorExterno = extra.sensor_externo;
-  const normalizado = String(comando).replace(/\\/g, '/');
+  const comBarra = (texto) => String(texto).replace(/\\/g, '/');
   const declarado = typeof sensorExterno === 'string'
     && sensorExterno.trim() !== ''
-    && normalizado.includes(sensorExterno.trim());
+    && comBarra(comando).includes(comBarra(sensorExterno.trim()));
   if (declarado) return null;
 
   if (estagio !== 'verificar') {
