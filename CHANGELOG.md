@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.47.1 — 2026-12-28
+
+O exemplo de fechamento do `executar` passa a ser aceito como está escrito.
+
+- **Faltavam dois campos no exemplo.** A skill mostrava o `marcar --estagio executar --status ok` sem `comando` e `saida`, que o próprio script exige. Quem copiava o exemplo levava a recusa e descobria os campos por tentativa. Agora o exemplo traz os dois e diz o que eles provam.
+
 ## 2.47.0 — 2026-12-28
 
 Issue que você decidiu não fazer agora fecha sem inventar critério de pronto.
