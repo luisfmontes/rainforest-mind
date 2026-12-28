@@ -55,3 +55,13 @@ Aprovada, com dois baixos.
 
 - **A (recomendada)**: consertar o médio com caso de teste e revisar só esse conserto.
 - **B**: tirar a trava de extensão (D5) desta entrega.
+
+## 5ª revisão (`2d7f276f`)
+
+Reprovada, de novo só pela trava. O conserto da 4ª trouxe regressão no PowerShell, em repositório sem mapa:
+
+1. **[média]** `Get-Help cp -Detailed`, `Get-Alias cp -ErrorAction SilentlyContinue` e
+   `wsl cp -Destination <fora> <fora>/a.txt` saem 2 no checkout principal. Na base saem 0.
+
+**Aplicada a opção B.** A trava saiu, e `gate-worktree.cjs` voltou ao conteúdo da base. O trabalho está
+na branch `fluxo/trava-extensao-guardada`. D5 e D6 foram reescritas, e a tarefa 7 virou texto.

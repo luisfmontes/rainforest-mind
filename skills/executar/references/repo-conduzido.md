@@ -33,7 +33,7 @@ O dev para duas vezes por demanda: aprova o design e dá a conferência final (`
 | Quem | Faz |
 |---|---|
 | sessão com o rainforest | planeja, despacha, integra, grava gate, abre o PR |
-| `conducao.escritor` do mapa (`protheus:protheus-implementer`) | escreve os arquivos das extensões exclusivas; agente do rainforest que tenta é barrado no hook |
+| `conducao.escritor` do mapa (`protheus:protheus-implementer`) | escreve os arquivos das extensões exclusivas; nenhum hook barra outro agente, então confira no despacho |
 | `protheus:protheus-reviewer` | confere todo diff ADVPL antes de compilar |
 | `rainforest-mind:executor`, `tester` | o resto do código (Python, JS, Dart) |
 | `rainforest-mind:revisor` | compara com design e plano e dá o `VEREDITO` |

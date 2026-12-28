@@ -135,7 +135,7 @@ território entra como caixa de ferramentas:
 |---|---|---|
 | `estado` | `"local"`, único valor | O estado do fluxo fica fora do git do time (`info/exclude`). |
 | `docs` | `"gates-v2"`, único valor | Design, plano e gates saem no formato que o time já usa em `docs/plans`. |
-| `extensoes_exclusivas[]` | Lista não vazia de extensões com ponto | Agente do rainforest não grava arquivo com elas; o `gate-worktree` barra. |
+| `extensoes_exclusivas[]` | Lista não vazia de extensões com ponto | Só o `escritor` grava arquivo com elas. É regra de despacho: nenhum hook barra. |
 | `escritor` | `<plugin>:<agente>` | O agente que grava essas extensões, despachado pelo nome. |
 
 **Bloco malformado não derruba o mapa.** Sai `aviso: conducao ignorada no territorio <nome>:

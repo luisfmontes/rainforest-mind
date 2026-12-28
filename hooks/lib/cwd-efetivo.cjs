@@ -387,19 +387,6 @@ function abreComentario(antes, esc) {
 }
 
 /**
- * O comando sem o que o dialeto le como comentario, para quem so quer o que roda. Nao depende da
- * leitura forcada (D4): chama a classificacao direto. Leitura incerta devolve o texto como veio.
- */
-function semComentarios(cmd, ehPowerShell = false) {
-  if (!String(cmd).includes("#")) return cmd;
-  const { texto, classe, incerto } = colapsaContinuacaoDoDialeto(String(cmd), ehPowerShell ? "powershell" : "bash");
-  if (incerto || !classe.includes(CLASSE.comentario)) return cmd;
-  let saida = "";
-  for (let i = 0; i < texto.length; i += 1) saida += classe[i] === CLASSE.comentario ? " " : texto[i];
-  return saida;
-}
-
-/**
  * Quebra a linha de comando em segmentos respeitando aspas.
  *
  * Similares a `tokensComAspas`, mas opera sobre separadores de comando
@@ -1360,7 +1347,6 @@ module.exports = {
   toplevelConfinado,
   normalizarMsys,
   segmentosComAspas,
-  semComentarios,
   definirLeituraAntiga,
   emLeituraAntiga,
   comLeituraAntiga,

@@ -165,7 +165,7 @@ Pergunta de quem lê: a mensagem basta para a pessoa saber qual comando rodar e 
 
 Vizinhos que não mudam, cada um com caso: repositório protheus sem mapa (a portaria segue recusando e o aviso segue citando `/protheus:trabalhar`); `fluxo: false`; repositório sem fluxo nenhum com `.dart` (silêncio); `SubagentStart` do `forma-gates` sem a linha; `forma-gates` fora de repositório git (saída de hoje, exit 0).
 
-`.dart` entra na lista de extensões de `aviso-fluxo-comum.cjs` e no comentário do topo de `aviso-fluxo.cjs`. O `aviso-fluxo` chama `conducaoDe(gitTop, { gravando: <caminho do arquivo> })`; o `gate-worktree` é da tarefa 7.
+`.dart` entra na lista de extensões de `aviso-fluxo-comum.cjs` e no comentário do topo de `aviso-fluxo.cjs`. O `aviso-fluxo` chama `conducaoDe(gitTop, { gravando: <caminho do arquivo> })`.
 
 Ponto único da mudança: `detectarTrilho(gitTop)` de `caminho-leve.cjs` devolve `rainforest` quando `conduzido(gitTop)`, antes do teste de protheus e depois do `fluxo: false`. `detectarTrilhoFluxo` da `portaria.cjs` passa a chamar essa função. `caminho-leve.cjs` carrega `conducao.cjs` por `require` tardio, só se o arquivo existir, porque as duas se referem.
 
@@ -296,33 +296,16 @@ As seções `## 4.1` a `## 4.6` casam pelo prefixo `## 4.<n>` seguido de espaço
 
 O que fazer: uma função única extrai as decisões nas duas formas e é usada por `cmdDesign` e por `extrairDecisoes`, sem duplicar a regex. No modo conduzido, a varredura local precisa existir e não estar vazia, e a citação dela no design não é cobrada, porque o arquivo não está no git do time. Tabela dentro de cerca de código não conta. `verificarMutacao` não muda.
 
-### 7. Trava de extensão exclusiva para agente do rainforest [tipo: implementar]
+### 7. Regra do escritor de extensão exclusiva, sem trava [tipo: docs]
 atende: D5, D6
-arquivos: `hooks/gate-worktree.cjs`, `hooks/testa-extensao-exclusiva.cjs`
+arquivos: `docs/rainforest/referencia/contrato-territorio.md`, `skills/executar/references/repo-conduzido.md`, `hooks/gate-worktree.cjs`, `hooks/testa-gate-worktree.sh`, `hooks/testa-extensao-exclusiva.cjs`
 depende de: 1
-busca:
-- repo | rg "ehWorktree" hooks | o laço final já tem cada alvo de escrita resolvido, de ferramenta e de shell
-- catalogo | listar --raiz hooks | nada equivalente
-desfecho: estender
-mutacao:
-  arquivo: `hooks/gate-worktree.cjs`
-  de: `if (agenteDoRainforest(ev.agent_type)) barrarExtensaoExclusiva(alvosDeExtensao);`
-  para: `if (false) barrarExtensaoExclusiva(alvosDeExtensao);`
-  bateria: `node hooks/testa-extensao-exclusiva.cjs`
-  timeout: `1800000`
-  fixture: `testa-extensao-exclusiva.cjs, caso "Write .prw em worktree de repo conduzido"`
-prova: `node hooks/testa-extensao-exclusiva.cjs`
-pronto quando: com o payload `PreToolUse` de `Write` em `cliente-a/Fontes/X.prw`, `agent_type: "rainforest-mind:executor"` e worktree linkado de repositório conduzido, o gate sai 2 e a mensagem manda despachar o `escritor` do mapa; o mesmo payload com `agent_type: "protheus:protheus-implementer"` sai 0 — provado por `node hooks/testa-extensao-exclusiva.cjs` imprimindo `0 falha(s)` e saindo 0.
+afrouxa: a trava de extensão saiu da entrega (D5), e a bateria dela saiu junto; o trabalho está na branch fluxo/trava-extensao-guardada
+mutacao: n/a
+  motivo: a tarefa só escreve a regra; a trava que tinha comportamento a inverter saiu da entrega
+pronto quando: com a entrega inteira aplicada, o gate de worktree é o mesmo da base, e quem não tem mapa não percebe diferença — provado por `git diff --exit-code --stat b8702c69a7968970103bfbefe0d329cc663cc094 -- hooks/gate-worktree.cjs hooks/testa-gate-worktree.sh hooks/lib/cwd-efetivo.cjs` sem saída e saindo 0.
 
-A checagem entra em `main()`, depois de montar `alvos` e antes do laço que libera worktree linkado (`if (!incerto && estado.ehWorktree) continue;`), senão nunca dispara. Para cada alvo com extensão, ela acha o topo do repositório e chama `conducaoDe(topo, { gravando: alvo.dir })`; só barra se a extensão estiver em `extensoes_exclusivas`. Alvo sem extensão não chama nada.
-
-`agenteDoRainforest(tipo)`: qualquer nome com prefixo `rainforest-mind:`, ou o nome nu dos que a portaria já reconhece em `agenteDoFluxoRainforest` (`planejador`, `executor`, `revisor`, `tester`). Outro prefixo não conta.
-
-Destino que é diretório: em `cp X.prw Fontes/` e `mv X.prw Fontes/`, o alvo do parser é a pasta, então a extensão é a da origem. `alvosDeEscritor` passa a devolver também `pasta/<nome da origem>` nesse caso.
-
-Contornos que barram: `Edit`, `MultiEdit`, `.PRW` maiúsculo, `.tlpp`, `.ch`, e a escrita por shell que o parser do gate já reconhece (redirecionamento, `cp` para arquivo e para pasta, `mv`, `sed -i`). Casos legítimos que passam: `.py`, `.js` e `.dart` no mesmo repositório; `Read` e `grep` em `.prw`; `cp X.prw` para fora do repositório; `.prw` citado em texto de mensagem de commit; `.prw` em repositório protheus sem mapa; conversa principal (sem `agent_id`); agente de outro plugin.
-
-Regra de parada (D6): protege do engano, por ferramenta de edição ou pelo shell que o parser já entende. Script, `eval` e interpretador ficam fora; contorno desse tipo achado na revisão é resíduo declarado, não rodada nova de parser.
+O `contrato-territorio.md` e o `repo-conduzido.md` dizem que arquivo de `extensoes_exclusivas` é gravado pelo `escritor` do mapa, e que isso é regra de despacho: nenhum hook barra. Nenhum texto da entrega promete bloqueio.
 
 ### 8. Plano do time gerado do plano de máquina [tipo: implementar]
 atende: D10
@@ -575,4 +558,4 @@ mutacao: n/a
   motivo: documentação e número de versão, sem comportamento a inverter
 pronto quando: o contrato descreve `conducao`, `extensoes` de item e `local gravar` com os mesmos nomes, padrões e exits que os scripts das tarefas 1 e 4 produzem, continua em `versao_contrato: 0`, e diz que o mapa real mora no plugin do território — provado pela leitura do contrato contra a saída de `territorio.cjs` na fixture conduzida e por `node scripts/conferir-versao.cjs` saindo 0.
 
-Versão 2.46.0 (MINOR) nos dois `plugin.json` e no selo do `README.md`. No `CHANGELOG.md`, entrada 2.46.0 na linguagem de quem usa: em repositório Protheus com mapa que declara condução, o rainforest conduz do design ao PR; o que o dev faz diferente (`iniciar --pasta`, `plano-time`, `gates-time`, `rastro-local`); a trava de `.prw` para agente do rainforest; o aviso de código sem fluxo passa a ver `.dart`; sem o mapa, nada muda. No `README.md`, um parágrafo junto do território, se houver seção dele, senão na lista do que o plugin faz. No `AGENTS.md`, uma linha com `scripts/gates-time.cjs`, `scripts/plano-time.cjs`, `scripts/rastro-local.cjs` e a referência `skills/executar/references/repo-conduzido.md`. Nada diz que um repositório real já está ligado: o mapa de verdade vem depois do merge.
+Versão 2.46.0 (MINOR) nos dois `plugin.json` e no selo do `README.md`. No `CHANGELOG.md`, entrada 2.46.0 na linguagem de quem usa: em repositório Protheus com mapa que declara condução, o rainforest conduz do design ao PR; o que o dev faz diferente (`iniciar --pasta`, `plano-time`, `gates-time`, `rastro-local`); o aviso de código sem fluxo passa a ver `.dart`; sem o mapa, nada muda. No `README.md`, um parágrafo junto do território, se houver seção dele, senão na lista do que o plugin faz. No `AGENTS.md`, uma linha com `scripts/gates-time.cjs`, `scripts/plano-time.cjs`, `scripts/rastro-local.cjs` e a referência `skills/executar/references/repo-conduzido.md`. Nada diz que um repositório real já está ligado: o mapa de verdade vem depois do merge.
