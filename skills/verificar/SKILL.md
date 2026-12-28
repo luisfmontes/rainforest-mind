@@ -123,8 +123,12 @@ Todo critério passou:
 
 ```
 node scripts/estado.cjs marcar --slug <slug> --estagio verificar --status ok \
-  --json '{"comando":"...","saida":"..."}'
+  --json '{"comando":"<comando>","saida":"<saida>","sensor_externo":"<ferramenta>"}'
 ```
+
+`sensor_externo` repete o trecho de `comando` que nomeia a ferramenta de fora ou a
+bateria (`pytest`, `bash scripts/testa-x.sh`). Dispense só se `comando` já cita um
+`scripts/conferir-*.cjs`; sem um dos dois, o `ok` recusa.
 
 Quando o código vive em outro worktree que não o do estado (ex.: PR para upstream
 numa branch criada de `upstream/main`), acrescente `--raiz <worktree do código>` ao

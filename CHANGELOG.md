@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.47.1 — 2026-12-28
+
+Os exemplos de fechamento do `executar` e do `verificar` passam a ser aceitos como estão escritos.
+
+- **Faltavam campos nos exemplos.** O do `executar` não trazia `fixture`, `comando` nem `saida`; o do `verificar` não trazia `sensor_externo`; e a recusa da catraca mostrava uma forma que também era recusada. Quem copiava descobria os campos uma recusa por vez. Agora os três trazem o que o script exige.
+- **Exemplo passa a ser testado.** A bateria dos exemplos prescritos roda essas três formas no `estado.cjs` de verdade, numa pasta temporária.
+
 ## 2.47.0 — 2026-12-28
 
 Issue que você decidiu não fazer agora fecha sem inventar critério de pronto.
