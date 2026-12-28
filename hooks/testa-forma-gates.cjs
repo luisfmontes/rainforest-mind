@@ -150,5 +150,10 @@ for (const evento of Object.keys(TETO)) {
   confere(`${evento} registra o hook uma vez, com o próprio evento e sem matcher`, grupos.length === 1 && grupos[0].matcher === undefined);
 }
 
+// A abertura roda todos os hooks juntos: em 2026-12-28 este levou 8,3 s, foi cortado em 5 s e a
+// sessão do repositório conduzido ficou só com a ordem do plugin protheus.
+const daAbertura = hooks.SessionStart.flatMap((g) => g.hooks).find((h) => h.command.includes('forma-gates.cjs'));
+confere('na abertura o hook tem pelo menos 30 s', (daAbertura.timeout ?? 600) >= 30, `timeout: ${daAbertura.timeout}`);
+
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);
 process.exitCode = falhou === 0 ? 0 : 1;

@@ -64,7 +64,7 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/forma-gates.cjs\" SessionStart",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       }
