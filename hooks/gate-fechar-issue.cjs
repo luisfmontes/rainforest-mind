@@ -1564,7 +1564,8 @@ function verificarComandoGh(segmento, subcomandos, cwdSegmento, textoDoComando =
       `BLOQUEADO pelo gate de fechamento de Issue do rainforest-mind.\n\n` +
       `Razão: 'gh api' mergeando PR ou fechando Issue passa por fora da checagem de evidência.\n\n` +
       `Use 'gh pr merge <n>' (o gate confere a descrição) ou\n` +
-      `  node scripts/fechar-issue.cjs <número> --comando "<seu-comando>" --saida "<texto colado>"\n`
+      `  node scripts/fechar-issue.cjs <número> --comando "<seu-comando>" --saida "<texto colado>"\n` +
+      `  node scripts/fechar-issue.cjs <número> --cancelada --motivo "<por quê>" (Issue que o usuário decidiu não fazer)\n`
     );
   }
   // Caso (a): `gh issue close <n>` → exit 2

@@ -110,6 +110,7 @@ let comando = null;
 let saidaConteudo = null;
 let cancelada = false;
 let motivo = null;
+const sobras = [];
 
 for (let i = 1; i < args.length; i++) {
   if (args[i] === '--comando' && i + 1 < args.length) {
@@ -139,12 +140,18 @@ for (let i = 1; i < args.length; i++) {
       console.error(`Erro: não consegui ler arquivo ${caminhoArquivo}: ${err.message}`);
       process.exit(2);
     }
+  } else {
+    sobras.push(args[i]);
   }
 }
 
-if (cancelada || motivo !== null) {
-  if (!cancelada || !(motivo || '').trim() || motivo.startsWith('--') || comando || saidaConteudo !== null) {
+if (cancelada || motivo !== null || sobras.includes('--motivo')) {
+  if (!cancelada || !(motivo || '').trim() || motivo.startsWith('--') || comando !== null || saidaConteudo !== null || sobras.length) {
     console.error('Erro: --cancelada pede --motivo "<por quê>" e não se mistura com --comando nem --saida');
+    process.exit(2);
+  }
+  if (motivo.includes(MARCADOR)) {
+    console.error('RECUSADO: o motivo traz o marcador de evidência, e cancelamento não é evidência de pronto');
     process.exit(2);
   }
 } else if (!comando || saidaConteudo === null) {
@@ -221,7 +228,11 @@ try {
   }
 
   // Se comment foi 0, fechar a Issue
-  const closeResult = executar('gh', ['issue', 'close', n, ...(cancelada ? ['--reason', 'not planned'] : [])], {
+  // Pela API porque `--reason "not planned"` tem espaço, e gh em .cmd recebe o valor partido em dois
+  const fechamento = cancelada
+    ? ['api', '-X', 'PATCH', `repos/{owner}/{repo}/issues/${n}`, '-f', 'state=closed', '-f', 'state_reason=not_planned']
+    : ['issue', 'close', n];
+  const closeResult = executar('gh', fechamento, {
     stdio: ['pipe', 'pipe', 'pipe']
   });
 
