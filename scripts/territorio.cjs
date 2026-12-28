@@ -23,7 +23,8 @@
  * Sem território, nada muda para o repositório: imprime `sem territorio` e sai 0.
  *
  * Variáveis (D6, D7): `{arquivo}` vem de --arquivo; as demais, de
- * ~/.rainforest/territorios/<nome>.json. Variável usada sem valor: exit 3.
+ * ~/.rainforest/territorios/<nome>.json. Variável usada sem valor: exit 3. Comando cujas
+ * `extensoes` não incluem a do --arquivo não é impresso nem cobra variável.
  * Itens (D5): agente ou skill `<plugin>:<nome>` de plugin ausente ou desabilitado é
  * indisponível — opcional vira `aviso:` e exit 0; obrigatório sai 2.
  */
@@ -97,10 +98,18 @@ function citarShell(v) {
   return /^[A-Za-z0-9_./:@%+=,-]+$/.test(v) ? v : "'" + v.split("'").join("'\\''") + "'";
 }
 
+// Comando com `extensoes` só vale para fonte com uma delas: num .py do mesmo repositório ele não sai
+// e a variável dele não é cobrada. Sem --arquivo não há o que comparar, e todos saem.
+function aplicaAoArquivo(c, arquivo) {
+  if (arquivo === undefined || c.extensoes === undefined) return true;
+  const ext = path.extname(arquivo).toLowerCase();
+  return c.extensoes.some((x) => x.toLowerCase() === ext);
+}
+
 function imprimirEstagio(manifesto, estagio, arquivo, conducao) {
   const e = (manifesto.estagios || {})[estagio];
   const disponiveis = pluginsDisponiveis();
-  const comandos = (e && e.comandos) || [];
+  const comandos = ((e && e.comandos) || []).filter((c) => aplicaAoArquivo(c, arquivo));
   for (const a of (e && e.agentes) || []) {
     if (a.obrigatorio === true && indisponivel(a.tipo, disponiveis)) falha(`agente obrigatorio indisponivel: ${a.tipo}`);
   }

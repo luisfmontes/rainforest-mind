@@ -79,6 +79,22 @@ out=$(TH "$H2" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.abc 2>&1); r
 [ $rc = 3 ] && echo "$out" | grep -q 'lint' && echo "$out" | grep -q 'sintetico.json'
 caso "variavel sem valor no config local sai 3 nomeando a variavel" $?
 
+# --- comando com extensoes so vale para fonte com uma delas (repositorio que so tem exemplo da linguagem)
+PLUGE="$TMP/plugin-ext"; cp -r "$FIX/sintetico" "$PLUGE"
+node -e 'const fs=require("fs"),f=process.argv[1],m=JSON.parse(fs.readFileSync(f,"utf8"));m.estagios.verificar.comandos[0].extensoes=[".abc"];fs.writeFileSync(f,JSON.stringify(m))' "$PLUGE/territorio.json"
+CFGE="$TMP/cfg-ext"; monta_config "$CFGE" "$PLUGE"
+TE() { local h="$1"; shift; command -v cygpath >/dev/null 2>&1 && h="$(cygpath -m "$h")"; HOME="$h" USERPROFILE="$h" CLAUDE_CONFIG_DIR="$CFGE" node "$SRC/scripts/territorio.cjs" "$@"; }
+out=$(TE "$H2" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.py 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico' && ! echo "$out" | grep -q '^comando: lint'
+caso "fonte de outra extensao nao cobra variavel nem imprime o comando" $?
+out=$(TE "$H1" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.ABC 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'comando: lint /bin/true x.ABC obrigatorio=true'
+caso "fonte da extensao, em maiuscula, imprime o comando" $?
+r1=0; TE "$H2" estagio verificar --raiz "$FIX/repo-abc" --arquivo x.abc >/dev/null 2>&1 || r1=$?
+r2=0; TE "$H2" estagio verificar --raiz "$FIX/repo-abc" >/dev/null 2>&1 || r2=$?
+[ $r1 = 3 ] && [ $r2 = 3 ]
+caso "fonte da extensao, ou sem --arquivo, segue cobrando a variavel" $?
+
 # --- itens indisponiveis (D5): manifesto alterado numa copia, plugin "ausente" nao instalado
 PLUG6="$TMP/plugin6"; cp -r "$FIX/sintetico" "$PLUG6"
 sed -i 's/sintetico:revisor/ausente:revisor/' "$PLUG6/territorio.json"
@@ -170,6 +186,77 @@ so=$(CLAUDE_CONFIG_DIR="$CFGF" node "$SRC/scripts/territorio.cjs" estagio revisa
 se=$(CLAUDE_CONFIG_DIR="$CFGF" node "$SRC/scripts/territorio.cjs" estagio revisar --raiz "$FIX/repo-vazio" 2>&1 >/dev/null)
 [ $rc = 0 ] && [ "$so" = "sem territorio" ] && echo "$se" | grep -q 'aviso: plugin zz ignorado' && echo "$se" | grep -q 'agentes' && ! echo "$se" | grep -qE 'TypeError|^\s+at '
 caso "manifesto com forma errada que nao casa so avisa" $?
+
+# --- deteccao em repositorio git: arquivo ignorado nao conta (cache de editor, anexo baixado)
+RG="$TMP/repo-git"; mkdir -p "$RG/.vscode/cache" "$RG/src"; git -C "$RG" init -q
+echo '.vscode/' > "$RG/.gitignore"; echo x > "$RG/.vscode/cache/solto.abc"
+out=$(T estagio revisar --raiz "$RG" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "arquivo ignorado pelo git nao faz o territorio casar" $?
+echo x > "$RG/src/novo.ABC"
+out=$(T estagio revisar --raiz "$RG" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "arquivo novo, ainda sem git add, faz casar" $?
+rm "$RG/src/novo.ABC"; echo x > "$RG/.vscode/forcado.abc"; git -C "$RG" add -f .vscode/forcado.abc 2>/dev/null
+out=$(T estagio revisar --raiz "$RG" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "arquivo versionado casa mesmo em pasta ignorada" $?
+RS="$TMP/sem-git"; mkdir -p "$RS/src"; echo x > "$RS/src/a.abc"
+out=$(GIT_CEILING_DIRECTORIES="$TMP" T estagio revisar --raiz "$RS" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "pasta fora de repositorio git segue pela varredura do disco" $?
+RP="$TMP/repo-pai"; mkdir -p "$RP/clones/filho"; git -C "$RP" init -q; echo 'clones/' > "$RP/.gitignore"
+echo x > "$RP/clones/filho/a.abc"
+out=$(T estagio revisar --raiz "$RP/clones/filho" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "pasta que o repositorio de cima ignora inteira segue pela varredura do disco" $?
+RC="$TMP/repo-so-cache"; mkdir -p "$RC/.vscode"; git -C "$RC" init -q; echo '*' > "$RC/.vscode/.gitignore"
+echo x > "$RC/.vscode/solto.abc"
+out=$(T estagio revisar --raiz "$RC" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "repositorio que so tem arquivo ignorado nao casa" $?
+mkdir -p "$RG/app/.vscode"; rm -f "$RG/.vscode/forcado.abc"
+git -C "$RG" rm -q --cached .vscode/forcado.abc; echo x > "$RG/app/.vscode/solto.abc"
+out=$(T estagio revisar --raiz "$RG/app" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "subpasta que so tem arquivo ignorado nao casa" $?
+
+# --- submodulo e clone aninhado: o ls-files de fora devolve so a pasta
+G() { git -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null -c protocol.file.allow=always "$@"; }
+LIBG="$TMP/lib-git"; mkdir -p "$LIBG/p1/p2/p3/p4/p5"; git -C "$LIBG" init -q
+echo x > "$LIBG/p1/p2/p3/p4/a.abc"; G -C "$LIBG" add -A; G -C "$LIBG" commit -qm base
+RSUB="$TMP/com-submodulo"; mkdir -p "$RSUB"; git -C "$RSUB" init -q; echo x > "$RSUB/LEIAME.txt"
+G -C "$RSUB" submodule --quiet add "$LIBG" src 2>/dev/null; G -C "$RSUB" add -A; G -C "$RSUB" commit -qm sub
+[ -n "$(git -C "$RSUB" ls-files --stage src | grep '^160000 ')" ]; montou=$?
+out=$(T estagio revisar --raiz "$RSUB" 2>&1); rc=$?
+[ $montou = 0 ] && [ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "fonte em submodulo faz casar, ate a 5a pasta" $?
+RW="$TMP/com-clone"; mkdir -p "$RW"; git -C "$RW" init -q; echo x > "$RW/LEIAME.txt"
+G clone -q "$LIBG" "$RW/cliente" 2>/dev/null
+out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
+[ -e "$RW/cliente/.git" ] && [ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "fonte em clone aninhado ainda nao versionado faz casar" $?
+mkdir -p "$RW/x"; mv "$RW/cliente" "$RW/x/cliente"
+out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "clone aninhado conta a profundidade desde a raiz de fora" $?
+rm "$RW/x/cliente/p1/p2/p3/p4/a.abc"; G -C "$RW/x/cliente" rm -q --cached p1/p2/p3/p4/a.abc
+mkdir -p "$RW/x/cliente/.vscode"; echo x > "$RW/x/cliente/.vscode/solto.abc"; echo '.vscode/' > "$RW/x/cliente/.gitignore"
+out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "clone aninhado respeita o proprio .gitignore" $?
+
+# --- submodulo nao inicializado: a pasta existe sem .git, e quem responde nela e o repositorio de fora
+RU="$TMP/sem-init"; G clone -q "$RSUB" "$RU" 2>/dev/null
+[ -d "$RU/src" ] && [ ! -e "$RU/src/.git" ]; montou=$?
+out=$(GIT_TRACE2_EVENT="$TMP/trace.json" T estagio revisar --raiz "$RU" 2>&1); rc=$?
+chamadas=$(grep -c '"event":"start".*"ls-files"' "$TMP/trace.json")
+[ $montou = 0 ] && [ $rc = 0 ] && [ "$out" = "sem territorio" ] && [ "$chamadas" = 2 ]
+caso "submodulo nao inicializado nao casa nem repete a consulta ao git" $?
+RI="$TMP/ignora-tudo"; mkdir -p "$RI"; git -C "$RI" init -q; echo '*' > "$RI/.gitignore"; echo x > "$RI/solto.abc"
+out=$(T estagio revisar --raiz "$RI" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "repositorio cujo .gitignore cobre tudo nao casa pelo disco" $?
 
 echo "total=$total vermelhas:[${vermelhas%,}]"
 [ -z "$vermelhas" ]

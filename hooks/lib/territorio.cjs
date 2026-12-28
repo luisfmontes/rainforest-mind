@@ -10,6 +10,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { gitDeHook } = require('./resolver-executavel.cjs');
 
 const IGNORADAS = new Set(['.git', 'node_modules']);
 const PROFUNDIDADE_MAX = 5;
@@ -144,7 +145,43 @@ function descobrirCandidatos() {
   return candidatos;
 }
 
-function temExtensao(dir, extensoes, nivel) {
+// O que o git ignora (cache de editor, anexo baixado) não diz que o repositório é do território.
+// Os versionados respondem quase sempre; os novos só são listados quando eles não bastam.
+// Submódulo e clone aninhado saem do `ls-files` só como pasta: a busca entra neles, cada um com o
+// próprio git, na profundidade que resta. Sem `.git` próprio (submódulo não inicializado) não há o
+// que ler ali: quem responde é o repositório de fora, com a mesma pasta de novo.
+// null: não é repositório git, ou a raiz é pasta que o repositório de cima ignora; quem chama varre
+// o disco.
+function temExtensaoNoGit(raiz, extensoes, nivel) {
+  const temGitProprio = (dir) => fs.existsSync(path.join(dir, '.git'));
+  const alcanca = (pastas) => nivel + pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p));
+  let vazio = true;
+  for (const modo of [['--cached', '--stage'], ['--others', '--exclude-standard']]) {
+    const saida = gitDeHook(raiz, ['ls-files', '-z', ...modo]);
+    if (saida === null) return null;
+    const aninhados = [];
+    for (const linha of saida.split('\0')) {
+      if (!linha) continue;
+      vazio = false;
+      const rel = modo[0] === '--cached' ? linha.slice(linha.indexOf('\t') + 1) : linha;
+      if (rel.endsWith('/') || (rel !== linha && linha.startsWith('160000 '))) {
+        aninhados.push(rel.split('/').filter(Boolean));
+      } else if (extensoes.includes(path.posix.extname(rel).toLowerCase()) && alcanca(rel.split('/').slice(0, -1))) {
+        return true;
+      }
+    }
+    const entrar = aninhados.filter((p) => alcanca(p) && temGitProprio(path.join(raiz, ...p)));
+    if (entrar.some((p) => temExtensao(path.join(raiz, ...p), extensoes, nivel + p.length))) return true;
+  }
+  return vazio && !temGitProprio(raiz) && gitDeHook(raiz, ['check-ignore', '.']) !== null ? null : false;
+}
+
+function temExtensao(raiz, extensoes, nivel = 0) {
+  const noGit = temExtensaoNoGit(raiz, extensoes, nivel);
+  return noGit === null ? temExtensaoNoDisco(raiz, extensoes, nivel) : noGit;
+}
+
+function temExtensaoNoDisco(dir, extensoes, nivel) {
   if (nivel > PROFUNDIDADE_MAX) return false;
   let entradas;
   try {
@@ -154,7 +191,7 @@ function temExtensao(dir, extensoes, nivel) {
   }
   for (const e of entradas) {
     if (e.isDirectory()) {
-      if (!IGNORADAS.has(e.name) && temExtensao(path.join(dir, e.name), extensoes, nivel + 1)) return true;
+      if (!IGNORADAS.has(e.name) && temExtensaoNoDisco(path.join(dir, e.name), extensoes, nivel + 1)) return true;
     } else if (extensoes.includes(path.extname(e.name).toLowerCase())) {
       return true;
     }
@@ -165,7 +202,7 @@ function temExtensao(dir, extensoes, nivel) {
 function detecta(t, raiz) {
   const d = (t.manifesto && t.manifesto.deteccao) || {};
   const exts = (Array.isArray(d.extensoes) ? d.extensoes : []).filter((x) => typeof x === 'string').map((x) => x.toLowerCase());
-  if (exts.length && temExtensao(raiz, exts, 0)) return true;
+  if (exts.length && temExtensao(raiz, exts)) return true;
   return (Array.isArray(d.arquivos) ? d.arquivos : []).some((a) => typeof a === 'string' && fs.existsSync(path.join(raiz, a)));
 }
 
