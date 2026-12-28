@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-28-issue-cancelada",
+  "titulo": "fluxo/issue-cancelada",
+  "criado_em": "2026-12-28",
+  "leve": {
+    "motivo": "Fechar Issue cancelada sem inventar criterio de pronto: opcao nova no fechar-issue.cjs, com bateria e mutacao",
+    "data": "2026-12-28"
+  }
+}

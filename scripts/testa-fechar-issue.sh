@@ -449,6 +449,37 @@ echo "== (t) corpo sem critério → exit 2, recusa cita 'Pronto quando' =="
 [ $? -eq 2 ] && test_ok "exit 2" || test_fail "exit code"
 grep -q "Pronto quando" "$SBP/err-t" && test_ok "recusa cita 'Pronto quando'" || test_fail "recusa sem 'Pronto quando'"
 
+echo "== (x) --cancelada com motivo, corpo SEM critério → comenta e fecha como not planned =="
+(
+  export PATH="$SBP/bin:$PATH"
+  export GH_LOG="$SBP/log-x"
+  node "$SRC/scripts/fechar-issue.cjs" 999920 --cancelada --motivo "nenhum cliente usa a rotina"
+) >/dev/null 2>&1
+[ $? -eq 0 ] && test_ok "(x) exit 0" || test_fail "(x) exit code"
+grep -q "nenhum cliente usa a rotina" "$SBP/log-x" 2>/dev/null && test_ok "(x) motivo no comentário" || test_fail "(x) motivo"
+grep -q "issue close 999920 --reason not planned" "$SBP/log-x" 2>/dev/null && test_ok "(x) fecha como not planned" || test_fail "(x) not planned"
+grep -q "rainforest-evidencia" "$SBP/log-x" 2>/dev/null && test_fail "(x) cancelamento levou o marcador de evidência" || test_ok "(x) sem marcador de evidência"
+
+echo "== (y) --cancelada mal usada → exit 2, sem chamar gh =="
+caso_y() {
+  local nome="$1"; shift
+  ( export PATH="$SBP/bin:$PATH" GH_LOG="$SBP/log-y"; node "$SRC/scripts/fechar-issue.cjs" 999921 "$@" ) >/dev/null 2>&1
+  [ $? -eq 2 ] && test_ok "(y) $nome" || test_fail "(y) $nome"
+}
+caso_y "sem motivo" --cancelada --comando "echo x" --saida "ok"
+caso_y "motivo em branco" --cancelada --motivo "   "
+caso_y "motivo que é outra opção" --cancelada --motivo --saida "ok"
+caso_y "motivo sem --cancelada" --motivo "por quê" --comando "echo x" --saida "ok"
+caso_y "misturada com evidência" --cancelada --motivo "por quê" --comando "echo x" --saida "ok"
+[ -e "$SBP/log-y" ] && test_fail "(y) chamou o gh" || test_ok "(y) não chamou o gh"
+
+echo "== (z) recusa por falta de critério ensina a cancelar; fechamento normal não vira not planned =="
+grep -q -- "--cancelada --motivo" "$SBP/err-t" && test_ok "(z) recusa cita --cancelada" || test_fail "(z) recusa sem --cancelada"
+grep -q "not planned" "$SBP/log-a" && test_fail "(z) fechamento com evidência saiu como not planned" || test_ok "(z) fechamento com evidência segue completed"
+
+printf %s '{"tool_name":"Bash","tool_input":{"command":"gh issue close 999922"}}' | node "$SRC/hooks/gate-fechar-issue.cjs" > "$SBP/gate-z" 2>&1
+grep -q -- "--cancelada --motivo" "$SBP/gate-z" && test_ok "(z) recusa do gate cita --cancelada" || test_fail "(z) recusa do gate sem --cancelada"
+
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" -eq 0 ]

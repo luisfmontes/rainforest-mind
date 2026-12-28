@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.47.0 — 2026-12-28
+
+Issue que você decidiu não fazer agora fecha sem inventar critério de pronto.
+
+- **Cancelar é uma saída própria.** `fechar-issue.cjs <n> --cancelada --motivo "<por quê>"` comenta o motivo e fecha a Issue como "not planned". Antes o script só conhecia entrega provada: para cancelar, era preciso escrever um critério falso no corpo, e a Issue saía como concluída. As recusas do gate e do script passam a mostrar essa forma.
+
 ## 2.46.2 — 2026-12-28
 
 A abertura de repositório conduzido não perde mais o aviso de quem conduz.

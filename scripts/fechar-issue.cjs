@@ -4,6 +4,13 @@
  *
  * Uso: node scripts/fechar-issue.cjs <n> --comando <c> (--saida <texto> | --saida-arquivo <caminho>)
  *
+ *      node scripts/fechar-issue.cjs <n> --cancelada --motivo <texto>
+ *
+ * --cancelada é para a decisão do usuário de não fazer: não há entrega a provar, então
+ * não cobra critério de pronto. O motivo vira comentário e a Issue fecha como "not
+ * planned". O comentário não leva o marcador de evidência, senão um PR posterior com
+ * `closes #n` passaria no gate com ele.
+ *
  * --saida recebe texto colado; se o valor for o caminho de um arquivo que
  * existe de verdade, o script recusa (Issue #269 — colar um caminho onde se
  * espera saída é sempre erro) e instrui a usar --saida-arquivo <caminho>.
@@ -89,6 +96,7 @@ if (args[0] === '--verificar-gh' && args[1]) {
 
 if (args.length < 4) {
   console.error('Uso: node scripts/fechar-issue.cjs <n> --comando <c> (--saida <texto> | --saida-arquivo <caminho>)');
+  console.error('     node scripts/fechar-issue.cjs <n> --cancelada --motivo <texto>');
   process.exit(2);
 }
 
@@ -100,10 +108,16 @@ if (!/^\d+$/.test(n)) {
 
 let comando = null;
 let saidaConteudo = null;
+let cancelada = false;
+let motivo = null;
 
 for (let i = 1; i < args.length; i++) {
   if (args[i] === '--comando' && i + 1 < args.length) {
     comando = args[++i];
+  } else if (args[i] === '--cancelada') {
+    cancelada = true;
+  } else if (args[i] === '--motivo' && i + 1 < args.length) {
+    motivo = args[++i];
   } else if (args[i] === '--saida' && i + 1 < args.length) {
     const valor = args[++i];
     if (fs.existsSync(valor) && fs.statSync(valor).isFile()) {
@@ -128,7 +142,12 @@ for (let i = 1; i < args.length; i++) {
   }
 }
 
-if (!comando || saidaConteudo === null) {
+if (cancelada || motivo !== null) {
+  if (!cancelada || !(motivo || '').trim() || motivo.startsWith('--') || comando || saidaConteudo !== null) {
+    console.error('Erro: --cancelada pede --motivo "<por quê>" e não se mistura com --comando nem --saida');
+    process.exit(2);
+  }
+} else if (!comando || saidaConteudo === null) {
   console.error('Erro: --comando e (--saida ou --saida-arquivo) são obrigatórios');
   process.exit(2);
 }
@@ -139,38 +158,42 @@ if (!resolverExecutavel('gh')) {
   process.exit(2);
 }
 
-// Ler o corpo da Issue para verificar se tem a seção obrigatória
-const issueViewResult = executar('gh', ['issue', 'view', n, '--json', 'body'], {
-  stdio: ['pipe', 'pipe', 'pipe']
-});
+// Cancelada não tem entrega a provar: pula a leitura do critério
+if (!cancelada) {
+  // Ler o corpo da Issue para verificar se tem a seção obrigatória
+  const issueViewResult = executar('gh', ['issue', 'view', n, '--json', 'body'], {
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
 
-if (issueViewResult.status !== 0) {
-  const saida = issueViewResult.stdout || issueViewResult.stderr || '';
-  console.error(saida);
-  process.exit(1);
-}
+  if (issueViewResult.status !== 0) {
+    const saida = issueViewResult.stdout || issueViewResult.stderr || '';
+    console.error(saida);
+    process.exit(1);
+  }
 
-let issueBody = '';
-try {
-  const viewOutput = issueViewResult.stdout || '';
-  const parsed = JSON.parse(viewOutput);
-  issueBody = parsed.body || '';
-} catch (err) {
-  console.error(`Erro ao parsear resposta de 'gh issue view': ${err.message}`);
-  process.exit(1);
-}
+  let issueBody = '';
+  try {
+    const viewOutput = issueViewResult.stdout || '';
+    const parsed = JSON.parse(viewOutput);
+    issueBody = parsed.body || '';
+  } catch (err) {
+    console.error(`Erro ao parsear resposta de 'gh issue view': ${err.message}`);
+    process.exit(1);
+  }
 
-// Verificar se o corpo contém a seção obrigatória
-// Aceita o cabeçalho canônico (com os parênteses literais, ver commands/issue.md)
-// e também as formas "Pronto quando" (cabeçalho ## ou ###, negrito ou linha).
-const temCriterio = RE_CRITERIO.test(issueBody) || RE_PRONTO_QUANDO.test(issueBody);
-if (!temCriterio) {
-  console.error(`RECUSADO: a Issue #${n} nao tem criterio de pronto ("## Critério de pronto (falsificável)" ou "Pronto quando:")`);
-  process.exit(2);
+  // Verificar se o corpo contém a seção obrigatória
+  // Aceita o cabeçalho canônico (com os parênteses literais, ver commands/issue.md)
+  // e também as formas "Pronto quando" (cabeçalho ## ou ###, negrito ou linha).
+  const temCriterio = RE_CRITERIO.test(issueBody) || RE_PRONTO_QUANDO.test(issueBody);
+  if (!temCriterio) {
+    console.error(`RECUSADO: a Issue #${n} nao tem criterio de pronto ("## Critério de pronto (falsificável)" ou "Pronto quando:")`);
+    console.error(`Se o usuário decidiu não fazer: node scripts/fechar-issue.cjs ${n} --cancelada --motivo "<por quê>"`);
+    process.exit(2);
+  }
 }
 
 // Montar corpo do comentário
-const corpo = `${MARCADOR}
+const corpo = cancelada ? `Cancelada, sem correção. Motivo: ${motivo.trim()}\n` : `${MARCADOR}
 
 \`\`\`
 ${comando}
@@ -198,7 +221,7 @@ try {
   }
 
   // Se comment foi 0, fechar a Issue
-  const closeResult = executar('gh', ['issue', 'close', n], {
+  const closeResult = executar('gh', ['issue', 'close', n, ...(cancelada ? ['--reason', 'not planned'] : [])], {
     stdio: ['pipe', 'pipe', 'pipe']
   });
 
