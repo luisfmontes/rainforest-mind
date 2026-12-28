@@ -1564,7 +1564,8 @@ function verificarComandoGh(segmento, subcomandos, cwdSegmento, textoDoComando =
       `BLOQUEADO pelo gate de fechamento de Issue do rainforest-mind.\n\n` +
       `Razão: 'gh api' mergeando PR ou fechando Issue passa por fora da checagem de evidência.\n\n` +
       `Use 'gh pr merge <n>' (o gate confere a descrição) ou\n` +
-      `  node scripts/fechar-issue.cjs <número> --comando "<seu-comando>" --saida "<texto colado>"\n`
+      `  node scripts/fechar-issue.cjs <número> --comando "<seu-comando>" --saida "<texto colado>"\n` +
+      `  node scripts/fechar-issue.cjs <número> --cancelada --motivo "<por quê>" (Issue que o usuário decidiu não fazer)\n`
     );
   }
   // Caso (a): `gh issue close <n>` → exit 2
@@ -1574,7 +1575,9 @@ function verificarComandoGh(segmento, subcomandos, cwdSegmento, textoDoComando =
       `Razão: 'gh issue close' direto não registra a evidência de pronto.\n\n` +
       `Use:\n` +
       `  node scripts/fechar-issue.cjs <número> --comando "<seu-comando>" --saida "<texto colado>" ou --saida-arquivo <caminho dentro do repo>\n\n` +
-      `O script registra o comentário com a evidência antes de fechar.\n`
+      `O script registra o comentário com a evidência antes de fechar.\n\n` +
+      `Issue que o usuário decidiu não fazer (fecha como "not planned", sem critério de pronto):\n` +
+      `  node scripts/fechar-issue.cjs <número> --cancelada --motivo "<por quê>"\n`
     );
   }
 

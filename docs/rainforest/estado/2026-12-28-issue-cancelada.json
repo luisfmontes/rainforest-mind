@@ -1,0 +1,20 @@
+{
+  "slug": "2026-12-28-issue-cancelada",
+  "titulo": "fluxo/issue-cancelada",
+  "criado_em": "2026-12-28",
+  "leve": {
+    "motivo": "Fechar Issue cancelada sem inventar criterio de pronto: opcao nova no fechar-issue.cjs, com bateria e mutacao",
+    "data": "2026-12-28"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a5539282ffdefc09b",
+        "veredito": "ok",
+        "em": "2026-12-28",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a5539282ffdefc09b.jsonl"
+      }
+    ]
+  }
+}
