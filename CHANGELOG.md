@@ -14,7 +14,7 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
 O território não casa mais por arquivo que o git ignora, nem cobra configuração para fonte de outra linguagem.
 
-- **Cache e anexo não contam.** A detecção por extensão varria o disco: um fonte guardado pelo editor em `.vscode/`, ou um anexo baixado numa pasta ignorada, bastava para um projeto que nada tem de Protheus ser tratado como Protheus. Agora só contam os arquivos versionados e os novos que o `.gitignore` não cobre. Fora de repositório git, nada muda.
+- **Cache e anexo não contam.** A detecção por extensão varria o disco: um fonte guardado pelo editor em `.vscode/`, ou um anexo baixado numa pasta ignorada, bastava para um projeto que nada tem de Protheus ser tratado como Protheus. Agora só contam os arquivos versionados e os novos que o `.gitignore` não cobre, inclusive os de submódulo e de clone aninhado. Fora de repositório git, nada muda.
 - **Fonte de outra linguagem não para o `verificar`.** Num repositório que só tem um exemplo ADVPL, conferir um `.py` saía com erro pedindo a variável do lint. Comando do território que declara `extensoes` agora só aparece, e só cobra a variável, para fonte com uma delas.
 
 ## 2.46.0 — 2026-12-27

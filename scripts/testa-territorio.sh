@@ -215,6 +215,36 @@ echo x > "$RC/.vscode/solto.abc"
 out=$(T estagio revisar --raiz "$RC" 2>&1); rc=$?
 [ $rc = 0 ] && [ "$out" = "sem territorio" ]
 caso "repositorio que so tem arquivo ignorado nao casa" $?
+mkdir -p "$RG/app/.vscode"; rm -f "$RG/.vscode/forcado.abc"
+git -C "$RG" rm -q --cached .vscode/forcado.abc; echo x > "$RG/app/.vscode/solto.abc"
+out=$(T estagio revisar --raiz "$RG/app" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "subpasta que so tem arquivo ignorado nao casa" $?
+
+# --- submodulo e clone aninhado: o ls-files de fora devolve so a pasta
+G() { git -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null -c protocol.file.allow=always "$@"; }
+LIBG="$TMP/lib-git"; mkdir -p "$LIBG/p1/p2/p3/p4/p5"; git -C "$LIBG" init -q
+echo x > "$LIBG/p1/p2/p3/p4/a.abc"; G -C "$LIBG" add -A; G -C "$LIBG" commit -qm base
+RSUB="$TMP/com-submodulo"; mkdir -p "$RSUB"; git -C "$RSUB" init -q; echo x > "$RSUB/LEIAME.txt"
+G -C "$RSUB" submodule --quiet add "$LIBG" src 2>/dev/null; G -C "$RSUB" add -A; G -C "$RSUB" commit -qm sub
+[ -n "$(git -C "$RSUB" ls-files --stage src | grep '^160000 ')" ]; montou=$?
+out=$(T estagio revisar --raiz "$RSUB" 2>&1); rc=$?
+[ $montou = 0 ] && [ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "fonte em submodulo faz casar, ate a 5a pasta" $?
+RW="$TMP/com-clone"; mkdir -p "$RW"; git -C "$RW" init -q; echo x > "$RW/LEIAME.txt"
+G clone -q "$LIBG" "$RW/cliente" 2>/dev/null
+out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
+[ -e "$RW/cliente/.git" ] && [ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "fonte em clone aninhado ainda nao versionado faz casar" $?
+mkdir -p "$RW/x"; mv "$RW/cliente" "$RW/x/cliente"
+out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "clone aninhado conta a profundidade desde a raiz de fora" $?
+rm "$RW/x/cliente/p1/p2/p3/p4/a.abc"; G -C "$RW/x/cliente" rm -q --cached p1/p2/p3/p4/a.abc
+mkdir -p "$RW/x/cliente/.vscode"; echo x > "$RW/x/cliente/.vscode/solto.abc"; echo '.vscode/' > "$RW/x/cliente/.gitignore"
+out=$(T estagio revisar --raiz "$RW" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$out" = "sem territorio" ]
+caso "clone aninhado respeita o proprio .gitignore" $?
 
 echo "total=$total vermelhas:[${vermelhas%,}]"
 [ -z "$vermelhas" ]

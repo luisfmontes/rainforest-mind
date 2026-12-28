@@ -147,29 +147,35 @@ function descobrirCandidatos() {
 
 // O que o git ignora (cache de editor, anexo baixado) não diz que o repositório é do território.
 // Os versionados respondem quase sempre; os novos só são listados quando eles não bastam.
-// null: não é repositório git, ou a raiz é pasta que o repositório de cima ignora inteira (as duas
-// listas voltam vazias sem dizer nada sobre ela); quem chama varre o disco.
-function temExtensaoNoGit(raiz, extensoes) {
-  const casa = (rel) => {
-    const pastas = rel.split('/').slice(0, -1);
-    return pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p))
-      && extensoes.includes(path.posix.extname(rel).toLowerCase());
-  };
+// Submódulo e clone aninhado saem do `ls-files` só como pasta: a busca entra neles, cada um com o
+// próprio git, na profundidade que resta.
+// null: não é repositório git, ou a raiz é pasta que o repositório de cima ignora; quem chama varre
+// o disco.
+function temExtensaoNoGit(raiz, extensoes, nivel) {
+  const alcanca = (pastas) => nivel + pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p));
   let vazio = true;
-  for (const modo of [['--cached'], ['--others', '--exclude-standard']]) {
+  for (const modo of [['--cached', '--stage'], ['--others', '--exclude-standard']]) {
     const saida = gitDeHook(raiz, ['ls-files', '-z', ...modo]);
     if (saida === null) return null;
-    if (saida.split('\0').some(casa)) return true;
-    if (saida) vazio = false;
+    const aninhados = [];
+    for (const linha of saida.split('\0')) {
+      if (!linha) continue;
+      vazio = false;
+      const rel = modo[0] === '--cached' ? linha.slice(linha.indexOf('\t') + 1) : linha;
+      if (rel.endsWith('/') || (rel !== linha && linha.startsWith('160000 '))) {
+        aninhados.push(rel.split('/').filter(Boolean));
+      } else if (extensoes.includes(path.posix.extname(rel).toLowerCase()) && alcanca(rel.split('/').slice(0, -1))) {
+        return true;
+      }
+    }
+    if (aninhados.some((p) => alcanca(p) && temExtensao(path.join(raiz, ...p), extensoes, nivel + p.length))) return true;
   }
-  if (!vazio) return false;
-  const prefixo = gitDeHook(raiz, ['rev-parse', '--show-prefix']);
-  return prefixo === null || prefixo.trim() ? null : false;
+  return vazio && gitDeHook(raiz, ['check-ignore', '.']) !== null ? null : false;
 }
 
-function temExtensao(raiz, extensoes) {
-  const noGit = temExtensaoNoGit(raiz, extensoes);
-  return noGit === null ? temExtensaoNoDisco(raiz, extensoes, 0) : noGit;
+function temExtensao(raiz, extensoes, nivel = 0) {
+  const noGit = temExtensaoNoGit(raiz, extensoes, nivel);
+  return noGit === null ? temExtensaoNoDisco(raiz, extensoes, nivel) : noGit;
 }
 
 function temExtensaoNoDisco(dir, extensoes, nivel) {

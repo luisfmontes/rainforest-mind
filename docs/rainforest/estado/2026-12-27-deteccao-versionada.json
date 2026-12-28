@@ -5,5 +5,16 @@
   "leve": {
     "motivo": "Hotfix de uma funcao: deteccao do territorio ignora o que o git ignora, com bateria e mutacao",
     "data": "2026-12-27"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ade9d4420521375e1",
+        "veredito": "reprovado",
+        "em": "2026-12-27",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-ade9d4420521375e1.jsonl"
+      }
+    ]
   }
 }
