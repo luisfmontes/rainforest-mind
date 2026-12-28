@@ -21,7 +21,7 @@
     "em": "2026-12-27"
   },
   "executar": {
-    "status": "parcial",
+    "status": "ok",
     "catraca_mutacao": "2026-12-27",
     "tarefas_ok": 15,
     "tarefas": 15,
@@ -57,8 +57,8 @@
       12,
       13
     ],
-    "comando": "bash scripts/testa-repo-conduzido.sh",
-    "saida": "91 ok, 0 falha(s)",
+    "comando": "node hooks/testa-extensao-exclusiva.cjs",
+    "saida": "323 ok, 0 falha(s); mutacoes do conserto em f412a39c vermelhas (319/4 e 322/1); CI do PR 866 4/4 verde",
     "mutacao": [
       {
         "tarefa": 1,
@@ -136,11 +136,7 @@
         "motivo": "documentacao e numero de versao, sem comportamento a inverter"
       }
     ],
-    "reaberturas": 4,
-    "reaberto_por": {
-      "estagio": "revisar",
-      "data": "2026-12-27"
-    }
+    "reaberturas": 4
   },
   "revisar": {
     "status": "reprovado",
