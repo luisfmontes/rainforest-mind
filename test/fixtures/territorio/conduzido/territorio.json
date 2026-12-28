@@ -1,0 +1,66 @@
+{
+  "versao_contrato": 0,
+  "nome": "conduzido",
+  "deteccao": {
+    "extensoes": [
+      ".prw"
+    ],
+    "arquivos": []
+  },
+  "variaveis": [
+    "lint"
+  ],
+  "conducao": {
+    "estado": "local",
+    "docs": "gates-v2",
+    "extensoes_exclusivas": [
+      ".prw",
+      ".prx",
+      ".tlpp",
+      ".ch"
+    ],
+    "escritor": "caixa:escritor"
+  },
+  "estagios": {
+    "executar": {
+      "modo": "soma",
+      "agentes": [
+        {
+          "tipo": "caixa:escritor",
+          "obrigatorio": true,
+          "extensoes": [
+            ".prw",
+            ".prx",
+            ".tlpp",
+            ".ch"
+          ]
+        },
+        {
+          "tipo": "caixa:conferente",
+          "obrigatorio": true,
+          "extensoes": [
+            ".prw",
+            ".prx",
+            ".tlpp",
+            ".ch"
+          ]
+        }
+      ]
+    },
+    "verificar": {
+      "comandos": [
+        {
+          "id": "lint",
+          "comando": "{lint} {arquivo}",
+          "obrigatorio": true,
+          "extensoes": [
+            ".prw",
+            ".prx",
+            ".tlpp",
+            ".ch"
+          ]
+        }
+      ]
+    }
+  }
+}

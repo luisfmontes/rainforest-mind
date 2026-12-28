@@ -25,7 +25,8 @@
  * **versionado**, ao lado do design e do plano — ver o comentário de `DIR_ESTADO`.
  *
  * Uso:
- *   node scripts/estado.cjs iniciar  --slug <slug> [--titulo "..."]
+ *   node scripts/estado.cjs iniciar  --slug <slug> [--titulo "..."] [--pasta <cliente>]
+ *                                    (--pasta só em repositório conduzido; `.` é a raiz)
  *   node scripts/estado.cjs ler      --slug <slug>
  *   node scripts/estado.cjs deixado  --slug <slug>
  *   node scripts/estado.cjs destinar --slug <slug> --estagio <e> --json '{"destinos":[...]}'
@@ -65,7 +66,7 @@ const { caminhoExecutavel, executar } = require(path.join(__dirname, '..', 'hook
 // Trava por lock de PID (defeitos A/B fechados em 2026-08-23), ja usada por
 // scripts/ideias.cjs e scripts/divergencias.cjs — o `veredito` reusa em vez
 // de inventar uma terceira copia.
-const { caminhoDoc } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
+const { caminhoDoc, destinoDentro } = require(path.join(__dirname, '..', 'hooks', 'lib', 'pastas-docs.cjs'));
 const { Trava, sleepSync } = require(path.join(__dirname, '..', 'hooks', 'lib', 'trava-jsonl.cjs'));
 // D12 — Tarefa 16: leitura do transcrito real do revisor (slug do primeiro
 // prompt, ultima mensagem de texto do assistente). Require DURO, nao
@@ -77,7 +78,7 @@ const { extrairUltimaLinha, validarVocabulario } = require(path.join(__dirname, 
 // Leitor do caminho leve (D6, D7): o predicado de "só leve", o casamento de branch e o
 // mapa do trilho protheus moram lá, uma cópia só, para o leitor do hook e o gravador
 // daqui não divergirem.
-const { soLeve, casaComBranch, caminhoMapaProtheus, detectarTrilho } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
+const { soLeve, casaComBranch, caminhoMapaProtheus, detectarTrilho, pastasDePlans } = require(path.join(__dirname, '..', 'hooks', 'lib', 'caminho-leve.cjs'));
 // Defensivo, igual ao require de config.cjs mais abaixo: plugin antigo ou
 // cópia parcial não pode derrubar o script inteiro por um efeito colateral
 // best-effort. Sem o ledger, carimbarFluxo vira no-op.
@@ -2022,6 +2023,308 @@ function checkoutPrincipalForaDaPadrao(raiz) {
   }
 }
 
+// ------------------------------------ iniciar em repositório conduzido (D1, D3, D7, D11, D13)
+//
+// `conducao.cjs` e `gates-time.cjs` entram por require tardio: as caixas de bateria copiam este
+// arquivo sem eles, e sem as libs vale o comportamento de repositório não conduzido.
+
+const LINHA_EXCLUDE = '/docs/rainforest/';
+// Numa variável, e não no require: o conferir-caixas cobraria a lib de toda caixa que copia este arquivo.
+const LIB_GATES = path.join(__dirname, 'gates-time.cjs');
+
+function gitNoTopo(cwd, args) {
+  return spawnSync(caminhoExecutavel('git'), args, { cwd, encoding: 'utf8', stdio: 'pipe', windowsHide: true });
+}
+
+// { top, conducao }: o topo do repositório do cwd e o bloco do mapa, ou null quando não é conduzido.
+function conducaoDoCwd(cwd) {
+  const r = gitNoTopo(cwd, ['rev-parse', '--show-toplevel']);
+  const top = r.status === 0 ? r.stdout.trim() : '';
+  const libConducao = path.join(__dirname, '..', 'hooks', 'lib', 'conducao.cjs');
+  if (!top || !fs.existsSync(libConducao) || !fs.existsSync(LIB_GATES)) return { top, conducao: null };
+  try {
+    return { top, conducao: require(libConducao).conducaoDe(top) };
+  } catch (_) {
+    return { top, conducao: null };
+  }
+}
+
+function recusarIniciar(...linhas) {
+  for (const linha of linhas) console.error(linha);
+  process.exit(2);
+}
+
+// Pasta, branch e exclude saem do topo do git; o estado e o .gates.json, de RAIZ. Rodado de uma
+// subpasta, ou com a raiz apontando para outro checkout, cada um iria para um lugar.
+function exigirRaizNoTopo(top) {
+  const real = (p) => fs.realpathSync.native(path.resolve(p));
+  if (path.relative(real(top), real(RAIZ)) === '') return;
+  recusarIniciar(
+    `RECUSADO: o estado iria para ${RAIZ}, que não é a raiz deste repositório.`,
+    `Rode o iniciar de dentro de ${top}, sem RFM_ESTADO_ROOT nem CLAUDE_PROJECT_DIR apontando para outro lugar.`
+  );
+}
+
+// O estado é local: nascido na branch padrão, não acompanharia um worktree criado depois.
+function exigirBranchDeTrabalho(top, slug) {
+  const r = gitNoTopo(top, ['symbolic-ref', '-q', '--short', 'HEAD']);
+  const branch = r.status === 0 ? r.stdout.trim() : '';
+  if (branch && branch !== branchPadrao(top)) return branch;
+  recusarIniciar(
+    `RECUSADO: ${branch ? `este checkout está na branch padrão '${branch}'` : 'este checkout está com HEAD solto'}.`,
+    'O estado do fluxo conduzido é local e não acompanharia um worktree criado depois. Crie o worktree e rode o iniciar de dentro dele:',
+    `git worktree add .claude/worktrees/${slug} -b fluxo/${slug}`
+  );
+}
+
+function ehPasta(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+// Pasta do cliente (D11): '' é a raiz. Vem de --pasta ou do único docs/plans do repositório.
+function pastaDoCliente(top, slug, pedida) {
+  let pasta;
+  if (pedida === null) {
+    const candidatas = [path.join(top, 'docs', 'plans'), ...pastasDePlans(top)]
+      .filter(ehPasta)
+      .map((d) => path.relative(top, path.dirname(path.dirname(d))).split(path.sep).join('/'));
+    if (candidatas.length !== 1) {
+      recusarIniciar(
+        `RECUSADO: ${candidatas.length} pastas docs/plans neste repositório: diga qual com --pasta <cliente> ('.' é a raiz).`,
+        ...candidatas.map((c) => `  --pasta ${c || '.'}`)
+      );
+    }
+    [pasta] = candidatas;
+  } else {
+    if (path.isAbsolute(pedida) || /^([A-Za-z]:|\/)/.test(pedida) || pedida.includes('\\') || pedida.split('/').includes('..')) {
+      recusarIniciar(`RECUSADO: --pasta ${JSON.stringify(pedida)} tem de ser relativa à raiz, com '/' e sem '..'.`);
+    }
+    pasta = pedida.split('/').filter((s) => s && s !== '.').join('/');
+    if (!ehPasta(path.join(top, pasta, 'docs', 'plans'))) {
+      recusarIniciar(`RECUSADO: --pasta ${JSON.stringify(pedida)} não tem docs/plans em ${top}.`);
+    }
+  }
+  const gates = `${pasta ? `${pasta}/` : ''}docs/plans/${slug}.gates.json`;
+  try {
+    destinoDentro(top, gates);
+  } catch (e) {
+    if (!e.recusa) throw e;
+    recusarIniciar(`RECUSADO: ${e.message}`);
+  }
+  return { pasta, gates };
+}
+
+// Design já aprovado no `.gates.json` do git: o fluxo começou em outra máquina, e o estado, que é
+// local, não veio (D8). O iniciar recria o estado e não toca no arquivo do time.
+function designAprovadoNoTime(rel) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(RAIZ, rel), 'utf8')).design.status === 'aprovado';
+  } catch {
+    return false; // ausente: segue; ilegível: o gates-time recusa sem tocar no arquivo
+  }
+}
+
+// Grava o estado e o gate `design: pendente`. Se o escritor de gates falhar, desfaz o que este
+// comando criou e sai com o exit e a mensagem dele.
+function gravarConduzido(slug, estado, gates) {
+  const alvoEstado = caminho(slug);
+  const alvoGates = path.join(RAIZ, gates);
+  const estadoAntes = fs.existsSync(alvoEstado) ? fs.readFileSync(alvoEstado) : null;
+  const gatesExistia = fs.existsSync(alvoGates);
+  // Da mais funda para a mais rasa: só as que ainda não existem.
+  const pastasNovas = [DIR_ESTADO, path.dirname(DIR_ESTADO), path.dirname(path.dirname(DIR_ESTADO))]
+    .filter((d) => !fs.existsSync(d));
+  gravar(slug, estado);
+  let r;
+  try {
+    r = require(LIB_GATES).gravar({ raiz: RAIZ, slug, gate: 'design', status: 'pendente' });
+  } catch (e) {
+    r = { status: 3, mensagem: `gates-time falhou: ${e.message}` };
+  }
+  if (r.status === 0) return r.mensagem;
+  if (estadoAntes === null) fs.rmSync(alvoEstado, { force: true });
+  else fs.writeFileSync(alvoEstado, estadoAntes);
+  if (!gatesExistia) fs.rmSync(alvoGates, { force: true });
+  for (const d of pastasNovas) {
+    try {
+      fs.rmdirSync(d);
+    } catch {
+      break; // tem conteúdo de outro: fica
+    }
+  }
+  console.error(r.mensagem);
+  process.exit(r.status);
+}
+
+// `/docs/rainforest/` no info/exclude do git common dir (vale em todos os worktrees do clone e
+// não aparece no diff). Idempotente; o que já havia no arquivo fica como estava.
+function garantirExclude(top) {
+  try {
+    const r = gitNoTopo(top, ['rev-parse', '--git-common-dir']);
+    if (r.status !== 0) throw new Error((r.stderr || '').trim() || 'git rev-parse --git-common-dir falhou');
+    const arq = path.resolve(top, r.stdout.trim(), 'info', 'exclude');
+    fs.mkdirSync(path.dirname(arq), { recursive: true });
+    const texto = fs.existsSync(arq) ? fs.readFileSync(arq, 'utf8') : '';
+    if (texto.split(/\r?\n/).includes(LINHA_EXCLUDE)) {
+      console.log(`exclude: a linha ${LINHA_EXCLUDE} ja estava em ${arq}`);
+      return;
+    }
+    const eol = texto.includes('\r\n') ? '\r\n' : '\n';
+    const quebra = texto && !texto.endsWith('\n') ? eol : '';
+    fs.appendFileSync(arq, `${quebra}${LINHA_EXCLUDE}${eol}`);
+    console.log(`exclude: linha ${LINHA_EXCLUDE} gravada em ${arq}`);
+  } catch (e) {
+    console.error(`AVISO: nao gravei ${LINHA_EXCLUDE} no info/exclude (${e.message}). Acrescente a linha a mao.`);
+  }
+}
+
+// ------------------------------------ marcar em repositório conduzido (D4, D10, D13, D14, D20)
+//
+// Mesmo require tardio do gates-time. Lib ausente num fluxo conduzido recusa: calado, o estágio
+// fecharia sem o gate.
+
+const LIB_PLANO_TIME = path.join(__dirname, 'plano-time.cjs');
+
+function recusarMarcar(status, mensagem) {
+  console.error(mensagem);
+  process.exit(status);
+}
+
+function libDoTime(arquivo) {
+  if (!fs.existsSync(arquivo)) {
+    recusarMarcar(2, `RECUSADO: fluxo conduzido sem ${path.basename(arquivo)} em ${path.dirname(arquivo)}: o estágio não fecha sem ele.`);
+  }
+  try {
+    return require(arquivo);
+  } catch (e) {
+    return recusarMarcar(3, `RECUSADO: ${path.basename(arquivo)} não carregou: ${e.message}`);
+  }
+}
+
+// O `-plan.md` do time tem de ser o gerado do plano de máquina (D10).
+function conferirPlanoDoTime(slug, estagio) {
+  if (estagio !== 'plano' && estagio !== 'fechar') return;
+  const r = libDoTime(LIB_PLANO_TIME).conferir({ slug, raiz: RAIZ });
+  if (r.status !== 0) recusarMarcar(r.status, r.mensagem);
+}
+
+function exigirVerifyAprovado(slug) {
+  let status = 'ausente';
+  let alvo = `${slug}.gates.json`;
+  try {
+    alvo = caminhoDoc('gates', slug, { raiz: RAIZ });
+    const gates = JSON.parse(fs.readFileSync(path.join(RAIZ, alvo), 'utf8'));
+    if (gates && gates.verify) status = gates.verify.status;
+  } catch (_) {
+    // arquivo ausente ou ilegível conta como não aprovado
+  }
+  if (status !== 'aprovado') {
+    recusarMarcar(2, `RECUSADO: 'fechar' exige o gate verify aprovado em ${alvo} (está: ${status}).`);
+  }
+}
+
+// Gate do código vale para o código em que foi gravado, seja o `verify` do dev, seja o de máquina.
+// Refazer revisar e verificar sem reabrir não tira nenhum, então o fechar compara o commit de cada
+// um com o alvo. O commit mora no registro local da condução: sem ele (outra máquina) não dá para
+// comparar, e o gate se refaz.
+function exigirGatesDoCodigoAtual(slug, estado, alvo) {
+  let gates = [];
+  try {
+    gates = libDoTime(LIB_GATES).commitsDosGates({ raiz: RAIZ, slug });
+  } catch (e) {
+    recusarMarcar(2, `RECUSADO: não deu para ler em que commit os gates foram gravados: ${e.mensagem || e.message}`);
+  }
+  const mudouDesde = new Map();
+  const linhas = [];
+  for (const { gate, head } of gates) {
+    if (!head || gitNoTopo(RAIZ, ['cat-file', '-e', `${head}^{commit}`]).status !== 0) {
+      linhas.push(`  ${gate}: sem commit gravado nesta máquina`);
+      continue;
+    }
+    if (!mudouDesde.has(head)) mudouDesde.set(head, arquivosDeCodigoDesde(head, slug, estado, alvo));
+    const mudou = mudouDesde.get(head);
+    if (mudou.length) linhas.push(`  ${gate}: código alterado depois dele: ${mudou.join(', ')}`);
+  }
+  if (!linhas.length) return;
+  recusarMarcar(2, [
+    "RECUSADO: 'fechar' com gate que não fala do código atual:",
+    ...linhas,
+    "Refaça cada um sobre o código commitado e grave de novo com o gates-time.cjs. O 'verify' leva a nova frase do dev; o 'spec_review' sai do marcar do 'revisar'.",
+  ].join('\n'));
+}
+
+// Recusas do design, do revisar e do fechar, e o gate que o estágio grava (null quando não grava).
+function pedidoDeGate(slug, estagio, estado, extra) {
+  if (estagio === 'fechar') exigirVerifyAprovado(slug);
+  if (!['design', 'plano', 'revisar'].includes(estagio)) return null;
+  libDoTime(LIB_GATES);
+  if (estagio === 'plano') {
+    return { gate: 'plan', status: 'ok', json: { file: caminhoDoc('plano-time', slug, { raiz: RAIZ }) } };
+  }
+  if (estagio === 'revisar') {
+    const vereditos = (estado.revisar && estado.revisar.vereditos) || [];
+    const ultimo = vereditos.filter((v) => v.veredito === 'ok').pop();
+    if (!ultimo || typeof ultimo.agente !== 'string' || !ultimo.agente.trim()) {
+      recusarMarcar(2, "RECUSADO: 'revisar' em fluxo conduzido exige um veredito ok com agente gravado: é ele que assina o spec_review. Rode 'exigir --estagio revisar' e despache o revisor.");
+    }
+    return { gate: 'spec_review', status: 'ok', json: { agente: ultimo.agente } };
+  }
+  // Retomada em outra máquina: a aprovação que vale é a que veio no git, com quem a deu.
+  if (estado.conducao.retomada && designAprovadoNoTime(caminhoDoc('gates', slug, { raiz: RAIZ }))) {
+    console.log('design: fica a aprovação que veio no git; o gate não foi regravado.');
+    return null;
+  }
+  const decisao = ehObjetoSimples(extra.decisao) ? extra.decisao : {};
+  const vazio = (v) => typeof v !== 'string' || !v.trim();
+  const faltam = [
+    ...(vazio(extra.ok) ? ['ok'] : []),
+    ...['escolha', 'alternativa_descartada', 'motivo', 'quem'].filter((k) => vazio(decisao[k])).map((k) => `decisao.${k}`),
+  ];
+  if (faltam.length) {
+    recusarMarcar(2, `RECUSADO: 'design' aprovado em fluxo conduzido exige no --json: ${faltam.join(', ')} (texto não vazio; 'ok' é a frase literal do dev).`);
+  }
+  const json = extra.doc === undefined ? { decisao } : { doc: extra.doc, decisao };
+  return { gate: 'design', status: 'aprovado', ok: extra.ok, json };
+}
+
+function chamarGatesDoTime(funcao, pedido) {
+  let r;
+  try {
+    r = libDoTime(LIB_GATES)[funcao]({ raiz: RAIZ, ...pedido });
+  } catch (e) {
+    r = { status: 3, mensagem: `gates-time falhou: ${e.message}` };
+  }
+  if (r.status !== 0) recusarMarcar(r.status, r.mensagem);
+  if (r.mensagem) console.log(r.mensagem);
+}
+
+const gravarGateDoTime = (slug, pedido) => chamarGatesDoTime('gravar', { slug, ...pedido });
+
+// Reaberto o 'executar', o código vai mudar: o que o dev e as máquinas aprovaram era o código
+// antigo. O `verify` só mora no .gates.json, e sem isto o 'fechar' passaria com ele.
+const invalidarGatesDoTime = (slug) => chamarGatesDoTime('invalidar', { slug });
+
+// Item do mapa com `extensoes` (D13) só é cobrado quando a demanda traz arquivo com uma delas.
+// Sem como listar a demanda (null), cobra.
+function itensDaDemanda(itens, raiz) {
+  if (!itens.some((i) => i.extensoes)) return itens;
+  let arquivos = null;
+  if (fs.existsSync(LIB_GATES)) {
+    try {
+      arquivos = require(LIB_GATES).arquivosDaDemanda(raiz);
+    } catch (_) {
+      arquivos = null;
+    }
+  }
+  if (arquivos === null) return itens;
+  const presentes = new Set(arquivos.map((a) => path.extname(a).toLowerCase()));
+  return itens.filter((i) => !i.extensoes || i.extensoes.some((x) => presentes.has(String(x).toLowerCase())));
+}
+
 // -------------------------------------------- carimbo de veredito por tarefa (D8)
 //
 // O `plan_state.mjs` de um plugin de terceiro carimba cada veredito por
@@ -2419,7 +2722,7 @@ function regenerarPainel(slug) {
 // de qualquer gravacao. Flags globais (que se aplicam a multiplos subcomandos)
 // nao sao repetidas — estao listadas uma vez como aceitas universalmente.
 const FLAGS_POR_SUBCOMANDO = {
-  iniciar: ['slug', 'titulo'],
+  iniciar: ['slug', 'titulo', 'pasta'],
   ler: ['slug'],
   deixado: ['slug'],
   destinar: ['slug', 'estagio', 'json'],
@@ -2742,19 +3045,58 @@ function main() {
       console.error(`Clone dedicado a uma frente? Desligue a trava em .rainforest/config.json: "principal-livre": true`);
       process.exit(2);
     }
+    const { top, conducao } = conducaoDoCwd(process.cwd());
     // S7 (revisao-bimestral-dez, D11): repo do trilho protheus nao abre fluxo do rainforest.
-    if (repoDoTrilhoProtheus(process.cwd())) {
+    // Nao vale quando o mapa conduz o repositorio (D1).
+    if (!conducao && repoDoTrilhoProtheus(process.cwd())) {
       console.error('RECUSADO: este repositório segue o trilho protheus (docs/plans/*.gates.json, sem docs/rainforest/estado/).');
       console.error('Abra o trabalho pelo plugin protheus (/protheus:trabalhar), não pelo fluxo do rainforest.');
       console.error('Se este repositório também usa o fluxo do rainforest, crie docs/rainforest/estado/ e rode de novo.');
       process.exit(2);
     }
+    const temPasta = process.argv.includes('--pasta');
+    const pedida = arg('pasta', false);
+    if (temPasta && (pedida === null || !pedida.trim() || pedida.startsWith('--'))) {
+      recusarIniciar('RECUSADO: --pasta pede a pasta do cliente.');
+    }
+    if (temPasta && !conducao) {
+      recusarIniciar('RECUSADO: --pasta so vale em repositorio conduzido, e este nao e.');
+    }
     const e = novo(slug, arg('titulo', false));
     if (existente) e.leve = existente.leve;
-    gravar(slug, e);
+    let gates = null;
+    if (conducao) {
+      exigirRaizNoTopo(top);
+      const branch = exigirBranchDeTrabalho(top, slug);
+      const destino = pastaDoCliente(top, slug, pedida);
+      e.conducao = {
+        territorio: conducao.nome,
+        pasta: destino.pasta,
+        branch,
+        docs: conducao.docs,
+        extensoes_exclusivas: conducao.extensoes_exclusivas,
+        escritor: conducao.escritor,
+      };
+      if (designAprovadoNoTime(destino.gates)) {
+        e.conducao.retomada = true;
+        gravar(slug, e);
+        gates = `retomada: ${destino.gates} ja tem o design aprovado e fica como esta.\n`
+          + 'O que era local nao veio: rode o varrer.cjs, marque o design com o documento do git (a aprovacao dele ja vale) e escreva o plano de novo.';
+      } else {
+        gates = gravarConduzido(slug, e, destino.gates);
+      }
+    } else {
+      gravar(slug, e);
+    }
+    if (conducao) garantirExclude(top);
     console.log(`iniciado: ${caminho(slug)}`);
-    console.log('commite este arquivo junto com o trabalho — e por ele que outra');
-    console.log('sessao, ou outro dev, retoma de onde parou.');
+    if (conducao) {
+      console.log('o estado e local: docs/rainforest/ fica fora do git deste repositorio, nao o commite.');
+      console.log(gates);
+    } else {
+      console.log('commite este arquivo junto com o trabalho — e por ele que outra');
+      console.log('sessao, ou outro dev, retoma de onde parou.');
+    }
     console.log(`proximo: ${proximo(e)}`);
     carimbarFluxo({ slug, estagio: 'design', aberto: proximo(e) });
     return;
@@ -3385,6 +3727,8 @@ function main() {
         process.exit(2);
       }
     }
+    // Gate do time que este fechamento grava: decidido junto das recusas, gravado antes do estado.
+    let gateDoTime = null;
     // Depois do `--json`, porque o `revisar` tira `base` e `head` de lá; e antes
     // do `gravar`, porque estado que já foi para o disco não desfecha.
     if (status === (FECHADO[estagio] || 'ok')) {
@@ -3416,6 +3760,7 @@ function main() {
       if (refCodigo && !refCodigo.head && estagio === 'fechar') {
         console.error("aviso: 'verificar' sem HEAD gravado (estado antigo, ou verificar com --raiz): não dá para conferir se o código mudou depois dele.");
       }
+      let alvoDoCodigo = 'HEAD';
       if (refCodigo && refCodigo.head) {
         // #714: no `fechar`, o alvo pode ser a ponta do PR mergeado (branch nova da padrão).
         let alvo = 'HEAD';
@@ -3426,6 +3771,7 @@ function main() {
             process.exit(69);
           }
           alvo = alvoFechar;
+          alvoDoCodigo = alvo;
         }
         const recusa = recusaCodigoDepois(slug, estado, refCodigo.head, refCodigo.quem, estagio, alvo);
         if (recusa) {
@@ -3437,6 +3783,10 @@ function main() {
           console.error(recusa + dica);
           process.exit(2);
         }
+      }
+      if (estagio === 'fechar' && estado.conducao) {
+        exigirVerifyAprovado(slug);
+        exigirGatesDoCodigoAtual(slug, estado, alvoDoCodigo);
       }
       // Contrato de veredito (D3, D6 — Tarefa 5): 'ok' so fecha 'revisar' se
       // a janela armada pelo ultimo 'exigir --estagio revisar' existir e for
@@ -3558,6 +3908,8 @@ function main() {
         ...estado,
         [estagio]: { ...(estado[estagio] || {}), ...extra },
       };
+      if (estado.conducao) conferirPlanoDoTime(slug, estagio);
+      if (estado.conducao) gateDoTime = pedidoDeGate(slug, estagio, estado, extra);
       const recusa = conferirFechamento(estagio, slug, extra, estadoComExtra);
       if (recusa) {
         console.error(recusa);
@@ -3583,7 +3935,7 @@ function main() {
           return lista('comandos').some((c) => c.id === item.id && typeof c.comando === 'string' && c.comando
             && typeof c.saida === 'string' && c.saida && typeof c.exit === 'number');
         };
-        const exigiveis = itens.filter((i) => i.classe !== 'skill' && !(i.classe === 'mcp' && i.quem === 'agente'));
+        const exigiveis = itensDaDemanda(itens.filter((i) => i.classe !== 'skill' && !(i.classe === 'mcp' && i.quem === 'agente')), raizCodigo || RAIZ);
         const obrigatoriosSemEvidencia = exigiveis.filter((i) => i.obrigatorio && !temEvidencia(i)).map((i) => i.id);
         if (obrigatoriosSemEvidencia.length) { console.error(`RECUSADO: item obrigatorio do territorio sem evidencia: ${obrigatoriosSemEvidencia.join(', ')}`); process.exit(2); }
         for (const i of exigiveis) {
@@ -3672,6 +4024,10 @@ function main() {
       delete blocoNovo.tentativas;
       delete blocoNovo.liberado_em;
     }
+    if (gateDoTime) gravarGateDoTime(slug, gateDoTime);
+    // A aprovação do git vale uma vez: design aprovado de novo depois disto leva a frase do dev.
+    if (estado.conducao && estagio === 'design' && status === 'aprovado') delete estado.conducao.retomada;
+    if (estado.conducao && status === 'reprovado' && EXECUCAO.includes(estagio)) invalidarGatesDoTime(slug);
     estado[estagio] = blocoNovo;
     if (avisoPendencias) console.error(avisoPendencias);
     gravar(slug, estado);
@@ -3764,6 +4120,7 @@ function main() {
     for (const e of ['revisar', 'verificar', 'fechar']) if (estado[e]) estado[e] = { ...estado[e], status: 'pendente', em: hoje() };
     const reaberturas = Array.isArray(estado.reaberturas) ? estado.reaberturas : [];
     estado.reaberturas = [...reaberturas, { em: hoje(), de, motivo: motivo.trim() }];
+    if (estado.conducao) invalidarGatesDoTime(slug);
     gravar(slug, estado);
     console.log(`reaberto: executar (de ${de})`);
     const p = proximo(estado);
@@ -3771,7 +4128,7 @@ function main() {
     return;
   }
 
-  console.error('uso: iniciar | ler | deixado | destinar | pendencia | marcar | proximo | exigir | liberar | listar | concluido | veredito | registrar-flake | liberar-teto | decidir | decididos | reabrir');
+  console.error('uso: iniciar [--pasta <cliente>] | ler | deixado | destinar | pendencia | marcar | proximo | exigir | liberar | listar | concluido | veredito | registrar-flake | liberar-teto | decidir | decididos | reabrir');
   process.exit(1);
   };
   return TRAVA_NO_COMANDO.includes(cmd) ? comTravaDoFluxo(slug, rodarComando) : rodarComando();

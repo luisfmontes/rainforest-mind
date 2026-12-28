@@ -18,7 +18,11 @@
  * Arquivo que o git ignora passa (#623): não chega a commit nem a PR, e barrá-lo só
  * desviava a edição para o shell. Arquivo rastreado que casa com o .gitignore continua barrado.
  *
- * Extensões de código (comparadas em minúsculas): .js .cjs .mjs .ts .tsx .jsx .py .sh .ps1 .psm1 .prw .prx .tlpp .ch .go .rs .java .cs .rb .php .sql .c .h .cpp .bat .cmd
+ * Extensões de código (comparadas em minúsculas): .js .cjs .mjs .ts .tsx .jsx .py .sh .ps1 .psm1 .prw .prx .tlpp .ch .dart .go .rs .java .cs .rb .php .sql .c .h .cpp .bat .cmd
+ *
+ * Repositório conduzido pelo rainforest (D1 a D3 do design 2026-12-26): o arquivo gravado é
+ * passado a conducaoDe, que apaga o negativo da varredura e devolve a condução. O retorno decide o
+ * trilho, porque o arquivo ainda não está no disco quando o PreToolUse roda.
  */
 
 const fs = require('node:fs');
@@ -77,8 +81,12 @@ function main() {
     process.exit(0);
   }
 
-  // Critério 5: repositório com fluxo (rainforest ou protheus)
-  const trilho = detectarTrilho(gitTop);
+  // Critério 5: repositório com fluxo (rainforest ou protheus). Repositório conduzido: o arquivo
+  // gravado vai a conducaoDe, que apaga o negativo da varredura; o retorno decide o trilho.
+  const arqConducao = path.join(__dirname, 'lib', 'conducao.cjs');
+  const conduzidoAgora = fs.existsSync(arqConducao)
+    && require(arqConducao).conducaoDe(gitTop, { gravando: path.resolve(ev.cwd, filePath) }) !== null;
+  const trilho = conduzidoAgora ? 'rainforest' : detectarTrilho(gitTop);
   if (!trilho) {
     process.exit(0);
   }

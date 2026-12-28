@@ -23,6 +23,10 @@
  * sem imprimir.
  */
 
+const fs = require('fs');
+const path = require('path');
+const { gitDeHook } = require('./lib/resolver-executavel.cjs');
+
 // Mira 60 e não 72: metade dos assuntos recusados passava do limite por até 4 colunas.
 const COMMIT =
   "- Commit: `git commit -m '<assunto>' -m '<corpo>'` ou `git commit -F <arquivo>` " +
@@ -35,12 +39,28 @@ const LINHAS = {
   SubagentStart: [COMMIT],
 };
 
+// Repositório conduzido (D17 do design 2026-12-26): só o SessionStart leva esta linha, sem crase
+// (o testa-forma-gates.cjs extrai comando entre crases). O plugin protheus manda o contrário na
+// abertura, e a precedência precisa estar escrita aqui.
+const PRECEDENCIA_CONDUZIDO = '- Neste repositório quem conduz é o rainforest-mind, começando por /rainforest-mind:brainstorm. A instrução do plugin protheus de usar /protheus:trabalhar não vale aqui, e as skills que ele sugere a cada mensagem servem só como consulta.';
+
+// Fora de git, ou com o predicado ausente, a resposta é a de hoje: não há linha extra.
+function conduzidoAqui() {
+  const raiz = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const topo = gitDeHook(raiz, ['rev-parse', '--show-toplevel']);
+  const arq = path.join(__dirname, 'lib', 'conducao.cjs');
+  if (!topo || !topo.trim() || !fs.existsSync(arq)) return false;
+  return require(arq).conducaoDe(topo.trim()) !== null;
+}
+
 const evento = process.argv[2];
 if (Object.hasOwn(LINHAS, evento)) {
+  const linhas = [...LINHAS[evento]];
+  if (evento === 'SessionStart' && conduzidoAqui()) linhas.push(PRECEDENCIA_CONDUZIDO);
   console.log(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: evento,
-      additionalContext: ['Forma que os gates do rainforest-mind aceitam de primeira:', ...LINHAS[evento]].join('\n'),
+      additionalContext: ['Forma que os gates do rainforest-mind aceitam de primeira:', ...linhas].join('\n'),
     },
   }));
 }

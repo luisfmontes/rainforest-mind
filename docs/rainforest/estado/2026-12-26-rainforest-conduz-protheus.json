@@ -1,0 +1,315 @@
+{
+  "slug": "2026-12-26-rainforest-conduz-protheus",
+  "titulo": "Rainforest conduz repositório Protheus",
+  "criado_em": "2026-12-26",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-26-rainforest-conduz-protheus.md",
+    "em": "2026-12-27"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-26-rainforest-conduz-protheus.md",
+    "tarefas": 15,
+    "paralelas": [
+      1,
+      2
+    ],
+    "em": "2026-12-27"
+  },
+  "executar": {
+    "status": "ok",
+    "catraca_mutacao": "2026-12-27",
+    "tarefas_ok": 15,
+    "tarefas": 15,
+    "carimbos": [
+      {
+        "tarefa": 1,
+        "hash_base": "d4dc64e",
+        "iteracao": 1,
+        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d",
+        "ts": "2026-12-27T04:11:03.666Z"
+      },
+      {
+        "tarefa": 2,
+        "hash_base": "d4dc64e",
+        "iteracao": 1,
+        "sessao": "4a3be695-7c37-427b-beaf-0519cd81d11d",
+        "ts": "2026-12-27T04:11:03.666Z"
+      }
+    ],
+    "em": "2026-12-27",
+    "integradas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "comando": "git diff --exit-code --stat b8702c69a7968970103bfbefe0d329cc663cc094 -- hooks/gate-worktree.cjs hooks/testa-gate-worktree.sh hooks/lib/cwd-efetivo.cjs; node hooks/testa-conducao.cjs",
+    "saida": "diff vazio, exit 0; testa-conducao 25 ok, 0 falha(s); 11 baterias tocadas pela retirada da trava em 82e78a7a, todas exit 0",
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-conducao.cjs, caso \"repo sem gates.json nao e conduzido, mesmo com mapa que casa\""
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-pastas-conducao.sh, caso \"estado conduzido com pasta: design no cliente, plano de maquina local\""
+      },
+      {
+        "tarefa": 3,
+        "resultado": "vermelho",
+        "fixture": "testa-trilho-conduzido.cjs, caso \"portaria em conduzido sem fluxo recusa por estagio e cita so o rainforest\""
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-territorio-conducao.sh, caso \"estagio executar em repo conduzido imprime escritor e modelo\""
+      },
+      {
+        "tarefa": 5,
+        "resultado": "vermelho",
+        "fixture": "testa-gates-time.sh, caso \"validador reprova: exit 2 e o gates.json fica byte a byte igual\""
+      },
+      {
+        "tarefa": 6,
+        "resultado": "vermelho",
+        "fixture": "testa-conferir-fluxo-conduzido.sh, caso \"creep isenta gates, plan e evidencias do proprio slug\""
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "a tarefa so escreve a regra; a trava que tinha comportamento a inverter saiu da entrega"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "vermelho",
+        "fixture": "testa-plano-time.sh, caso \"colega editou o -plan.md: conferir sai 2\""
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "testa-iniciar-conduzido.sh, caso \"depois do iniciar, git status nao mostra docs/rainforest\""
+      },
+      {
+        "tarefa": 10,
+        "resultado": "vermelho",
+        "fixture": "testa-marcar-conduzido.sh, caso \"marcar plano ok com -plan.md editado a mao sai 2\""
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "testa-rastro-local.sh, caso \"worktree com rastro nao copiado continua seguro\""
+      },
+      {
+        "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "testa-estado-ignorado-worktree.cjs, caso \"worktree da tarefa sem estado acha o da sessao\""
+      },
+      {
+        "tarefa": 13,
+        "resultado": "n/a",
+        "motivo": "texto de skill, sem comportamento a inverter"
+      },
+      {
+        "tarefa": 14,
+        "resultado": "vermelho",
+        "fixture": "testa-repo-conduzido.sh, caso \"o PR do time so tem design, plano, gates, evidencias e codigo\""
+      },
+      {
+        "tarefa": 15,
+        "resultado": "n/a",
+        "motivo": "documentacao e numero de versao, sem comportamento a inverter"
+      }
+    ],
+    "reaberturas": 5
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "0dade95cbb9354878db080b453f49a76bc5158cf",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-26-rainforest-conduz-protheus.json"
+      ]
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a717f8c93eec43beb",
+        "veredito": "ok",
+        "em": "2026-12-27",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a717f8c93eec43beb.jsonl"
+      }
+    ],
+    "achados": [
+      "[baixa] CHANGELOG.md:21 diz que o fechamento cobra que o agente tenha rodado; o codigo cobra a declaracao dele no --json. Vai no PR de estado depois do merge."
+    ],
+    "faltou": "a trava de extensao mexe no parser que todo repositorio usa; sai desta entrega e fica guardada na branch fluxo/trava-extensao-guardada",
+    "em": "2026-12-27",
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a1f6d65cd2067bdbc",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a1f6d65cd2067bdbc.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aeee29d134f3d441c",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aeee29d134f3d441c.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa758fa31573d1485",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa758fa31573d1485.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acc0b4132fe24b9c2",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-acc0b4132fe24b9c2.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a0eb8da160f3be570",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a0eb8da160f3be570.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a10f104967af89baa",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a10f104967af89baa.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa311b88d54c76986",
+            "veredito": "ok",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa311b88d54c76986.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "ad88a47190a9cba78",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-ad88a47190a9cba78.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acea9f2e18882135b",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-acea9f2e18882135b.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "acc9581e5f7ada299",
+            "veredito": "ok",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-acc9581e5f7ada299.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a433efdaad318662b",
+            "veredito": "ok",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a433efdaad318662b.jsonl"
+          },
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "aa55e2f71ad7e9897",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-aa55e2f71ad7e9897.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a978036d7a87a8dae",
+            "veredito": "reprovado",
+            "em": "2026-12-27",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a978036d7a87a8dae.jsonl"
+          }
+        ]
+      }
+    ],
+    "base": "b8702c69a7968970103bfbefe0d329cc663cc094",
+    "head": "0dade95cbb9354878db080b453f49a76bc5158cf",
+    "rodadas_extra": [
+      {
+        "texto": "pode cara vc ta no comando, pode seguir",
+        "em": "2026-12-27"
+      },
+      {
+        "texto": "ja disse para parar de me perguntar sobre isso",
+        "em": "2026-12-27"
+      }
+    ],
+    "resumo": "retirada da trava conferida; gate-worktree igual a base"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "node hooks/testa-conducao.cjs; bash scripts/testa-pastas-conducao.sh; node hooks/testa-trilho-conduzido.cjs; bash scripts/testa-territorio-conducao.sh; bash scripts/testa-gates-time.sh; bash scripts/testa-conferir-fluxo-conduzido.sh; bash scripts/testa-plano-time.sh; bash scripts/testa-iniciar-conduzido.sh; bash scripts/testa-marcar-conduzido.sh; bash scripts/testa-rastro-local.sh; node hooks/testa-estado-ignorado-worktree.cjs; bash scripts/testa-teto-skills.sh; bash scripts/testa-repo-conduzido.sh; node scripts/conferir-versao.cjs; git diff --exit-code b8702c69 -- hooks/gate-worktree.cjs hooks/testa-gate-worktree.sh hooks/lib/cwd-efetivo.cjs",
+    "saida": "T1 exit 0 25 ok, 0 falha(s); T2 exit 0 47 ok, 0 falha(s); T3 exit 0 15 ok, 0 falha(s); T4 exit 0 35 ok, 0 falha(s); T5 exit 0 456 ok, 0 falha(s); T6 exit 0 resultado: 56 ok, 0 falha(s); T8 exit 0 91 ok, 0 falha(s); T9 exit 0 49 ok, 0 falha(s); T10 exit 0 61 ok, 0 falha(s); T11 exit 0 0 falha(s); T12 exit 0 20 ok, 0 falha(s); T13 exit 0 Resultado: 22 OK, 0 FALHA; T14 exit 0 91 ok, 0 falha(s); T15 exit 0 ok    versao 2.46.0: 41 commit(s) desde o bump 9390239 — tet; T7 exit 0 diff vazio",
+    "sensor_externo": "bash scripts/testa-repo-conduzido.sh",
+    "em": "2026-12-27",
+    "head": "0dade95cbb9354878db080b453f49a76bc5158cf"
+  },
+  "fechar": {
+    "status": "pendente"
+  },
+  "decididos": [
+    {
+      "pergunta": "A trava de extensão exclusiva (D5) fica nesta entrega depois da quinta revisão reprovada?",
+      "escolha": "Sai. O gate-worktree volta à base, D5 e D6 viram regra de despacho e o trabalho fica na branch fluxo/trava-extensao-guardada.",
+      "porque": "Ela mexe no parser que todo repositório usa; cada conserto barrou comando legítimo de quem não usa Protheus.",
+      "estagio": "executar",
+      "em": "2026-12-28T00:27:19.127Z"
+    }
+  ]
+}

@@ -70,6 +70,26 @@ function ehDescartavel(caminho) {
   return DESCARTAVEIS_CAMINHO.some((re) => re.test(caminho));
 }
 
+/**
+ * Rastro do fluxo já copiado ao checkout principal (D8, scripts/rastro-local.cjs).
+ * `require` tardio e só se o arquivo existir: a bateria que copia só este script
+ * não tem o rastro-local.cjs, e então nada conta como copiado.
+ */
+function rastroCopiado(dir, caminho) {
+  const arquivo = path.join(__dirname, "rastro-local.cjs");
+  if (!fs.existsSync(arquivo)) return false;
+  return require(arquivo).rastroCopiado(dir, caminho);
+}
+
+/**
+ * Ignorado que segura o worktree no --remover: o que não é descartável e cujo
+ * rastro do fluxo ainda não está no principal. Rastro já copiado não segura.
+ */
+function seguraWorktree(dir, caminho) {
+  if (rastroCopiado(dir, caminho)) return false;
+  return !ehDescartavel(caminho);
+}
+
 /** Caminho de uma linha do `git status --porcelain`, sem aspas e sem `/` final. */
 function caminhoDoStatus(linha) {
   return linha.slice(3).replace(/^"(.+)"$/, "$1").replace(/\/$/, "");
@@ -94,7 +114,8 @@ function agentesEmVoo(dir) {
   try {
     const ativo = resolver({ cwd: dir });
     if (!ativo || !ativo.slug) return null;
-    const caminho = path.join(dir, "docs", "rainforest", "estado", `${ativo.slug}.json`);
+    // Em repositório conduzido o estado é local e pode morar em outro worktree (`raiz`).
+    const caminho = path.join(ativo.raiz || dir, "docs", "rainforest", "estado", `${ativo.slug}.json`);
     const estado = JSON.parse(fs.readFileSync(caminho, "utf8"));
     const bloco = estado[ativo.estagio];
     const voo = bloco && typeof bloco === "object" && Array.isArray(bloco.em_voo)
@@ -519,7 +540,7 @@ function classificar(dir, fantasmas) {
     const linhas = porcelain
       .split("\n")
       .filter((linha) => linha.length > 0)
-      .filter((linha) => !(linha.startsWith("!! ") && ehDescartavel(caminhoDoStatus(linha))));
+      .filter((linha) => !(linha.startsWith("!! ") && !seguraWorktree(dir, caminhoDoStatus(linha))));
     const ignorados = linhas.filter((linha) => linha.startsWith("!! ")).map(caminhoDoStatus);
     const alteracoes = linhas.length - ignorados.length;
     const nomesIgnorados = ignorados.slice(0, 3).join(", ") + (ignorados.length > 3 ? ` (+${ignorados.length - 3})` : "");
