@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.46.2 — 2026-12-28
+
+A abertura de repositório conduzido não perde mais o aviso de quem conduz.
+
+- **Aviso que sumia com a máquina ocupada.** O hook que diz que o rainforest conduz o repositório, e que a ordem de usar `/protheus:trabalhar` não vale ali, tinha 5 segundos para responder. Abrindo várias sessões, ele passava disso, era cortado calado e ficava só a ordem do outro plugin. Agora tem 30 segundos. As formas de commit, merge e PR que os gates aceitam saem no mesmo aviso e deixam de sumir junto.
+
 ## 2.46.1 — 2026-12-27
 
 O território não casa mais por arquivo que o git ignora, nem cobra configuração para fonte de outra linguagem.

@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-28-forma-gates-timeout",
+  "titulo": "fluxo/forma-gates-timeout",
+  "criado_em": "2026-12-28",
+  "leve": {
+    "motivo": "Tempo de um hook da abertura: forma-gates cortado em 5 s perde a linha de precedencia, com bateria e mutacao",
+    "data": "2026-12-28"
+  }
+}
