@@ -457,7 +457,7 @@ echo "== (x) --cancelada com motivo, corpo SEM critério → comenta e fecha com
 ) >/dev/null 2>&1
 [ $? -eq 0 ] && test_ok "(x) exit 0" || test_fail "(x) exit code"
 grep -q "nenhum cliente usa a rotina" "$SBP/log-x" 2>/dev/null && test_ok "(x) motivo no comentário" || test_fail "(x) motivo"
-grep -q "issues/999920 -f state=closed -f state_reason=not_planned" "$SBP/log-x" 2>/dev/null && test_ok "(x) fecha como not planned" || test_fail "(x) not planned"
+grep -qF "api -X PATCH repos/{owner}/{repo}/issues/999920 -f state=closed -f state_reason=not_planned" "$SBP/log-x" 2>/dev/null && test_ok "(x) fecha como not planned" || test_fail "(x) not planned"
 grep -q "rainforest-evidencia" "$SBP/log-x" 2>/dev/null && test_fail "(x) cancelamento levou o marcador de evidência" || test_ok "(x) sem marcador de evidência"
 
 echo "== (y) --cancelada mal usada → exit 2, sem chamar gh =="
@@ -474,7 +474,7 @@ caso_y "misturada com evidência" --cancelada --motivo "por quê" --comando "ech
 caso_y "--comando sem valor" --cancelada --motivo "por quê" --comando
 caso_y "--saida sem valor" --cancelada --motivo "por quê" --saida
 caso_y "--comando vazio" --cancelada --motivo "por quê" --comando ""
-caso_y "--motivo sem valor no fechamento com evidência" --comando "echo x" --saida "ok" --motivo
+GH_CORPO_COM_CRITERIO=1 caso_y "--motivo sem valor no fechamento com evidência" --comando "echo x" --saida "ok" --motivo
 caso_y "motivo com o marcador de evidência" --cancelada --motivo "colei <!-- rainforest-evidencia --> aqui"
 [ -e "$SBP/log-y" ] && test_fail "(y) chamou o gh" || test_ok "(y) não chamou o gh"
 
