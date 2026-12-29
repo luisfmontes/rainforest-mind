@@ -27,46 +27,65 @@
     "em": "2026-12-28"
   },
   "executar": {
-    "status": "parcial",
-    "em_voo": [
+    "status": "ok",
+    "em": "2026-12-29",
+    "catraca_mutacao": "2026-12-29",
+    "comando": "bash scripts/varrer-baterias.sh --shard i/4 (Ubuntu 26.04, Node 22) e as baterias tocadas no Windows",
+    "saida": "Ubuntu: todas verdes, seis fora por serem so do Windows; Windows: gate-worktree 970 ok, staging-total 608 ok, demais exit 0",
+    "tarefas_ok": 10,
+    "tarefas": 10,
+    "mutacao": [
       {
-        "agente": "executor",
-        "tarefa": "2",
-        "desde": "2026-12-28",
-        "sessao": "d3d49fbb-2855-4ecc-803d-4968b3283666"
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-cwd-efetivo.sh, caso \"cd ~/pasta move o cwd para a casa e fica incerto\""
       },
       {
-        "agente": "executor",
-        "tarefa": "5",
-        "desde": "2026-12-28",
-        "sessao": "d3d49fbb-2855-4ecc-803d-4968b3283666"
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-git-verificacao.sh, caso \"git por caminho absoluto com --no-verify barra\""
       },
       {
-        "agente": "executor",
-        "tarefa": "6",
-        "desde": "2026-12-28",
-        "sessao": "d3d49fbb-2855-4ecc-803d-4968b3283666"
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "o ramo novo so roda fora do Windows; medido no conteiner"
       },
       {
-        "agente": "executor",
-        "tarefa": "7a",
-        "desde": "2026-12-28",
-        "sessao": "d3d49fbb-2855-4ecc-803d-4968b3283666"
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-conta-crontab.cjs, caso \"agendar preserva as linhas que ja estavam\""
       },
       {
-        "agente": "executor",
-        "tarefa": "7b",
-        "desde": "2026-12-28",
-        "sessao": "d3d49fbb-2855-4ecc-803d-4968b3283666"
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "no Windows a mutacao nao muda nada; medido no conteiner"
       },
       {
-        "agente": "executor",
-        "tarefa": "8",
-        "desde": "2026-12-28",
-        "sessao": "d3d49fbb-2855-4ecc-803d-4968b3283666"
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "tarefa so porta bateria"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "tarefa so porta bateria"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "n/a",
+        "motivo": "tarefa so porta bateria"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "testa-varrer-baterias.sh, caso \"linha sem motivo na lista so-windows recusa\""
+      },
+      {
+        "tarefa": 10,
+        "resultado": "n/a",
+        "motivo": "tarefa so de doc"
       }
-    ],
-    "em": "2026-12-28"
+    ]
   },
   "revisar": {
     "status": "pendente"
