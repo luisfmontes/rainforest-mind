@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-29-882-token-da-bridge",
+  "titulo": "conserto/882-token-da-bridge",
+  "criado_em": "2026-12-29",
+  "leve": {
+    "motivo": "Issue 882 fechada em critério: mandar o token no status e achar o clone; um script e a bateria dele",
+    "data": "2026-12-29"
+  }
+}

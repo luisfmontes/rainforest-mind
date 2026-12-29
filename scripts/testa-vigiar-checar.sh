@@ -27,6 +27,7 @@ export USERPROFILE="$LAR"
 export CLAUDE_PROJECT_DIR="$PROJ"
 export WHATSAPP_MCP_DIR="$MCP"
 export WHATSAPP_ACCOUNTS_FILE="$LAR/.whatsapp-mcp/accounts.json"
+unset WHATSAPP_API_AUTH_TOKEN
 
 PIDS=()
 trap 'for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done; rm -rf "$SBP"' EXIT
@@ -72,14 +73,20 @@ EOF
 }
 
 # Bridge falsa: serve hooks/fixtures/vigiar/<fixture> em qualquer caminho,
-# anota cada requisição em $SBP/<nome>.hits. Porta em PORTA_<nome>.
-subir_servidor() { # <fixture> <nome>
+# anota cada requisição em $SBP/<nome>.hits. Porta em PORTA_<nome>. Com token,
+# responde 401 como o requireBearerToken da bridge a quem não o manda.
+subir_servidor() { # <fixture> <nome> [token]
   local fixture="$1" nome="$2" porta=""
-  FIXTURE="$SRC_WIN/hooks/fixtures/vigiar/$fixture" SAIDA_SRV="$SB/$nome" node -e '
+  TOKEN_SRV="${3:-}" FIXTURE="$SRC_WIN/hooks/fixtures/vigiar/$fixture" SAIDA_SRV="$SB/$nome" node -e '
     const http = require("http"), fs = require("fs");
     const corpo = fs.readFileSync(process.env.FIXTURE, "utf8");
     const srv = http.createServer((req, res) => {
       fs.appendFileSync(process.env.SAIDA_SRV + ".hits", req.url + "\n");
+      const token = process.env.TOKEN_SRV;
+      if (token && req.headers.authorization !== "Bearer " + token) {
+        res.writeHead(401, { "Content-Type": "text/plain; charset=utf-8" });
+        return res.end("Unauthorized\n");
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(corpo);
     });
@@ -100,6 +107,9 @@ PORTA_MORTA="$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.
 subir_servidor status-conectada.json conectada
 subir_servidor status-desconectada.json desconectada
 subir_servidor status-conectada.json outra
+TOKEN_BOM="token-certo-da-bateria"
+TOKEN_RUIM="token-errado-da-bateria"
+subir_servidor status-conectada.json protegida "$TOKEN_BOM"
 
 echo "== vigiar-checar: checagem de arme da skill vigiar =="
 
@@ -155,6 +165,68 @@ node -e '
   const errado = Object.keys(esperado).filter((k) => (k === "porta" || k === "conta" || k === "status_url" ? j[k] : norm(j[k])) !== esperado[k]);
   if (errado.length) { console.log("campos errados: " + errado.map((k) => `${k}=${j[k]}`).join(", ")); process.exit(1); }
 ' "$SAIDA" "$SB" "$PORTA_conectada" && log_ok "json com conta, porta, status_url, script, vigiar_md e db" || log_falha "json fora do esperado: $SAIDA"
+
+echo "-- bridge que exige token"
+TOKEN_ENV="$LAR/.whatsapp-mcp/token.env"
+contas "$PORTA_protegida" "$PORTA_outra"
+sem_token_na_saida() {
+  if printf '%s' "$SAIDA" | grep -Eq "$TOKEN_BOM|$TOKEN_RUIM"; then log_falha "$1: o token saiu: $SAIDA"
+  else log_ok "$1: token fora da saída"; fi
+}
+recusa_por_autenticacao() { # <nome> <detalhe>
+  checar "$1 recusa" 2 pessoal
+  contem "$1: fala em autenticação" "autenticação falhou.*$2"
+  if printf '%s' "$SAIDA" | grep -q "fora do ar"; then log_falha "$1: disse fora do ar: $SAIDA"; else log_ok "$1: não diz fora do ar"; fi
+  [ "$(linhas_da_saida)" = 1 ] && log_ok "$1: uma linha só" || log_falha "$1: esperava uma linha, veio: $SAIDA"
+  sem_token_na_saida "$1"
+}
+rm -f "$TOKEN_ENV"
+recusa_por_autenticacao "sem token" "nenhum token"
+export WHATSAPP_API_AUTH_TOKEN="$TOKEN_RUIM"
+recusa_por_autenticacao "token errado" "recusado"
+export WHATSAPP_API_AUTH_TOKEN="$TOKEN_BOM"
+checar "token da variável arma" 0 pessoal
+sem_token_na_saida "token da variável"
+unset WHATSAPP_API_AUTH_TOKEN
+printf '# ponte\nOUTRA=x\nAPI_AUTH_TOKEN=%s\n' "$TOKEN_BOM" > "$TOKEN_ENV"
+checar "token do token.env arma" 0 pessoal
+sem_token_na_saida "token do token.env"
+printf 'export API_AUTH_TOKEN="%s"\r\n' "$TOKEN_BOM" > "$TOKEN_ENV"
+checar "token.env com export, aspas e CRLF arma" 0 pessoal
+export WHATSAPP_API_AUTH_TOKEN="$TOKEN_RUIM"
+recusa_por_autenticacao "variável vence o token.env" "recusado"
+unset WHATSAPP_API_AUTH_TOKEN
+printf 'API_AUTH_TOKEN=token com espaço\n' > "$TOKEN_ENV"
+recusa_por_autenticacao "token inválido no token.env" "nenhum token"
+printf 'API_AUTH_TOKEN=%s\n' "$TOKEN_BOM" > "$TOKEN_ENV"
+contas "$PORTA_conectada" "$PORTA_outra"
+checar "bridge sem token arma mesmo com token na máquina" 0 pessoal
+
+echo "-- sem WHATSAPP_MCP_DIR o clone sai das pastas do accounts.json"
+unset WHATSAPP_MCP_DIR
+contas_em() { # <dir pessoal> <dir trabalho>
+  printf '{"default":"pessoal","accounts":{"pessoal":{"dir":"%s","port":%s},"trabalho":{"dir":"%s","port":%s}}}\n' \
+    "$1" "$PORTA_conectada" "$2" "$PORTA_outra" > "$WHATSAPP_ACCOUNTS_FILE"
+}
+contem_script() { # <nome>
+  node -e 'const p=require("path"); process.exit(p.normalize(JSON.parse(process.argv[1]).script)===p.normalize(process.argv[2])?0:1)' \
+    "$SAIDA" "$MCP/scripts/watch_chat.py" && log_ok "$1" || log_falha "$1 — saída: $SAIDA"
+}
+contas_em "$MCP/whatsapp-bridge" "$MCP/accounts/trabalho"
+checar "conta em whatsapp-bridge arma" 0 pessoal
+contem_script "clone achado acima de whatsapp-bridge"
+checar "conta em accounts/<alias> arma" 0 trabalho
+contem_script "clone achado acima de accounts/<alias>"
+contas_em "$SB/fora/pessoal" "$MCP/accounts/trabalho"
+checar "conta fora do clone usa a pasta de outra conta" 0 pessoal
+contem_script "clone achado pela outra conta"
+if [ -f C:/Projetos/whatsapp-mcp/scripts/watch_chat.py ]; then
+  echo "  pulado: há clone no caminho padrão do Windows"
+else
+  contas_em "$SB/fora/pessoal" "$SB/fora/trabalho"
+  checar "nenhuma conta dentro do clone recusa" 2 pessoal
+  contem "manda definir WHATSAPP_MCP_DIR" "WHATSAPP_MCP_DIR"
+fi
 
 echo "-----------------------------------------"
 echo "ok: $ok   falhou: $falhou"

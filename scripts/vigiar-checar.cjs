@@ -75,10 +75,33 @@ const dir = accountConfig.dir;
 // 3. Verificar bridge da conta via GET /api/status
 // ============================================================================
 
+const TOKEN_ENV = path.join(os.homedir(), '.whatsapp-mcp', 'token.env');
+
+/**
+ * Token da bridge (API_AUTH_TOKEN dela): WHATSAPP_API_AUTH_TOKEN, a variável do
+ * servidor MCP, e na falta dela o token.env que o serviço da bridge carrega.
+ * Devolve null se não houver. O valor nunca vai para saída nem mensagem.
+ */
+function lerToken() {
+  let token = (process.env.WHATSAPP_API_AUTH_TOKEN || '').trim();
+  if (!token) {
+    let texto = '';
+    try { texto = fs.readFileSync(TOKEN_ENV, 'utf8'); } catch { return null; }
+    for (const linha of texto.split(/\r?\n/)) {
+      const m = linha.match(/^\s*(?:export\s+)?API_AUTH_TOKEN=(.*)$/);
+      if (m) token = m[1].trim().replace(/^(["'])(.*)\1$/, '$2');
+    }
+  }
+  // Fora do ASCII visível o http.get lança; sem token, a bridge responde 401.
+  return /^[\x21-\x7e]+$/.test(token) ? token : null;
+}
+
 function verificarBridge() {
   return new Promise((resolve) => {
     const statusUrl = `http://127.0.0.1:${port}/api/status`;
-    const req = http.get(statusUrl, { timeout: 3000 }, (res) => {
+    const token = lerToken();
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const req = http.get(statusUrl, { timeout: 3000, headers }, (res) => {
       let dados = '';
       res.on('data', (chunk) => { dados += chunk; });
       res.on('end', () => {
@@ -90,6 +113,8 @@ function verificarBridge() {
             } else {
               resolve({ ok: false, motivo: 'desconectada' });
             }
+          } else if (res.statusCode === 401) {
+            resolve({ ok: false, autenticacao: token ? 'o token foi recusado' : 'nenhum token foi encontrado' });
           } else {
             resolve({ ok: false, motivo: `status HTTP ${res.statusCode}` });
           }
@@ -114,7 +139,30 @@ function verificarBridge() {
   });
 }
 
+/**
+ * Raiz do clone do whatsapp-mcp: WHATSAPP_MCP_DIR ou, sem ela, a primeira pasta
+ * acima da pasta de uma conta que tenha o watch_chat.py (a conta pedida
+ * primeiro). As contas moram dentro do clone: `whatsapp-bridge` e `accounts/<alias>`.
+ */
+function acharWhatsappMcp() {
+  if (process.env.WHATSAPP_MCP_DIR) return process.env.WHATSAPP_MCP_DIR;
+  const pastas = [dir, ...Object.values(accounts).map((c) => c && c.dir)];
+  if (process.platform === 'win32') pastas.push('C:/Projetos/whatsapp-mcp');
+  for (const pasta of pastas) {
+    if (typeof pasta !== 'string' || !path.isAbsolute(pasta)) continue;
+    for (let p = path.resolve(pasta); ; p = path.dirname(p)) {
+      if (fs.existsSync(path.join(p, 'scripts', 'watch_chat.py'))) return p;
+      if (p === path.dirname(p)) break;
+    }
+  }
+  return null;
+}
+
 verificarBridge().then((resultado) => {
+  if (resultado.autenticacao) {
+    console.error(`bridge "${conta}" (porta ${port}) respondeu, mas a autenticação falhou (HTTP 401): ${resultado.autenticacao}; confira WHATSAPP_API_AUTH_TOKEN ou API_AUTH_TOKEN em ${TOKEN_ENV}`);
+    process.exit(2);
+  }
   if (!resultado.ok) {
     console.error(`bridge "${conta}" (porta ${port}) fora do ar: ${resultado.motivo}`);
     process.exit(2);
@@ -124,7 +172,11 @@ verificarBridge().then((resultado) => {
   // 4. Verificar caminhos e arquivo de script
   // ========================================================================
 
-  const whatsappMcpDir = process.env.WHATSAPP_MCP_DIR || 'C:/Projetos/whatsapp-mcp';
+  const whatsappMcpDir = acharWhatsappMcp();
+  if (!whatsappMcpDir) {
+    console.error('clone do whatsapp-mcp não encontrado a partir das pastas do accounts.json: defina WHATSAPP_MCP_DIR');
+    process.exit(2);
+  }
   const script = path.join(whatsappMcpDir, 'scripts', 'watch_chat.py');
   const vigiarMd = path.join(whatsappMcpDir, 'commands', 'vigiar.md');
 
