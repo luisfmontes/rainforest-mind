@@ -30,8 +30,8 @@ níveis acima do diretório base desta skill.
 
 - **Exit ≠ 0**: repasse a linha do stderr ao usuário, como veio, e **pare**.
   Ela diz o que falta — a chave `integracao-whatsapp-mcp` desligada, a bridge
-  da conta fora do ar (com a porta), a conta que não existe ou o
-  `watch_chat.py` ausente. Não arme nada e não tente contornar.
+  da conta fora do ar (com a porta), a autenticação recusada por ela, a conta
+  que não existe ou o `watch_chat.py` ausente. Não arme nada e não tente contornar.
 - **Exit 0**: o stdout é um JSON com `conta`, `porta`, `status_url`,
   `script`, `vigiar_md` e `db`.
 
