@@ -1,0 +1,175 @@
+{
+  "slug": "2026-12-28-rainforest-linux",
+  "titulo": "Rainforest em Linux, com CI em Ubuntu",
+  "criado_em": "2026-12-28",
+  "arqueologia": {
+    "status": "pendente"
+  },
+  "design": {
+    "status": "aprovado",
+    "doc": "docs/rainforest/design/2026-12-28-rainforest-linux.md",
+    "em": "2026-12-28"
+  },
+  "plano": {
+    "status": "ok",
+    "arquivo": "docs/rainforest/planos/2026-12-28-rainforest-linux.md",
+    "tarefas": 10,
+    "paralelas": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "em": "2026-12-28"
+  },
+  "executar": {
+    "status": "ok",
+    "em": "2026-12-29",
+    "catraca_mutacao": "2026-12-29",
+    "comando": "bash scripts/varrer-baterias.sh --shard i/4 (Ubuntu 26.04, Node 22) e as baterias tocadas no Windows",
+    "saida": "Ubuntu: todas verdes, seis fora por serem so do Windows; Windows: gate-worktree 970 ok, staging-total 608 ok, demais exit 0",
+    "tarefas_ok": 10,
+    "tarefas": 10,
+    "mutacao": [
+      {
+        "tarefa": 1,
+        "resultado": "vermelho",
+        "fixture": "testa-cwd-efetivo.sh, caso \"cd ~/pasta move o cwd para a casa e fica incerto\""
+      },
+      {
+        "tarefa": 2,
+        "resultado": "vermelho",
+        "fixture": "testa-gate-git-verificacao.sh, caso \"git por caminho absoluto com --no-verify barra\""
+      },
+      {
+        "tarefa": 3,
+        "resultado": "n/a",
+        "motivo": "o ramo novo so roda fora do Windows; medido no conteiner"
+      },
+      {
+        "tarefa": 4,
+        "resultado": "vermelho",
+        "fixture": "testa-conta-crontab.cjs, caso \"agendar preserva as linhas que ja estavam\""
+      },
+      {
+        "tarefa": 5,
+        "resultado": "n/a",
+        "motivo": "no Windows a mutacao nao muda nada; medido no conteiner"
+      },
+      {
+        "tarefa": 6,
+        "resultado": "n/a",
+        "motivo": "tarefa so porta bateria"
+      },
+      {
+        "tarefa": 7,
+        "resultado": "n/a",
+        "motivo": "tarefa so porta bateria"
+      },
+      {
+        "tarefa": 8,
+        "resultado": "n/a",
+        "motivo": "tarefa so porta bateria"
+      },
+      {
+        "tarefa": 9,
+        "resultado": "vermelho",
+        "fixture": "testa-varrer-baterias.sh, caso \"linha sem motivo na lista so-windows recusa\""
+      },
+      {
+        "tarefa": 10,
+        "resultado": "n/a",
+        "motivo": "tarefa so de doc"
+      }
+    ]
+  },
+  "revisar": {
+    "status": "ok",
+    "snapshot": {
+      "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a467ba92d0f1f4d85",
+        "veredito": "ok",
+        "em": "2026-12-29",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a467ba92d0f1f4d85.jsonl"
+      }
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "adcd8c2ac65b1ee69",
+            "veredito": "ok",
+            "em": "2026-12-29",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-adcd8c2ac65b1ee69.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 3,
+    "base": "456f2e6d971d78c097a4b36e4a23ffb39486ad61",
+    "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870",
+    "em": "2026-12-29"
+  },
+  "verificar": {
+    "status": "ok",
+    "comando": "bash scripts/varrer-baterias.sh --shard <1..4>/4 no CI (windows Node 24 e ubuntu Node 22, run 52446440334, HEAD 5660d8c1); node scripts/conferir-fluxo.cjs mutacoes; node scripts/conferir-versao.cjs",
+    "saida": "8 fatias success. Windows: 81, 83, 83 e 111 baterias passaram. Ubuntu: 109, 81, 81 e 81 baterias passaram. Mutacoes: tarefas 1, 2, 4 e 9 vermelho, demais puladas com motivo. conferir-versao: ok 2.49.0, exit 0.",
+    "sensor_externo": "bash scripts/varrer-baterias.sh",
+    "prova_app": {
+      "nao_se_aplica": "plugin de linha de comando, sem tela"
+    },
+    "em": "2026-12-29",
+    "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870"
+  },
+  "fechar": {
+    "status": "pendente"
+  },
+  "decididos": [
+    {
+      "pergunta": "A revisão de segurança achou furos nos gates de git e de instalação durante a tarefa 2. Entram neste PR?",
+      "escolha": "Sim, corrigidos na branch",
+      "porque": "São da mesma função que a tarefa mexe, e a VPS vai depender deles.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:34.616Z"
+    },
+    {
+      "pergunta": "O gate de worktree lia só o primeiro caminho do til e não via o caminho colado na opção. Entra neste PR?",
+      "escolha": "Sim, como tarefa 1b",
+      "porque": "Sem isso o comando comum de Linux passava pelo gate.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:34.805Z"
+    },
+    {
+      "pergunta": "O gate supõe que todo cd deu certo. Entra neste PR?",
+      "escolha": "Não, virou a issue 877",
+      "porque": "O defeito já existia na main, inclusive com caminho do Windows, e o conserto pede medição própria.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:35.004Z"
+    },
+    {
+      "pergunta": "Qual Node o job de Ubuntu usa?",
+      "escolha": "Node 22",
+      "porque": "É a versão da VPS; o job do Windows continua no 24.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:35.220Z"
+    },
+    {
+      "pergunta": "O vigia no cron precisa saber da pasta de dados escolhida por RFM_ROOT?",
+      "escolha": "A linha do cron leva RFM_ROOT quando a variavel existe no agendar",
+      "porque": "O cron nao herda o ambiente do shell; sem isso o vigia nao acha as reservas e a troca de conta nunca acontece",
+      "estagio": "revisar",
+      "em": "2026-12-29T04:07:03.070Z"
+    }
+  ]
+}

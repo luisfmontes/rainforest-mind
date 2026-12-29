@@ -4,10 +4,12 @@
 # mergeia na hora, sem esperar o CI.
 
 set -u
+# cygpath so existe no Windows: fora dele o caminho segue como veio.
+cyg() { cygpath "$@" 2>/dev/null || printf '%s' "${!#}"; }
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SBP="$(mktemp -d)"
 trap 'rm -rf "$SBP"' EXIT
-SBP_WIN="$(cygpath -m "$SBP")"
+SBP_WIN="$(cyg -m "$SBP")"
 echo "(caixa de areia: $SBP)"
 
 ok=0; falhou=0

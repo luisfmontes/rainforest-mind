@@ -176,6 +176,156 @@ caso("apt install nega", r.status, 2);
 r = rodar("apt-get install git");
 caso("apt-get install nega", r.status, 2);
 
+// === tarefa 2 (Linux): snap, dnf/yum, zypper, apk, pacman e dpkg instalam ===
+
+r = rodar("snap install code");
+caso("snap install nega", r.status, 2);
+
+r = rodar("sudo snap install code");
+caso("sudo snap install nega", r.status, 2);
+
+r = rodar("dnf install git");
+caso("dnf install nega", r.status, 2);
+
+r = rodar("sudo dnf reinstall git");
+caso("sudo dnf reinstall nega", r.status, 2);
+
+r = rodar("dnf localinstall pacote.rpm");
+caso("dnf localinstall nega", r.status, 2);
+
+r = rodar("yum install git");
+caso("yum install nega", r.status, 2);
+
+r = rodar("sudo yum install git");
+caso("sudo yum install nega", r.status, 2);
+
+r = rodar("zypper install git");
+caso("zypper install nega", r.status, 2);
+
+r = rodar("zypper in git");
+caso("zypper in (alias de install) nega", r.status, 2);
+
+r = rodar("apk add curl");
+caso("apk add nega", r.status, 2);
+
+r = rodar("sudo pacman -S git");
+caso("sudo pacman -S nega", r.status, 2);
+
+r = rodar("pacman -Syu");
+caso("pacman -Syu nega", r.status, 2);
+
+r = rodar("pacman -U pacote.pkg.tar.zst");
+caso("pacman -U nega", r.status, 2);
+
+r = rodar("pacman --sync git");
+caso("pacman --sync nega", r.status, 2);
+
+r = rodar("sudo dpkg -i pacote.deb");
+caso("sudo dpkg -i nega", r.status, 2);
+
+r = rodar("dpkg --install pacote.deb");
+caso("dpkg --install nega", r.status, 2);
+
+r = rodar("dpkg --unpack pacote.deb");
+caso("dpkg --unpack nega", r.status, 2);
+
+// Letra da operação no meio do grupo curto, e opção com valor antes do verbo.
+r = rodar("pacman -yS git");
+caso("pacman -yS git nega", r.status, 2);
+
+r = rodar("pacman -yuS git");
+caso("pacman -yuS git nega", r.status, 2);
+
+r = rodar("dpkg -iE pacote.deb");
+caso("dpkg -iE pacote.deb nega", r.status, 2);
+
+r = rodar("dpkg -EGi pacote.deb");
+caso("dpkg -EGi pacote.deb nega", r.status, 2);
+
+r = rodar("dpkg -D2000 -i pacote.deb");
+caso("dpkg -D2000 -i pacote.deb nega", r.status, 2);
+
+r = rodar("rpm -ivh pacote.rpm");
+caso("rpm -ivh pacote.rpm nega", r.status, 2);
+
+r = rodar("sudo rpm -Uvh pacote.rpm");
+caso("sudo rpm -Uvh pacote.rpm nega", r.status, 2);
+
+r = rodar("rpm -vih pacote.rpm");
+caso("rpm -vih pacote.rpm nega", r.status, 2);
+
+r = rodar("rpm --reinstall pacote.rpm");
+caso("rpm --reinstall pacote.rpm nega", r.status, 2);
+
+r = rodar("dnf --enablerepo epel install git");
+caso("dnf --enablerepo epel install git nega", r.status, 2);
+
+r = rodar("yum -c outro.conf install git");
+caso("yum -c outro.conf install git nega", r.status, 2);
+
+r = rodar("zypper --root /mnt in git");
+caso("zypper --root /mnt in git nega", r.status, 2);
+
+r = rodar("apk -X https://exemplo.invalid/repo add curl");
+caso("apk -X https://exemplo.invalid/repo add curl nega", r.status, 2);
+
+r = rodar("apk --root /mnt add curl");
+caso("apk --root /mnt add curl nega", r.status, 2);
+
+for (const c of ["dnf --color never install git", "zypper --color in git", "apk -t .deps add curl", "apk --virtual .deps add curl"]) {
+  caso(c + " nega", rodar(c).status, 2);
+}
+
+// === tarefa 2 (Linux): consultas desses gerenciadores passam ===
+
+r = rodar("rpm -qi bash");
+caso("rpm -qi bash passa", r.status, 0);
+
+r = rodar("rpm -qip pacote.rpm");
+caso("rpm -qip pacote.rpm passa", r.status, 0);
+
+r = rodar("rpm -Vi bash");
+caso("rpm -Vi bash passa", r.status, 0);
+
+r = rodar("rpm -E %fedora");
+caso("rpm -E %fedora passa", r.status, 0);
+
+r = rodar("dpkg -s bash");
+caso("dpkg -s bash passa", r.status, 0);
+
+r = rodar("pacman -yQs x");
+caso("pacman -yQs x passa", r.status, 0);
+
+r = rodar("dnf --enablerepo epel search install");
+caso("dnf --enablerepo epel search install passa", r.status, 0);
+
+r = rodar("apk --root /mnt info");
+caso("apk --root /mnt info passa", r.status, 0);
+
+r = rodar("snap list");
+caso("snap list passa", r.status, 0);
+
+r = rodar("dnf search x");
+caso("dnf search passa", r.status, 0);
+
+r = rodar("apk info");
+caso("apk info passa", r.status, 0);
+
+r = rodar("dpkg -l");
+caso("dpkg -l passa", r.status, 0);
+
+r = rodar("pacman -Ss x");
+caso("pacman -Ss passa", r.status, 0);
+
+r = rodar("pacman -Si x");
+caso("pacman -Si passa", r.status, 0);
+
+r = rodar("pacman -Qi x");
+caso("pacman -Qi passa", r.status, 0);
+
+r = rodar("dpkg -L pacote");
+caso("dpkg -L passa", r.status, 0);
+
 // === D6: Comandos de leitura passam ===
 
 r = rodar("npm test");

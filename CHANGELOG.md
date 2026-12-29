@@ -10,6 +10,19 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.0 — 2026-12-29
+
+O plugin passa a funcionar em Linux.
+
+- **Gates enxergam caminho de Linux.** O gate que impede um subagente de escrever no checkout principal deixava passar o `cd` para a casa do usuário (`cd ~/repo && touch f`), que é onde o checkout costuma ficar em Linux, e o caminho colado na opção (`tar -C../repo`). Agora barram, nos dois sistemas.
+- **Git chamado pelo caminho.** `/usr/bin/git commit --no-verify`, `git.exe push --no-verify` e `sudo -u git git commit --no-verify` escapavam do gate que protege os hooks de commit. Isso vale também no Windows.
+- **Instaladores de Linux.** O gate que impede subagente de instalar programa passa a conhecer `snap`, `dnf`, `yum`, `zypper`, `apk`, `pacman`, `dpkg` e `rpm`.
+- **Backup.** `backup.cjs` compacta e confere com `zip` e `unzip` fora do Windows. Instale os dois antes de usar.
+- **Vigia da troca de conta.** `conta.cjs agendar` usa o `crontab` fora do Windows. Ele grava uma linha marcada, preserva as que já estavam lá e `desagendar` tira só a dele. Se você usa `RFM_ROOT`, a linha leva o valor dela, porque o cron não lê o ambiente do seu shell.
+- **O que fica só no Windows.** O atualizador da CLI usa o WinGet, e os vigias agendados e a cópia agendada do estado são scripts PowerShell. `conta.cjs unificar`, que junta duas pastas de configuração antigas, também só roda no Windows. O README traz a lista.
+- **Pasta com `-C` no nome.** `git commit -F /tmp/x-Cab/m.txt` era lido como `git -C ab/m.txt`, e o gate conferia outro repositório sem avisar. Vale também no Windows.
+- **Aviso de programa que falta.** Em Linux, quando a consulta do programa passava do prazo, o aviso às vezes dizia que ele não existia. Agora diz que não conseguiu conferir.
+
 ## 2.48.0 — 2026-12-28
 
 CI que o GitHub não chegou a iniciar deixa de parecer teste quebrado.

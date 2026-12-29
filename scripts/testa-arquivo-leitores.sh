@@ -110,7 +110,9 @@ echo "== 5. backup leva o ideias-arquivo.jsonl =="
 caso "backup sai 0 gravando no destino da caixa" node "$SRC_M/scripts/backup.cjs" gravar --origem "$RFM_ROOT" --destino "$(m "$DEST")"
 ZIP="$(ls "$DEST"/rainforest-*.zip 2>/dev/null | head -1)"
 caso "o zip do backup existe" test -n "$ZIP"
-powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$(w "$ZIP")' -DestinationPath '$(w "$OUT")' -Force" >/dev/null 2>&1
+if command -v cygpath >/dev/null 2>&1; then
+  powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$(w "$ZIP")' -DestinationPath '$(w "$OUT")' -Force" >/dev/null 2>&1
+else unzip -q -o "$ZIP" -d "$OUT" >/dev/null 2>&1; fi
 caso "backup leva o ideias-arquivo.jsonl" test -f "$OUT/ideias-arquivo.jsonl"
 caso "backup leva o rainforest-arquivo.db" test -f "$OUT/rainforest-arquivo.db"
 

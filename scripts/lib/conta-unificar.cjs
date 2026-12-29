@@ -328,7 +328,7 @@ function aplicar(plano, ops) {
   etapa('desagendar o vigia', () => {
     if (plano.vigiaAgendado === false) return;
     const st = ops.desagendar();
-    if (st) throw new Error(`schtasks não removeu o vigia (status ${st})`);
+    if (st) throw new Error(`o agendador (schtasks ou crontab) não removeu o vigia (status ${st})`);
   });
   // Conta pessoal registrada (rodada 6, achado 1): depois do vigia desagendado (se o /Delete falha, nada é escrito)
   // e antes da cópia: a pasta pessoal sai no rename, e o modo uma pasta não tem outra forma de registrá-la.

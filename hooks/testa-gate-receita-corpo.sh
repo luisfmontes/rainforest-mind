@@ -62,10 +62,15 @@ tem "(3) arquivo inexistente" "Grave o corpo antes"
 tem "(3) arquivo inexistente" "não existe em $INEX"
 
 echo "== (4) /tmp do Git Bash =="
-roda "gh pr create --title t --body-file /tmp/rfm-$$.md"
-sai "(4) /tmp do Git Bash" 2
-tem "(4) /tmp do Git Bash" "/tmp do Git Bash"
-tem "(4) /tmp do Git Bash" "Receita que passa:"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    roda "gh pr create --title t --body-file /tmp/rfm-$$.md"
+    sai "(4) /tmp do Git Bash" 2
+    tem "(4) /tmp do Git Bash" "/tmp do Git Bash"
+    tem "(4) /tmp do Git Bash" "Receita que passa:"
+    ;;
+  *) echo "  so-windows (4) /tmp do Git Bash: no Linux /tmp e caminho real, sem traducao do Git Bash" ;;
+esac
 
 echo "== (5) --body com crase =="
 roda 'gh pr create --title t --body "uso de `x`"'
@@ -96,18 +101,26 @@ sai "(10) relativo" 2
 tem "(10) relativo" "(resolvido para $SBP_WIN/corpo-inexistente-$$.md)"
 
 echo "== (10b) absoluto com contrabarra não repete o caminho =="
-INEXB="C:\\rfm-nao-existe-$$\\pr.md"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) INEXB="C:\\rfm-nao-existe-$$\\pr.md" ;;
+  *) INEXB="/rfm-nao-existe-$$/pr.md" ;; # no Linux, o absoluto com barra e a mesma forma
+esac
 roda "gh pr create --title t --body-file \"$INEXB\""
 sai "(10b) contrabarra" 2
 nao_tem "(10b) contrabarra" "resolvido para"
 tem "(10b) contrabarra" "não existe em $INEXB."
 
 echo "== (11) UNC não é caminho do Git Bash =="
-roda "gh pr create --title t --body-file //rfm-srv-$$/share/pr.md"
-sai "(11) UNC" 2
-nao_tem "(11) UNC" "Git Bash"
-tem "(11) UNC" "ao ler //rfm-srv-$$/share/pr.md"
-tem "(11) UNC" "Receita que passa:"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    roda "gh pr create --title t --body-file //rfm-srv-$$/share/pr.md"
+    sai "(11) UNC" 2
+    nao_tem "(11) UNC" "Git Bash"
+    tem "(11) UNC" "ao ler //rfm-srv-$$/share/pr.md"
+    tem "(11) UNC" "Receita que passa:"
+    ;;
+  *) echo "  so-windows (11) UNC: no Linux //servidor/ nao e caminho de rede, e sim a raiz" ;;
+esac
 
 echo "== (12) --body-file - (stdin) =="
 roda "gh pr create --title t --body-file -"

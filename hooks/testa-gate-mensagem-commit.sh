@@ -116,6 +116,10 @@ echo
 echo "== (f) 4 arquivos, -F <arquivo> com corpo: PASSA =="
 gate "4 arquivos, -F arquivo com corpo -> exit 0" 0 \
   "$(payload "$R4" Bash "git commit -F \"$MSGFILE\"")"
+# O -C do meio do nome da pasta era lido como `git -C`, e o gate media outro repositorio e saia mudo.
+mkdir -p "$RAIZ/x-Cab"; echo "Assunto sem corpo" > "$RAIZ/x-Cab/m.txt"
+gate "-F em pasta com -C no nome, 4 arquivos, sem corpo -> exit 2" 2 \
+  "$(payload "$R4" Bash "git commit -F $RAIZ/x-Cab/m.txt")"
 
 echo
 echo "== (g) -F -, e heredoc de -F -: BARRA dizendo 'use -F <arquivo>' =="

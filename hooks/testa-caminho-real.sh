@@ -17,6 +17,8 @@
 # Uso: bash hooks/testa-caminho-real.sh
 
 set -u
+# cygpath so existe no Windows: fora dele o caminho segue como veio.
+cyg() { cygpath "$@" 2>/dev/null || printf '%s' "${!#}"; }
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RAIZ_M="$(cygpath -m "$RAIZ" 2>/dev/null || printf '%s' "$RAIZ")"
 LIB="$RAIZ_M/hooks/lib/caminho-real.cjs"
@@ -47,7 +49,7 @@ montar_repo() {
   for par in "$@"; do
     caminho="${par%%=*}"; conteudo="${par#*=}"
     mkdir -p "$dir/$(dirname "$caminho")"
-    node -e 'require("fs").writeFileSync(process.argv[1], process.argv[2].replace(/\\n/g, "\n"))' "$(cygpath -m "$dir/$caminho")" "$conteudo"
+    node -e 'require("fs").writeFileSync(process.argv[1], process.argv[2].replace(/\\n/g, "\n"))' "$(cyg -m "$dir/$caminho")" "$conteudo"
     ( cd "$dir" && git add -- "$caminho" )
   done
   ( cd "$dir" && git commit -q -m base ) || return 1
@@ -64,7 +66,7 @@ process.stdout.write(JSON.stringify({ session_id: "s-caminho-real", hook_event_n
 
 echo "== 1. lib caminho-real direto (node -e) =="
 DIRL="$SBP/lib-dir"; mkdir -p "$DIRL"; : > "$DIRL/existe.txt"
-DIRL_M="$(cygpath -m "$DIRL")"
+DIRL_M="$(cyg -m "$DIRL")"
 RES="$(node -e '
 const [lib, dir] = process.argv.slice(1);
 const fs = require("fs"), path = require("path");
@@ -87,8 +89,8 @@ if [ "$WIN" = 1 ]; then
   PAI="$SBP/pasta-de-nome-bem-longo"
   R5="$PAI/repo"
   montar_repo "$R5" 'lib/unico.cjs=function soNesteArquivo() {}\n' 'lib/outro.js=// vazio\n'
-  LONGO5="$(cygpath -m "$R5")"
-  CURTO5="$(cygpath -m "$(cygpath -d "$R5")")"
+  LONGO5="$(cyg -m "$R5")"
+  CURTO5="$(cyg -m "$(cyg -d "$R5")")"
   if [ "$CURTO5" = "$LONGO5" ]; then
     pulou "volume sem nome 8.3"
   else
@@ -107,8 +109,8 @@ if [ "$WIN" = 1 ]; then
   PAI3="$SBP/pasta-fluxo-de-nome-bem-longo"
   R6="$PAI3/fluxo"
   montar_repo "$R6" 'docs/exemplo.js=// doc\n' 'docs/rainforest/estado/.gitkeep=\n' 'src/base.js=// base\n'
-  LONGO6="$(cygpath -m "$R6")"
-  CURTO6="$(cygpath -m "$(cygpath -d "$R6")")"
+  LONGO6="$(cyg -m "$R6")"
+  CURTO6="$(cyg -m "$(cyg -d "$R6")")"
   if [ "$CURTO6" = "$LONGO6" ]; then
     pulou "volume sem nome 8.3"
   else
@@ -129,11 +131,11 @@ echo "== 4. junction rastreada no repo: editar pelo caminho da junction =="
 if [ "$WIN" = 1 ]; then
   R7="$SBP/junc"
   montar_repo "$R7" 'alvo/x.cjs=function soNaJunction() {}\n'
-  WALVO="$(cygpath -w "$R7/alvo")"; WLINK="$(cygpath -w "$R7/jn")"
+  WALVO="$(cyg -w "$R7/alvo")"; WLINK="$(cyg -w "$R7/jn")"
   # MSYS_NO_PATHCONV=1 (acima) passa //c literal ao cmd, que abre interativo e espera a entrada.
   cmd /c mklink /J "$WLINK" "$WALVO" </dev/null >/dev/null 2>&1
   ( cd "$R7" && git add -A && git commit -q -m junction ) 2>/dev/null
-  C7="$(cygpath -m "$R7")"
+  C7="$(cyg -m "$R7")"
   if ! ( cd "$R7" && git ls-files ) | grep -qxF 'jn/x.cjs'; then
     pulou "git não segue a junction (jn/x.cjs fora do git ls-files)"
   else
@@ -142,7 +144,7 @@ if [ "$WIN" = 1 ]; then
     saiu "editar pelo caminho da junction: exit 0" "$EXIT" "0"
     vazio "editar pelo caminho da junction nao acusa o proprio arquivo (alvo/x.cjs)" "$OUT"
     # Como no CI (temp em RUNNER~1): cwd em nome curto 8.3, e o git devolve o toplevel longo.
-    CURTO7="$(cygpath -m "$(cygpath -d "$R7")")"
+    CURTO7="$(cyg -m "$(cyg -d "$R7")")"
     if [ "$CURTO7" = "$C7" ]; then
       pulou "junction com cwd 8.3: volume sem nome 8.3"
     else

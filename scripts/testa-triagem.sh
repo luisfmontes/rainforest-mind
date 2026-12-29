@@ -377,7 +377,7 @@ echo "== 9. PROVA CONTRA O FONTE REAL (pulada sem ~/.rainforest/fontes-reais.jso
 # do repositorio em 2026-09-08 sem a bateria perder a cobertura na maquina de
 # quem tem os fontes.
 FONTES_JSON=""
-for cand in "$HOME/.rainforest/fontes-reais.json" "$USERPROFILE/.rainforest/fontes-reais.json"; do
+for cand in "$HOME/.rainforest/fontes-reais.json" "${USERPROFILE:-}/.rainforest/fontes-reais.json"; do
   if [ -f "$cand" ]; then FONTES_JSON="$cand"; break; fi
 done
 

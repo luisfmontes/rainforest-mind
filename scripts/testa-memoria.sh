@@ -942,7 +942,7 @@ echo "== resolverCaminhos() sem argumento segue CLAUDE_PROJECT_DIR para a raiz =
 RC_PROJ=$(novo_sandbox); RC_OUTRA=$(novo_sandbox); RC_HOME=$(novo_sandbox)
 mkdir -p "$RC_PROJ/.rainforest" && echo "# Foco" > "$RC_PROJ/.rainforest/FOCO.md"
 rc_db=$(cd "$RC_OUTRA" && env -u RFM_ROOT HOME="$RC_HOME" USERPROFILE="$RC_HOME" CLAUDE_PROJECT_DIR="$RC_PROJ" \
-  node -e 'console.log(require(process.argv[1]).resolverCaminhos().caminhoDb)' "$SRC/scripts/memoria.cjs" 2>&1)
+  node -e 'console.log(require(process.argv[1]).resolverCaminhos().caminhoDb)' "$SRC/scripts/memoria.cjs")
 rc_esp=$(node -e 'console.log(require("path").join(process.argv[1], ".rainforest", "rainforest.db"))' "$RC_PROJ")
 if [ "$rc_db" = "$rc_esp" ]; then
   ok=$((ok+1)); echo "  ok   sem argumento, cwd fora do projeto: o banco e o do CLAUDE_PROJECT_DIR"

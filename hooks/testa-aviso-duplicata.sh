@@ -25,6 +25,8 @@
 # Uso: bash hooks/testa-aviso-duplicata.sh
 
 set -u
+# cygpath so existe no Windows: fora dele o caminho segue como veio.
+cyg() { cygpath "$@" 2>/dev/null || printf '%s' "${!#}"; }
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOOK="$(cygpath -m "$RAIZ" 2>/dev/null || printf '%s' "$RAIZ")/hooks/aviso-duplicata.cjs"
 [ -f "$HOOK" ] || { echo "FALHA: nao achei $HOOK"; exit 1; }
@@ -52,7 +54,7 @@ montar_repo() {
   for par in "$@"; do
     caminho="${par%%=*}"; conteudo="${par#*=}"
     mkdir -p "$dir/$(dirname "$caminho")"
-    node -e 'require("fs").writeFileSync(process.argv[1], process.argv[2].replace(/\\n/g, "\n"))' "$(cygpath -m "$dir/$caminho")" "$conteudo"
+    node -e 'require("fs").writeFileSync(process.argv[1], process.argv[2].replace(/\\n/g, "\n"))' "$(cyg -m "$dir/$caminho")" "$conteudo"
     ( cd "$dir" && git add -- "$caminho" )
   done
   ( cd "$dir" && git commit -q -m base ) || return 1
@@ -86,7 +88,7 @@ montar_repo "$R1" \
   'lib/digitos.js=function 9lives() {}\n' \
   'lib/chama.js=const resultado = chamada(1);\n' \
   'lib/util.py=def calcular(x):\n    return x\n'
-C1="$(cygpath -m "$R1")"
+C1="$(cyg -m "$R1")"
 S1="$C1/src"
 
 echo "== 1. Write com function que ja existe em outro arquivo rastreado =="
@@ -138,7 +140,7 @@ vazio "uso de chamada() nao gera aviso" "$OUT"
 echo
 echo "== 7a. fora de repo git sai 0 sem saida =="
 FORA="$SBP/fora"; mkdir -p "$FORA"
-gerar write "$FORA/x.js" "$(cygpath -m "$FORA")" 'function somar(a, b) { return a; }\n' > "$SBP/p7a.json"
+gerar write "$FORA/x.js" "$(cyg -m "$FORA")" 'function somar(a, b) { return a; }\n' > "$SBP/p7a.json"
 rodar "$SBP/p7a.json"
 saiu "fora de repo sai 0" "$EXIT" "0"
 vazio "fora de repo nao imprime nada" "$OUT"
@@ -153,7 +155,7 @@ vazio "payload invalido nao imprime nada" "$OUT"
 echo
 echo "== 7c. chave aviso-duplicata desligada sai 0 sem saida =="
 mkdir -p "$R1/.rainforest"
-node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ "aviso-duplicata": false }))' "$(cygpath -m "$R1/.rainforest/config.json")"
+node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ "aviso-duplicata": false }))' "$(cyg -m "$R1/.rainforest/config.json")"
 gerar write "src/novo.js" "$C1" 'function somar(x, y) {\n  return x + y;\n}\n' > "$SBP/p7c.json"
 rodar "$SBP/p7c.json"
 saiu "chave desligada sai 0" "$EXIT" "0"
@@ -183,7 +185,7 @@ R4="$SBP/r4"
 montar_repo "$R4" \
   'lib/servico.dart=Future<int> carregar(int x) async {\n  return x;\n}\n\nvoid main() {}\n' \
   'tool/run.py=def main():\n    pass\n\ndef calcular(x):\n    return x\n'
-C4="$(cygpath -m "$R4")"
+C4="$(cyg -m "$R4")"
 gerar write "lib/novo.dart" "$C4" 'Future<int> carregar(int y) async {\n  return y;\n}\n' > "$SBP/p8c.json"
 rodar "$SBP/p8c.json"
 saiu "Dart com funcao tipada duplicada sai 0" "$EXIT" "0"
@@ -211,7 +213,7 @@ montar_repo "$R2" \
   "$LONGO=function fromLongo() {}\n" \
   'lib/foo.js=function foo() {}\n' \
   'sem.js=function duplo() {}\n'
-C2="$(cygpath -m "$R2")"
+C2="$(cyg -m "$R2")"
 
 echo "-- 9a. acento (achado 1)"
 gerar edit "Gestão de Contratos/MT100.prw" "$C2" 'User Function MT100LOK()\nReturn .T.\n' > "$SBP/p9a.json"
@@ -253,9 +255,9 @@ echo "-- 9e. core.fsmonitor do .git/config (achado 3)"
 R3="$SBP/r3"
 montar_repo "$R3" 'lib/alvo.js=function alvoFsm() {}\n'
 FSM="$SBP/fsmonitor.cjs"; MARCA="$SBP/marca-fsmonitor.txt"
-node -e 'const [f, m] = process.argv.slice(1); require("fs").writeFileSync(f, "require(\"fs\").appendFileSync(" + JSON.stringify(m) + ", \"rodou\\n\");\n")' "$(cygpath -m "$FSM")" "$(cygpath -m "$MARCA")"
-( cd "$R3" && git config core.fsmonitor "node $(cygpath -m "$FSM")" )
-C3="$(cygpath -m "$R3")"
+node -e 'const [f, m] = process.argv.slice(1); require("fs").writeFileSync(f, "require(\"fs\").appendFileSync(" + JSON.stringify(m) + ", \"rodou\\n\");\n")' "$(cyg -m "$FSM")" "$(cyg -m "$MARCA")"
+( cd "$R3" && git config core.fsmonitor "node $(cyg -m "$FSM")" )
+C3="$(cyg -m "$R3")"
 gerar write "novo.js" "$C3" 'function alvoFsm() {}\n' > "$SBP/p9g.json"
 rodar "$SBP/p9g.json"
 saiu "repo com core.fsmonitor: exit 0" "$EXIT" "0"
@@ -265,9 +267,9 @@ if [ -e "$MARCA" ]; then falhou=$((falhou+1)); echo "  FALHA core.fsmonitor do .
 echo "-- 9f. nome usado em 60 mil linhas (achado 4)"
 R4="$SBP/r4"
 montar_repo "$R4" 'def.js=function gigante() {}\n'
-node -e 'require("fs").writeFileSync(process.argv[1], "  gigante(a, b); // uso repetido aqui\n".repeat(60000))' "$(cygpath -m "$R4/uso.js")"
+node -e 'require("fs").writeFileSync(process.argv[1], "  gigante(a, b); // uso repetido aqui\n".repeat(60000))' "$(cyg -m "$R4/uso.js")"
 ( cd "$R4" && git add -- uso.js && git commit -q -m uso )
-C4="$(cygpath -m "$R4")"
+C4="$(cyg -m "$R4")"
 gerar write "novo.js" "$C4" 'function gigante() {}\n' > "$SBP/p9h.json"
 rodar "$SBP/p9h.json"
 saiu "nome usado em 60 mil linhas: exit 0" "$EXIT" "0"
@@ -286,7 +288,7 @@ saiu "payload sem definição de topo sai 0" "$EXIT" "0"
 vazio "payload sem definição de topo não imprime nada" "$OUT"
 if [ -e "$CX/trace.txt" ]; then falhou=$((falhou+1)); echo "  FALHA payload sem definição de topo não sobe git (o trace apareceu)"; else ok=$((ok+1)); echo "  ok   payload sem definição de topo não sobe git (trace continua inexistente)"; fi
 gerar write "src/comtopo.cjs" "$C1" 'function somar(x, y) {\n  return x + y;\n}\n' > "$SBP/p10c.json"
-GIT_TRACE="$(cygpath -m "$CX")/controle.txt" node "$HOOK" < "$SBP/p10c.json" > /dev/null 2>&1
+GIT_TRACE="$(cyg -m "$CX")/controle.txt" node "$HOOK" < "$SBP/p10c.json" > /dev/null 2>&1
 if [ -e "$CX/controle.txt" ]; then ok=$((ok+1)); echo "  ok   controle: com definição o git roda e o trace aparece"; else falhou=$((falhou+1)); echo "  FALHA controle: com definição o trace não apareceu, a ausência acima não prova nada"; fi
 rm -rf "$CX"
 

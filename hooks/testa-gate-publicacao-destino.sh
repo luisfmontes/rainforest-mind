@@ -820,6 +820,8 @@ confere702() { # nome, exit esperado, GH_RESPONSE, tool_name, cwd, command
   else falhou=$((falhou+1)); echo "  FALHA 702 $1: esperava $2, veio $rc"; echo "$s" | sed 's/^/         /' | head -10; fi
 }
 PUB='{"isPrivate":false}'; PRIV='{"isPrivate":true}'
+# Caminho relativo com contrabarra so existe no Windows; no Linux a mesma forma usa /.
+barra_rel() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) printf '%s' "$1" ;; *) printf '%s' "${1//\\//}" ;; esac; }
 
 # Tarefa 1
 confere702 "issue create --body-file com termo em repo publico barra" 2 "$PUB" Bash "$R702" 'gh issue create --title t --body-file corpo.md'
@@ -1076,15 +1078,15 @@ confere702 "707 ilegivel sem termo passa" 0 "$PUB" Bash "$R702P" "gh a\$'p'i rep
 # Aspa escapada fora de aspas nao abre aspa (corte de palavra do bash).
 confere702 "707 aspa escapada nao esconde o --public" 2 "$PRIV" Bash "$R702P" "gh gist create \\' --public a.md \\'"
 # issue/pr e PowerShell seguem a leitura da base: caminho com contrabarra se le.
-confere702 "707 PowerShell issue --body-file .\\corpo.md barra" 2 "$PUB" PowerShell "$R702" 'gh issue create --title t --body-file .\corpo.md'
-confere702 "707 PowerShell pr comment -F .\\corpo.md barra" 2 "$PUB" PowerShell "$R702" 'gh pr comment 5 -F .\corpo.md'
-confere702 "707 Bash issue --body-file \".\\corpo.md\" barra" 2 "$PUB" Bash "$R702" 'gh issue create --title t --body-file ".\corpo.md"'
-confere702 "707 Bash issue --body-file '.\\corpo.md' barra" 2 "$PUB" Bash "$R702" "gh issue create --title t --body-file '.\\corpo.md'"
-confere702 "707 Bash pr comment -F \".\\corpo.md\" barra" 2 "$PUB" Bash "$R702" 'gh pr comment 5 -F ".\corpo.md"'
-confere702 "707 Bash issue --body-file .\\corpo.md sem aspas barra" 2 "$PUB" Bash "$R702" 'gh issue create --title t --body-file .\corpo.md'
+confere702 "707 PowerShell issue --body-file .\\corpo.md barra" 2 "$PUB" PowerShell "$R702" "$(barra_rel 'gh issue create --title t --body-file .\corpo.md')"
+confere702 "707 PowerShell pr comment -F .\\corpo.md barra" 2 "$PUB" PowerShell "$R702" "$(barra_rel 'gh pr comment 5 -F .\corpo.md')"
+confere702 "707 Bash issue --body-file \".\\corpo.md\" barra" 2 "$PUB" Bash "$R702" "$(barra_rel 'gh issue create --title t --body-file ".\corpo.md"')"
+confere702 "707 Bash issue --body-file '.\\corpo.md' barra" 2 "$PUB" Bash "$R702" "$(barra_rel "gh issue create --title t --body-file '.\\corpo.md'")"
+confere702 "707 Bash pr comment -F \".\\corpo.md\" barra" 2 "$PUB" Bash "$R702" "$(barra_rel 'gh pr comment 5 -F ".\corpo.md"')"
+confere702 "707 Bash issue --body-file .\\corpo.md sem aspas barra" 2 "$PUB" Bash "$R702" "$(barra_rel 'gh issue create --title t --body-file .\corpo.md')"
 # Revisao 2: PowerShell nas familias novas le o caminho com contrabarra.
-confere702 "707 PowerShell release --notes-file .\\notas.md barra" 2 "$PUB" PowerShell "$R702P" 'gh release create v1 --notes-file .\notas.md'
-confere702 "707 PowerShell api -F body=@.\\corpo.md barra" 2 "$PUB" PowerShell "$R702P" 'gh api repos/dono/x/issues/3/comments -F body=@.\corpo.md'
+confere702 "707 PowerShell release --notes-file .\\notas.md barra" 2 "$PUB" PowerShell "$R702P" "$(barra_rel 'gh release create v1 --notes-file .\notas.md')"
+confere702 "707 PowerShell api -F body=@.\\corpo.md barra" 2 "$PUB" PowerShell "$R702P" "$(barra_rel 'gh api repos/dono/x/issues/3/comments -F body=@.\corpo.md')"
 # Revisao 2: --public=false e secreto; flag curta agrupada se le letra a letra.
 confere702 "707 gist --public=false passa" 0 "$PUB" Bash "$R702P" 'gh gist create --public=false a.md'
 confere702 "707 gist -wp barra" 2 "$PRIV" Bash "$R702P" 'gh gist create -wp a.md'

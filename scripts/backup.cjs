@@ -3,8 +3,8 @@
  * Backup — zip diário dos dados do rainforest para pasta sincronizada (OneDrive).
  *
  * Tarefa 8 do plano `docs/rainforest/planos/2026-09-03-guardas.md`:
- * - Cria `rainforest-AAAA-MM-DD.zip` via Compress-Archive do PowerShell
- * - Destino padrão: `%OneDrive%\rainforest-backup` ou `RFM_BACKUP_DESTINO`
+ * - Cria `rainforest-AAAA-MM-DD.zip` via Compress-Archive do PowerShell; fora do Windows, via `zip`
+ * - Destino padrão: `%OneDrive%\rainforest-backup` ou `RFM_BACKUP_DESTINO` (em Linux, só este)
  * - Origem: raiz de dados pela cadeia canônica (RFM_ROOT, .rainforest, ~/.rainforest, plugin)
  * - Lista fechada de entrada (D10): FOCO.md, ESTRATEGIA.md, AVANCOS.md, ideias.jsonl, ideias-arquivo.jsonl, livro-de-repos.jsonl,
  *   divergencias.jsonl, ferramentas.jsonl, projetos.json, config.json, rainforest.db,
@@ -160,8 +160,35 @@ function rotacionarZips(destino, nomeDoNovoZip) {
   }
 }
 
+const WINDOWS = process.platform === 'win32';
+
+/** Mensagem de quando o `zip` ou o `unzip` não está instalado. */
+function faltaPrograma(nome) {
+  return `falta o programa "${nome}": instale com "sudo apt install ${nome}" ou pelo gerenciador de pacotes do sistema`;
+}
+
 /**
- * Compacta direto com Compress-Archive inline, usando -Path com lista
+ * Compacta com o `zip`, um item por vez, rodando na pasta de cada item: assim
+ * todos ficam na raiz do arquivo, inclusive a cópia do banco, que mora em outra pasta.
+ */
+function compactarComZip(caminhos, zipPath) {
+  const destino = path.resolve(zipPath);
+  try { fs.unlinkSync(destino); } catch { }
+  for (const caminho of caminhos) {
+    const inteiro = path.resolve(caminho);
+    const result = executar('zip', ['-q', '-r', destino, '--', path.basename(inteiro)], { cwd: path.dirname(inteiro) });
+    if (result.status === 127) return { sucesso: false, saida: faltaPrograma('zip') };
+    if (result.status !== 0) {
+      const motivo = result.stderr || result.stdout || (result.error && result.error.message) || 'erro desconhecido';
+      return { sucesso: false, saida: `zip falhou em ${path.basename(inteiro)}: ${motivo}` };
+    }
+  }
+  return { sucesso: true, saida: '' };
+}
+
+/**
+ * Compacta direto com Compress-Archive inline, usando -Path com lista.
+ * Fora do Windows, quem compacta é o `zip`.
  */
 function compactarSimples(origem, itens, zipPath, substituicoes = {}) {
   const itensExistentes = itens.filter((item) => {
@@ -175,6 +202,10 @@ function compactarSimples(origem, itens, zipPath, substituicoes = {}) {
 
   if (itensExistentes.length === 0) {
     return { sucesso: false, saida: 'RECUSADO: nenhum item da lista D10 encontrado na origem' };
+  }
+
+  if (!WINDOWS) {
+    return compactarComZip(itensExistentes.map((item) => substituicoes[item] || path.join(origem, item)), zipPath);
   }
 
   // Constrói os caminhos completos com escape correto
@@ -202,6 +233,31 @@ Compress-Archive -Path $items -DestinationPath $dest -Force`;
   }
 
   return { sucesso: true, saida: result.stdout || '' };
+}
+
+/** Extrai o zip na pasta. Devolve null quando deu certo, ou o motivo da falha. */
+function extrairZip(caminhoZip, pasta) {
+  if (!WINDOWS) {
+    const result = executar('unzip', ['-q', '-o', path.resolve(caminhoZip), '-d', pasta]);
+    if (result.status === 0) return null;
+    if (result.status === 127) return faltaPrograma('unzip');
+    return `nao consegui expandir o zip: ${result.stderr || result.stdout}`;
+  }
+
+  // Rodada 19 (lote 3): escapa apóstrofo duplicando, mesmo tratamento que
+  // `compactarSimples` já faz para os caminhos que ela interpola no script
+  // PowerShell — sem isto, um destino com apóstrofo no nome fecha a aspa
+  // simples do `-Path`/`-DestinationPath` no meio do caminho, e
+  // `Expand-Archive` sai com "A cadeia de caracteres nao tem o terminador: '."
+  // — a prova por restauração de D13 nunca chega a rodar.
+  const literal = (p) => p.replace(/\//g, '\\').replace(/'/g, "''");
+  const result = spawnSync('powershell', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    `Expand-Archive -Path '${literal(caminhoZip)}' -DestinationPath '${literal(pasta)}' -Force 2>&1`,
+  ], { encoding: 'utf8' });
+  return result.status === 0 ? null : `nao consegui expandir o zip: ${result.stderr || result.stdout}`;
 }
 
 /**
@@ -324,33 +380,10 @@ function cmdConferir(args) {
 
   // Extrai o zip para uma pasta temporária
   const expandDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rainforest-conferir-'));
-  let expandDirWin;
-  try {
-    expandDirWin = expandDir.replace(/\//g, '\\');
-  } catch {
-    expandDirWin = expandDir;
-  }
+  const falhaAoExtrair = extrairZip(caminhoZip, expandDir);
 
-  const caminhoZipWin = caminhoZip.replace(/\//g, '\\');
-
-  // Rodada 19 (lote 3): escapa apóstrofo duplicando, mesmo tratamento que
-  // `compactarSimples` já faz para os caminhos que ela interpola no script
-  // PowerShell (~linha 179/185) — sem isto, um destino com apóstrofo no nome
-  // fecha a aspa simples do `-Path`/`-DestinationPath` no meio do caminho, e
-  // `Expand-Archive` sai com "A cadeia de caracteres nao tem o terminador: '."
-  // — a prova por restauração de D13 nunca chega a rodar.
-  const caminhoZipWinEscapado = caminhoZipWin.replace(/'/g, "''");
-  const expandDirWinEscapado = expandDirWin.replace(/'/g, "''");
-
-  const expandResult = spawnSync('powershell', [
-    '-NoProfile',
-    '-NonInteractive',
-    '-Command',
-    `Expand-Archive -Path '${caminhoZipWinEscapado}' -DestinationPath '${expandDirWinEscapado}' -Force 2>&1`,
-  ], { encoding: 'utf8' });
-
-  if (expandResult.status !== 0) {
-    console.error(`RECUSADO: nao consegui expandir o zip: ${expandResult.stderr || expandResult.stdout}`);
+  if (falhaAoExtrair) {
+    console.error(`RECUSADO: ${falhaAoExtrair}`);
     try { fs.rmSync(expandDir, { recursive: true, force: true }); } catch { }
     process.exit(2);
   }
@@ -487,7 +520,7 @@ function cmdGravar(args) {
   // Resolve destino
   if (!destino) destino = resolverDestino();
   if (!destino) {
-    console.error('RECUSADO: destino nao informado, RFM_BACKUP_DESTINO vazio, e OneDrive nao encontrado');
+    console.error('RECUSADO: destino nao informado (--destino), RFM_BACKUP_DESTINO vazio, e OneDrive nao encontrado');
     process.exit(2);
   }
 
@@ -555,7 +588,7 @@ function cmdGravar(args) {
     itensCompactar = ITENS_BACKUP.filter((item) => item !== 'rainforest.db');
   }
 
-  // Compacta via PowerShell
+  // Compacta (PowerShell no Windows, zip nos outros sistemas)
   const resultadoCompact = compactarSimples(origem, itensCompactar, caminhoTmp, substituicoes);
   if (!resultadoCompact.sucesso) {
     console.error(`RECUSADO: ${resultadoCompact.saida}`);
@@ -566,7 +599,7 @@ function cmdGravar(args) {
 
   // Verifica se foi criado
   if (!fs.existsSync(caminhoTmp)) {
-    console.error('RECUSADO: Compress-Archive nao criou o arquivo');
+    console.error('RECUSADO: o compactador nao criou o arquivo');
     try { fs.unlinkSync(caminhoTmp); } catch { }
     limpar(resultadoCopia.dir);
     process.exit(2);

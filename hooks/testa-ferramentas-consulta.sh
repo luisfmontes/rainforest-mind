@@ -259,7 +259,10 @@ caso "atribuicao de env nao vira executavel"        "FOO=1 nao-existe-abc"      
 # o whisper-cli mora em "C:\Program Files\...". A tokenizacao por espaco puro
 # quebrava isso em dois e o hook anunciava que `C:\Program` nao existia: falso
 # alarme no unico caso que a issue nomeia. Achado do `verificar`, 2026-08-25.
-caso "caminho entre aspas com espaco fica inteiro" '"C:\Program Files\ferramenta faltante\x.exe" --f' "Program Files"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) caso "caminho entre aspas com espaco fica inteiro" '"C:\Program Files\ferramenta faltante\x.exe" --f' "Program Files" ;;
+  *) caso "caminho entre aspas com espaco fica inteiro" '"/opt/Program Files/ferramenta faltante/x.exe" --f' "Program Files" ;;
+esac
 caso "cd com aspas nao engole o comando seguinte" 'cd "/c/Program Files" && nao-existe-abc' "nao-existe-abc"
 
 # #853: 1.637 avisos falsos em 21.065 comandos de 7 dias, quase todos destas formas.
@@ -310,9 +313,13 @@ echo "== TIMEOUT 1: RFM_FERRAMENTAS_TIMEOUT_MS=1 (1ms) → incerto → 'prossigo
 LEDGER_ANTES=$(wc -l < "$RAIZ/ferramentas.jsonl" 2>/dev/null || echo "0")
 echo "  Linhas no ledger antes: $LEDGER_ANTES"
 
-# Rodar com timeout muito curto (1ms é impossível de responder)
+# Rodar com timeout muito curto. Em Linux o `sh` às vezes responde em menos de 1 ms,
+# então a sonda pega um `sh` lento no PATH. No Windows a sonda é o `where`.
+mkdir -p "$RAIZ/sh-lento"
+printf '#!/bin/bash\nexec sleep 5\n' > "$RAIZ/sh-lento/sh"
+chmod +x "$RAIZ/sh-lento/sh"
 export RFM_FERRAMENTAS_TIMEOUT_MS=1
-SAIDA=$(printf '%s' "$(payload_bash 'node --version')" | node "$HOOK" 2>&1)
+SAIDA=$(printf '%s' "$(payload_bash 'node --version')" | PATH="$RAIZ/sh-lento:$PATH" node "$HOOK" 2>&1)
 EXIT=$?
 unset RFM_FERRAMENTAS_TIMEOUT_MS
 export RFM_FERRAMENTAS_TIMEOUT_MS=15000
@@ -343,6 +350,28 @@ if [ "$LEDGER_DEPOIS" = "$LEDGER_ANTES" ]; then
 else
   falhou=$((falhou + 1))
   echo "  FALHA ledger cresceu (antes=$LEDGER_ANTES, depois=$LEDGER_DEPOIS)"
+fi
+
+# ========== CASO: prazo estourado que chega com status 0 e sem sinal ==========
+# Em Linux o `sh` pode terminar sozinho antes de o SIGTERM chegar. A sonda troca só o
+# erro, para o caso valer igual nas duas plataformas.
+echo ""
+echo "== TIMEOUT 1b: ETIMEDOUT com status 0 → incerto, nunca 'não encontrado' =="
+cat > "$RAIZ/etimedout.cjs" <<'PRELOAD'
+const cp = require("child_process");
+const real = cp.execFileSync;
+cp.execFileSync = (programa, ...resto) => {
+  if (programa !== "sh" && programa !== "where") return real(programa, ...resto);
+  throw Object.assign(new Error("spawnSync ETIMEDOUT"), { code: "ETIMEDOUT", status: 0, signal: null });
+};
+PRELOAD
+SAIDA=$(printf '%s' "$(payload_bash 'node --version')" | node --require "$RAIZ/etimedout.cjs" "$HOOK" 2>&1)
+if echo "$SAIDA" | grep -q "prossigo sem garantia" && ! echo "$SAIDA" | grep -q "não encontrado"; then
+  ok=$((ok + 1))
+  echo "  ok   prazo estourado com status 0 é incerteza"
+else
+  falhou=$((falhou + 1))
+  echo "  FALHA prazo estourado com status 0 virou resposta: $SAIDA"
 fi
 
 # ========== CASO: Timeout inválido (abc) → default 2000 → sonda responde normalmente =========

@@ -345,10 +345,18 @@ echo "== 8b. D5 (2026-09-12): ambiente, nao conteudo =="
 # comandoDaBateria encontra bash e usa bash -c. Restrinja o PATH ao dir do
 # node (so o executavel, sem bash) para forcar spawnSync a falhar.
 CHK_SEM_SHELL() { env PATH="$NODE_DIR" COMSPEC="$S/cmd-falso-que-nao-existe.exe" node "$SCRIPT" --raiz "$WCAIXA" "$@"; }
-exige 69 "ComSpec quebrado + sem bash no PATH -> spawnSync nem lanca shell (ambiente, nao 4)" \
-  CHK_SEM_SHELL --arquivo fonte.cjs --de 'process.exit(2);' --para 'process.exit(0);' \
-    --bateria 'echo hi'
-tem "a PRIMEIRA linha do stderr e' nao-verificavel" "nao-verificavel: bateria nao executa"
+# Em Linux o shell de produção é /bin/sh, fixo pelo Node (shell:true), e nenhuma
+# variável de ambiente o troca: não há como quebrá-lo sem root. Por isso o caso
+# só vale no Windows, onde o COMSPEC é o shell que o Node usa.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    exige 69 "ComSpec quebrado + sem bash no PATH -> spawnSync nem lanca shell (ambiente, nao 4)" \
+      CHK_SEM_SHELL --arquivo fonte.cjs --de 'process.exit(2);' --para 'process.exit(0);' \
+        --bateria 'echo hi'
+    tem "a PRIMEIRA linha do stderr e' nao-verificavel" "nao-verificavel: bateria nao executa"
+    ;;
+  *) echo "  so-windows 8b: ComSpec e' o shell do Node so no Windows; em Linux o shell e' /bin/sh fixo" ;;
+esac
 
 # Caso 15 — o contraste: a bateria RODA (o shell foi lancado) e so nao termina
 # a tempo. Isto continua 4, nao 69 — "rodou e nao mediu" e' diferente de "nao
@@ -377,6 +385,8 @@ if [ "$(node -p process.platform)" = "win32" ]; then
     env PATH="$WSLFALSO:$PATH" node "$SCRIPT" --raiz "$WCAIXA" --arquivo fonte.cjs \
       --de 'process.exit(2);' --para 'process.exit(0);' --bateria 'bash bateria.sh'
   tem "nomeia o bash do WSL" "nao-verificavel: bash do WSL"
+else
+  echo "  so-windows caso 17 (bash do WSL em System32): o lancador do WSL so existe no Windows"
 fi
 
 echo
@@ -407,7 +417,7 @@ echo "== 9b. a fronteira do piso e da razao, sem cronometro nenhum =="
 # `cygpath -m` porque o node no Windows nao resolve caminho POSIX do Git Bash:
 # require('/c/...') sai `Cannot find module`. O -m devolve C:/... com barra
 # normal, que o node aceita e o bash nao estraga com escape.
-SCRIPT_WIN="$(cygpath -m "$SCRIPT")"
+SCRIPT_WIN="$(cygpath -m "$SCRIPT" 2>/dev/null || printf '%s' "$SCRIPT")"
 puro() { node -e "process.stdout.write(String(require('$SCRIPT_WIN').suspeitaDeCorte($1, $2)))"; }
 igual_puro() {
   local rotulo="$1" got="$2" want="$3"
@@ -1010,7 +1020,7 @@ if uname -o 2>/dev/null | grep -q Msys; then
     ok=$((ok+1)); printf '  ok    D24 (a): nao existe arquivo "touch" nem "marca-a;" (nao foi o cmd.exe)\n'
   fi
 else
-  printf '  (pulado: nao e MSYS)\n'
+  printf '  so-windows D24 (a): o shell que a bateria usa e o bash do MSYS (Git Bash); so existe no Windows\n'
 fi
 
 # Caso (b) — PYTHONDONTWRITEBYTECODE chega como '1' na bateria, no baseline E na

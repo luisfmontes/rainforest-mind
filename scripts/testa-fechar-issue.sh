@@ -19,6 +19,12 @@ mkdir -p "$SBP/bin"
 cat > "$SBP/bin/gh.cmd" <<'STUB'
 @node "%~dp0gh-stub.js" %*
 STUB
+# Irmao `gh` sem extensao, para o resolver do Linux (que nao acha .cmd).
+cat > "$SBP/bin/gh" <<'STUB'
+#!/bin/sh
+exec node "$(dirname "$0")/gh-stub.js" "$@"
+STUB
+chmod +x "$SBP/bin/gh"
 # Stub em Node, nao em batch: o batch com `enabledelayedexpansion` escrevia o log
 # num arquivo chamado literalmente `!GH_LOG!` quando rodava sob a suite inteira
 # (expansao atrasada nao valia), e a bateria ficava vermelha so em paralelo.

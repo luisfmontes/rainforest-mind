@@ -775,6 +775,52 @@ if [ $exitcode -ne 0 ] || [ "$email_alvo" != "dono@exemplo.invalid" ]; then
 fi
 echo "  PASS (u)"
 
+echo "=== Teste (v): lista das baterias que so rodam no Windows ==="
+sandbox_v=$(mktemp -d)
+SANDBOXES="$SANDBOXES $sandbox_v"
+cp -r "$sandbox_a/scripts" "$sandbox_a/hooks" "$sandbox_v/"
+printf '#!/bin/bash\necho RODOU-A-SO-WINDOWS\nexit 1\n' > "$sandbox_v/scripts/testa-so-win.sh"
+lista_v="$sandbox_v/lista.txt"
+# varre_v <plataforma> [args]: roda a varredura na caixa com a lista da caixa
+varre_v() { local p="$1"; shift; (cd "$sandbox_v" && RFM_TEST=1 RFM_VARRER_PLATAFORMA="$p" RFM_VARRER_SO_WINDOWS="$lista_v" bash "$VARRER" "$@" 2>&1); }
+# confere_v <rotulo> <exit esperado> <texto que tem de sair> <texto proibido>; usa $saida e $exitcode
+confere_v() {
+  if [ "$exitcode" -ne "$2" ] || { [ -n "$3" ] && [[ "$saida" != *"$3"* ]]; } || { [ -n "$4" ] && [[ "$saida" == *"$4"* ]]; }; then
+    echo "  FAIL (v) $1: exit=$exitcode, esperado $2, com '$3' e sem '$4'"
+    echo "$saida"
+    exit 1
+  fi
+  echo "  ok   (v) $1"
+}
+printf '# comentario\n\nscripts/testa-so-win.sh | motivo da caixa\r\n' > "$lista_v"
+saida=$(varre_v linux); exitcode=$?
+confere_v "em linux a bateria da lista nao roda" 0 "NAO RODA scripts/testa-so-win.sh: motivo da caixa" "RODOU-A-SO-WINDOWS"
+confere_v "o placar conta so as que rodaram" 0 "as 31 baterias passaram" ""
+saida=$(varre_v windows); exitcode=$?
+confere_v "no windows a lista nao tira nada" 1 "RODOU-A-SO-WINDOWS" "NAO RODA"
+saida=$(varre_v linux --so scripts/testa-so-win.sh); exitcode=$?
+confere_v "--so em linux nao roda a bateria da lista" 0 "NAO RODA scripts/testa-so-win.sh" "bateria passou"
+saida=$(varre_v linux --so "$sandbox_v/scripts/testa-so-win.sh"); exitcode=$?
+confere_v "--so com caminho absoluto tambem nao roda" 0 "NAO RODA" "RODOU-A-SO-WINDOWS"
+saida=$( { varre_v linux --shard 1/2 --listar; varre_v linux --shard 2/2 --listar; } | grep -v '^NAO RODA'); exitcode=$?
+confere_v "nenhuma fatia leva a bateria da lista" 0 "scripts/testa-verde-1.sh" "testa-so-win"
+printf 'scripts/testa-so-win.sh\n' > "$lista_v"
+saida=$(varre_v linux --listar); exitcode=$?
+confere_v "linha sem motivo na lista so-windows recusa" 1 "linha sem motivo" ""
+printf 'scripts/testa-so-win.sh |  \n' > "$lista_v"
+saida=$(varre_v windows --listar); exitcode=$?
+confere_v "motivo em branco recusa, tambem no windows" 1 "linha sem motivo" ""
+printf 'scripts/testa-sumiu.sh | motivo\n' > "$lista_v"
+saida=$(varre_v linux --listar); exitcode=$?
+confere_v "caminho inexistente recusa" 1 "bateria inexistente: scripts/testa-sumiu.sh" ""
+rm -f "$lista_v"
+saida=$(varre_v linux --listar); exitcode=$?
+confere_v "lista ausente vale vazia" 0 "scripts/testa-so-win.sh" "NAO RODA"
+printf 'scripts/testa-so-win.sh\n' > "$lista_v"
+saida=$(cd "$sandbox_v" && RFM_TEST= RFM_VARRER_SO_WINDOWS="$lista_v" bash "$VARRER" --listar 2>&1); exitcode=$?
+confere_v "sem RFM_TEST=1 a variavel nao troca a lista" 0 "scripts/testa-so-win.sh" "linha sem motivo"
+echo "  PASS (v)"
+
 echo ""
 echo "======= TODOS OS TESTES PASSARAM ======="
 exit 0

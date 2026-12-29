@@ -8,6 +8,7 @@
 
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { caminhoExecutavel } = require("./resolver-executavel.cjs");
 const {
@@ -114,6 +115,43 @@ function destinoComBarraNoFim(destino, semAspas, ehPowerShell) {
   if (ehPowerShell || destino !== semAspas || typeof destino !== "string") return false;
   const barras = destino.length - destino.replace(/\\+$/, "").length;
   return barras % 2 === 1;
+}
+
+// `cd ~/x` e `cd $HOME/x` apontam para a casa. O destino continua incerto (a casa pode ter sido
+// redefinida na linha), mas quem julga pelo cwd passa a ver a pasta provavel, e nao so a de antes:
+// em Linux o checkout costuma morar sob a casa. O `cd` pode falhar, ou rodar num subshell, e ai o cwd
+// e o de antes: por isso a leitura so vale para quem pede (`estado.lerCasa`) e le das duas formas. Quem
+// usa o cwd para achar um arquivo (o gate de `gh` abre o script) fica com o de antes.
+// `estado.pelaCasa` diz que o cwd de agora veio da casa; `estado.usouCasa`, que a linha passou por ela.
+// O til entre aspas e literal. Null = nao e a casa.
+const CASA_BASH = /^(?:(~)|\$HOME|\$\{HOME\}|\$USERPROFILE|\$\{USERPROFILE\})(?=[\\/]|$)(.*)$/;
+const CASA_PS = /^(?:(~)|\$HOME|\$\{HOME\}|\$env:(?:USERPROFILE|HOME)|\$\{env:(?:USERPROFILE|HOME)\})(?=[\\/]|$)(.*)$/i;
+function destinoNaCasa(destino, semAspas, estado, ehPowerShell) {
+  if (!estado.lerCasa) return null;
+  const lido = destino === semAspas ? semAspaParcial(destino) : destino;
+  const m = lido === null ? null : (ehPowerShell ? CASA_PS : CASA_BASH).exec(lido);
+  if (!m || /[$`]/.test(m[2]) || (m[1] && destino !== semAspas)) return null;
+  return path.join(os.homedir(), m[2]);
+}
+// `"$HOME"/main` e `~/"main"`: a aspa cobre so um pedaco e o shell a tira. Null = o trecho citado e
+// literal (`'$HOME'/x`, `"~"/x`, `~"/x"`).
+function semAspaParcial(destino) {
+  if (/'[^']*[$`][^']*'|^["']+~|^~["']/.test(destino)) return null;
+  return destino.replace(/["']/g, "");
+}
+// `cd`/`pushd` com destino que nao se resolve. Pela casa, o cwd passa a ser o dela. Sem ela (`cd -`,
+// `cd $WT`), o shell saiu de la, e o cwd volta a ser o de antes da casa.
+function moveSemResolver(destino, semAspas, estado, ehPowerShell) {
+  const naCasa = destinoNaCasa(destino, semAspas, estado, ehPowerShell);
+  if (naCasa) {
+    if (!estado.pelaCasa) estado.antesDaCasa = estado.atual;
+    estado.atual = naCasa;
+    estado.pelaCasa = estado.usouCasa = true;
+  } else if (estado.pelaCasa) {
+    estado.atual = estado.antesDaCasa;
+    estado.pelaCasa = false;
+  }
+  estado.incerto = true;
 }
 
 // Quantas contrabarras seguidas há logo antes de `pos` (a leitura antiga não marca escape; #752).
@@ -671,8 +709,13 @@ function contemSubshellOuGrupo(seg) {
  * `git -C /a -C /b commit` → usa `/b`.
  */
 function extrairUltimoDirGit(seg) {
-  // Encontra todas as ocorrências de -C ou --work-tree
-  const regex = /(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
+  // Encontra todas as ocorrências de -C ou --work-tree, menos com letra colada antes: em
+  // `git commit -F /tmp/x-Cab/m` o `-C` é pedaço do nome da pasta. Qualquer outro
+  // caractere na frente ainda conta, porque pode sumir antes de o git ler (aspa, inclusive a
+  // tipográfica do PowerShell, escape, `${X}-C`, `$(x)-C`, `<##>-C`). Nome de variável
+  // também conta (`git $X-C dir`), e membro de literal no PowerShell (`git ''.x-C dir`).
+  // O `(?=` vem antes para o `(?<=` só andar para trás onde há `-C`, não a cada letra.
+  const regex = /(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+)|(?<=["'\u2018-\u201E)}]\.[\w.]+))(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
   let ultima = null;
   let match;
 
@@ -1012,7 +1055,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
     // (ou o proprio regex "escorregando" pra alternativa posicional) — nunca
     // um destino de verdade. Incerto, nao cwd fabricado.
     if (/[$`]/.test(destino) || /^~/.test(destino) || /^-/.test(destino)) {
-      estado.incerto = true;
+      moveSemResolver(destino, pd[3], estado, ehPowerShell || estado.daFerramentaPowerShell === true);
     } else {
       const alvo = path.resolve(estado.atual, destino);
       estado.atual = alvo;
@@ -1057,7 +1100,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
     // comece com `-` e flag nao reconhecida ou escorregao de parsing, nunca
     // destino de verdade.
     if (/[$`]/.test(destino) || /^~/.test(destino) || /^-/.test(destino)) {
-      estado.incerto = true;
+      moveSemResolver(destino, cd[3], estado, ehPowerShell || estado.daFerramentaPowerShell === true);
       return { cwd: estado.atual, incerto: estado.incerto, soMovedor: true };
     }
     if (destinoComBarraNoFim(destino, cd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;

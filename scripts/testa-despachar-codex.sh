@@ -542,7 +542,10 @@ CMD_OUT_16="$RAIZ/cmd-16.txt"
 CMD_OUT_16_M="$(cygpath -m "$CMD_OUT_16" 2>/dev/null || printf '%s' "$CMD_OUT_16")"
 rm -f "$CMD_OUT_16"
 # Adiciona contrabarra final ao worktree
-WTE_COM_BARRA="${WTE}\\"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) WTE_COM_BARRA="${WTE}\\" ;;
+  *) WTE_COM_BARRA="${WTE}/" ;;
+esac
 saida_16=$(DUBLE_MODO=ok DUBLE_CMD_OUT="$CMD_OUT_16_M" RFM_TEST=1 CODEX_CMD="node $DUBLE_M" \
   node "$PLUGIN/scripts/despachar-codex.cjs" \
   --agente revisor \

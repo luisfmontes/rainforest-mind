@@ -5,6 +5,8 @@
 # --shard i/n: roda so a fatia i de n, repartida por tempo (scripts/repartir-baterias.cjs
 #   com os pesos de scripts/tempos-baterias.json). E como o CI divide a suite (Issue #377).
 # --listar: imprime a lista (inteira, ou a do --shard) e sai, sem rodar nada
+# Fora do Windows, as baterias de scripts/baterias-so-windows.txt nao rodam: cada uma sai no
+#   stderr como "NAO RODA <caminho>: <motivo>".
 
 set -u
 
@@ -49,6 +51,59 @@ if [ $# -gt 0 ]; then
   fi
 fi
 
+# Lista das baterias que so rodam no Windows. As duas variaveis de teste so valem com RFM_TEST=1.
+arquivo_so_windows="scripts/baterias-so-windows.txt"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) plataforma=windows ;; *) plataforma=linux ;; esac
+if [ "${RFM_TEST:-}" = 1 ]; then
+  arquivo_so_windows="${RFM_VARRER_SO_WINDOWS:-$arquivo_so_windows}"
+  plataforma="${RFM_VARRER_PLATAFORMA:-$plataforma}"
+fi
+so_windows=()
+motivos_so_windows=()
+
+# A lista e conferida em qualquer sistema, para a linha errada aparecer tambem no CI do Windows.
+ler_so_windows() {
+  local linha caminho motivo
+  [ -f "$arquivo_so_windows" ] || return 0
+  while IFS= read -r linha || [ -n "$linha" ]; do
+    linha="${linha%$'\r'}"  # checkout com CRLF
+    [[ "$linha" =~ ^[[:space:]]*(#|$) ]] && continue
+    caminho="${linha%%|*}"
+    motivo=""
+    [[ "$linha" == *"|"* ]] && motivo="${linha#*|}"
+    caminho="${caminho#"${caminho%%[![:space:]]*}"}"; caminho="${caminho%"${caminho##*[![:space:]]}"}"
+    motivo="${motivo#"${motivo%%[![:space:]]*}"}"; motivo="${motivo%"${motivo##*[![:space:]]}"}"
+    if [ -z "$motivo" ]; then
+      echo "FALHA $arquivo_so_windows: linha sem motivo: $linha" >&2
+      return 1
+    fi
+    if [ ! -f "$caminho" ]; then
+      echo "FALHA $arquivo_so_windows: bateria inexistente: $caminho" >&2
+      return 1
+    fi
+    so_windows+=("$caminho")
+    motivos_so_windows+=("$motivo")
+  done < "$arquivo_so_windows"
+}
+
+# Tira de `baterias` as que so rodam no Windows. No Windows nao tira nada.
+tirar_so_windows() {
+  local ficam=() b i
+  [ "$plataforma" = windows ] && return 0
+  for b in "${baterias[@]}"; do
+    for i in "${!so_windows[@]}"; do
+      if [ "$b" = "${so_windows[$i]}" ] || [ "$b" -ef "${so_windows[$i]}" ]; then
+        echo "NAO RODA ${so_windows[$i]}: ${motivos_so_windows[$i]}" >&2
+        continue 2
+      fi
+    done
+    ficam+=("$b")
+  done
+  baterias=("${ficam[@]}")
+}
+
+ler_so_windows || exit 1
+
 if [ -n "$modo_solo" ]; then
   # Modo --so: roda apenas uma bateria, sem guarda de piso. O caminho tem de
   # existir e de se chamar `testa-*.sh` ou `testa-*.cjs` -- `--so` e atalho de quem esta
@@ -68,6 +123,8 @@ if [ -n "$modo_solo" ]; then
     exit 1
   fi
   baterias=("$modo_solo")
+  tirar_so_windows
+  [ "${#baterias[@]}" -eq 0 ] && exit 0
 else
   # Modo normal: descobrir todas as baterias. Os quatro globs sao conferidos
   # SEPARADAMENTE, cada um com piso proprio.
@@ -155,6 +212,10 @@ else
     done
     [ "$faltou" = 1 ] && exit 1
   fi
+
+  # Depois dos pisos e das obrigatorias, que contam a arvore; antes da fatia, para
+  # os shards repartirem so o que roda aqui.
+  tirar_so_windows
 
   # --shard: a guarda de piso acima rodou na lista INTEIRA; so depois a lista
   # encolhe para a fatia. Fatia vazia ou repartidor quebrado e falha, nunca

@@ -39,7 +39,7 @@ J() {
 # estado_de <expressao>: a expressao sobre o JSON do estado do fluxo da caixa atual.
 estado_de() {
   node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const v=(new Function("j","return "+process.argv[2]))(j);console.log(JSON.stringify(v===undefined?null:v));' \
-    "$(cygpath -m "$CX/docs/rainforest/estado/$SLUG.json")" "$1"
+    "$(cygpath -m "$CX/docs/rainforest/estado/$SLUG.json" 2>/dev/null || printf '%s' "$CX/docs/rainforest/estado/$SLUG.json")" "$1"
 }
 
 # Caixa nova: repo com origin bare, scripts e plano commitados na base, branch fluxo/x.
@@ -144,7 +144,7 @@ despachar() {
   cd "$CX" || exit 1
   BASE="$(git rev-parse HEAD)"
   HEAD_ANTES="$BASE"
-  git worktree add -q -b "$BR" "$(cygpath -m "$WT")" HEAD || { echo "FALHA preparo: worktree"; exit 1; }
+  git worktree add -q -b "$BR" "$(cygpath -m "$WT" 2>/dev/null || printf '%s' "$WT")" HEAD || { echo "FALHA preparo: worktree"; exit 1; }
   SUJO="$AUX/sujo-$nome.txt"
   { printf '# toplevel: %s\n' "$(git rev-parse --show-toplevel)"; git status --porcelain; } > "$SUJO"
   PORC_ANTES="$(git status --porcelain)"
@@ -159,8 +159,8 @@ agente_commita() {
 integrar() {
   cd "$CX" || exit 1
   SAIDA="$(node scripts/integrar-tarefa.cjs --slug "$SLUG" --tarefa "$1" \
-    --worktree "$(cygpath -m "$WT")" --base "$BASE" --head-antes "$HEAD_ANTES" \
-    --sujo-antes "$(cygpath -m "$SUJO")" --titulo "Integra tarefa $1" 2>"$AUX/err.txt")"
+    --worktree "$(cygpath -m "$WT" 2>/dev/null || printf '%s' "$WT")" --base "$BASE" --head-antes "$HEAD_ANTES" \
+    --sujo-antes "$(cygpath -m "$SUJO" 2>/dev/null || printf '%s' "$SUJO")" --titulo "Integra tarefa $1" 2>"$AUX/err.txt")"
   RC=$?
   ERR="$(cat "$AUX/err.txt")"
 }
@@ -285,11 +285,11 @@ despachar retoma
 printf '// integrada\n' >> "$WT/src/alfa.cjs"
 agente_commita "alfa"
 VAZIO="$(mktemp -d)"; SANDBOXES+=("$VAZIO")
-RFM_ESTADO_ROOT="$(cygpath -m "$VAZIO")" integrar 1
+RFM_ESTADO_ROOT="$(cygpath -m "$VAZIO" 2>/dev/null || printf '%s' "$VAZIO")" integrar 1
 igual "1a chamada sem estado sai 69" "69" "$RC"
 igual "1a chamada ja commitou" "1" "$(cd "$CX" && git rev-list --count "$HEAD_ANTES..HEAD")"
 # O worktree do agente foi removido à mão entre as chamadas: a retomada não depende dele.
-(cd "$CX" && git worktree remove --force "$(cygpath -m "$WT")")
+(cd "$CX" && git worktree remove --force "$(cygpath -m "$WT" 2>/dev/null || printf '%s' "$WT")")
 integrar 1
 igual "2a chamada sai 0" "0" "$RC"
 igual "2a chamada diz aceito" "aceito" "$(echo "$SAIDA" | J 'j.resultado')"
@@ -322,7 +322,7 @@ despachar presente
 printf '// integrada\n' >> "$WT/src/alfa.cjs"
 agente_commita "alfa"
 VAZIO2="$(mktemp -d)"; SANDBOXES+=("$VAZIO2")
-RFM_ESTADO_ROOT="$(cygpath -m "$VAZIO2")" integrar 1
+RFM_ESTADO_ROOT="$(cygpath -m "$VAZIO2" 2>/dev/null || printf '%s' "$VAZIO2")" integrar 1
 igual "1a chamada sem estado sai 69" "69" "$RC"
 integrar 1
 igual "retomada com worktree sai 0" "0" "$RC"
@@ -407,7 +407,7 @@ despachar flake
 printf '// integrada\n' >> "$WT/src/alfa.cjs"
 agente_commita "alfa: comentario do caso de flake"
 rm -f "$AUX/contador-flake"
-export FLAKY_SEQ="1 0 1 1" FLAKY_CNT="$(cygpath -m "$AUX")/contador-flake"
+export FLAKY_SEQ="1 0 1 1" FLAKY_CNT="$(cygpath -m "$AUX" 2>/dev/null || printf '%s' "$AUX")/contador-flake"
 integrar 1
 RC_FLAKE="$RC"; SAIDA_FLAKE="$SAIDA"
 unset FLAKY_SEQ FLAKY_CNT

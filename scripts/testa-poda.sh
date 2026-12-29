@@ -255,10 +255,12 @@ afirma "[ \"$SPREAD\" -ge 60 ]" "chunks chegam espacados (spread=${SPREAD}ms >= 
 
 echo
 echo "== 5.5. TAREFA 3 (plano): proxy escuta SO em 127.0.0.1 =="
-BIND=$(netstat -an 2>/dev/null | grep ":$PORTA_PODA " | grep -i listen | head -1)
+if command -v netstat >/dev/null 2>&1; then LISTA_PORTAS=$(netstat -an 2>/dev/null); else LISTA_PORTAS=$(ss -ltn 2>/dev/null); fi
+BIND=$(echo "$LISTA_PORTAS" | grep ":$PORTA_PODA " | grep -i listen | head -1)
 afirma "echo '$BIND' | grep -q '127.0.0.1'" "porta $PORTA_PODA ligada em 127.0.0.1 (netstat: $BIND)"
-LOCAL_ADDR=$(echo "$BIND" | awk '{print $2}')
-afirma "! echo '$LOCAL_ADDR' | grep -q '^0.0.0.0'" "endereco local nao e 0.0.0.0 (local=$LOCAL_ADDR)"
+# O endereco sai pela porta, nao pela coluna: ela muda entre netstat e ss.
+LOCAL_ADDR=$(echo "$BIND" | grep -oE "[^ ]+:$PORTA_PODA" | head -1)
+afirma "[ -n '$LOCAL_ADDR' ] && ! echo '$LOCAL_ADDR' | grep -qE '^(0[.]0[.]0[.]0|[*]|[[]::[]]):'" "endereco local nao e 0.0.0.0 (local=$LOCAL_ADDR)"
 
 echo
 echo "== 6. Parar processo =="

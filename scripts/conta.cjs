@@ -1329,10 +1329,70 @@ function montarAgendamento(script = __filename) {
   return argv;
 }
 
+// Fora do Windows o vigia é uma linha no crontab do usuário. Ela termina com esta marca, e só a linha
+// com a marca é do rainforest: as outras voltam como estavam, na mesma ordem.
+const MARCA_CRON = '# rainforest-vigia-de-conta';
+
+function usaCrontab() {
+  const teste = process.env.RFM_TEST === '1';
+  if (teste && process.env.RFM_CONTA_SCHTASKS) return false;
+  if (teste && process.env.RFM_CONTA_CRONTAB) return true;
+  return process.platform !== 'win32';
+}
+
+const nomeDoAgendador = () => (usaCrontab() ? 'crontab' : 'schtasks');
+
+function chamarCrontab(argv, entrada) {
+  const falso = process.env.RFM_TEST === '1' ? process.env.RFM_CONTA_CRONTAB : '';
+  const opcoes = { input: entrada, env: { ...process.env, LC_ALL: 'C' } };
+  return falso ? spawnSync(process.execPath, [falso, ...argv], opcoes) : spawnSync('crontab', argv, opcoes);
+}
+
+// O cron entrega a linha ao sh, e nela `%` sem contrabarra vira quebra de linha. O cron não herda o
+// ambiente de quem agenda: a pasta de dados escolhida por `RFM_ROOT` vai escrita na linha.
+function linhaDoCron(script = __filename) {
+  const cita = (p) => `"${p.replace(/[\\$`"]/g, '\\$&').replace(/%/g, '\\%')}"`;
+  const raiz = process.env.RFM_ROOT ? `RFM_ROOT=${cita(path.resolve(process.env.RFM_ROOT))} ` : '';
+  return `* * * * * ${raiz}${cita(process.execPath)} ${cita(script)} vigiar >/dev/null 2>&1 ${MARCA_CRON}`;
+}
+
+// Texto em latin1: cada byte vira um caractere e volta igual, seja qual for a codificação do crontab.
+function lerCrontab() {
+  const r = chamarCrontab(['-l']);
+  if (r.error) return { erro: r.error.message };
+  if (r.status === 0) return { texto: r.stdout.toString('latin1') };
+  const motivo = r.stderr.toString('utf8').trim();
+  if (/^no crontab for\b/m.test(motivo)) return { texto: '' };
+  return { erro: motivo || `crontab -l saiu ${r.status}` };
+}
+
+// Mesmo formato de retorno do spawnSync, para quem chama tratar os dois agendadores igual.
+// `nova` null tira o vigia; sem o que tirar, sai 1, como o schtasks /Delete.
+function mudarCrontab(nova) {
+  const atual = lerCrontab();
+  if (atual.erro) return { status: null, error: new Error(`não consegui ler o crontab, e nada foi gravado: ${atual.erro}`) };
+  const linhas = atual.texto.split('\n');
+  if (linhas[linhas.length - 1] === '') linhas.pop();
+  const outras = linhas.filter((l) => !l.endsWith(MARCA_CRON));
+  if (nova === null && outras.length === linhas.length) return { status: 1 };
+  if (nova !== null) outras.push(Buffer.from(nova, 'utf8').toString('latin1'));
+  const r = chamarCrontab(['-'], Buffer.from(outras.map((l) => l + '\n').join(''), 'latin1'));
+  if (!r.error && r.status !== 0) process.stderr.write(r.stderr);
+  return r;
+}
+
+const criarVigia = (script) => (usaCrontab() ? mudarCrontab(linhaDoCron(script)) : chamarSchtasks(montarAgendamento(script)));
+const removerVigia = () => (usaCrontab() ? mudarCrontab(null) : chamarSchtasks(['/Delete', '/TN', TAREFA, '/F']));
+function consultarVigia() {
+  if (!usaCrontab()) return chamarSchtasks(['/Query', '/TN', TAREFA]);
+  const atual = lerCrontab();
+  if (atual.erro) return { status: null, error: new Error(atual.erro) };
+  return { status: atual.texto.split('\n').some((l) => l.endsWith(MARCA_CRON)) ? 0 : 1 };
+}
+
 function agendar(c, args) {
-  const argv = montarAgendamento();
   if (args.includes('--imprimir')) {
-    console.log(linhaDoComando(schtasksExe(), argv));
+    console.log(usaCrontab() ? linhaDoCron() : linhaDoComando(schtasksExe(), montarAgendamento()));
     return 0;
   }
   const faltam = contasDeReserva().filter((conta) => !reservaPronta(c, conta));
@@ -1343,17 +1403,17 @@ function agendar(c, args) {
   if (/[\\/]\.claude[\\/]worktrees[\\/]/i.test(__filename)) {
     console.error('aviso: agendado de um worktree; reagende do clone instalado antes de removê-lo');
   }
-  const r = chamarSchtasks(argv);
-  if (r.error) return sair(1, 'não consegui rodar o schtasks: ' + r.error.message);
+  const r = criarVigia();
+  if (r.error) return sair(1, `não consegui rodar o ${nomeDoAgendador()}: ` + r.error.message);
   const codigo = r.status === null ? 1 : r.status;
-  return sair(codigo, codigo ? 'schtasks não agendou o vigia' : 'vigia agendado: a cada 1 minuto');
+  return sair(codigo, codigo ? `${nomeDoAgendador()} não agendou o vigia` : 'vigia agendado: a cada 1 minuto');
 }
 
 function desagendar() {
-  const r = chamarSchtasks(['/Delete', '/TN', TAREFA, '/F']);
-  if (r.error) return sair(1, 'não consegui rodar o schtasks: ' + r.error.message);
+  const r = removerVigia();
+  if (r.error) return sair(1, `não consegui rodar o ${nomeDoAgendador()}: ` + r.error.message);
   const codigo = r.status === null ? 1 : r.status;
-  return sair(codigo, codigo ? 'schtasks não removeu o vigia' : 'vigia desagendado');
+  return sair(codigo, codigo ? `${nomeDoAgendador()} não removeu o vigia` : 'vigia desagendado');
 }
 
 // Migração para a pasta única (plano 2026-10-12-pasta-unica, tarefa 2; D7). Sem --aplicar só relata.
@@ -1559,8 +1619,8 @@ function migrar(c, args, perfilArq) {
   }
   // Antes de qualquer escrita: o vigia está agendado? Exit 0 = existe; qualquer outro código = não agendado
   // (medido em 2026-10-12: tarefa inexistente sai 1). Falha de execução do schtasks recusa sem escrever.
-  const consulta = chamarSchtasks(['/Query', '/TN', TAREFA]);
-  if (consulta.error || consulta.status === null) return sair(1, 'não consegui consultar o vigia (schtasks /Query). unificar não escreveu nada');
+  const consulta = consultarVigia();
+  if (consulta.error || consulta.status === null) return sair(1, `não consegui consultar o vigia (${usaCrontab() ? 'crontab -l' : 'schtasks /Query'}). unificar não escreveu nada`);
   plano.vigiaAgendado = consulta.status === 0;
   // Marca de rodada anterior: apagou a tarefa e parou antes do reagendamento. Então /Query 1 não quer dizer
   // "nunca esteve agendado": a tarefa a reagendar é esta.
@@ -1571,7 +1631,7 @@ function migrar(c, args, perfilArq) {
       desagendar: () => {
         // Marca antes do /Delete: se o processo cair depois dele, a próxima rodada sabe que falta reagendar.
         gravarMarcaVigio(c);
-        const r = chamarSchtasks(['/Delete', '/TN', TAREFA, '/F']);
+        const r = removerVigia();
         const st = r.error || r.status === null ? 1 : r.status;
         if (st) fs.rmSync(marcaVigioArq(c), { force: true });
         return st;
@@ -1590,7 +1650,7 @@ function migrar(c, args, perfilArq) {
         fs.renameSync(de, para);
       },
       reagendar: () => {
-        const r = chamarSchtasks(montarAgendamento(scriptInstalado));
+        const r = criarVigia(scriptInstalado);
         const st = r.error || r.status === null ? 1 : r.status;
         if (st === 0) fs.rmSync(marcaVigioArq(c), { force: true });
         return st;

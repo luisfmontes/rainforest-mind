@@ -763,22 +763,47 @@ function tokens(seg) {
 }
 
 /**
- * null se o segmento nao contem uma chamada de git; senao {sub, args, dirC, argsOrigins}.
- * Varre o token `git` em QUALQUER posicao do segmento (nao so no inicio):
- * lista de prefixos aceitos antes dele (`env`, `sudo`, `VAR=valor`...)
+ * Indices de TODOS os tokens que podem ser a invocacao do git: o `git` nu e os
+ * tokens com caminho ou `.exe` cujo basename e `git` (`/usr/bin/git`). O
+ * primeiro nem sempre e a invocacao: em `sudo -u git git commit --no-verify` e
+ * em `env -C /srv/git git commit --no-verify` ele e valor de opcao.
+ */
+function candidatosGit(toks) {
+  const porCaminho = (t) => /[\\/]|\.exe$/i.test(t) && basenomeShell(t).toLowerCase() === "git";
+  const indices = [];
+  toks.forEach((t, i) => { if (ehTokenGit(t) || porCaminho(t)) indices.push(i); });
+  return indices;
+}
+
+// So estes subcomandos tem flag proibida: copiar os argumentos dos outros deixaria o gate lento
+// em texto com muitos `git <qualquer coisa>`.
+const SUBS_JULGADOS = new Set(["commit", "push"]);
+// Subcomando que so le: o `git` depois dele e argumento (`git log --grep git commit -n 5`).
+const SUBS_DE_LEITURA = new Set(["log", "shortlog", "grep", "show", "diff", "blame", "rev-list"]);
+
+/**
+ * null se o segmento nao contem uma chamada de git a partir do token `inicio`;
+ * senao {sub, args, dirC, argsOrigins}. O chamador percorre `candidatosGit` e
+ * passa o mesmo `vistos` a todos: os argumentos de um candidato sao um sufixo
+ * dos do anterior, entao posicao ou subcomando ja lido nao acha nada novo, e
+ * reler deixaria o gate quadratico em texto cheio de `git`.
+ * Lista de prefixos aceitos antes dele (`env`, `sudo`, `VAR=valor`...)
  * sempre esquece um caso — `then`, `do`, `else`, `{` inclusive.
  */
-function analisaGit(toks, origins) {
-  const inicio = toks.findIndex(ehTokenGit);
+function analisaGit(toks, origins, inicio, vistos) {
   if (inicio === -1) return null;
   let i = inicio + 1;
 
   let dirC = null;
   while (i < toks.length && toks[i].startsWith("-")) {
+    if (vistos.posicoes.has(i)) return null;
+    vistos.posicoes.add(i);
     if (toks[i] === "-C" && toks[i + 1]) dirC = toks[i + 1];
     i += FLAG_COM_VALOR.has(toks[i]) && !toks[i].includes("=") ? 2 : 1;
   }
-  if (i >= toks.length) return null;
+  if (i >= toks.length || vistos.subs.has(toks[i])) return null;
+  vistos.subs.add(toks[i]);
+  if (!SUBS_JULGADOS.has(toks[i])) return { sub: toks[i], args: [], argsOrigins: [], dirC };
   return {
     sub: toks[i],
     args: toks.slice(i + 1),
@@ -988,8 +1013,11 @@ function analisaComando(cmd, profundidade) {
   for (const seg of segs) {
     const { tokens: toks, origins } = tokens(seg);
 
-    const g = analisaGit(toks, origins);
-    if (g) {
+    const vistos = { posicoes: new Set(), subs: new Set() };
+    for (const inicio of candidatosGit(toks)) {
+      const g = analisaGit(toks, origins, inicio, vistos);
+      if (!g) continue;
+      if (inicio === 0 && SUBS_DE_LEITURA.has(g.sub)) break;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
     }

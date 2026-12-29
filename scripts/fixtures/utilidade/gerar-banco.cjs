@@ -21,8 +21,8 @@
  * `node scripts/fixtures/utilidade/gerar-banco.cjs --emitir-transcrito
  * scripts/fixtures/utilidade/transcrito-sessao.jsonl`. Se `OBSERVACOES` mudar
  * (novo termo raro, nova observação servida), regenere o fixture com o mesmo
- * comando antes de commitar — testa-utilidade.sh NUNCA chama
- * `--emitir-transcrito`, só `popularBanco()` (via `--popular`).
+ * comando, no Windows, antes de commitar. Lá testa-utilidade.sh usa o arquivo
+ * versionado; fora do Windows ela emite o dela, com o cwd do sistema.
  *
  * cwd sintético: um caminho que deliberadamente NÃO existe em disco
  * (`CWD_FIXTURE` / `CWD_FIXTURE_BOGUS`) — `lerProjetoDoTranscrito` sobe a
@@ -42,14 +42,15 @@ const { formatarObservacao } = require('../../../hooks/lib/memoria-sessao.cjs');
 const { slugDoCaminho } = require('../../lib/projeto-canonico.cjs');
 
 // cwd sintético do "projeto próprio" — inexistente em disco de propósito
-// (ver comentário acima). path.win32 explícito: o fixture é consumido por
-// código que roda no Windows (baterias.yml é windows-latest), e formatar com
-// separador `\` reproduz o que um transcrito real grava em `cwd`.
-const CWD_FIXTURE = 'C:\\Projetos\\fixture-utilidade-proj';
-const CWD_FIXTURE_BOGUS = 'C:\\Projetos\\projeto-que-nao-existe-forcado-t9';
+// (ver comentário acima), na forma que um transcrito real grava em `cwd` neste
+// sistema: em Linux, `C:\...` seria lido como caminho relativo. O transcrito
+// versionado tem a forma Windows; fora dele a bateria emite o próprio.
+const PASTA_FIXTURE = process.platform === 'win32' ? 'C:\\Projetos\\' : '/srv/projetos/';
+const CWD_FIXTURE = `${PASTA_FIXTURE}fixture-utilidade-proj`;
+const CWD_FIXTURE_BOGUS = `${PASTA_FIXTURE}projeto-que-nao-existe-forcado-t9`;
 
 const HARNESS_KEY = slugDoCaminho(CWD_FIXTURE);
-const CURTO = path.win32.basename(CWD_FIXTURE);
+const CURTO = path.basename(CWD_FIXTURE);
 const APELIDOS = { [HARNESS_KEY]: CURTO };
 
 // Todas as servidas caem no mesmo dia — acharAlvo() filtra por

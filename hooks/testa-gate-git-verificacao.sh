@@ -190,6 +190,42 @@ gate "git -c commit.gpgsign=false commit -m x (identifica o subcomando certo)" 0
 gate "git -C <dir> commit --no-verify (cwd em outro lugar)" 2 "$(pj cwd "$RAIZ" hook_event_name PreToolUse tool_name Bash tool_input.command "git -C $R commit --no-verify -m x")"
 
 echo
+echo "== git por caminho (/usr/bin/git, git.exe, .exe com caminho, env -C antes do git): DEVE barrar (exit 2) =="
+gate "git por caminho absoluto com --no-verify barra"  2 "$(b '/usr/bin/git commit --no-verify -m x')"
+gate "git .exe com caminho Windows e --no-verify barra" 2 "$(b '"C:/Program Files/Git/cmd/git.exe" commit --no-verify -m x')"
+gate "git.exe push --no-verify barra"                  2 "$(b 'git.exe push --no-verify')"
+gate "env -C /srv/git git commit --no-verify barra"    2 "$(b 'env -C /srv/git git commit --no-verify -m x')"
+gate "env -C git git commit --no-verify barra"         2 "$(b 'env -C git git commit --no-verify -m x')"
+gate "sudo -u git git commit --no-verify barra"        2 "$(b 'sudo -u git git commit --no-verify -m x')"
+gate "sudo -u git /usr/bin/git push --no-verify barra" 2 "$(b 'sudo -u git /usr/bin/git push --no-verify')"
+
+echo
+echo "== git por caminho sem flag proibida, e caminho com nome git que nao e invocacao: DEVE passar (exit 0) =="
+gate "ls /srv/git (caminho com nome git, nao e invocacao)" 0 "$(b 'ls /srv/git')"
+gate "cat docs/git --no-verify (arquivo chamado git)"      0 "$(b 'cat docs/git --no-verify')"
+gate "/usr/bin/git commit -m x (sem flag)"                 0 "$(b '/usr/bin/git commit -m x')"
+gate "env -C /srv/git git status"                          0 "$(b 'env -C /srv/git git status')"
+gate "sudo -u git git commit -m x (sem flag)"              0 "$(b 'sudo -u git git commit -m x')"
+
+gate "git log --grep git commit -n 5 (o git e argumento da leitura)" 0 "$(b 'git log --grep git commit -n 5')"
+gate "git log -1 && git commit -n -m x (outro comando) barra" 2 "$(b 'git log -1 && git commit -n -m x')"
+# Texto grande com muitos subcomandos diferentes: o tempo cresce junto com o texto, nao com o quadrado dele.
+node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
+const { spawnSync } = require("child_process");
+const tempo = (n) => {
+  const command = "echo " + Array.from({ length: n }, (_, i) => "git s" + i).join(" ");
+  const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
+  let melhor = Infinity;
+  for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); const r = spawnSync(process.execPath, [process.argv[2]], { input }); if (r.status !== 0) { console.log("  FALHA tempo: exit " + r.status); process.exit(1); } melhor = Math.min(melhor, Number(process.hrtime.bigint() - t) / 1e6); }
+  return melhor;
+};
+const base = tempo(1), grande = tempo(11000) - base;
+const passou = grande < 1500;
+console.log((passou ? "  ok   " : "  FALHA ") + "100 KB de git com subcomandos diferentes em " + Math.round(grande) + " ms (teto 1500)");
+process.exit(passou ? 0 : 1);
+JS
+
+echo
 echo "== o resto passa sempre =="
 gate "git status"                           0 "$(b 'git status')"
 gate "git log --oneline"                    0 "$(b 'git log --oneline -5')"

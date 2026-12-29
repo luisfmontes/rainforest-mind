@@ -1210,7 +1210,7 @@ function temForaDeAspas(texto, trecho) {
   return aspa !== null && texto.includes(trecho);
 }
 
-function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0) {
+function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, semCasa = false) {
   // #530 (D3): mais de 4 niveis de wrapper/substituicao nao sao conferidos. Barrar,
   // nao liberar sem olhar (D5 do design). O motivo chega ao stderr por `main`.
   if (profundidade > 4) {
@@ -1224,7 +1224,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   let continuacaoIncerta = false;
   if (ehPowerShell) ({ texto: comando, incerto: continuacaoIncerta } = juntaContinuacoesPS(comando));
   const segmentos = segmentosComAspas(comando, ehPowerShell);
-  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false };
+  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false, lerCasa: !semCasa };
   const alvos = [];
   // Todo cwd que a linha visita: a chamada .NET (D3) nao sabe em qual segmento
   // esta, entao um alvo relativo vale para cada um deles (conservador).
@@ -1238,7 +1238,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   if (textoLido(comando, ferramenta).ehBash) {
     for (const corpo of corposDeSubstituicao(comando)) {
       if (segmentos.some((seg) => seg.includes(corpo))) continue;
-      alvos.push(...alvosBashEscrita(corpo, cwdInicial, ehPowerShell, profundidade + 1));
+      alvos.push(...alvosBashEscrita(corpo, cwdInicial, ehPowerShell, profundidade + 1, semCasa));
     }
   }
 
@@ -1280,10 +1280,10 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const lido = textoLido(seg, ferramenta);
     if (lido.ehBash) {
       const { interno, ilegivel } = desempacotarWrapperDeString(lido.seg, { ferramenta });
-      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1));
+      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, semCasa));
       // #530 (D6): cada corpo de crase ou `$(...)` roda como comando, a partir do cwd deste segmento.
       for (const corpo of corposDeSubstituicao(seg)) {
-        alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1));
+        alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1, semCasa));
       }
     }
 
@@ -1331,7 +1331,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const literal = args.every((t) => !/[$`‘-„]/.test(t.v));
         // Sem argumento, o texto chega pelo pipeline (`$s | iex`): incerto (revisao de seguranca da rodada 3).
         if (!args.length || !literal || comParametro) empurra(base, null, "iex", true);
-        else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1));
+        else alvos.push(...alvosBashEscrita(args.map((t) => t.v).join(" "), base, true, profundidade + 1, semCasa));
       }
     }
 
@@ -1378,6 +1378,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       else for (const base of visitados) alvos.push({ dir: path.resolve(base, net.alvo), tipo: "net" });
     }
   }
+
+  // O `cd ~/x` que falha deixa o shell onde estava: o alvo relativo conta tambem dali.
+  if (estado.usouCasa) alvos.push(...alvosBashEscrita(comando, cwdInicial, ehPowerShell, profundidade, true));
 
   // Conservadorismo: se houver `cd`/`pushd`/`popd` nao-resolvivel, incluir
   // cwdInicial tambem.
@@ -1526,9 +1529,10 @@ const GIT_DE_LEITURA = new Set(["log", "show", "diff", "status", "rev-parse", "l
 const OPCOES_DE_TEXTO = new Set(["-m", "--message", "--body", "--title", "-t"]);
 // Caminho absoluto no texto: `C:\...`, `C:/...`, e no Bash a forma MSYS `/c/...`.
 const CAMINHO_WINDOWS = /[A-Za-z]:[\\/][^\s'"`;|&<>(){},]*/g;
-const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,]))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
-// Componente `..` (D5): o token inteiro que o contem.
-const CAMINHO_RELATIVO_ACIMA = /(?:^|(?<=[\s'"=:({,]))(?:[^\s'"`;|&<>(){},]*[\\/])?\.\.(?:[\\/][^\s'"`;|&<>(){},]*)?(?=$|[\s'"`;|&<>(){},])/g;
+const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]{1,8}))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
+// Componente `..` (D5): o token inteiro que o contem, tambem colado na opcao curta (`-C../x`).
+// O limite de letras na opcao evita leitura quadratica em texto longo sem espaco.
+const CAMINHO_RELATIVO_ACIMA = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]{1,8}))(?:[^\s'"`;|&<>(){},]*[\\/])?\.\.(?:[\\/][^\s'"`;|&<>(){},]*)?(?=$|[\s'"`;|&<>(){},])/g;
 
 /** Caminho comparavel: barras normais, MSYS `/c/` vira `c:/`, sem barra final, minusculo no Windows. */
 function normalizaCaminho(p, base) {
@@ -1626,7 +1630,9 @@ function segmentoDeLeitura(toks, seg, ehPowerShell, configGitNaLinha) {
   const nome = toks[pos].v.replace(/`/g, "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
   if (COPIA_DA_REDE.has(nome) && (ehPowerShell || nome === "cp")) {
     // `cp -t <P> a` poe o destino numa opcao: a lista nao o ve, entao nao e leitura.
-    return !toks.some((t) => /^(-t|--target-directory)(=|$)/.test(t.v));
+    // Colado (`-t<P>`, `-rt<P>`) e abreviado (`--target=<P>`) tambem; no PowerShell nao, onde `-Dest` e outra opcao.
+    const destino = ehPowerShell ? /^(-t|--target-directory)(=|$)/ : /^(-[a-zA-Z]*t|--t[a-z-]*(=|$))/;
+    return !toks.some((t) => destino.test(t.v));
   }
   // Leitura que escreve por opcao (revisao de seguranca): `git log --output=f`,
   // `sort -o f`, `uniq a f`, `rg --pre cmd`, `find -fls f`.
@@ -1716,8 +1722,10 @@ function semTextoDeMensagem(toks) {
   return saida;
 }
 
-// Caminho absoluto POSIX (`/srv/repo/...`), fora do Windows.
-const CAMINHO_POSIX = /(?:^|(?<=[\s'"=:({,]))\/[^\s'"`;|&<>(){},]*/g;
+// Caminho absoluto POSIX (`/srv/repo/...`), fora do Windows. Colado na opcao curta tambem conta
+// (`tar -C/srv/repo`, `sort -o/srv/repo/f`): sem letra de unidade, so o que vem antes da barra diz
+// que ali comeca um caminho.
+const CAMINHO_POSIX = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]{1,8}))\/[^\s'"`;|&<>(){},]*/g;
 // Pasta do usuario por atalho (revisao de seguranca): til, a variavel HOME e as de
 // perfil do PowerShell e do cmd.
 const ATALHO_DE_HOME = /(^|[\s'"=:(,])~(?=[\\/]|$|[\s'"])|\$\{HOME\}|\$HOME\b|\$\{?HOMEDRIVE\}?\$\{?HOMEPATH\}?|\$\{USERPROFILE\}|\$USERPROFILE\b|\$\{?env:HOMEDRIVE\}?\$\{?env:HOMEPATH\}?|%HOMEDRIVE%%HOMEPATH%|\$\{env:(?:USERPROFILE|HOME)\}|\$env:(?:USERPROFILE|HOME)\b|%USERPROFILE%/gi;
@@ -1727,7 +1735,10 @@ function caminhosCitados(texto, ehPowerShell) {
   const casa = os.homedir().replace(/\\/g, "/");
   // Replacer por funcao: `$` no texto novo seria padrao de substituicao.
   const t = texto.replace(ATALHO_DE_HOME, (m, antes) => (antes !== undefined ? antes + casa : casa));
-  const achados = [...(t.match(CAMINHO_WINDOWS) || []), ...(t.match(CAMINHO_RELATIVO_ACIMA) || [])];
+  const relativos = t.match(CAMINHO_RELATIVO_ACIMA) || [];
+  const achados = [...(t.match(CAMINHO_WINDOWS) || []), ...relativos];
+  // Colado na opcao curta do Bash (`tar -C../principal`): o caminho comeca depois das letras dela.
+  if (!ehPowerShell) achados.push(...relativos.filter((c) => /^-[A-Za-z]/.test(c)).map((c) => c.replace(/^-(?:[A-Za-z]+(?=\.)|[A-Za-z])/, "")));
   if (process.platform !== "win32") achados.push(...(t.match(CAMINHO_POSIX) || []));
   else if (!ehPowerShell) achados.push(...(t.match(CAMINHO_MSYS) || []));
   return achados.map((c) => c.replace(/^FileSystem::/i, ""));
@@ -1894,7 +1905,7 @@ const ESCRITORES_COM_DESTINO = new Set(["cp", "mv", "ln", "install"]);
 
 /**
  * Alvos de escrita de um escritor conhecido (#580, D1), na ordem dos tokens. `cp`, `mv`, `ln` e
- * `install`: o ultimo posicional e o valor de `-t`/`--target-directory` (tambem colado, `-t"$X"`,
+ * `install`: o ultimo posicional e o valor de `-t`/`--target-directory` (tambem abreviado, colado, `-t"$X"`,
  * e combinado, `-vt`); `mv` remove a origem, entao todos os posicionais. `sed`: os arquivos, so
  * com `-i`. `dd`: o valor de `of=`. Os demais: todos os posicionais. Comando que nao esta na lista
  * devolve vazio. O agrupamento (`(touch x)`, `{ touch x; }`) nao e comando nem alvo.
@@ -1920,11 +1931,11 @@ function alvosDeEscritor(toks) {
     const a = args[k];
     if (fimDasOpcoes || !a.startsWith("-") || a === "-") { posicionais.push(a); continue; }
     if (a === "--") { fimDasOpcoes = true; continue; }
-    const colado = /^--target-directory=(.*)$/s.exec(a);
+    const colado = /^--t[a-z-]*=(.*)$/s.exec(a);
     if (colado && ESCRITORES_COM_DESTINO.has(nome)) { destinos.push(colado[1]); continue; }
     const tColado = /^-[a-zA-Z]*t(.+)$/s.exec(a);
     if (tColado && !a.startsWith("--") && ESCRITORES_COM_DESTINO.has(nome)) { destinos.push(tColado[1]); continue; }
-    if (/^(-[a-zA-Z]*t|--target-directory)$/.test(a) && ESCRITORES_COM_DESTINO.has(nome)) {
+    if (/^(-[a-zA-Z]*t|--t[a-z-]*)$/.test(a) && ESCRITORES_COM_DESTINO.has(nome)) {
       if (k + 1 < args.length) destinos.push(args[k + 1]);
       k += 1;
       continue;
@@ -1945,7 +1956,7 @@ function alvosDeEscritor(toks) {
  * caminho do principal fora de leitura, ou que roda com cwd no principal. Vazio
  * quando o cwd nao e um worktree linkado.
  */
-function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false) {
+function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = false) {
   const repo = principalDoWorktree(cwd);
   if (!repo) return [];
   // Isencao dos worktrees por PALAVRA de shell (revisao de seguranca): o caminho do worktree
@@ -2121,7 +2132,7 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false) {
   // Pipeline com escritor (`Get-Item <P>/a | Set-Content -Value x`): o segmento de
   // leitura alimenta quem escreve, entao os caminhos dele tambem contam.
   const pipelineComEscritor = temForaDeAspas(comando, "|") && leitura.some((l) => !l);
-  const estado = { atual: cwd, incerto: false, pilhaPushd: [] };
+  const estado = { atual: cwd, incerto: false, pilhaPushd: [], lerCasa: !semCasa };
   let fimDoSegmento = 0;
   for (let i = 0; i < segmentos.length; i += 1) {
     const seg = segmentos[i];
@@ -2152,15 +2163,17 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false) {
       if (aninhado) return alvo(`Trecho entre parenteses ou chaves cita caminho do checkout principal: ${aninhado}`);
       continue;
     }
-    // Fora de leitura: rodar com cwd no principal, ou citar caminho dele.
-    if (!mov.incerto && protegido(base, base)) return alvo(`Segmento fora de leitura roda com cwd no checkout principal (${base}): ${seg.trim()}`);
+    // Fora de leitura: rodar com cwd no principal, ou citar caminho dele. O cwd que veio da casa
+    // (`cd ~/x`) conta mesmo incerto: a linha que redefine a casa ja barrou em `casaRedefinida`.
+    if ((!mov.incerto || estado.pelaCasa) && protegido(base, base)) return alvo(`Segmento fora de leitura roda com cwd no checkout principal (${base}): ${seg.trim()}`);
     // Texto cru (as aspas delimitam o caminho: `('<P>'+'/f')`); em `git`/`gh`, os tokens sem a mensagem (D4).
     const semMensagem = semTextoDeMensagem(toks);
     const texto = semMensagem === toks ? seg : semMensagem.map((t) => t.v).join(" ");
     const citado = citaProtegido(texto, base);
     if (citado) return alvo(`Segmento fora de leitura cita caminho do checkout principal: ${citado}`);
   }
-  return [];
+  // O `cd ~/x` que falha deixa o shell onde estava: o caminho relativo conta tambem dali.
+  return estado.usouCasa ? alvosDaRede(comando, cwd, ehPowerShell, soVeredito, true) : [];
 }
 
 function main() {

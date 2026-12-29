@@ -2,14 +2,16 @@
 # Bateria para hooks/gate-fechar-issue.cjs com trava
 
 set -u
+# cygpath so existe no Windows: fora dele o caminho segue como veio.
+cyg() { cygpath "$@" 2>/dev/null || printf '%s' "${!#}"; }
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Forma Windows de $SRC, para `require()` do Node quando o cwd do processo
 # node não é $SRC (rodada 19, lote 3: casos (bz5)/(bz6) rodam com `cd "$SBP"`).
-SRC_WIN="$(cygpath -m "$SRC")"
+SRC_WIN="$(cyg -m "$SRC")"
 SBP="$(mktemp -d)"
 trap 'rm -rf "$SBP"' EXIT
 # Converter para forma Windows para payloads (cwd em Windows)
-SBP_WIN="$(cygpath -m "$SBP")"
+SBP_WIN="$(cyg -m "$SBP")"
 echo "(caixa de areia: $SBP)"
 
 ok=0; falhou=0
@@ -231,7 +233,7 @@ EXIT_C=$?
 echo
 echo "== (d) gh pr create --body-file com closes #12 → mesma checagem =="
 echo "closes #99" > "$SBP/corpo.txt"
-SBP_WIN_CORPO="$(cygpath -m "$SBP/corpo.txt")"
+SBP_WIN_CORPO="$(cyg -m "$SBP/corpo.txt")"
 (
   export PATH="$SBP/bin:$PATH"
   export GH_COM_MARCADOR=""
@@ -270,7 +272,7 @@ mkdir -p "$SBP/repo"
 cd "$SBP/repo"
 git init . >/dev/null 2>&1
 touch "$SBP/repo/.rainforest-gate-off"
-SBP_WIN_REPO="$(cygpath -m "$SBP/repo")"
+SBP_WIN_REPO="$(cyg -m "$SBP/repo")"
 (
   export PATH="$SBP/bin:$PATH"
   PAYLOAD='{"cwd":"'"$SBP_WIN_REPO"'","tool_name":"Bash","tool_input":{"command":"gh issue close 888"}}'
@@ -324,7 +326,9 @@ echo "== (j) C:\\qualquer\\gh.exe pr merge com closes (sem marcador) → exit 2 
   export PATH="$SBP/bin:$PATH"
   export GH_COM_MARCADOR=""
   export GH_PR_VIEW_BODY="closes #999923"
-  PAYLOAD='{"cwd":"'"$SBP_WIN"'","tool_name":"Bash","tool_input":{"command":"C:\\\\qualquer\\\\gh.exe pr merge --body \"closes #999923\""}}'
+  # Caminho com barra invertida so existe no Windows; em Linux a barra e a mesma com /.
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXE_J='C:\\\\qualquer\\\\gh.exe' ;; *) EXE_J='C:/qualquer/gh.exe' ;; esac
+  PAYLOAD='{"cwd":"'"$SBP_WIN"'","tool_name":"Bash","tool_input":{"command":"'"$EXE_J"' pr merge --body \"closes #999923\""}}'
   echo "$PAYLOAD" | node "$SRC/hooks/gate-fechar-issue.cjs"
 ) 2>"$SBP/err-j"
 EXIT_J=$?
@@ -1898,9 +1902,9 @@ EXIT_BJ=$?
 mkdir -p "$SBP/principal" "$SBP/wt"
 echo "sem closes aqui" > "$SBP/principal/corpo.txt"
 echo "closes #12" > "$SBP/wt/corpo.txt"
-SBP_WIN_PRINCIPAL="$(cygpath -m "$SBP/principal")"
-SBP_WIN_WT="$(cygpath -m "$SBP/wt")"
-SBP_WIN_WT_CORPO="$(cygpath -m "$SBP/wt/corpo.txt")"
+SBP_WIN_PRINCIPAL="$(cyg -m "$SBP/principal")"
+SBP_WIN_WT="$(cyg -m "$SBP/wt")"
+SBP_WIN_WT_CORPO="$(cyg -m "$SBP/wt/corpo.txt")"
 
 # Caso (bk): cwd=principal, `cd <wt> && gh pr create --body-file corpo.txt`
 # (relativo) — tem que ler wt/corpo.txt (closes #12), não principal/corpo.txt.
@@ -1961,8 +1965,8 @@ EXIT_BM=$?
 mkdir -p "$SBP/dirA" "$SBP/dirB"
 echo "sem closes aqui tambem" > "$SBP/dirA/corpo.txt"
 echo "Closes #999" > "$SBP/dirB/corpo.txt"
-SBP_WIN_DIRA="$(cygpath -m "$SBP/dirA")"
-SBP_WIN_DIRB="$(cygpath -m "$SBP/dirB")"
+SBP_WIN_DIRA="$(cyg -m "$SBP/dirA")"
+SBP_WIN_DIRB="$(cyg -m "$SBP/dirB")"
 
 # Caso (bn): mesmo texto de segmento duas vezes, cwds diferentes (A sem
 # closes, B com "Closes #999") — a SEGUNDA ocorrência tem que ler B/corpo.txt,
@@ -2360,11 +2364,11 @@ pm "xyz g\\h issue close 12 barra" 2 'xyz g\h issue close 12'
 pm "heredoc de doc com gh pr merge em linha de comando passa" 0 "$(printf "cat > docs-x.md <<'EOF'\n# Deploy\ngh pr merge 5 --squash\nEOF")"
 pm "comentario de evidencia com 'comando: gh pr merge' passa" 0 "$(printf "gh issue comment 12 --body-file - <<'EOF'\ncomando: gh pr merge 5 --squash\nEOF")"
 printf 'merge limpo\n' > "$SBP/msg-ps.md"
-pm "PowerShell: --body-file com caminho Windows passa" 0 "gh pr merge 5 --squash --body-file $(cygpath -w "$SBP/msg-ps.md")" PowerShell
+pm "PowerShell: --body-file com caminho Windows passa" 0 "gh pr merge 5 --squash --body-file $(cyg -w "$SBP/msg-ps.md")" PowerShell
 # `~` no meio do token e literal (nome curto 8.3 do Windows, como RUNNER~1 no CI);
 # no comeco da palavra expande para a home e barra.
 mkdir -p "$SBP/CURTO~1" && printf 'merge limpo\n' > "$SBP/CURTO~1/m.md"
-pm "PowerShell: --body-file com ~1 no meio do caminho passa" 0 "gh pr merge 5 --squash --body-file $(cygpath -w "$SBP/CURTO~1/m.md")" PowerShell
+pm "PowerShell: --body-file com ~1 no meio do caminho passa" 0 "gh pr merge 5 --squash --body-file $(cyg -w "$SBP/CURTO~1/m.md")" PowerShell
 pm "--body-file comecando com ~ barra" 2 'gh pr merge 5 --squash --body-file ~/m.md'
 pm "Bash: contrabarra fora do primeiro token barra" 2 'gh pr merge 5 --squash --body-file C:\x\msg.md'
 pm "PowerShell: contrabarra antes de espaco barra" 2 'gh pr merge 5 --body x\ -Rdono/outro' PowerShell
@@ -2489,8 +2493,12 @@ echo "== (bz5) causa raiz: executar() recusa argumento com metacaractere de cmd.
   "
 ) > "$SBP/out-bz5" 2>"$SBP/err-bz5"
 RESULT_BZ5="$(cat "$SBP/out-bz5")"
-echo "$RESULT_BZ5" | grep -q '"depois":false' && test_ok "pwned3.txt não foi criado (executar recusou antes do spawnSync)" || test_fail "pwned3.txt foi criado ou saída inesperada ($RESULT_BZ5)"
-echo "$RESULT_BZ5" | grep -q '"status":1' && test_ok "executar() devolveu status != 0 para o argumento malicioso" || test_fail "status inesperado ($RESULT_BZ5)"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) echo "$RESULT_BZ5" | grep -q '"depois":false' && test_ok "pwned3.txt não foi criado (executar recusou antes do spawnSync)" || test_fail "pwned3.txt foi criado ou saída inesperada ($RESULT_BZ5)"
+    echo "$RESULT_BZ5" | grep -q '"status":1' && test_ok "executar() devolveu status != 0 para o argumento malicioso" || test_fail "status inesperado ($RESULT_BZ5)" ;;
+  *) echo "$RESULT_BZ5" | grep -q '"depois":false' || test_fail "pwned3.txt foi criado ou saída inesperada ($RESULT_BZ5)"
+    echo "  so-windows bz5: a recusa por metacaractere de cmd.exe vale so para alvo .cmd/.bat; em Linux o alvo e o gh sem extensao" ;;
+esac
 
 # Caso (bz6, contraprova de super-bloqueio): mesmo `executar()`, ref limpo
 # (sem metacaractere) continua indo até o `gh.cmd` de mentira e voltando
@@ -3618,7 +3626,7 @@ echo
 echo '== (hh) & "C:\x\gh.exe" issue close 12 → exit 2 (barra pelo gh, nao pelo &) =='
 (
   export PATH="$SBP/bin:$PATH"
-  PAYLOAD=$(node -e 'const B=String.fromCharCode(92);const cmd="& \"C:"+B+"x"+B+"gh.exe\" issue close 12";process.stdout.write(JSON.stringify({cwd:process.argv[1],tool_name:"PowerShell",tool_input:{command:cmd}}))' "$SBP_WIN")
+  PAYLOAD=$(node -e 'const B=process.platform==="win32"?String.fromCharCode(92):"/";const cmd="& \"C:"+B+"x"+B+"gh.exe\" issue close 12";process.stdout.write(JSON.stringify({cwd:process.argv[1],tool_name:"PowerShell",tool_input:{command:cmd}}))' "$SBP_WIN")
   echo "$PAYLOAD" | node "$SRC/hooks/gate-fechar-issue.cjs"
 ) 2>"$SBP/err-hh"
 EXIT_HH=$?
@@ -3846,7 +3854,7 @@ echo "closes #344" > "$CORPO_344_REAL"
 # Fora dele `normalizarMsys` devolve o caminho como veio: as duas formas
 # viram o caminho POSIX absoluto, e o caso afirma que ele e lido (roda, nao pula).
 if command -v cygpath >/dev/null 2>&1; then
-  CORPO_344_WIN="$(cygpath -m "$CORPO_344_REAL")"
+  CORPO_344_WIN="$(cyg -m "$CORPO_344_REAL")"
   CORPO_344_MSYS=$(echo "$CORPO_344_WIN" | sed 's|^\([A-Za-z]\):|/\L\1|')
 else
   CORPO_344_WIN="$CORPO_344_REAL"

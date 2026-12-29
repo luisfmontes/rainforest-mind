@@ -65,6 +65,13 @@ trap cleanup EXIT
 MEMORIA="node $SRC/scripts/memoria.cjs"
 ok=0; falhou=0
 
+# O transcrito versionado tem cwd do Windows; fora dele, o mesmo corpus sai com cwd do sistema.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) ;;
+  *) DIR_FIXTURE="$(mktemp -d)"; SANDBOXES+=("$DIR_FIXTURE"); FIXTURE="$DIR_FIXTURE/transcrito-sessao.jsonl"
+     node --no-warnings "$SRC/scripts/fixtures/utilidade/gerar-banco.cjs" --emitir-transcrito "$FIXTURE" >/dev/null ;;
+esac
+
 if [ ! -f "$FIXTURE" ]; then
   echo "FALHA fixture ausente: $FIXTURE"
   echo "== resultado: 0 ok, 1 falha(s) =="
@@ -107,7 +114,7 @@ echo "== Tarefa 1: extrator do transcrito (servidas/texto) =="
 CAIXA1="$(novo_sandbox)"
 cp "$FIXTURE" "$CAIXA1/transcrito.jsonl"
 
-SAIDA_EXTRAIR=$($MEMORIA utilidade --extrair "$CAIXA1/transcrito.jsonl" 2>&1)
+SAIDA_EXTRAIR=$($MEMORIA utilidade --extrair "$CAIXA1/transcrito.jsonl")
 echo "  comando: node scripts/memoria.cjs utilidade --extrair <fixture versionado>"
 echo "  saida: $SAIDA_EXTRAIR"
 

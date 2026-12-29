@@ -37,7 +37,8 @@ const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
 /**
  * D6 — verbo (subcomando) que instala, por gerenciador. Conjunto vazio =
- * qualquer invocação instala (cmdlet do PowerShell).
+ * qualquer invocação instala (cmdlet do PowerShell). pacman, dpkg e rpm instalam
+ * por FLAG (`-S`/`-U`, `-i`), não por verbo: ver a checagem em `instalacaoNoComando`.
  */
 const VERBOS_QUE_INSTALAM = {
   npm: new Set(["install", "i", "in", "ins", "inst", "insta", "instal", "isntall", "add", "ci", "clean-install", "install-clean", "install-test", "it"]),
@@ -59,6 +60,11 @@ const VERBOS_QUE_INSTALAM = {
   brew: new Set(["install"]),
   apt: new Set(["install"]),
   "apt-get": new Set(["install"]),
+  snap: new Set(["install"]),
+  dnf: new Set(["install", "reinstall", "localinstall"]),
+  yum: new Set(["install", "reinstall", "localinstall"]),
+  zypper: new Set(["install", "in"]),
+  apk: new Set(["add"]),
   "install-module": new Set(),
   "install-package": new Set(),
   "install-script": new Set(),
@@ -91,8 +97,12 @@ const FLAGS_COM_VALOR = {
   uv: ["--directory", "--project", "--python", "-p", "--index-url", "--cache-dir"],
   winget: ["--source", "-s"],
   choco: ["--source", "-s"],
+  dnf: ["-c", "--config", "--repo", "--repoid", "--enablerepo", "--disablerepo", "--installroot", "--releasever", "-x", "--exclude", "--setopt", "-d", "--debuglevel", "-e", "--errorlevel", "--forcearch", "--color"],
+  zypper: ["-R", "--root", "-c", "--config", "-D", "--reposd-dir", "-C", "--cache-dir", "-p", "--plus-repo", "--releasever"],
+  apk: ["-X", "--repository", "-p", "--root", "--arch", "--keys-dir", "--repositories-file", "--cache-dir", "--wait", "--cache-max-age", "-t", "--virtual"],
 };
 FLAGS_COM_VALOR.pip3 = FLAGS_COM_VALOR.pip;
+FLAGS_COM_VALOR.yum = FLAGS_COM_VALOR.dnf;
 
 /**
  * Argumentos posicionais (não-flag), pulando o valor das flags que o consomem,
@@ -154,6 +164,26 @@ function instalacaoNoComando(exe, args) {
     if (nf[0] === "add") return exe;
     if ((nf[0] === "pip" || nf[0] === "tool") && nf[1] === "install") return exe;
     return null;
+  }
+
+  // Nos três abaixo a letra da operação vale em qualquer ponto do grupo curto
+  // (`-yS`, `-iE`, `-vih`), não só na primeira posição.
+  // pacman instala com `-S`/`-U` (ou --sync/--upgrade) sem as letras de consulta
+  // s,i,l,g no grupo: `-Ss`, `-Si`, `-Sl`, `-Sg` consultam; `-Q` não instala.
+  if (exe === "pacman") {
+    const instala = args.some((a) => a === "--sync" || a === "--upgrade"
+      || (/^-[A-Za-z]*[SU]/.test(a) && !/[silg]/.test(a)));
+    return instala ? exe : null;
+  }
+  // dpkg instala com -i, --install ou --unpack; -l, -L e -s só consultam.
+  if (exe === "dpkg") {
+    return args.some((a) => /^-[A-Za-z]*i[A-Za-z]*$/.test(a) || a === "--install" || a === "--unpack") ? exe : null;
+  }
+  // rpm instala com -i, -U ou -F; com -q, -V ou -K o mesmo `-i` só consulta (`-qi`).
+  if (exe === "rpm") {
+    const consulta = args.some((a) => /^-[A-Za-z]*[qVK]/.test(a) || /^--(query|verify|checksig)$/.test(a));
+    const instala = args.some((a) => /^-[A-Za-z]*[iUF]/.test(a) || /^--(install|upgrade|freshen|reinstall)$/.test(a));
+    return instala && !consulta ? exe : null;
   }
 
   const verbos = VERBOS_QUE_INSTALAM[exe];
