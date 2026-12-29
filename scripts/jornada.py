@@ -71,7 +71,7 @@ CORTE_PADRAO_MIN = 55
 
 
 def transcripts_disponiveis():
-    base = os.path.expandvars(r"%USERPROFILE%")
+    base = os.environ.get("USERPROFILE") or os.path.expanduser("~")
     achados = []
     for config_dir in (".claude-personal", ".claude"):
         achados += glob.glob(os.path.join(base, config_dir, "projects", "*", "*.jsonl"))

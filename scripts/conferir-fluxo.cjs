@@ -350,7 +350,8 @@ function cmdCobertura() {
 
     // D14: arquivos com path absoluto ou saindo do repositório
     for (const arquivo of arquivos) {
-      if (path.isAbsolute(arquivo)) {
+      // `C:/x` não é absoluto para o posix: confere também a forma Windows, senão passa em Linux.
+      if (path.isAbsolute(arquivo) || path.win32.isAbsolute(arquivo)) {
         erros.push(`tarefa ${numero}. ${nome} arquivos: ${arquivo} é caminho absoluto`);
       }
       if (arquivo.split(/[\\/]/).includes('..')) {

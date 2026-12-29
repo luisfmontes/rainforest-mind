@@ -129,6 +129,30 @@ checa "sem-descarte: nenhuma lacuna listada (nada e descartado)" '"descartadas":
   "$JORNADA --transcript gaps.jsonl --sem-descarte --json"
 
 echo
+PY=""
+for c in python3 python; do "$c" -c 'pass' >/dev/null 2>&1 && { PY="$c"; break; }; done
+if [ -z "$PY" ]; then
+  echo "  so-com-python transcripts_disponiveis sem USERPROFILE: sem python3 nem python"
+else
+  echo "== 5b. transcripts_disponiveis acha o .jsonl so com HOME (sem USERPROFILE) =="
+  # Windows: expanduser ignora HOME e usa USERPROFILE, entao a mesma pasta vai nas duas.
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ENV_CASO=(USERPROFILE="$SB_WIN/casa" HOME="$SB_WIN/casa") ;;
+    *) ENV_CASO=(-u USERPROFILE HOME="$SB/casa") ;;
+  esac
+  mkdir -p "$SB/casa/.claude/projects/p"
+  echo '{"type":"user"}' > "$SB/casa/.claude/projects/p/s.jsonl"
+  CODIGO_5B='import os, sys; sys.path.insert(0, os.environ["JORN_SRC"]); import jornada
+r = jornada.transcripts_disponiveis()
+print("ACHADOS", len(r), "MESMO" if r and os.path.samefile(r[0], os.environ["JORN_ESP"]) else "OUTRO")'
+  saida_5b=$(env "${ENV_CASO[@]}" PYTHONDONTWRITEBYTECODE=1 JORN_SRC="$SRC_WIN/scripts" JORN_ESP="$SB_WIN/casa/.claude/projects/p/s.jsonl" "$PY" -c "$CODIGO_5B" 2>&1)
+  if echo "$saida_5b" | grep -q "ACHADOS 1 MESMO"
+  then ok=$((ok+1)); echo "  ok   acha o s.jsonl da caixa pela HOME/USERPROFILE (1 achado, mesmo arquivo)"
+  else falhou=$((falhou+1)); echo "  FALHA transcripts_disponiveis nao achou o s.jsonl (esperava: ACHADOS 1 MESMO)"; echo "$saida_5b" | sed 's/^/         /'
+  fi
+fi
+
+echo
 echo "== 6. MUTACAO: desligar o filtro de mensagem humana explode a contagem =="
 # Fixture com 2 mensagens humanas de verdade e 20 toolUseResult (type "user",
 # mas SEM presenca humana nenhuma) - o caso real medido no cabecalho: 377
