@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-29-statusline-python3",
+  "titulo": "conserto/statusline-python3",
+  "criado_em": "2026-12-29",
+  "leve": {
+    "motivo": "conserto de poucas linhas no shim da statusline: so procurava python e no Ubuntu existe python3",
+    "data": "2026-12-29"
+  }
+}
