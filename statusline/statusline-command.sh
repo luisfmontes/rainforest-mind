@@ -24,12 +24,20 @@ if [ -z "$STATUSLINE" ]; then
   exit 0
 fi
 
-# Achou: exec python preservando stdin, porque o harness manda o JSON da barra
-# por stdin.
-# Conferir que o interpretador existe. Se nao existir, sair 0 em silencio,
-# como no caso "nenhum casamento" — barra vazia e ruim; barra que trava ou suja
-# o harness e pior.
-if ! command -v python >/dev/null 2>&1; then
-  exit 0
-fi
-exec python "$STATUSLINE"
+# Achou: exec do interpretador preservando stdin, porque o harness manda o JSON
+# da barra por stdin.
+# python3 primeiro (no Ubuntu so ele existe), python depois (no Windows o
+# instalador cria so esse). No Windows, qualquer um dos dois pode ser o atalho da
+# Microsoft Store, que mora em WindowsApps e nao roda nada: so ali vale gastar um
+# processo para provar que ele executa. O /dev/null impede a sonda de comer o JSON.
+for cand in python3 python; do
+  caminho=$(command -v "$cand" 2>/dev/null) || continue
+  case "$caminho" in
+    */WindowsApps/*) "$cand" -c '' </dev/null >/dev/null 2>&1 || continue ;;
+  esac
+  exec "$cand" "$STATUSLINE"
+done
+
+# Nenhum interpretador: sai 0 em silencio, como no caso "nenhum casamento" —
+# barra vazia e ruim; barra que trava ou suja o harness e pior.
+exit 0
