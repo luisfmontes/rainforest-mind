@@ -37,7 +37,8 @@ const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
 /**
  * D6 — verbo (subcomando) que instala, por gerenciador. Conjunto vazio =
- * qualquer invocação instala (cmdlet do PowerShell).
+ * qualquer invocação instala (cmdlet do PowerShell). pacman e dpkg instalam por
+ * FLAG (`-S`/`-U`, `-i`), não por verbo: ver a checagem em `instalacaoNoComando`.
  */
 const VERBOS_QUE_INSTALAM = {
   npm: new Set(["install", "i", "in", "ins", "inst", "insta", "instal", "isntall", "add", "ci", "clean-install", "install-clean", "install-test", "it"]),
@@ -59,6 +60,11 @@ const VERBOS_QUE_INSTALAM = {
   brew: new Set(["install"]),
   apt: new Set(["install"]),
   "apt-get": new Set(["install"]),
+  snap: new Set(["install"]),
+  dnf: new Set(["install", "reinstall", "localinstall"]),
+  yum: new Set(["install", "reinstall", "localinstall"]),
+  zypper: new Set(["install", "in"]),
+  apk: new Set(["add"]),
   "install-module": new Set(),
   "install-package": new Set(),
   "install-script": new Set(),
@@ -154,6 +160,18 @@ function instalacaoNoComando(exe, args) {
     if (nf[0] === "add") return exe;
     if ((nf[0] === "pip" || nf[0] === "tool") && nf[1] === "install") return exe;
     return null;
+  }
+
+  // pacman instala com `-S`/`-U` (ou --sync/--upgrade) sem as letras de consulta
+  // s,i,l,g no cluster: `-Ss`, `-Si`, `-Sl`, `-Sg` consultam; `-Q` nao instala.
+  if (exe === "pacman") {
+    const instala = args.some((a) => a === "--sync" || a === "--upgrade"
+      || (/^-[SU]/.test(a) && !/[silg]/.test(a.slice(2))));
+    return instala ? exe : null;
+  }
+  // dpkg instala com -i, --install ou --unpack; -l, -L e -s só consultam.
+  if (exe === "dpkg") {
+    return args.some((a) => a === "-i" || a === "--install" || a === "--unpack") ? exe : null;
   }
 
   const verbos = VERBOS_QUE_INSTALAM[exe];

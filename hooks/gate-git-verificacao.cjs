@@ -763,13 +763,25 @@ function tokens(seg) {
 }
 
 /**
- * null se o segmento nao contem uma chamada de git; senao {sub, args, dirC, argsOrigins}.
- * Varre o token `git` em QUALQUER posicao do segmento (nao so no inicio):
- * lista de prefixos aceitos antes dele (`env`, `sudo`, `VAR=valor`...)
+ * Indices dos tokens que podem ser a invocacao do git: o `git` nu e os tokens
+ * com caminho ou `.exe` cujo basename e `git`. Em Linux o git costuma ser
+ * chamado por `/usr/bin/git`, entao o candidato por caminho SOMA ao `git` nu,
+ * nunca o substitui (`env -C /srv/git git commit --no-verify`).
+ */
+function candidatosGit(toks) {
+  const exato = toks.findIndex(ehTokenGit);
+  const porCaminho = [];
+  toks.forEach((t, i) => { if (/[\\/]|\.exe$/i.test(t) && basenomeShell(t).toLowerCase() === "git") porCaminho.push(i); });
+  return exato === -1 ? porCaminho : [exato, ...porCaminho];
+}
+
+/**
+ * null se o segmento nao contem uma chamada de git a partir do token `inicio`;
+ * senao {sub, args, dirC, argsOrigins}. O chamador percorre `candidatosGit`.
+ * Lista de prefixos aceitos antes dele (`env`, `sudo`, `VAR=valor`...)
  * sempre esquece um caso — `then`, `do`, `else`, `{` inclusive.
  */
-function analisaGit(toks, origins) {
-  const inicio = toks.findIndex(ehTokenGit);
+function analisaGit(toks, origins, inicio) {
   if (inicio === -1) return null;
   let i = inicio + 1;
 
@@ -988,8 +1000,9 @@ function analisaComando(cmd, profundidade) {
   for (const seg of segs) {
     const { tokens: toks, origins } = tokens(seg);
 
-    const g = analisaGit(toks, origins);
-    if (g) {
+    for (const inicio of candidatosGit(toks)) {
+      const g = analisaGit(toks, origins, inicio);
+      if (!g) continue;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
     }
