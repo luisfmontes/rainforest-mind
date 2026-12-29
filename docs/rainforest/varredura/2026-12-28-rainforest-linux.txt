@@ -1,0 +1,105 @@
+Data: 2026-12-28
+Termos: Linux, Ubuntu, ubuntu-latest, cygpath, crontab, posix
+
+$ gh issue list --state all --search "Linux" --limit 200 --json number,title,state
+[{"number":810,"state":"CLOSED","title":"memoria-assunto-agente: no auto mode o despacho com prompt alterado é recusado"},{"number":294,"state":"CLOSED","title":"Achados menores do revisar zerar-issues-5 (catraca em copia, pyc, MSYS)"},{"number":16,"state":"CLOSED","title":"Nenhuma bateria roda sozinha: sem CI, a catraca depende de alguem lembrar (a de nucleos ficou vermelha 3 dias)"}]
+
+
+$ gh issue list --state all --search "Ubuntu" --limit 200 --json number,title,state
+[{"number":244,"state":"CLOSED","title":"Bump de versao e feito a mao no fechar, e o esquecimento e silencioso"}]
+
+
+$ gh issue list --state all --search "ubuntu-latest" --limit 200 --json number,title,state
+[{"number":244,"state":"CLOSED","title":"Bump de versao e feito a mao no fechar, e o esquecimento e silencioso"}]
+
+
+$ gh issue list --state all --search "cygpath" --limit 200 --json number,title,state
+[{"number":350,"state":"CLOSED","title":"gate-worktree ignora git -C <outro-repo> e barra switch num clone descartavel como se fosse o checkout da sessao"},{"number":216,"state":"CLOSED","title":"1.252 sandboxes orfas no temp: rm -rf no fim do bloco nao sobrevive a saida antecipada, e so o primeiro mktemp tem trap"},{"number":16,"state":"CLOSED","title":"Nenhuma bateria roda sozinha: sem CI, a catraca depende de alguem lembrar (a de nucleos ficou vermelha 3 dias)"}]
+
+
+$ gh issue list --state all --search "crontab" --limit 200 --json number,title,state
+[]
+
+
+$ gh issue list --state all --search "posix" --limit 200 --json number,title,state
+[{"number":552,"state":"CLOSED","title":"gate-worktree: remoção (rm/Remove-Item), New-Object de IO e redirecionamento com variável passam"},{"number":294,"state":"CLOSED","title":"Achados menores do revisar zerar-issues-5 (catraca em copia, pyc, MSYS)"},{"number":223,"state":"CLOSED","title":"despachar-codex monta comando como string de shell: injecao por --saida e por config"},{"number":230,"state":"CLOSED","title":"conferir-mutacao.cjs entrega a --bateria ao cmd.exe no Windows: 'rm ...; python ...' apagou o venv e o arquivo de teste, e o baseline saiu VERDE"},{"number":263,"state":"CLOSED","title":"gate-mensagem-commit nao reconhece flag curta agrupada (-am, -qm) e nao isenta corpo de heredoc"},{"number":21,"state":"CLOSED","title":"Criterio 'a bateria sai 0' e satisfazivel por fora, e tres instrumentos de conferencia falharam junto"}]
+
+
+$ gh pr list --state all --search "Linux" --limit 200 --json number,title,state
+[{"number":817,"state":"MERGED","title":"Memória do subagente chega no modo automático (2.34.0)"},{"number":204,"state":"MERGED","title":"Issue #187: o vazamento e do transporte, nao da bateria — matarDescendencia no rodarCli"},{"number":17,"state":"MERGED","title":"Nenhuma bateria roda sozinha: CI que roda as 20 baterias a cada PR (#16)"}]
+
+
+$ gh pr list --state all --search "Ubuntu" --limit 200 --json number,title,state
+[{"number":639,"state":"MERGED","title":"Actions dos workflows em Node 24 (2.3.1)"},{"number":637,"state":"MERGED","title":"Release do GitHub sai sozinha a cada versão nova (2.3.0)"},{"number":17,"state":"MERGED","title":"Nenhuma bateria roda sozinha: CI que roda as 20 baterias a cada PR (#16)"},{"number":204,"state":"MERGED","title":"Issue #187: o vazamento e do transporte, nao da bateria — matarDescendencia no rodarCli"}]
+
+
+$ gh pr list --state all --search "ubuntu-latest" --limit 200 --json number,title,state
+[{"number":17,"state":"MERGED","title":"Nenhuma bateria roda sozinha: CI que roda as 20 baterias a cada PR (#16)"}]
+
+
+$ gh pr list --state all --search "cygpath" --limit 200 --json number,title,state
+[{"number":96,"state":"MERGED","title":"Fecha #86: cabecalho de observar.cjs alinhado ao codigo, mais --help e --seco"},{"number":17,"state":"MERGED","title":"Nenhuma bateria roda sozinha: CI que roda as 20 baterias a cada PR (#16)"}]
+
+
+$ gh pr list --state all --search "crontab" --limit 200 --json number,title,state
+[]
+
+
+$ gh pr list --state all --search "posix" --limit 200 --json number,title,state
+[{"number":817,"state":"MERGED","title":"Memória do subagente chega no modo automático (2.34.0)"},{"number":665,"state":"MERGED","title":"gate-fechar-issue: recusas do corpo do PR com uma receita só (2.8.2)"},{"number":137,"state":"MERGED","title":"Fluxo 11 — Conselho: debate estruturado com membros Claude, Codex e Gemini"},{"number":95,"state":"MERGED","title":"Fecha #89: creep monta o git diff sem shell, com execFileSync e lista"},{"number":204,"state":"MERGED","title":"Issue #187: o vazamento e do transporte, nao da bateria — matarDescendencia no rodarCli"},{"number":28,"state":"MERGED","title":"O padrao de evidencia do usuario chega ao subagente"},{"number":164,"state":"MERGED","title":"Scripts entregues derivam o home de quem roda, com trava"},{"number":84,"state":"MERGED","title":"batedor: tres repos no livro — OpenViking, deepseek-harness e MiroFish"},{"number":128,"state":"MERGED","title":"A trava de cwd: tres observacoes que prescreviam o mesmo mecanismo viram codigo"}]
+
+
+$ git ls-remote --heads origin | grep -F "Linux"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "Ubuntu"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "ubuntu-latest"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "cygpath"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "crontab"
+(vazio)
+
+$ git ls-remote --heads origin | grep -F "posix"
+(vazio)
+
+$ git log --all --grep="Linux" --oneline
+510c08cd gate-fechar-issue: recusas do corpo do PR com uma receita só (2.8.2) (#665)
+e79236ff Zerar issues 4: heredoc e dado, visibilidade do remoto, varredura unica e token sem qualificador (#271)
+5d4a07f9 Declarar modelo de ameaça nos gates — D11 do absorver-plugin-terceiro
+cd37302b Alvo de aresta, recusa antes da escrita, e o plano alinhado ao D9
+
+$ git log --all --grep="Ubuntu" --oneline
+(vazio)
+
+$ git log --all --grep="ubuntu-latest" --oneline
+(vazio)
+
+$ git log --all --grep="cygpath" --oneline
+4261f62b Memória da abertura: só o projeto atual, ranqueada pela utilidade (2.22.0) (#767)
+e72d4514 backup: gravar zipa copia VACUUM INTO do banco; conferir prova por integrity_check
+f9e2a384 zerar-issues-10: caso #344 roda fora do win32 (sem cygpath)
+1e834f81 Tarefa 29 (D26): gate-verificador-staged barra o commit pelo blob staged
+8fad4fa2 Lote 3 T13: Corrigir stub gh para usar Node.js e converter cwd para Windows
+44a9885e Fluxo 6 T1: parser + status de portoes.cjs, que nunca executa CHECK
+d9c56e08 Fluxo 6 T1: parser + status de portoes.cjs, que nunca executa CHECK
+87fe43fd T2 (takeover): conserta spawn win32 e cenario do CASO 4
+62f8fc37 T2 (takeover): conserta spawn win32 e cenario do CASO 4
+839b414a Fecha #86: cabecalho de observar.cjs alinhado ao codigo, mais --help e --seco (#96)
+a79e116d Fecha #86: cabecalho de observar.cjs alinhado ao codigo, mais --help e --seco (#96)
+fcc5eeb8 Memoria e dados do rainforest saem de dependencia fragil (#22)
+b0d17caa Memoria e dados do rainforest saem de dependencia fragil (#22)
+
+$ git log --all --grep="crontab" --oneline
+(vazio)
+
+$ git log --all --grep="posix" --oneline
+(vazio)
+
+$ cat <dados>/ideias.jsonl
+(vazio)
+
