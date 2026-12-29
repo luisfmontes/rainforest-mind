@@ -17,6 +17,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -26,14 +27,21 @@ except Exception:
     pass
 
 HOME = os.path.expanduser("~")
-CACHE_JORNADA = os.path.join(
-    os.environ.get("TEMP", os.path.join(HOME, "AppData", "Local", "Temp")),
-    "claude-statusline-jornada.txt",
-)
-CACHE_VERSAO = os.path.join(
-    os.environ.get("TEMP", os.path.join(HOME, "AppData", "Local", "Temp")),
-    "claude-statusline-versao.txt",
-)
+
+
+def pasta_do_cache():
+    """TEMP so existe no Windows. Fora dele o cache fica na pasta do usuario, e
+    nao em /tmp: la o nome fixo seria de quem o criasse primeiro na maquina."""
+    if os.environ.get("TEMP"):
+        return os.environ["TEMP"]
+    if os.name == "nt":
+        return os.path.join(HOME, "AppData", "Local", "Temp")
+    return os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
+
+
+PASTA_CACHE = pasta_do_cache()
+CACHE_JORNADA = os.path.join(PASTA_CACHE, "claude-statusline-jornada.txt")
+CACHE_VERSAO = os.path.join(PASTA_CACHE, "claude-statusline-versao.txt")
 # statusline.py agora esta no plugin com statusline-jornada.sh ao lado.
 # Caminho relativo ao arquivo evita dependencia de ~/.claude que sera apagado.
 REFRESHER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "statusline-jornada.sh")
@@ -178,20 +186,37 @@ def segmento_perfil(dados):
 
 
 # --------------------------------------------------------------- jornada ---
-def dispara_refresh():
-    bash = "C:/Program Files/Git/bin/bash.exe"
-    if not (os.path.exists(bash) and os.path.exists(REFRESHER)):
+def acha_bash():
+    """No Windows, so o do Git: o `bash` do PATH pode ser o do WSL, que nao
+    enxerga os caminhos do plugin."""
+    if os.name == "nt":
+        bash = "C:/Program Files/Git/bin/bash.exe"
+        return bash if os.path.exists(bash) else None
+    return shutil.which("bash")
+
+
+def dispara(refresher):
+    """Roda o refresher destacado da barra, gravando na pasta que ela le."""
+    bash = acha_bash()
+    if not (bash and os.path.exists(refresher)):
         return
     try:
+        os.makedirs(PASTA_CACHE, exist_ok=True)
         subprocess.Popen(
-            [bash, REFRESHER.replace("\\", "/")],
+            [bash, refresher.replace("\\", "/")],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             stdin=subprocess.DEVNULL,
+            env=dict(os.environ, TEMP=PASTA_CACHE),
             creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
+            start_new_session=os.name != "nt",
         )
     except Exception:
         pass
+
+
+def dispara_refresh():
+    dispara(REFRESHER)
 
 
 def raiz_do_principal(cwd):
@@ -579,20 +604,7 @@ def compara_versoes(v1, v2):
 
 
 def dispara_refresh_versao():
-    """Dispara refresher de versao em segundo plano, mesmo molde do jornada."""
-    bash = "C:/Program Files/Git/bin/bash.exe"
-    if not (os.path.exists(bash) and os.path.exists(REFRESHER_VERSAO)):
-        return
-    try:
-        subprocess.Popen(
-            [bash, REFRESHER_VERSAO.replace("\\", "/")],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            stdin=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
-        )
-    except Exception:
-        pass
+    dispara(REFRESHER_VERSAO)
 
 
 def segmento_versao(transcript_path):
