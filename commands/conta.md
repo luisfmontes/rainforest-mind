@@ -22,7 +22,9 @@ sozinha, se a conta de casa tiver folga (abaixo de `destinoMax5h` e `destinoMaxS
 guardado. Sem isso, o vigia só avisa (`manual_no_limite`).
 
 **`agendar` / `desagendar`**: cria ou remove a tarefa agendada do vigia (a cada 1 minuto). `agendar` só roda depois
-que as duas reservas existem; `agendar --imprimir` mostra o comando sem agendar nada.
+que as duas reservas existem; `agendar --imprimir` mostra o comando sem agendar nada. No Windows é uma tarefa do
+`schtasks`; em Linux é uma linha no crontab do usuário, marcada com `# rainforest-vigia-de-conta`, e as outras
+linhas do crontab ficam como estão.
 
 **`preparar pessoal` ou `preparar trabalho`**: abre um login no navegador para a conta pedida e grava a reserva
 dela, depois de conferir no servidor que o login é mesmo da conta. Faz-se uma vez por conta; `--refazer` troca uma
