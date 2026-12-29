@@ -713,9 +713,9 @@ function extrairUltimoDirGit(seg) {
   // `git commit -F /tmp/x-Cab/m` o `-C` é pedaço do nome da pasta. Qualquer outro
   // caractere na frente ainda conta, porque pode sumir antes de o git ler (aspa, inclusive a
   // tipográfica do PowerShell, escape, `${X}-C`, `$(x)-C`, `<##>-C`). Nome de variável
-  // também conta: `git $X-C dir`.
+  // também conta (`git $X-C dir`), e membro de literal no PowerShell (`git ''.x-C dir`).
   // O `(?=` vem antes para o `(?<=` só andar para trás onde há `-C`, não a cada letra.
-  const regex = /(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+))(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
+  const regex = /(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+)|(?<=["'\u2018-\u201E)}]\.[\w.]+))(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
   let ultima = null;
   let match;
 

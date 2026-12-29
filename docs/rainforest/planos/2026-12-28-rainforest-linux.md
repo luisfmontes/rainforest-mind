@@ -197,7 +197,7 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+))`
+  de: `(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+)|(?<=["'\u2018-\u201E)}]\.[\w.]+))`
   para: `(?=-C|--work-tree)`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: `testa-cwd-efetivo.sh, caso "pasta com -C no meio do nome nao muda o cwd do git"`
@@ -205,3 +205,21 @@ prova: `node -e "const c=require('./hooks/lib/cwd-efetivo.cjs');process.exit(c.c
 pronto quando: com 4 arquivos em stage e `git commit -F <pasta>/x-Cab/m.txt` sem corpo, o gate de mensagem sai 2; `git -C <dir>`, com aspa, escape ou expansão (`$X`, `${X}`, `$(x)`, `$env:X`, `<##>`) antes do `-C`, continua lido como na main — provado por `bash hooks/testa-cwd-efetivo.sh` e `bash hooks/testa-gate-mensagem-commit.sh` saindo 0.
 
 Achado no CI do PR: a pasta sorteada `rfm-forma-CWm797` virava `git -C Wm797/curta.txt`, o gate media outro repositório e saía 0 sem aviso. O mesmo acontece na main, nas duas plataformas. Medido: 50 falhas em 3.000 rodadas, todas com `-C` no nome.
+
+### 12. Sonda de programa com prazo estourado em Linux [tipo: implementar]
+atende: D1, D6
+arquivos: `hooks/ferramentas-consulta.cjs`, `hooks/testa-ferramentas-consulta.sh`, `CHANGELOG.md`
+depende de: 6
+busca:
+- repo | rg "e.status === .number." hooks scripts | ferramentas-consulta.cjs é o único que decide pelo status de um spawn com prazo
+desfecho: estender
+mutacao:
+  arquivo: `hooks/ferramentas-consulta.cjs`
+  de: `&& !e.signal && !e.code;`
+  para: `&& !e.signal;`
+  bateria: `bash hooks/testa-ferramentas-consulta.sh`
+  fixture: `testa-ferramentas-consulta.sh, caso "prazo estourado com status 0 é incerteza"`
+prova: `grep -q '!e.signal && !e.code' hooks/ferramentas-consulta.cjs`
+pronto quando: com a sonda estourando o prazo e o erro vindo com status 0 e sem sinal, o hook diz "prossigo sem garantia" e nunca "não encontrado" — provado por `bash hooks/testa-ferramentas-consulta.sh` saindo 0.
+
+Achado no CI do PR, em Ubuntu. Medido em contêiner com prazo de 1 ms: 2.092 de 4.000 sondas terminam com `ETIMEDOUT`, status 0 e sem sinal. O caso antigo da bateria também dependia da sorte: 382 das 4.000 respondiam antes do prazo.

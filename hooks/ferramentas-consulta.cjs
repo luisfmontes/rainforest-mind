@@ -235,7 +235,11 @@ function sondarExecutavel(executavel) {
     // com codigo != 0 quando NAO ACHA — isso e resposta. Timeout, falta do
     // proprio `where`, ou erro de spawn nao sao resposta nenhuma: afirmar
     // ausencia a partir dali seria a mesma mentira que a D2 existe para impedir.
-    const respondeu = typeof e.status === "number" && !e.signal;
+    //
+    // Prazo estourado pode vir com `status: 0` e sem sinal: em Linux o `sh` as vezes
+    // termina sozinho antes de o SIGTERM chegar. Quem denuncia e o `code` (ETIMEDOUT),
+    // que so existe quando o spawn falhou, nunca quando a sonda respondeu.
+    const respondeu = typeof e.status === "number" && !e.signal && !e.code;
     return respondeu ? { achado: false } : { achado: false, incerto: true };
   }
 }
