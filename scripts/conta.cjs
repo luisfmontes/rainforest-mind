@@ -1348,10 +1348,12 @@ function chamarCrontab(argv, entrada) {
   return falso ? spawnSync(process.execPath, [falso, ...argv], opcoes) : spawnSync('crontab', argv, opcoes);
 }
 
-// O cron entrega a linha ao sh, e nela `%` sem contrabarra vira quebra de linha.
+// O cron entrega a linha ao sh, e nela `%` sem contrabarra vira quebra de linha. O cron não herda o
+// ambiente de quem agenda: a pasta de dados escolhida por `RFM_ROOT` vai escrita na linha.
 function linhaDoCron(script = __filename) {
   const cita = (p) => `"${p.replace(/[\\$`"]/g, '\\$&').replace(/%/g, '\\%')}"`;
-  return `* * * * * ${cita(process.execPath)} ${cita(script)} vigiar >/dev/null 2>&1 ${MARCA_CRON}`;
+  const raiz = process.env.RFM_ROOT ? `RFM_ROOT=${cita(path.resolve(process.env.RFM_ROOT))} ` : '';
+  return `* * * * * ${raiz}${cita(process.execPath)} ${cita(script)} vigiar >/dev/null 2>&1 ${MARCA_CRON}`;
 }
 
 // Texto em latin1: cada byte vira um caractere e volta igual, seja qual for a codificação do crontab.

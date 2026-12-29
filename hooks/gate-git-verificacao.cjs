@@ -775,6 +775,12 @@ function candidatosGit(toks) {
   return indices;
 }
 
+// So estes subcomandos tem flag proibida: copiar os argumentos dos outros deixaria o gate lento
+// em texto com muitos `git <qualquer coisa>`.
+const SUBS_JULGADOS = new Set(["commit", "push"]);
+// Subcomando que so le: o `git` depois dele e argumento (`git log --grep git commit -n 5`).
+const SUBS_DE_LEITURA = new Set(["log", "shortlog", "grep", "show", "diff", "blame", "rev-list"]);
+
 /**
  * null se o segmento nao contem uma chamada de git a partir do token `inicio`;
  * senao {sub, args, dirC, argsOrigins}. O chamador percorre `candidatosGit` e
@@ -797,6 +803,7 @@ function analisaGit(toks, origins, inicio, vistos) {
   }
   if (i >= toks.length || vistos.subs.has(toks[i])) return null;
   vistos.subs.add(toks[i]);
+  if (!SUBS_JULGADOS.has(toks[i])) return { sub: toks[i], args: [], argsOrigins: [], dirC };
   return {
     sub: toks[i],
     args: toks.slice(i + 1),
@@ -1010,6 +1017,7 @@ function analisaComando(cmd, profundidade) {
     for (const inicio of candidatosGit(toks)) {
       const g = analisaGit(toks, origins, inicio, vistos);
       if (!g) continue;
+      if (inicio === 0 && SUBS_DE_LEITURA.has(g.sub)) break;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
     }

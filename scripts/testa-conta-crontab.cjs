@@ -66,6 +66,7 @@ function caixa(inicial) {
   if (inicial !== null) fs.writeFileSync(crontab, inicial);
   const env = { ...process.env };
   delete env.RFM_CONTA_SCHTASKS;
+  delete env.RFM_ROOT;
   Object.assign(env, {
     RFM_TEST: '1',
     RFM_CONTA_PASTA_TRABALHO: path.join(d, 'trabalho', '.claude'),
@@ -155,6 +156,14 @@ caso('agendar --imprimir mostra a linha e nao chama o crontab', () => {
   igual(r.codigo, 0, 'exit');
   igual(doVigia(r.stdout).length, 1, 'linha do vigia na saída');
   igual(c.chamadas().length, 0, 'chamadas ao crontab');
+});
+
+caso('RFM_ROOT vai na linha, com o % escapado', () => {
+  const dados = path.join(RAIZ, '100% meus "dados"');
+  const linha = caixa(null).cli(['agendar', '--imprimir'], { RFM_ROOT: dados }).stdout;
+  const citado = dados.replace(/[\\"]/g, '\\$&').replace('%', '\\%');
+  verdade(linha.startsWith(`* * * * * RFM_ROOT="${citado}" "`), `linha: ${linha.trim()}`);
+  verdade(!/RFM_ROOT/.test(caixa(null).cli(['agendar', '--imprimir']).stdout), 'sem a variável, a linha não a cita');
 });
 
 caso('RFM_CONTA_SCHTASKS manda no ramo mesmo com o crontab falso presente', () => {

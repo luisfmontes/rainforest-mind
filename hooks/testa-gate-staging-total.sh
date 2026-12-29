@@ -32,7 +32,7 @@ export RFM_ROOT="$RAIZ/dados-neutros"; mkdir -p "$RFM_ROOT"
 
 ok=0; falhou=0
 # Caso que depende da contrabarra como separador de pasta so existe no Windows.
-gate_win() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) gate "$@";; *) echo "  --   $1 (so no Windows)";; esac; }
+gate_win() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) gate "$@";; *) echo "  so-windows $1: a contrabarra so separa pasta no Windows";; esac; }
 gate() { # nome, exit esperado, json
   local nome="$1" esp="$2" json="$3"
   # payload vazio = o helper que o monta falhou: nunca vira "ok" (#403)

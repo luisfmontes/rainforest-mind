@@ -97,9 +97,9 @@ const FLAGS_COM_VALOR = {
   uv: ["--directory", "--project", "--python", "-p", "--index-url", "--cache-dir"],
   winget: ["--source", "-s"],
   choco: ["--source", "-s"],
-  dnf: ["-c", "--config", "--repo", "--repoid", "--enablerepo", "--disablerepo", "--installroot", "--releasever", "-x", "--exclude", "--setopt", "-d", "--debuglevel", "-e", "--errorlevel", "--forcearch"],
+  dnf: ["-c", "--config", "--repo", "--repoid", "--enablerepo", "--disablerepo", "--installroot", "--releasever", "-x", "--exclude", "--setopt", "-d", "--debuglevel", "-e", "--errorlevel", "--forcearch", "--color"],
   zypper: ["-R", "--root", "-c", "--config", "-D", "--reposd-dir", "-C", "--cache-dir", "-p", "--plus-repo", "--releasever"],
-  apk: ["-X", "--repository", "-p", "--root", "--arch", "--keys-dir", "--repositories-file", "--cache-dir", "--wait", "--cache-max-age"],
+  apk: ["-X", "--repository", "-p", "--root", "--arch", "--keys-dir", "--repositories-file", "--cache-dir", "--wait", "--cache-max-age", "-t", "--virtual"],
 };
 FLAGS_COM_VALOR.pip3 = FLAGS_COM_VALOR.pip;
 FLAGS_COM_VALOR.yum = FLAGS_COM_VALOR.dnf;

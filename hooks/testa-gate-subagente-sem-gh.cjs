@@ -509,6 +509,9 @@ caso("(#752) cd d752a >| /dev/null; bash ./s.sh lê o s.sh de d752a → 2", roda
 // Volta 1 do revisor: o `>|` no fim do próprio comando não pode descasar o texto do gate e o da lib.
 caso("(#752) cd d752a && bash ./s.sh >| out.txt lê o s.sh de d752a → 2", rodarComCwd(`cd '${d752a}' && bash ./s.sh >| out.txt`, d752b).status, 2);
 caso("(#752) cd d752a && bash ./s.sh 2>| err.txt lê o s.sh de d752a → 2", rodarComCwd(`cd '${d752a}' && bash ./s.sh 2>| err.txt`, d752b).status, 2);
+// O `cd` do subshell nao move o shell, e a casa nao pode virar o cwd de quem abre o script.
+caso("(cd ~ && ls); bash ./s.sh lê o s.sh do cwd do evento → 2", rodarComCwd("(cd ~ && ls); bash ./s.sh", d752a).status, 2);
+caso("pushd ~ | cat; bash ./s.sh lê o s.sh do cwd do evento → 2", rodarComCwd("pushd ~ | cat; bash ./s.sh", d752a).status, 2);
 const seg752 = require(HOOK).segmentosParaGate;
 caso("(#752) segmentosParaGate: >| não corta no Bash", JSON.stringify(seg752("bash ./s.sh >| out.txt").map((s) => s.trim())), JSON.stringify(["bash ./s.sh >| out.txt"]));
 caso("(#752) segmentosParaGate: \\>| corta (pipeline)", JSON.stringify(seg752("echo a" + String.fromCharCode(92) + ">| gh issue close 12").map((s) => s.trim())), JSON.stringify(["echo a" + String.fromCharCode(92) + ">", "gh issue close 12"]));

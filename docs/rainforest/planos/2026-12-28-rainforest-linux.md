@@ -27,21 +27,21 @@ teto-despachos: 40
 
 ### 1. Gate de worktree e cwd efetivo em Linux [tipo: implementar]
 atende: D1, D6
-arquivos: `hooks/gate-worktree.cjs`, `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-gate-worktree.sh`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`
+arquivos: `hooks/gate-worktree.cjs`, `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-gate-worktree.sh`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-staging-total.sh`, `hooks/testa-gate-subagente-sem-gh.cjs`
 depende de: nenhuma
 busca:
 - catalogo | listar --raiz hooks/lib | estendo caminhosCitados de hooks/gate-worktree.cjs:1726 e resolverMovedor de hooks/lib/cwd-efetivo.cjs
 desfecho: estender
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `if (naCasa) { estado.atual = naCasa; estado.pelaCasa = true; }`
-  para: `if (false) { estado.atual = naCasa; estado.pelaCasa = true; }`
+  de: `estado.atual = naCasa;`
+  para: `estado.atual = estado.antesDaCasa;`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: `testa-cwd-efetivo.sh, caso "cd ~/pasta move o cwd para a casa e fica incerto"`
-prova: `bash -c 'node -e "const c=require(\"./hooks/lib/cwd-efetivo.cjs\");const e={atual:process.cwd(),incerto:false,pilhaPushd:[]};c.resolverMovedor(\"cd ~/x\",e,false);process.exit(e.atual===process.cwd()?1:0)"'`
+prova: `bash -c 'node -e "const c=require(\"./hooks/lib/cwd-efetivo.cjs\");const e={atual:process.cwd(),incerto:false,pilhaPushd:[],lerCasa:true};c.resolverMovedor(\"cd ~/x\",e,false);process.exit(e.atual===process.cwd()?1:0)"'`
 pronto quando: com o payload de subagente num worktree e o comando `cd ~/<principal> && touch f`, `tar -xf x.tar -C<principal>`, `sort a -o<principal>/f`, `cp a -t<principal>` ou `curl -o<principal>/f http://x`, o gate sai 2; com o `cd`, o `tar` e o `cp` apontando para o worktree do agente, `cat <principal>/a.txt`, `gcc -I/usr/include a.c -o a` e `cp /etc/hosts .`, sai 0 — provado por `bash hooks/testa-gate-worktree.sh`, `bash hooks/testa-cwd-efetivo.sh` e `bash hooks/testa-gate-staging-total.sh` saindo 0 em Windows e em Ubuntu.
 
-`destinoNaCasa(destino, semAspas)` devolve `os.homedir()` mais o resto para `~`, `~/x`, `$HOME/x` e `"${HOME}/x"`, e null para `~fulano`, til citado e variável no resto. Vale em `cd` e `pushd`, não em `env -C`. O estado continua incerto e ganha `pelaCasa`; a rede do gate conta o cwd que veio da casa, porque a linha que redefine a casa já barra em `casaRedefinida`. `cd $V && touch f` segue passando, e `cd ~/<worktree> && git commit` segue barrado por incerto. O destino colado do `cp` (`-t<P>`, `-rt<P>`) deixa de contar como leitura.
+`destinoNaCasa(destino, semAspas)` devolve `os.homedir()` mais o resto para `~`, `~/x`, `$HOME/x` e `"${HOME}/x"`, e null para `~fulano`, til citado e variável no resto; a aspa que cobre só um pedaço (`"$HOME"/x`) sai antes. Vale em `cd` e `pushd`, não em `env -C`, e só para quem pede com `estado.lerCasa`: hoje o gate de worktree. O gate de `gh`, que usa o cwd para abrir o script, fica com o de antes. O estado continua incerto e ganha `pelaCasa`, que cai quando um `cd` seguinte não se resolve (`cd -`); a rede do gate conta o cwd que veio da casa, porque a linha que redefine a casa já barra em `casaRedefinida`. `cd $V && touch f` segue passando, e `cd ~/<worktree> && git commit` segue barrado por incerto. O destino colado do `cp` (`-t<P>`, `-rt<P>`) deixa de contar como leitura.
 
 Parada: o gate protege contra engano da sessão. Flag curta colada a caminho absoluto e `cd` para a casa entram; variável do usuário, `cd` montado em tempo de execução e `CDPATH` ficam como estão (incerto).
 
@@ -96,7 +96,7 @@ mutacao:
 prova: `node scripts/testa-conta-crontab.cjs`
 pronto quando: com um crontab que já tem uma linha de outro programa, `conta.cjs agendar` acrescenta uma linha só, `* * * * * "<node>" "<conta.cjs>" vigiar`, com a marca do rainforest; rodar de novo não duplica; `desagendar` tira só ela; com `crontab -l` falhando por outro motivo que não "no crontab for", nada se grava e o comando sai 1 dizendo o motivo — provado por `node scripts/testa-conta-crontab.cjs` saindo 0 em Windows e em Ubuntu.
 
-O ramo do crontab vale em Linux e, em bateria, com `RFM_TEST=1` e `RFM_CONTA_CRONTAB=<script>` em qualquer plataforma; `RFM_TEST=1` com `RFM_CONTA_SCHTASKS` fica no ramo do `schtasks`, e por isso `testa-conta-agendar.sh`, `testa-conta-uma-pasta.sh` e `testa-conta-unificar.sh` não mudam. `MARCA_CRON` é `# rainforest-vigia-de-conta`, no fim da linha, depois de `>/dev/null 2>&1`. `%` no caminho vira `\%`. Lê com `crontab -l` e grava por stdin em `crontab -`; as outras linhas voltam na mesma ordem, com quebra no fim. `agendar --imprimir` mostra a linha e não grava. `desagendar` sem linha sai 1, como o `schtasks`. `unificar` usa o mesmo ramo para consultar, apagar e reagendar. As mensagens dizem `crontab` nesse ramo. `commands/conta.md` diz que em Linux o agendamento é uma linha no crontab do usuário.
+O ramo do crontab vale em Linux e, em bateria, com `RFM_TEST=1` e `RFM_CONTA_CRONTAB=<script>` em qualquer plataforma; `RFM_TEST=1` com `RFM_CONTA_SCHTASKS` fica no ramo do `schtasks`, e por isso `testa-conta-agendar.sh`, `testa-conta-uma-pasta.sh` e `testa-conta-unificar.sh` não mudam. `MARCA_CRON` é `# rainforest-vigia-de-conta`, no fim da linha, depois de `>/dev/null 2>&1`. `%` no caminho vira `\%`. Com `RFM_ROOT` no ambiente de quem agenda, a linha começa o comando com `RFM_ROOT="<pasta>"`: o cron não herda o ambiente, e o vigia procuraria as reservas em outra pasta. Lê com `crontab -l` e grava por stdin em `crontab -`; as outras linhas voltam na mesma ordem, com quebra no fim. `agendar --imprimir` mostra a linha e não grava. `desagendar` sem linha sai 1, como o `schtasks`. `unificar` usa o mesmo ramo para consultar, apagar e reagendar. As mensagens dizem `crontab` nesse ramo. `commands/conta.md` diz que em Linux o agendamento é uma linha no crontab do usuário.
 
 ### 5. Caminho do Windows no plano e casa da jornada [tipo: implementar]
 atende: D5
@@ -164,7 +164,7 @@ pronto quando: com `bash scripts/varrer-baterias.sh` em Linux, cada bateria da l
 
 Conteúdo da lista, uma por linha, `caminho | motivo`; linha vazia e `#` passam:
 
-- `scripts/testa-atualizar-cli.sh | testa script PowerShell da CLI no Windows`
+- `scripts/testa-atualizar-cli.sh | testa o atualizador da CLI, que usa o WinGet`
 - `scripts/testa-git-por-nome.sh | a busca do git em Program Files so existe no Windows`
 - `scripts/testa-backup-estado.sh | testa script PowerShell do backup agendado`
 - `scripts/testa-registrar-erro.sh | testa script PowerShell dos vigias`

@@ -2,7 +2,7 @@
 # Fora do Windows, scripts/varrer-baterias.sh imprime NAO RODA com o motivo e nao as executa.
 # O motivo e obrigatorio. Entra aqui so quem testa algo que nao existe em Linux; bateria que
 # falha em Linux por outro motivo se conserta.
-scripts/testa-atualizar-cli.sh | testa script PowerShell da CLI no Windows
+scripts/testa-atualizar-cli.sh | testa o atualizador da CLI, que usa o WinGet
 scripts/testa-git-por-nome.sh | a busca do git em Program Files so existe no Windows
 scripts/testa-backup-estado.sh | testa script PowerShell do backup agendado
 scripts/testa-registrar-erro.sh | testa script PowerShell dos vigias

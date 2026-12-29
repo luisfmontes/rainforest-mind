@@ -46,7 +46,7 @@ gate() { # nome, exit esperado, json
   else falhou=$((falhou+1)); echo "  FALHA $nome: esperava $esp, veio $got"; echo "$saida" | sed 's/^/         /' | head -6; fi
 }
 
-gate_win() { if [ "$NO_WINDOWS" = 1 ]; then gate "$@"; else echo "  --   $1 (so no Windows)"; fi; }
+gate_win() { if [ "$NO_WINDOWS" = 1 ]; then gate "$@"; else echo "  so-windows $1: a contrabarra so separa pasta no Windows"; fi; }
 
 R="$RAIZ/principal"
 git init -q "$R"; git -C "$R" config user.email t@t; git -C "$R" config user.name t
@@ -2464,6 +2464,15 @@ case "${R,,}" in "${CASA,,}"/*) RC="${R:${#CASA}}"; WC="${WT:${#CASA}}"
   gate "casa: cd ~/<principal> && git commit, do worktree, BARRA" 2 "$(b "cd ~$RC && git commit -m x" "$WT")"
   gate "casa: cd ~/<principal> && cat a.txt, do worktree, PASSA" 0 "$(b "cd ~$RC && cat a.txt" "$WT")"
   gate "casa: cd ~/<worktree> && touch f, do worktree, PASSA" 0 "$(b "cd ~$WC && touch f" "$WT")"
+  # A aspa que cobre so um pedaco do destino sai antes de o shell usar o caminho.
+  gate "casa: cd \"\$HOME\"/<principal> && touch f, do worktree, BARRA" 2 "$(b "cd \"\$HOME\"$RC && touch f" "$WT")"
+  gate "casa: cd ~/\"<principal>\" && touch f, do worktree, BARRA" 2 "$(b "cd ~/\"${RC#/}\" && touch f" "$WT")"
+  # Depois do cd que sai da casa por destino que nao se resolve, o cwd da casa nao vale mais.
+  gate "casa: cd ~/<principal> && git log; cd \$WT && npm test, do worktree, PASSA" 0 "$(b "cd ~$RC && git log -1; cd \$WT && npm test" "$WT")"
+  gate "casa: cd ~/<principal> && git log && cd - && touch f, do worktree, PASSA" 0 "$(b "cd ~$RC && git log -1 && cd - && touch f" "$WT")"
+  gate "casa: cd ~/<principal> && git log && cd \"\$OLDPWD\" && touch f, do worktree, PASSA" 0 "$(b "cd ~$RC && git log -1 && cd \"\$OLDPWD\" && touch f" "$WT")"
+  gate "casa: cd ~/<worktree>; cd <principal>; rm f, do worktree, BARRA" 2 "$(b "cd ~$WC; cd $R; rm f" "$WT")"
+  gate "casa: cd ~/<principal>; cd -; cd ~/<principal>; touch f, do worktree, BARRA" 2 "$(b "cd ~$RC; cd -; cd ~$RC; touch f" "$WT")"
   # O git depois de cd incerto barra, como no 743-wt4: a casa nao abre excecao.
   gate "casa: cd ~/<worktree> && git commit, do worktree, BARRA (incerto)" 2 "$(b "cd ~$WC && git commit -m x" "$WT")";;
   *) falhou=$((falhou+1)); echo "  FALHA casa: a caixa de areia nao fica sob a casa ($CASA)";; esac

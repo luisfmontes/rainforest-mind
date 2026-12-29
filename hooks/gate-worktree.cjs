@@ -1224,7 +1224,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   let continuacaoIncerta = false;
   if (ehPowerShell) ({ texto: comando, incerto: continuacaoIncerta } = juntaContinuacoesPS(comando));
   const segmentos = segmentosComAspas(comando, ehPowerShell);
-  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false, semCasa };
+  const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false, lerCasa: !semCasa };
   const alvos = [];
   // Todo cwd que a linha visita: a chamada .NET (D3) nao sabe em qual segmento
   // esta, entao um alvo relativo vale para cada um deles (conservador).
@@ -1380,7 +1380,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   }
 
   // O `cd ~/x` que falha deixa o shell onde estava: o alvo relativo conta tambem dali.
-  if (estado.pelaCasa) alvos.push(...alvosBashEscrita(comando, cwdInicial, ehPowerShell, profundidade, true));
+  if (estado.usouCasa) alvos.push(...alvosBashEscrita(comando, cwdInicial, ehPowerShell, profundidade, true));
 
   // Conservadorismo: se houver `cd`/`pushd`/`popd` nao-resolvivel, incluir
   // cwdInicial tambem.
@@ -2132,7 +2132,7 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
   // Pipeline com escritor (`Get-Item <P>/a | Set-Content -Value x`): o segmento de
   // leitura alimenta quem escreve, entao os caminhos dele tambem contam.
   const pipelineComEscritor = temForaDeAspas(comando, "|") && leitura.some((l) => !l);
-  const estado = { atual: cwd, incerto: false, pilhaPushd: [], semCasa };
+  const estado = { atual: cwd, incerto: false, pilhaPushd: [], lerCasa: !semCasa };
   let fimDoSegmento = 0;
   for (let i = 0; i < segmentos.length; i += 1) {
     const seg = segmentos[i];
@@ -2173,7 +2173,7 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
     if (citado) return alvo(`Segmento fora de leitura cita caminho do checkout principal: ${citado}`);
   }
   // O `cd ~/x` que falha deixa o shell onde estava: o caminho relativo conta tambem dali.
-  return estado.pelaCasa ? alvosDaRede(comando, cwd, ehPowerShell, soVeredito, true) : [];
+  return estado.usouCasa ? alvosDaRede(comando, cwd, ehPowerShell, soVeredito, true) : [];
 }
 
 function main() {

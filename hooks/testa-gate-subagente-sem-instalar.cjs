@@ -272,6 +272,10 @@ caso("apk -X https://exemplo.invalid/repo add curl nega", r.status, 2);
 r = rodar("apk --root /mnt add curl");
 caso("apk --root /mnt add curl nega", r.status, 2);
 
+for (const c of ["dnf --color never install git", "zypper --color in git", "apk -t .deps add curl", "apk --virtual .deps add curl"]) {
+  caso(c + " nega", rodar(c).status, 2);
+}
+
 // === tarefa 2 (Linux): consultas desses gerenciadores passam ===
 
 r = rodar("rpm -qi bash");

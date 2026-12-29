@@ -2493,10 +2493,11 @@ echo "== (bz5) causa raiz: executar() recusa argumento com metacaractere de cmd.
   "
 ) > "$SBP/out-bz5" 2>"$SBP/err-bz5"
 RESULT_BZ5="$(cat "$SBP/out-bz5")"
-echo "$RESULT_BZ5" | grep -q '"depois":false' && test_ok "pwned3.txt não foi criado (executar recusou antes do spawnSync)" || test_fail "pwned3.txt foi criado ou saída inesperada ($RESULT_BZ5)"
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) echo "$RESULT_BZ5" | grep -q '"status":1' && test_ok "executar() devolveu status != 0 para o argumento malicioso" || test_fail "status inesperado ($RESULT_BZ5)" ;;
-  *) echo "  so-windows bz5 status: a recusa por metacaractere de cmd.exe vale so para alvo .cmd/.bat; em Linux o alvo e o gh sem extensao" ;;
+  MINGW*|MSYS*|CYGWIN*) echo "$RESULT_BZ5" | grep -q '"depois":false' && test_ok "pwned3.txt não foi criado (executar recusou antes do spawnSync)" || test_fail "pwned3.txt foi criado ou saída inesperada ($RESULT_BZ5)"
+    echo "$RESULT_BZ5" | grep -q '"status":1' && test_ok "executar() devolveu status != 0 para o argumento malicioso" || test_fail "status inesperado ($RESULT_BZ5)" ;;
+  *) echo "$RESULT_BZ5" | grep -q '"depois":false' || test_fail "pwned3.txt foi criado ou saída inesperada ($RESULT_BZ5)"
+    echo "  so-windows bz5: a recusa por metacaractere de cmd.exe vale so para alvo .cmd/.bat; em Linux o alvo e o gh sem extensao" ;;
 esac
 
 # Caso (bz6, contraprova de super-bloqueio): mesmo `executar()`, ref limpo

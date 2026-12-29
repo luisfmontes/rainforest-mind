@@ -88,7 +88,20 @@
     ]
   },
   "revisar": {
-    "status": "pendente"
+    "status": "pendente",
+    "snapshot": {
+      "head": "b4b5d875b294c6e54c4c2b145044621cdcf2243f",
+      "caminhos_sujos": []
+    },
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "adcd8c2ac65b1ee69",
+        "veredito": "ok",
+        "em": "2026-12-29",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-adcd8c2ac65b1ee69.jsonl"
+      }
+    ]
   },
   "verificar": {
     "status": "pendente"
@@ -124,6 +137,13 @@
       "porque": "É a versão da VPS; o job do Windows continua no 24.",
       "estagio": "executar",
       "em": "2026-12-29T03:14:35.220Z"
+    },
+    {
+      "pergunta": "O vigia no cron precisa saber da pasta de dados escolhida por RFM_ROOT?",
+      "escolha": "A linha do cron leva RFM_ROOT quando a variavel existe no agendar",
+      "porque": "O cron nao herda o ambiente do shell; sem isso o vigia nao acha as reservas e a troca de conta nunca acontece",
+      "estagio": "revisar",
+      "em": "2026-12-29T04:07:03.070Z"
     }
   ]
 }

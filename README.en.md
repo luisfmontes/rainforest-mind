@@ -182,7 +182,7 @@ anyway**.
 
 The batteries run in CI on Windows with Git Bash (Node 24) and on Ubuntu (Node 22); macOS is not measured. Each gate declares its threat model in its docblocks.
 
-**On Linux.** The gates, the flow, the memory, the backup and the account switch work on Ubuntu. The backup (`scripts/backup.cjs`) needs `zip` and `unzip`, and the account watcher needs `crontab`. What is a PowerShell script exists only on Windows: the CLI updater, the scheduled watchers and the scheduled state copy. Their batteries are listed in `scripts/baterias-so-windows.txt` with the reason, and outside Windows the sweep prints them as `NAO RODA`.
+**On Linux.** The gates, the flow, the memory, the backup and the account switch work on Ubuntu. The backup (`scripts/backup.cjs`) needs `zip` and `unzip`, and the account watcher needs `crontab`. These work only on Windows: the CLI updater (it uses WinGet), the scheduled watchers and the scheduled state copy (PowerShell scripts), and `conta.cjs unificar`, which merges two old configuration folders. The batteries that run only on Windows are listed in `scripts/baterias-so-windows.txt` with the reason, and outside Windows the sweep prints them as `NAO RODA`.
 
 | Hook (`PreToolUse`, exit 2) | Blocks |
 |---|---|
