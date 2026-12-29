@@ -163,7 +163,7 @@ caso "estado com o vigia morto imprime 'morto' e sai 4 (saida='$out' rc=$rc)" $(
 
 echo "== a checagem final reconhece o processo pela marca, nao so pelo PID (D5)"
 SAIDA_C="$TMP/controle.txt"
-$RL iniciar --saida "$SAIDA_C" -- bash -c ": $MARCA; sleep 20" >/dev/null
+$RL iniciar --saida "$SAIDA_C" -- bash -c ": $MARCA; sleep 20; :" >/dev/null
 pids_c="$(registra_pids_do_arquivo "$SAIDA_C")"
 comando_c="$(echo "$pids_c" | tail -n 1)"
 eh_da_bateria "$comando_c"; rc=$?

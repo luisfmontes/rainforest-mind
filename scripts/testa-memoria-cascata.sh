@@ -157,10 +157,10 @@ checa "seed gravou A1 e N1" [ -n "${A1:-}" ] && [ -n "${N1:-}" ]
 
 echo
 echo "== 1-2. decisões update que superam A1 (1/4) e C1 (1/8) =="
-got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$CAIXA")" "$N1" "$A1" 2>&1)
+got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$CAIXA")" "$N1" "$A1")
 checa "update de N1 sobre A1 aplicado (retorna true): $got" [ "$got" = "true" ]
 checa "R_SUPERADO recebe invalidado_em (1 de 4 >= 0.25)" [ "$(consulta "$CAIXA" "SELECT invalidado_em IS NOT NULL FROM resumos WHERE titulo = 'R_SUPERADO'")" = "1" ]
-got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$CAIXA")" "$N2" "$C1" 2>&1)
+got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$CAIXA")" "$N2" "$C1")
 checa "update de N2 sobre C1 aplicado (retorna true): $got" [ "$got" = "true" ]
 checa "R3_VALIDO NÃO recebe invalidado_em (1 de 8 < 0.25)" [ "$(consulta "$CAIXA" "SELECT invalidado_em IS NULL FROM resumos WHERE titulo = 'R3_VALIDO'")" = "1" ]
 checa "R2_VIVO sem observação superada segue sem invalidado_em" [ "$(consulta "$CAIXA" "SELECT invalidado_em IS NULL FROM resumos WHERE titulo = 'R2_VIVO'")" = "1" ]
@@ -179,10 +179,10 @@ FUSAO="$(novo_sandbox)"
 git init -q "$FUSAO"
 (cd "$FUSAO" && RFM_ROOT="$(caminho_node "$FUSAO")" node "$MEMORIA" iniciar > /dev/null 2>&1)
 eval "$(node "$DRV/seed-merge.cjs" "$(caminho_node "$FUSAO")" "$(caminho_node "$LIB_CANONICO")")"
-got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$FUSAO")" "$N3" "$D1" merge 2>&1)
+got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$FUSAO")" "$N3" "$D1" merge)
 checa "merge de N3 com D1 aplicado (retorna true): $got" [ "$got" = "true" ]
 checa "merge com o alvo D1 consolidado invalida R_ALVO_DO_MERGE (1 de 4)" [ "$(consulta "$FUSAO" "SELECT invalidado_em IS NOT NULL FROM resumos WHERE titulo = 'R_ALVO_DO_MERGE'")" = "1" ]
-got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$FUSAO")" "$E1" "$N4" merge 2>&1)
+got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$FUSAO")" "$E1" "$N4" merge)
 checa "merge de E1 com N4 aplicado (retorna true): $got" [ "$got" = "true" ]
 checa "merge com a sondada E1 consolidada invalida R_SONDADA_DO_MERGE (1 de 4)" [ "$(consulta "$FUSAO" "SELECT invalidado_em IS NOT NULL FROM resumos WHERE titulo = 'R_SONDADA_DO_MERGE'")" = "1" ]
 
@@ -195,7 +195,7 @@ eval "$(node "$DRV/legado.cjs" "$(caminho_node "$LEGADO")" "$(caminho_node "$LIB
 checa "banco antigo sem a coluna invalidado_em" [ "$(consulta "$LEGADO" "SELECT COUNT(*) FROM pragma_table_info('resumos') WHERE name = 'invalidado_em'")" = "0" ]
 BLOCO_LEG="$(abertura "$LEGADO")"
 checa "abertura sem a coluna serve R_LEGADO como hoje" bash -c 'printf "%s" "$1" | grep -q "R_LEGADO"' _ "$BLOCO_LEG"
-got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$LEGADO")" "$LN" "$L1" 2>&1)
+got=$(node "$DRV/decide.cjs" "$(caminho_node "$SRC")" "$(caminho_node "$LEGADO")" "$LN" "$L1")
 checa "reconciliação sobre banco sem a coluna não quebra (retorna true): $got" [ "$got" = "true" ]
 checa "substituida_por gravado sobre banco sem a coluna" [ "$(consulta "$LEGADO" "SELECT substituida_por = $LN FROM observacoes WHERE id = $L1")" = "1" ]
 (cd "$LEGADO" && RFM_ROOT="$(caminho_node "$LEGADO")" node "$MEMORIA" iniciar > /dev/null 2>&1)

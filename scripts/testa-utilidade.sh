@@ -107,7 +107,7 @@ echo "== Tarefa 1: extrator do transcrito (servidas/texto) =="
 CAIXA1="$(novo_sandbox)"
 cp "$FIXTURE" "$CAIXA1/transcrito.jsonl"
 
-SAIDA_EXTRAIR=$($MEMORIA utilidade --extrair "$CAIXA1/transcrito.jsonl" 2>&1)
+SAIDA_EXTRAIR=$($MEMORIA utilidade --extrair "$CAIXA1/transcrito.jsonl")
 echo "  comando: node scripts/memoria.cjs utilidade --extrair <fixture versionado>"
 echo "  saida: $SAIDA_EXTRAIR"
 
