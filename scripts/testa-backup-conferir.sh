@@ -12,6 +12,17 @@ trap 'rm -rf "$SB"' EXIT
 # Prepend common tool paths to PATH before anything else runs
 export PATH="/c/Program Files/nodejs:/usr/bin:/usr/local/bin:/c/Windows/System32:/c/Program Files/PowerShell:$PATH"
 
+# No Windows o node lê caminho do Windows e quem compacta é o PowerShell; nos outros sistemas o caminho
+# passa como está e quem compacta é o zip.
+_winw() { cygpath -w "$1" 2>/dev/null || printf '%s' "$1"; }
+if command -v cygpath >/dev/null 2>&1; then WINDOWS=1; else WINDOWS=0; fi
+extrair_zip() { # extrair_zip <zip> <pasta>
+  if [ "$WINDOWS" = 1 ]; then
+    powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$(_winw "$1")' -DestinationPath '$(_winw "$2")' -Force" >/dev/null 2>&1 || true
+  else unzip -q -o "$1" -d "$2" >/dev/null 2>&1 || true; fi
+}
+_win() { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
+
 ok=0; falhou=0
 igual() { if [ "$2" = "$3" ]; then ok=$((ok+1)); echo "  ok    $1"; else falhou=$((falhou+1)); echo "  FALHA $1: '$2' != '$3'"; fi; }
 contem() { if echo "$2" | grep -F "$3" >/dev/null; then ok=$((ok+1)); echo "  ok    $1"; else falhou=$((falhou+1)); echo "  FALHA $1: nao encontrou '$3'"; fi; }
@@ -35,13 +46,13 @@ criarOrigem() {
   node -e "
     const { DatabaseSync } = require('node:sqlite');
     const path = require('path');
-    const dbpath = path.join('$(cygpath -m "$dir")', 'rainforest.db');
+    const dbpath = path.join('$(_win "$dir")', 'rainforest.db');
     const db = new DatabaseSync(dbpath);
     db.exec('CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)');
     db.prepare('INSERT INTO test (value) VALUES (?)').run('test');
     db.close();
   "
-  [ "$(node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});console.log(d.prepare('select count(*) n from test').get().n)" "$(cygpath -m "$dir")/rainforest.db" 2>/dev/null)" = 1 ] || { echo "  FALHA criarOrigem nao criou o rainforest.db com uma linha em $dir"; exit 1; }
+  [ "$(node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});console.log(d.prepare('select count(*) n from test').get().n)" "$(_win "$dir")/rainforest.db" 2>/dev/null)" = 1 ] || { echo "  FALHA criarOrigem nao criou o rainforest.db com uma linha em $dir"; exit 1; }
 
   mkdir -p "$dir/referencias" "$dir/relatorios"
   echo "ref1" > "$dir/referencias/ref1.txt"
@@ -56,8 +67,8 @@ origem_a="$SB/origem_a"
 destino_a="$SB/destino_a"
 criarOrigem "$origem_a"
 
-origem_a_win=$(cygpath -w "$origem_a")
-destino_a_win=$(cygpath -w "$destino_a")
+origem_a_win=$(_winw "$origem_a")
+destino_a_win=$(_winw "$destino_a")
 
 # Grava o backup
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_a_win" --destino "$destino_a_win" >/dev/null 2>&1
@@ -85,8 +96,8 @@ origem_b="$SB/origem_b"
 destino_b="$SB/destino_b"
 criarOrigem "$origem_b"
 
-origem_b_win=$(cygpath -w "$origem_b")
-destino_b_win=$(cygpath -w "$destino_b")
+origem_b_win=$(_winw "$origem_b")
+destino_b_win=$(_winw "$destino_b")
 
 # Grava o backup
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_b_win" --destino "$destino_b_win" >/dev/null 2>&1
@@ -118,8 +129,8 @@ destino_c="$SB/destino_c"
 criarOrigem "$origem_c"
 mkdir -p "$destino_c"
 
-origem_c_win=$(cygpath -w "$origem_c")
-destino_c_win=$(cygpath -w "$destino_c")
+origem_c_win=$(_winw "$origem_c")
+destino_c_win=$(_winw "$destino_c")
 
 # Tenta conferir sem zip
 saida_conferir_c=$(node "$SRC/scripts/backup.cjs" conferir --origem "$origem_c_win" --destino "$destino_c_win" 2>&1)
@@ -136,8 +147,8 @@ origem_d="$SB/origem_d"
 destino_d="$SB/destino_d"
 criarOrigem "$origem_d"
 
-origem_d_win=$(cygpath -w "$origem_d")
-destino_d_win=$(cygpath -w "$destino_d")
+origem_d_win=$(_winw "$origem_d")
+destino_d_win=$(_winw "$destino_d")
 
 # Grava o backup SEM projetos.json na origem (removido antes de compactar)
 rm -f "$origem_d/projetos.json"
@@ -174,8 +185,8 @@ destino_e="$SB/dest_o'brien"
 criarOrigem "$origem_e"
 mkdir -p "$destino_e"
 
-origem_e_win=$(cygpath -w "$origem_e")
-destino_e_win=$(cygpath -w "$destino_e")
+origem_e_win=$(_winw "$origem_e")
+destino_e_win=$(_winw "$destino_e")
 
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_e_win" --destino "$destino_e_win" >/dev/null 2>&1
 exit_gravar_e=$?
@@ -194,8 +205,8 @@ origem_db_snapshot="$SB/origem_db_snapshot"
 destino_db_snapshot="$SB/destino_db_snapshot"
 criarOrigem "$origem_db_snapshot"
 
-origem_db_snapshot_win=$(cygpath -w "$origem_db_snapshot")
-destino_db_snapshot_win=$(cygpath -w "$destino_db_snapshot")
+origem_db_snapshot_win=$(_winw "$origem_db_snapshot")
+destino_db_snapshot_win=$(_winw "$destino_db_snapshot")
 
 # Grava o backup
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_db_snapshot_win" --destino "$destino_db_snapshot_win" >/dev/null 2>&1
@@ -205,7 +216,7 @@ igual "gravar exit code (db-snapshot)" "$exit_grava_db_snapshot" "0"
 # Altera o banco na origem (INSERT novo)
 node -e "
   const { DatabaseSync } = require('node:sqlite');
-  const db = new DatabaseSync('$(cygpath -m "$origem_db_snapshot")/rainforest.db');
+  const db = new DatabaseSync('$(_win "$origem_db_snapshot")/rainforest.db');
   db.prepare('INSERT INTO test (value) VALUES (?)').run('altered');
   db.close();
 " 2>/dev/null
@@ -224,8 +235,8 @@ origem_db_corrompido="$SB/origem_db_corrompido"
 destino_db_corrompido="$SB/destino_db_corrompido"
 criarOrigem "$origem_db_corrompido"
 
-origem_db_corrompido_win=$(cygpath -w "$origem_db_corrompido")
-destino_db_corrompido_win=$(cygpath -w "$destino_db_corrompido")
+origem_db_corrompido_win=$(_winw "$origem_db_corrompido")
+destino_db_corrompido_win=$(_winw "$destino_db_corrompido")
 
 # Grava o backup
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_db_corrompido_win" --destino "$destino_db_corrompido_win" >/dev/null 2>&1
@@ -240,11 +251,8 @@ zipfile_db_corrompido="$destino_db_corrompido/rainforest-${hoje}.zip"
 expanddir_db_corrompido="$SB/expand_db_corrompido"
 mkdir -p "$expanddir_db_corrompido"
 
-zipfile_db_corrompido_win=$(cygpath -w "$zipfile_db_corrompido")
-expanddir_db_corrompido_win=$(cygpath -w "$expanddir_db_corrompido")
-
-# Extrai
-powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$zipfile_db_corrompido_win' -DestinationPath '$expanddir_db_corrompido_win' -Force" 2>&1 >/dev/null || true
+extrair_zip "$zipfile_db_corrompido" "$expanddir_db_corrompido"
+verdade "zip extraido antes de corromper (db-corrompido)" "$([ -f "$expanddir_db_corrompido/rainforest.db" ] && echo sim || echo nao)"
 
 # Corrompe o rainforest.db
 echo "CORRUPTED_BYTES" > "$expanddir_db_corrompido/rainforest.db"
@@ -253,16 +261,55 @@ echo "CORRUPTED_BYTES" > "$expanddir_db_corrompido/rainforest.db"
 rm "$zipfile_db_corrompido"
 
 # Recompacta todos os arquivos
-powershell -NoProfile -NonInteractive -Command "
-  Get-ChildItem -Path '$expanddir_db_corrompido_win\\*' -Force |
-  Compress-Archive -DestinationPath '$zipfile_db_corrompido_win' -Force
-" 2>&1 >/dev/null || true
+if [ "$WINDOWS" = 1 ]; then
+  powershell -NoProfile -NonInteractive -Command "
+    Get-ChildItem -Path '$(_winw "$expanddir_db_corrompido")\\*' -Force |
+    Compress-Archive -DestinationPath '$(_winw "$zipfile_db_corrompido")' -Force
+  " 2>&1 >/dev/null || true
+else (cd "$expanddir_db_corrompido" && zip -q -r "$zipfile_db_corrompido" .) || true; fi
 
 # Confere — deve sair 1 por causa do banco corrompido
 saida_conferir_db_corrompido=$(node "$SRC/scripts/backup.cjs" conferir --origem "$origem_db_corrompido_win" --destino "$destino_db_corrompido_win" 2>&1)
 exit_conferir_db_corrompido=$?
 igual "conferir exit code (db-corrompido)" "$exit_conferir_db_corrompido" "1"
 contem "conferir menciona integrity_check (db-corrompido)" "$saida_conferir_db_corrompido" "integrity_check"
+
+# --- CASO (nome-dificil): pasta e arquivo com espaço e apóstrofo dentro de um item da lista, ida e
+# volta íntegras; depois, um byte trocado na origem é divergência com o nome do arquivo.
+
+teste "nome-dificil" "nome com espaco e apostrofo volta igual, e um byte trocado e divergencia"
+
+origem_nome="$SB/origem com espaco"
+destino_nome="$SB/destino_nome"
+criarOrigem "$origem_nome"
+mkdir -p "$origem_nome/relatorios/pasta d'agua"
+echo "conteudo A" > "$origem_nome/relatorios/pasta d'agua/nota do dia.txt"
+
+saida_nome=$(node "$SRC/scripts/backup.cjs" gravar --origem "$(_winw "$origem_nome")" --destino "$(_winw "$destino_nome")" 2>&1)
+igual "gravar exit code (nome-dificil)" "$?" "0"
+saida_nome=$(node "$SRC/scripts/backup.cjs" conferir --origem "$(_winw "$origem_nome")" --destino "$(_winw "$destino_nome")" 2>&1)
+igual "conferir exit code (nome-dificil)" "$?" "0"
+contem "conferir diz intacto (nome-dificil)" "$saida_nome" "intacto"
+
+echo "conteudo B" > "$origem_nome/relatorios/pasta d'agua/nota do dia.txt"
+saida_nome=$(node "$SRC/scripts/backup.cjs" conferir --origem "$(_winw "$origem_nome")" --destino "$(_winw "$destino_nome")" 2>&1)
+igual "conferir exit code (byte trocado)" "$?" "1"
+contem "conferir nomeia o arquivo do byte trocado" "$saida_nome" "nota do dia.txt"
+
+# --- CASO (sem-programa): só fora do Windows, onde quem compacta e extrai é programa que pode faltar.
+if [ "$WINDOWS" = 0 ]; then
+  teste "sem-programa" "zip ou unzip ausente: sai 2 e diz o que falta"
+  mkdir -p "$SB/bin-magro"
+  for p in node git; do ln -s "$(command -v "$p")" "$SB/bin-magro/$p"; done
+  saida_magra=$(PATH="$SB/bin-magro" node "$SRC/scripts/backup.cjs" conferir --origem "$origem_nome" --destino "$destino_nome" 2>&1)
+  igual "conferir sem unzip exit code" "$?" "2"
+  contem "conferir diz que falta o unzip" "$saida_magra" 'falta o programa "unzip"'
+  mkdir -p "$SB/destino_magro"
+  saida_magra=$(PATH="$SB/bin-magro" node "$SRC/scripts/backup.cjs" gravar --origem "$origem_nome" --destino "$SB/destino_magro" 2>&1)
+  igual "gravar sem zip exit code" "$?" "2"
+  contem "gravar diz que falta o zip" "$saida_magra" 'falta o programa "zip"'
+  igual "gravar sem zip nao deixa nada no destino" "$(ls -A "$SB/destino_magro")" ""
+fi
 
 # ==================== RESUMO ====================
 echo ""

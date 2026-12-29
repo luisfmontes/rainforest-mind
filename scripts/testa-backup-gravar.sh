@@ -36,6 +36,16 @@ trap 'rm -rf "$SB"; if declare -F conferir_raiz_real >/dev/null; then conferir_r
 # Prepend common tool paths to PATH before anything else runs
 export PATH="/c/Program Files/nodejs:/usr/bin:/usr/local/bin:/c/Windows/System32:/c/Program Files/PowerShell:$PATH"
 
+# No Windows o node lê caminho do Windows e quem compacta é o PowerShell; nos outros sistemas o caminho
+# passa como está e quem compacta é o zip.
+_winw() { cygpath -w "$1" 2>/dev/null || printf '%s' "$1"; }
+if command -v cygpath >/dev/null 2>&1; then WINDOWS=1; else WINDOWS=0; fi
+extrair_zip() { # extrair_zip <zip> <pasta>
+  if [ "$WINDOWS" = 1 ]; then
+    powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$(_winw "$1")' -DestinationPath '$(_winw "$2")' -Force" >/dev/null 2>&1 || true
+  else unzip -q -o "$1" -d "$2" >/dev/null 2>&1 || true; fi
+}
+
 ok=0; falhou=0
 igual() { if [ "$2" = "$3" ]; then ok=$((ok+1)); echo "  ok    $1"; else falhou=$((falhou+1)); echo "  FALHA $1: '$2' != '$3'"; fi; }
 contem() { if echo "$2" | grep -F "$3" >/dev/null; then ok=$((ok+1)); echo "  ok    $1"; else falhou=$((falhou+1)); echo "  FALHA $1: nao encontrou '$3'"; fi; }
@@ -60,13 +70,13 @@ criarOrigem() {
   node -e "
     const { DatabaseSync } = require('node:sqlite');
     const path = require('path');
-    const dbpath = path.join('$(cygpath -m "$dir")', 'rainforest.db');
+    const dbpath = path.join('$(_win "$dir")', 'rainforest.db');
     const db = new DatabaseSync(dbpath);
     db.exec('CREATE TABLE test (id INTEGER PRIMARY KEY, value TEXT)');
     db.prepare('INSERT INTO test (value) VALUES (?)').run('test');
     db.close();
   "
-  [ "$(node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});console.log(d.prepare('select count(*) n from test').get().n)" "$(cygpath -m "$dir")/rainforest.db" 2>/dev/null)" = 1 ] || { echo "  FALHA criarOrigem nao criou o rainforest.db com uma linha em $dir"; exit 1; }
+  [ "$(node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});console.log(d.prepare('select count(*) n from test').get().n)" "$(_win "$dir")/rainforest.db" 2>/dev/null)" = 1 ] || { echo "  FALHA criarOrigem nao criou o rainforest.db com uma linha em $dir"; exit 1; }
 
   mkdir -p "$dir/referencias" "$dir/relatorios" "$dir/relatorios-repos"
   echo "ref1" > "$dir/referencias/ref1.txt"
@@ -83,8 +93,8 @@ destino_a="$SB/destino_a"
 criarOrigem "$origem_a"
 
 # Converte para Windows paths para o node
-origem_a_win=$(cygpath -w "$origem_a")
-destino_a_win=$(cygpath -w "$destino_a")
+origem_a_win=$(_winw "$origem_a")
+destino_a_win=$(_winw "$destino_a")
 
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_a_win" --destino "$destino_a_win"
 exit_a=$?
@@ -108,8 +118,8 @@ criarOrigem "$origem_b"
 mkdir -p "$origem_b/.ideias-backups"
 echo "nao deve entrar" > "$origem_b/.ideias-backups/backup.json"
 
-origem_b_win=$(cygpath -w "$origem_b")
-destino_b_win=$(cygpath -w "$destino_b")
+origem_b_win=$(_winw "$origem_b")
+destino_b_win=$(_winw "$destino_b")
 
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_b_win" --destino "$destino_b_win"
 
@@ -117,12 +127,7 @@ zipfile_b="$destino_b/rainforest-${hoje}.zip"
 expanddir_b="$SB/expand_b"
 mkdir -p "$expanddir_b"
 
-# Expande via PowerShell - precisa converter caminhos para Windows
-zipfile_b_win=$(cygpath -w "$zipfile_b")
-expanddir_b_win=$(cygpath -w "$expanddir_b")
-powershell -NoProfile -NonInteractive -Command "
-  Expand-Archive -Path '$zipfile_b_win' -DestinationPath '$expanddir_b_win' -Force
-" 2>&1 | grep -v "^$" || true
+extrair_zip "$zipfile_b" "$expanddir_b"
 
 # Verifica se os itens D10 estão lá
 verdade "FOCO.md presente" "$([ -f "$expanddir_b/FOCO.md" ] && echo sim || echo nao)"
@@ -152,8 +157,8 @@ for i in {1..32}; do
   touch -d "$dias_atras days ago" "$destino_c/$zipname"
 done
 
-origem_c_win=$(cygpath -w "$origem_c")
-destino_c_win=$(cygpath -w "$destino_c")
+origem_c_win=$(_winw "$origem_c")
+destino_c_win=$(_winw "$destino_c")
 
 # Executa backup (cria o zip de hoje)
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_c_win" --destino "$destino_c_win"
@@ -173,8 +178,8 @@ origem_d="$SB/origem_d"
 destino_d="$SB/destino_d"
 criarOrigem "$origem_d"
 
-origem_d_win=$(cygpath -w "$origem_d")
-destino_d_win=$(cygpath -w "$destino_d")
+origem_d_win=$(_winw "$origem_d")
+destino_d_win=$(_winw "$destino_d")
 
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_d_win" --destino "$destino_d_win"
 
@@ -193,7 +198,7 @@ exit_e=0
 # sem isto o caso so passava em maquina com OneDrive e ~/.rainforest de verdade.
 origem_e="$SB/origem_e"; criarOrigem "$origem_e"
 onedrive_e="$SB/onedrive_e"; mkdir -p "$onedrive_e"
-saida_e=$(env -u RFM_BACKUP_DESTINO -u ONEDRIVE OneDrive="$(cygpath -w "$onedrive_e")" RFM_ROOT="$(cygpath -w "$origem_e")"   node "$SRC/scripts/backup.cjs" gravar --so-mostrar 2>&1) || exit_e=$?
+saida_e=$(env -u RFM_BACKUP_DESTINO -u ONEDRIVE OneDrive="$(_winw "$onedrive_e")" RFM_ROOT="$(_winw "$origem_e")"   node "$SRC/scripts/backup.cjs" gravar --so-mostrar 2>&1) || exit_e=$?
 
 igual "exit code de --so-mostrar" "$exit_e" "0"
 if echo "$saida_e" | grep -qF "onedrive_e" && echo "$saida_e" | grep -qF "rainforest-backup"; then
@@ -211,8 +216,8 @@ origem_f="$SB/origem_f"
 destino_f="$SB/destino_f"
 criarOrigem "$origem_f"
 
-origem_f_win=$(cygpath -w "$origem_f")
-destino_f_win=$(cygpath -w "$destino_f")
+origem_f_win=$(_winw "$origem_f")
+destino_f_win=$(_winw "$destino_f")
 
 node "$SRC/scripts/backup.cjs" gravar --origem "$origem_f_win" --destino "$destino_f_win" >/dev/null 2>&1
 
@@ -236,15 +241,23 @@ cat > "$SB/bin-stub-falha/powershell.cmd" <<'STUB'
 echo STUB: compactacao falhou de proposito 1>&2
 exit /b 1
 STUB
+cat > "$SB/bin-stub-falha/zip" <<'STUB'
+#!/bin/sh
+echo "STUB: compactacao falhou de proposito" >&2
+exit 1
+STUB
+chmod +x "$SB/bin-stub-falha/zip"
 
-origem_g_win=$(cygpath -w "$origem_g")
-destino_g_win=$(cygpath -w "$destino_g")
+origem_g_win=$(_winw "$origem_g")
+destino_g_win=$(_winw "$destino_g")
 
 # Prepende o stub ao PATH para que resolver-executavel.cjs o encontre primeiro
 saida_g=$(PATH="$SB/bin-stub-falha:$PATH" node "$SRC/scripts/backup.cjs" gravar --origem "$origem_g_win" --destino "$destino_g_win" 2>&1)
 exit_g=$?
 
 igual "exit code (falha da compactacao)" "$exit_g" "2"
+# No Windows o executar recusa o argumento antes de chegar ao .cmd; a falha é a mesma para quem chama.
+[ "$WINDOWS" = 1 ] || contem "a falha veio do compactador de mentira" "$saida_g" "STUB: compactacao falhou"
 verdade "zip final NAO foi criado" "$([ ! -f "$destino_g/rainforest-${hoje}.zip" ] && echo sim || echo nao)"
 parcial_count_g=$(ls "$destino_g"/*.parcial* 2>/dev/null | wc -l)
 igual "arquivos *.parcial* no destino apos falha" "$parcial_count_g" "0"
@@ -258,7 +271,7 @@ teste "h" "RFM_ROOT em dir temporario: resolverRaiz() devolve esse dir"
 
 origem_h="$SB/origem_h_rfm_root"
 criarOrigem "$origem_h"
-origem_h_win=$(cygpath -w "$origem_h")
+origem_h_win=$(_winw "$origem_h")
 
 saida_h=$(cd "$SRC" && RFM_ROOT="$origem_h_win" node -e "
   const { resolverRaiz } = require('./scripts/backup.cjs');
@@ -280,7 +293,7 @@ igual "resolverRaiz() com RFM_ROOT" "$saida_h" "$origem_h_win"
 
 teste "i" "resolverRaiz() delega para hooks/lib/raiz.cjs (nao cai no fallback) (R9)"
 
-saida_i=$(cd "$SRC" && RFM_ROOT="$(cygpath -w "$SB")" node -e "
+saida_i=$(cd "$SRC" && RFM_ROOT="$(_winw "$SB")" node -e "
   const path = require('path');
   const raizCjsPath = path.resolve(process.cwd(), 'hooks', 'lib', 'raiz.cjs');
   require.cache[raizCjsPath] = {
@@ -337,9 +350,9 @@ pid_db=""
 
 node -e "
   const { DatabaseSync } = require('node:sqlite');
-  const db = new DatabaseSync('$(cygpath -m "$origem_db_aberto")/rainforest.db');
+  const db = new DatabaseSync('$(_win "$origem_db_aberto")/rainforest.db');
   db.prepare('INSERT INTO test (value) VALUES (?)').run('inserted');
-  require('fs').writeFileSync('$(cygpath -m "$marker_file")', 'ok');
+  require('fs').writeFileSync('$(_win "$marker_file")', 'ok');
   setTimeout(() => {}, 60000);
 " 2>/dev/null &
 pid_db=$!
@@ -354,13 +367,13 @@ done
 # Compress-Archive so falha com o banco aberto por outro processo.
 verdade "processo segura o banco aberto durante o gravar (db-aberto)" "$([ -f "$marker_file" ] && kill -0 "$pid_db" 2>/dev/null && echo sim || echo nao)"
 
-origem_db_aberto_win=$(cygpath -w "$origem_db_aberto")
-destino_db_aberto_win=$(cygpath -w "$destino_db_aberto")
+origem_db_aberto_win=$(_winw "$origem_db_aberto")
+destino_db_aberto_win=$(_winw "$destino_db_aberto")
 
-# Configura TEMP/TMP para contar rainforest-db-* depois
+# Configura TEMP/TMP (TMPDIR fora do Windows) para contar rainforest-db-* depois
 tmpdir_custom="$SB/tmp_custom"
 mkdir -p "$tmpdir_custom"
-TEMP="$(cygpath -m "$tmpdir_custom")" TMP="$(cygpath -m "$tmpdir_custom")" node "$SRC/scripts/backup.cjs" gravar --origem "$origem_db_aberto_win" --destino "$destino_db_aberto_win" 2>/dev/null
+TEMP="$(_win "$tmpdir_custom")" TMP="$(_win "$tmpdir_custom")" TMPDIR="$(_win "$tmpdir_custom")" node "$SRC/scripts/backup.cjs" gravar --origem "$origem_db_aberto_win" --destino "$destino_db_aberto_win" 2>/dev/null
 exit_db_aberto=$?
 
 # Mata o background
@@ -377,10 +390,7 @@ zipfile_db_aberto="$destino_db_aberto/rainforest-${hoje}.zip"
 expanddir_db_aberto="$SB/expand_db_aberto"
 mkdir -p "$expanddir_db_aberto"
 
-zipfile_db_aberto_win=$(cygpath -w "$zipfile_db_aberto")
-expanddir_db_aberto_win=$(cygpath -w "$expanddir_db_aberto")
-
-powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$zipfile_db_aberto_win' -DestinationPath '$expanddir_db_aberto_win' -Force" 2>&1 >/dev/null || true
+extrair_zip "$zipfile_db_aberto" "$expanddir_db_aberto"
 
 # Confere integrity_check do banco extraído
 db_path="$expanddir_db_aberto/rainforest.db"
@@ -392,7 +402,7 @@ else
   integrity_check=$(node -e "
     try {
       const { DatabaseSync } = require('node:sqlite');
-      const db = new DatabaseSync('$(cygpath -m "$db_path")', { readOnly: true });
+      const db = new DatabaseSync('$(_win "$db_path")', { readOnly: true });
       const result = db.prepare('PRAGMA integrity_check').get();
       const value = (result && result.integrity_check) ? result.integrity_check : 'undefined';
       console.log(value);
@@ -420,13 +430,13 @@ criarOrigem "$origem_db_invalido"
 # Substitui rainforest.db por bytes inválidos
 echo "INVALID_BYTES_NOT_SQLITE" > "$origem_db_invalido/rainforest.db"
 
-origem_db_invalido_win=$(cygpath -w "$origem_db_invalido")
-destino_db_invalido_win=$(cygpath -w "$destino_db_invalido")
+origem_db_invalido_win=$(_winw "$origem_db_invalido")
+destino_db_invalido_win=$(_winw "$destino_db_invalido")
 
 # Configura TEMP/TMP
 tmpdir_custom2="$SB/tmp_custom2"
 mkdir -p "$tmpdir_custom2"
-saida_db_invalido=$(TEMP="$(cygpath -m "$tmpdir_custom2")" TMP="$(cygpath -m "$tmpdir_custom2")" node "$SRC/scripts/backup.cjs" gravar --origem "$origem_db_invalido_win" --destino "$destino_db_invalido_win" 2>&1)
+saida_db_invalido=$(TEMP="$(_win "$tmpdir_custom2")" TMP="$(_win "$tmpdir_custom2")" TMPDIR="$(_win "$tmpdir_custom2")" node "$SRC/scripts/backup.cjs" gravar --origem "$origem_db_invalido_win" --destino "$destino_db_invalido_win" 2>&1)
 exit_db_invalido=$?
 
 igual "exit code (db-invalido)" "$exit_db_invalido" "2"
@@ -441,10 +451,7 @@ zipfile_db_invalido="$destino_db_invalido/rainforest-${hoje}.zip"
 expanddir_db_invalido="$SB/expand_db_invalido"
 mkdir -p "$expanddir_db_invalido"
 
-zipfile_db_invalido_win=$(cygpath -w "$zipfile_db_invalido")
-expanddir_db_invalido_win=$(cygpath -w "$expanddir_db_invalido")
-
-powershell -NoProfile -NonInteractive -Command "Expand-Archive -Path '$zipfile_db_invalido_win' -DestinationPath '$expanddir_db_invalido_win' -Force" 2>&1 >/dev/null || true
+extrair_zip "$zipfile_db_invalido" "$expanddir_db_invalido"
 
 verdade "FOCO.md no zip (db-invalido)" "$([ -f "$expanddir_db_invalido/FOCO.md" ] && echo sim || echo nao)"
 verdade "rainforest.db NAO no zip (db-invalido)" "$([ ! -f "$expanddir_db_invalido/rainforest.db" ] && echo sim || echo nao)"
