@@ -76,5 +76,35 @@
   },
   "fechar": {
     "status": "pendente"
-  }
+  },
+  "decididos": [
+    {
+      "pergunta": "A revisão de segurança achou furos nos gates de git e de instalação durante a tarefa 2. Entram neste PR?",
+      "escolha": "Sim, corrigidos na branch",
+      "porque": "São da mesma função que a tarefa mexe, e a VPS vai depender deles.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:34.616Z"
+    },
+    {
+      "pergunta": "O gate de worktree lia só o primeiro caminho do til e não via o caminho colado na opção. Entra neste PR?",
+      "escolha": "Sim, como tarefa 1b",
+      "porque": "Sem isso o comando comum de Linux passava pelo gate.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:34.805Z"
+    },
+    {
+      "pergunta": "O gate supõe que todo cd deu certo. Entra neste PR?",
+      "escolha": "Não, virou a issue 877",
+      "porque": "O defeito já existia na main, inclusive com caminho do Windows, e o conserto pede medição própria.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:35.004Z"
+    },
+    {
+      "pergunta": "Qual Node o job de Ubuntu usa?",
+      "escolha": "Node 22",
+      "porque": "É a versão da VPS; o job do Windows continua no 24.",
+      "estagio": "executar",
+      "em": "2026-12-29T03:14:35.220Z"
+    }
+  ]
 }
