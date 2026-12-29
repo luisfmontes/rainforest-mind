@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.2 — 2026-12-29
+
+A barra de status aparece onde só existe `python3`.
+
+- **Shim da barra acha o `python3`.** `statusline-command.sh` procurava só `python` e saía calado, então no Ubuntu a barra sumia sem aviso. Agora tenta `python3` e depois `python`, e no Windows não se deixa enganar pelo atalho da Microsoft Store. A cópia já instalada não muda com a atualização do plugin: rode `scripts/instalar-statusline.sh` de novo.
+
 ## 2.49.1 — 2026-12-29
 
 A vigia de WhatsApp arma com a bridge que exige token.
