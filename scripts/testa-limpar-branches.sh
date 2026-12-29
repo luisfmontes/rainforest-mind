@@ -246,6 +246,13 @@ montar_squash_vivo
 # secao 12 e o comentario de `prsMergeados()`. Ele e `.cmd` porque no Windows o spawn
 # sem shell nao acha `.cmd`, e e justamente esse o caso que o fallback cobre.
 SEM_GH_PATH="${PATH//:\/c\/Program Files\/GitHub CLI/}"
+# No Linux o gh de verdade fica em /usr/bin, junto do node e do git: o PATH sem gh vira
+# uma pasta so com links para node e git. No Windows, o de antes.
+if [ "$(uname -s)" = Linux ]; then
+  SEMGH="$SBP/semgh"; mkdir -p "$SEMGH"
+  ln -s "$(command -v node)" "$SEMGH/node"; ln -s "$(command -v git)" "$SEMGH/git"
+  SEM_GH_PATH="$SEMGH"
+fi
 mkdir -p "$SBP/bin"
 cat > "$SBP/bin/gh.cmd" <<'STUB'
 @echo off
@@ -256,6 +263,14 @@ if not "%GH_LOG%"=="" echo %* >> "%GH_LOG%"
 echo [{"headRefName":"squash-vivo"}]
 exit /b 0
 STUB
+# Irmao `gh` sem extensao, para o resolver do Linux (que nao acha .cmd): mesmo log e saida.
+cat > "$SBP/bin/gh" <<'STUB'
+#!/bin/sh
+[ -n "${GH_LOG:-}" ] && echo "$*" >> "$GH_LOG"
+echo '[{"headRefName":"squash-vivo"}]'
+exit 0
+STUB
+chmod +x "$SBP/bin/gh"
 
 # `${GH_LOG:-}` e obrigatorio: a bateria roda com `set -u`, e as secoes 7 a 11 chamam
 # `roda_gh` antes de a secao 12 definir o log de argumentos. Sem o default, o subshell

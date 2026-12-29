@@ -62,7 +62,15 @@ STUB
 NODE_DIR="$(dirname "$(command -v node)")"
 GIT_DIR="$(dirname "$(command -v git)")"
 PATH_COM_STUB="$BIN:$PATH"
-PATH_SEM_GH="$NODE_DIR:$GIT_DIR"
+# PATH sem gh. No Linux o gh de verdade fica em /usr/bin, junto do node e do git: o
+# PATH sem gh vira uma pasta so com links para node e git. No Windows, o de antes.
+if [ "$(uname -s)" = Linux ]; then
+  SEMGH="$S/semgh"; mkdir -p "$SEMGH"
+  ln -s "$(command -v node)" "$SEMGH/node"; ln -s "$(command -v git)" "$SEMGH/git"
+  PATH_SEM_GH="$SEMGH"
+else
+  PATH_SEM_GH="$NODE_DIR:$GIT_DIR"
+fi
 
 # ------------------------------------------------------------------ gate
 G1="$(PATH="$PATH_COM_STUB" node -e "console.log(require('$RAIZ_W/hooks/lib/resolver-executavel.cjs').resolverExecutavel('gh'))" 2>/dev/null | tr -d '\r' | tr '\\' '/')"
