@@ -709,8 +709,11 @@ function contemSubshellOuGrupo(seg) {
  * `git -C /a -C /b commit` → usa `/b`.
  */
 function extrairUltimoDirGit(seg) {
-  // Encontra todas as ocorrências de -C ou --work-tree
-  const regex = /(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
+  // Encontra todas as ocorrências de -C ou --work-tree. Só no começo da palavra: em
+  // `git commit -F /tmp/x-Cab/m` o `-C` é pedaço do nome da pasta. Aspa, escape e
+  // variável na frente ainda contam, porque podem sumir na expansão (`git $X-C dir`).
+  // O `(?=` vem antes para o `(?<=` só andar para trás onde há `-C`, não a cada letra.
+  const regex = /(?=-C|--work-tree)(?<=^|[\s"'\\`]|\$(?:\w+|[@*!]))(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
   let ultima = null;
   let match;
 

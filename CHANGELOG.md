@@ -20,6 +20,7 @@ O plugin passa a funcionar em Linux.
 - **Backup.** `backup.cjs` compacta e confere com `zip` e `unzip` fora do Windows. Instale os dois antes de usar.
 - **Vigia da troca de conta.** `conta.cjs agendar` usa o `crontab` fora do Windows. Ele grava uma linha marcada, preserva as que já estavam lá e `desagendar` tira só a dele. Se você usa `RFM_ROOT`, a linha leva o valor dela, porque o cron não lê o ambiente do seu shell.
 - **O que fica só no Windows.** O atualizador da CLI usa o WinGet, e os vigias agendados e a cópia agendada do estado são scripts PowerShell. `conta.cjs unificar`, que junta duas pastas de configuração antigas, também só roda no Windows. O README traz a lista.
+- **Pasta com `-C` no nome.** `git commit -F /tmp/x-Cab/m.txt` era lido como `git -C ab/m.txt`, e o gate conferia outro repositório sem avisar. Vale também no Windows.
 
 ## 2.48.0 — 2026-12-28
 

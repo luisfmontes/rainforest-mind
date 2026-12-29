@@ -187,3 +187,21 @@ prova-na-base: verde — documentação não tem comando que falhe na base
 pronto quando: com o README lido por quem instala em Ubuntu, o texto diz o que roda, os programas que o backup e o vigia pedem (`zip`, `unzip`, `crontab`) e o que fica só no Windows, igual à lista da tarefa 9 — provado por `node scripts/conferir-versao.cjs` saindo 0 e pela comparação da lista do README com `scripts/baterias-so-windows.txt`.
 
 Versão 2.49.0 nos dois manifestos, no selo do README e na entrada nova do CHANGELOG. Os seis caminhos da lista aparecem no README por extenso.
+
+### 11. O `-C` no meio do nome de uma pasta [tipo: implementar]
+atende: D1, D6
+arquivos: `hooks/lib/cwd-efetivo.cjs`, `hooks/testa-cwd-efetivo.sh`, `hooks/testa-gate-mensagem-commit.sh`, `CHANGELOG.md`
+depende de: 1
+busca:
+- repo | rg "work-tree" hooks/lib | extrairUltimoDirGit de hooks/lib/cwd-efetivo.cjs é o único leitor do `-C` do segmento
+desfecho: estender
+mutacao:
+  arquivo: `hooks/lib/cwd-efetivo.cjs`
+  de: `(?=-C|--work-tree)(?<=^|[\s"'\\`]|\$(?:\w+|[@*!]))`
+  para: `(?=-C|--work-tree)`
+  bateria: `bash hooks/testa-cwd-efetivo.sh`
+  fixture: `testa-cwd-efetivo.sh, caso "pasta com -C no meio do nome nao muda o cwd do git"`
+prova: `node -e "const c=require('./hooks/lib/cwd-efetivo.cjs');process.exit(c.cwdPorSegmento('git add x-Cab/f',process.cwd()).pop().cwd===process.cwd()?0:1)"`
+pronto quando: com 4 arquivos em stage e `git commit -F <pasta>/x-Cab/m.txt` sem corpo, o gate de mensagem sai 2; `git -C <dir>`, com aspa, escape ou variável antes do `-C`, continua apontando para `<dir>` — provado por `bash hooks/testa-cwd-efetivo.sh` e `bash hooks/testa-gate-mensagem-commit.sh` saindo 0.
+
+Achado no CI do PR: a pasta sorteada `rfm-forma-CWm797` virava `git -C Wm797/curta.txt`, o gate media outro repositório e saía 0 sem aviso. O mesmo acontece na main, nas duas plataformas. Medido: 50 falhas em 3.000 rodadas, todas com `-C` no nome.

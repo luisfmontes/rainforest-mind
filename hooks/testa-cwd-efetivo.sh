@@ -1053,6 +1053,23 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
   });
 }
 
+console.log("== -C no meio de um nome nao e a opcao do git ==");
+{
+  const dir = (c) => cwdPorSegmento(c, testA).pop().cwd;
+  test("pasta com -C no meio do nome nao muda o cwd do git", () => {
+    eq(dir("git commit -F /tmp/rfm-forma-CWm797/curta.txt"), testA, "caminho absoluto");
+    eq(dir("git add x-Cab/f.txt"), testA, "caminho relativo");
+    eq(dir("git add x--work-tree=/tmp/f"), testA, "--work-tree no meio do nome");
+  });
+  test("o -C de verdade segue valendo, com aspa, escape ou variavel vazia antes", () => {
+    const B = String.fromCharCode(92);
+    for (const p of ["", "'", '"', B, "$X", "$@"]) {
+      eq(dir(`git ${p}-C '${testD}' status`), testD, `antes do -C: ${p}`);
+    }
+    eq(dir(`git --work-tree='${testD}' status`), testD, "--work-tree");
+  });
+}
+
 console.log();
 console.log(`== resultado: ${ok} ok, ${falhou} falha(s) ==`);
 process.exit(falhou);
