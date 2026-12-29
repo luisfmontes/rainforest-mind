@@ -8,11 +8,11 @@
 #
 # Escolhas, e o que cada uma custa:
 #
-# - `windows-latest`, e nao `ubuntu-latest`. Este plugin so roda em Windows: le
-#   USERPROFILE antes de HOME, converte caminho com `cygpath`, e as baterias sao
-#   bash do Git Bash. Verde no Linux provaria que o codigo passa num lugar onde
-#   ele nunca vai rodar. O preco e real: repo PRIVADO, e minuto de Windows conta
-#   2x na cota do Actions.
+# - Windows e Ubuntu. Ate 2026-12 so havia `windows-latest`, porque o plugin so
+#   rodava la. Desde a 2.49.0 ele roda tambem em Linux, com Node 22, e o job
+#   `baterias-linux` prova isso com a mesma varredura. O que so existe no Windows
+#   esta em `scripts/baterias-so-windows.txt`, com o motivo, e sai no log como
+#   `NAO RODA`.
 #
 # - Jobs em shards, cada um serial. Em 2026-08-17 eram 20 baterias, ~3 min, e
 #   um job so bastava: uma matriz de 20 jobs cortaria o relogio, mas o Actions
@@ -215,3 +215,55 @@ jobs:
       - name: Rodar a bateria do gemeo em Python (conferir-entrega)
         if: matrix.shard == 1
         run: CONFERIR="python scripts/conferir-entrega.py" bash scripts/testa-conferir-entrega.sh
+
+  # A mesma varredura em Linux. Node 22 porque e o do Ubuntu que roda o plugin hoje
+  # (a maquina Windows esta no 24): ao trocar o Node de la, troque aqui junto. As
+  # conferencias da arvore (versao, glossario, gemeo em Python) ficam no job acima.
+  baterias-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: baterias linux (node 22, ${{ matrix.shard }}/4)
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout com historico
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Preflight — as ferramentas existem
+        run: |
+          set -u
+          falta=0
+          for t in bash node python3 git zip unzip; do
+            if command -v "$t" >/dev/null 2>&1; then
+              printf '  ok    %-8s %s\n' "$t" "$(command -v "$t")"
+            else
+              printf '  FALTA %s\n' "$t"; falta=1
+            fi
+          done
+          [ "$falta" -eq 0 ] || { echo "ferramenta ausente — as baterias nao significariam nada"; exit 1; }
+
+      - name: Identidade git — o runner nao tem
+        run: |
+          git config --global user.email "ci@rainforest.invalid"
+          git config --global user.name "CI das baterias"
+          git config --global init.defaultBranch master
+
+      - name: Rodar as baterias (shard ${{ matrix.shard }}/4)
+        run: bash scripts/varrer-baterias.sh --shard ${{ matrix.shard }}/4
