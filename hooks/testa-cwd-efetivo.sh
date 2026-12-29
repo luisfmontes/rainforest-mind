@@ -14,7 +14,7 @@ TESTE_JS="$RAIZ/teste.js"
 cat > "$TESTE_JS" << 'NODESCRIPT'
 const path = require("path");
 const fs = require("fs");
-const { resolverCwdEfetivo, cwdPorSegmento, toplevelConfinado, normalizarMsys } = require(process.argv[2]);
+const { resolverCwdEfetivo, cwdPorSegmento, extrairUltimoDirGit, toplevelConfinado, normalizarMsys } = require(process.argv[2]);
 const { execSync } = require("child_process");
 
 let ok = 0, falhou = 0;
@@ -1066,6 +1066,12 @@ console.log("== -C no meio de um nome nao e a opcao do git ==");
     for (const p of ["", "'", '"', B, "$X", "$@"]) {
       eq(dir(`git ${p}-C '${testD}' status`), testD, `antes do -C: ${p}`);
     }
+    // No PowerShell, variavel com escopo e comentario tambem somem.
+    for (const p of ["$env:X", "$script:x", "<#c#>"]) {
+      eq(cwdPorSegmento(`git ${p}-C '${testD}' status`, testA, false, { ferramentaPowerShell: true }).pop().cwd, testD, `PowerShell, antes do -C: ${p}`);
+    }
+    // Chave e subshell deixam o cwd do segmento incerto; aqui vale a leitura crua, que o gate de worktree usa.
+    for (const p of ["${X}", "${X:-}", "$()", "$(true)", "$1", "$a[0]", "${env:X}"]) eq(extrairUltimoDirGit(`git ${p}-C /d status`), "/d", `leitura crua, antes do -C: ${p}`);
     eq(dir(`git --work-tree='${testD}' status`), testD, "--work-tree");
   });
 }

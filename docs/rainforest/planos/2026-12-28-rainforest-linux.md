@@ -197,11 +197,11 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `(?=-C|--work-tree)(?<=^|[\s"'\\`]|\$(?:\w+|[@*!]))`
+  de: `(?=-C|--work-tree)(?<=^|[\s"'\\`{,)}\]%^]|#>|\$[^\s/\\$-]+)`
   para: `(?=-C|--work-tree)`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: `testa-cwd-efetivo.sh, caso "pasta com -C no meio do nome nao muda o cwd do git"`
 prova: `node -e "const c=require('./hooks/lib/cwd-efetivo.cjs');process.exit(c.cwdPorSegmento('git add x-Cab/f',process.cwd()).pop().cwd===process.cwd()?0:1)"`
-pronto quando: com 4 arquivos em stage e `git commit -F <pasta>/x-Cab/m.txt` sem corpo, o gate de mensagem sai 2; `git -C <dir>`, com aspa, escape ou variável antes do `-C`, continua apontando para `<dir>` — provado por `bash hooks/testa-cwd-efetivo.sh` e `bash hooks/testa-gate-mensagem-commit.sh` saindo 0.
+pronto quando: com 4 arquivos em stage e `git commit -F <pasta>/x-Cab/m.txt` sem corpo, o gate de mensagem sai 2; `git -C <dir>`, com aspa, escape ou expansão (`$X`, `${X}`, `$(x)`, `$env:X`, `<##>`) antes do `-C`, continua lido como na main — provado por `bash hooks/testa-cwd-efetivo.sh` e `bash hooks/testa-gate-mensagem-commit.sh` saindo 0.
 
 Achado no CI do PR: a pasta sorteada `rfm-forma-CWm797` virava `git -C Wm797/curta.txt`, o gate media outro repositório e saía 0 sem aviso. O mesmo acontece na main, nas duas plataformas. Medido: 50 falhas em 3.000 rodadas, todas com `-C` no nome.
