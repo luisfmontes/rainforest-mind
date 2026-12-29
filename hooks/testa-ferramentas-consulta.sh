@@ -259,7 +259,10 @@ caso "atribuicao de env nao vira executavel"        "FOO=1 nao-existe-abc"      
 # o whisper-cli mora em "C:\Program Files\...". A tokenizacao por espaco puro
 # quebrava isso em dois e o hook anunciava que `C:\Program` nao existia: falso
 # alarme no unico caso que a issue nomeia. Achado do `verificar`, 2026-08-25.
-caso "caminho entre aspas com espaco fica inteiro" '"C:\Program Files\ferramenta faltante\x.exe" --f' "Program Files"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) caso "caminho entre aspas com espaco fica inteiro" '"C:\Program Files\ferramenta faltante\x.exe" --f' "Program Files" ;;
+  *) caso "caminho entre aspas com espaco fica inteiro" '"/opt/Program Files/ferramenta faltante/x.exe" --f' "Program Files" ;;
+esac
 caso "cd com aspas nao engole o comando seguinte" 'cd "/c/Program Files" && nao-existe-abc' "nao-existe-abc"
 
 # #853: 1.637 avisos falsos em 21.065 comandos de 7 dias, quase todos destas formas.
