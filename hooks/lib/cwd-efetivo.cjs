@@ -120,9 +120,13 @@ function destinoComBarraNoFim(destino, semAspas, ehPowerShell) {
 // `cd ~/x` e `cd $HOME/x` apontam para a casa. O destino continua incerto (a casa pode ter sido
 // redefinida na linha), mas quem julga pelo cwd passa a ver a pasta provavel, e nao so a de antes:
 // em Linux o checkout costuma morar sob a casa. `estado.pelaCasa` diz que o cwd veio dela.
-// O til entre aspas e literal. Null = nao e a casa.
-function destinoNaCasa(destino, semAspas) {
-  const m = /^(?:(~)|\$HOME|\$\{HOME\})(?=[\\/]|$)(.*)$/.exec(String(destino));
+// O til entre aspas e literal. Null = nao e a casa. O `cd` pode falhar, ou rodar num subshell, e ai o
+// cwd e o de antes: com `estado.semCasa` a leitura ignora a casa, e quem julga escrita le das duas formas.
+const CASA_BASH = /^(?:(~)|\$HOME|\$\{HOME\}|\$USERPROFILE|\$\{USERPROFILE\})(?=[\\/]|$)(.*)$/;
+const CASA_PS = /^(?:(~)|\$HOME|\$\{HOME\}|\$env:(?:USERPROFILE|HOME)|\$\{env:(?:USERPROFILE|HOME)\})(?=[\\/]|$)(.*)$/i;
+function destinoNaCasa(destino, semAspas, estado, ehPowerShell) {
+  if (estado.semCasa) return null;
+  const m = (ehPowerShell ? CASA_PS : CASA_BASH).exec(String(destino));
   if (!m || /[$`]/.test(m[2]) || (m[1] && destino !== semAspas)) return null;
   return path.join(os.homedir(), m[2]);
 }
@@ -1023,7 +1027,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
     // (ou o proprio regex "escorregando" pra alternativa posicional) — nunca
     // um destino de verdade. Incerto, nao cwd fabricado.
     if (/[$`]/.test(destino) || /^~/.test(destino) || /^-/.test(destino)) {
-      const casa = destinoNaCasa(destino, pd[3]);
+      const casa = destinoNaCasa(destino, pd[3], estado, ehPowerShell || estado.daFerramentaPowerShell === true);
       if (casa) { estado.atual = casa; estado.pelaCasa = true; }
       estado.incerto = true;
     } else {
@@ -1070,7 +1074,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
     // comece com `-` e flag nao reconhecida ou escorregao de parsing, nunca
     // destino de verdade.
     if (/[$`]/.test(destino) || /^~/.test(destino) || /^-/.test(destino)) {
-      const naCasa = destinoNaCasa(destino, cd[3]);
+      const naCasa = destinoNaCasa(destino, cd[3], estado, ehPowerShell || estado.daFerramentaPowerShell === true);
       if (naCasa) { estado.atual = naCasa; estado.pelaCasa = true; }
       estado.incerto = true;
       return { cwd: estado.atual, incerto: estado.incerto, soMovedor: true };

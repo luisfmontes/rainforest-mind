@@ -199,7 +199,7 @@ GATE_MUTADO="$RAIZ/gate-sem-escrita.cjs"
 node -e '
 const fs = require("fs");
 let t = fs.readFileSync(process.argv[1], "utf8");
-const achar = "function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0) {";
+const achar = "function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidade = 0, semCasa = false) {";
 if (!t.includes(achar)) { console.error("ANCORA NAO BATE"); process.exit(1); }
 t = t.replace(achar, achar + "\n  return [];");
 fs.writeFileSync(process.argv[2], t);
@@ -2457,6 +2457,9 @@ echo "== casa do usuario e opcao curta colada (Linux) =="
 case "${R,,}" in "${CASA,,}"/*) RC="${R:${#CASA}}"; WC="${WT:${#CASA}}"
   gate "casa: cd ~/<principal> && touch f, do worktree, BARRA" 2 "$(b "cd ~$RC && touch f" "$WT")"
   gate "casa: cd \$HOME/<principal> && touch f, do worktree, BARRA" 2 "$(b "cd \$HOME$RC && touch f" "$WT")"
+  gate "casa: cd \$USERPROFILE/<principal> && touch f, do worktree, BARRA" 2 "$(b "cd \$USERPROFILE$RC && touch f" "$WT")"
+  gate "casa: PowerShell, cd \$env:USERPROFILE/<principal>; New-Item f, do worktree, BARRA" 2 "$(bp "cd \$env:USERPROFILE$RC; New-Item f" "$WT")"
+  gate "casa: PowerShell, sl \$home/<principal>; New-Item f, do worktree, BARRA" 2 "$(bp "sl \$home$RC; New-Item f" "$WT")"
   gate "casa: pushd ~/<principal> && touch f, do worktree, BARRA" 2 "$(b "pushd ~$RC && touch f" "$WT")"
   gate "casa: cd ~/<principal> && git commit, do worktree, BARRA" 2 "$(b "cd ~$RC && git commit -m x" "$WT")"
   gate "casa: cd ~/<principal> && cat a.txt, do worktree, PASSA" 0 "$(b "cd ~$RC && cat a.txt" "$WT")"
@@ -2469,6 +2472,19 @@ gate "colada: sort a -o<principal>/f, do worktree, BARRA" 2 "$(b "sort a -o$R/f"
 gate "colada: cp a -t<principal>, do worktree, BARRA" 2 "$(b "cp a -t$R" "$WT")"
 gate "colada: cp -rt<principal> a, do worktree, BARRA" 2 "$(b "cp -rt$R a" "$WT")"
 gate "colada: curl -o<principal>/f http://x, do worktree, BARRA" 2 "$(b "curl -o$R/f http://x" "$WT")"
+# O cd para a casa que falha, ou que roda num subshell, deixa o shell no worktree: o relativo conta dali.
+gate "casa: cd ~/a/b/nope; rm ../principal/f, do worktree, BARRA" 2 "$(b 'cd ~/a/b/nope; rm ../principal/f' "$WT")"
+gate "casa: cd ~/a/b/nope; echo x > ../principal/f, do worktree, BARRA" 2 "$(b 'cd ~/a/b/nope; echo x > ../principal/f' "$WT")"
+gate "casa: cd ~/a/b | cat; rm ../principal/f, do worktree, BARRA" 2 "$(b 'cd ~/a/b | cat; rm ../principal/f' "$WT")"
+gate "casa: cd ~/a/b/nope; rm ./f, do worktree, PASSA" 0 "$(b 'cd ~/a/b/nope; rm ./f' "$WT")"
+gate "colada: tar -xf x.tar -C../principal, do worktree, BARRA" 2 "$(b 'tar -xf x.tar -C../principal' "$WT")"
+gate "colada: sort a -o../principal/f, do worktree, BARRA" 2 "$(b 'sort a -o../principal/f' "$WT")"
+gate "colada: cp -t../principal a, do worktree, BARRA" 2 "$(b 'cp -t../principal a' "$WT")"
+gate "colada: tar -xf x.tar -Csub/../../principal, do worktree, BARRA" 2 "$(b 'tar -xf x.tar -Csub/../../principal' "$WT")"
+gate "colada: gcc -Isub/../inc a.c -o a, do worktree, PASSA" 0 "$(b 'gcc -Isub/../inc a.c -o a' "$WT")"
+gate "abreviada: cp --target=<principal> a, do worktree, BARRA" 2 "$(b "cp --target=$R a" "$WT")"
+gate "abreviada: cp --t <principal> a, do worktree, BARRA" 2 "$(b "cp --t $R a" "$WT")"
+gate "abreviada: cp --target=<worktree> a, do worktree, PASSA" 0 "$(b "cp --target=$WT a" "$WT")"
 gate "colada: cp -t<worktree> a, do worktree, PASSA" 0 "$(b "cp -t$WT a" "$WT")"
 gate "colada: tar -xf x.tar -C<worktree>, do worktree, PASSA" 0 "$(b "tar -xf x.tar -C$WT" "$WT")"
 gate "colada: gcc -I/usr/include a.c -o a, do worktree, PASSA" 0 "$(b "gcc -I/usr/include a.c -o a" "$WT")"

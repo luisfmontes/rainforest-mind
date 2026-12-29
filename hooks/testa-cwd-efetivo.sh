@@ -1012,7 +1012,7 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
   });
   test("cd ~/pasta move o cwd para a casa e fica incerto", () => {
     const casa = require("os").homedir();
-    for (const f of ["cd ~/pasta", "cd $HOME/pasta", 'cd "$HOME/pasta"', 'cd "${HOME}/pasta"', "pushd ~/pasta"]) {
+    for (const f of ["cd ~/pasta", "cd $HOME/pasta", 'cd "$HOME/pasta"', 'cd "${HOME}/pasta"', "pushd ~/pasta", "cd $USERPROFILE/pasta"]) {
       igual(ultimo(mapa(`${f}; x`)), [path.join(casa, "pasta"), true], f);
     }
     igual(ultimo(mapa("cd ~; x")), [path.join(casa, "."), true], "cd ~");
