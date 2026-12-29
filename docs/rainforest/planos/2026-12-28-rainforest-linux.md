@@ -209,7 +209,7 @@ Achado no CI do PR: a pasta sorteada `rfm-forma-CWm797` virava `git -C Wm797/cur
 ### 12. Sonda de programa com prazo estourado em Linux [tipo: implementar]
 atende: D1, D6
 arquivos: `hooks/ferramentas-consulta.cjs`, `hooks/testa-ferramentas-consulta.sh`, `CHANGELOG.md`
-depende de: 6
+depende de: 6, 10, 11
 busca:
 - repo | rg "e.status === .number." hooks scripts | ferramentas-consulta.cjs é o único que decide pelo status de um spawn com prazo
 desfecho: estender
