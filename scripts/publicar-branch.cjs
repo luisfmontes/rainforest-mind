@@ -26,6 +26,8 @@
  *   7   CI verde mas `fechar-mergear` desligada: merge não autorizado (esperar-ci)
  *   8   repositório sem CI de PR: nenhum workflow do checkout alcança o PR e o PR
  *       não tem check; a evidência é o `verificar` (esperar-ci, #576, #591). A linha diz se o merge está autorizado
+ *   9   o GitHub não iniciou o job (cobrança, falta de máquina): nem verde nem
+ *       vermelho, e nunca autoriza merge sozinho; rode o workflow aqui (esperar-ci)
  *   69  ambiente: git/gh ausente ou sem auth, falha de rede, remoto não GitHub onde
  *       o subcomando precisa dele, ou saída inesperada do gh. No esperar-ci, também
  *       a espera interrompida sem check vermelho, e a releitura dos checks que falha
@@ -304,6 +306,48 @@ function esperarRegistro(pr) {
   }
 }
 
+// Job que o GitHub não chegou a iniciar sai como `fail` (cobrança) ou `cancel`
+// (falta de máquina), igual a teste quebrado. Só vale como não iniciado com as duas
+// provas: a estrutura (nenhum passo, nenhum runner) e o motivo dado pelo GitHub. A
+// estrutura sozinha não basta: job cancelado na fila por push novo, ou recusado por
+// expressão inválida no workflow, também não tem passo.
+const MOTIVO_NAO_INICIADO = /^The job was not (started because|acquired by Runner)/;
+
+function lerJson(args) {
+  const r = executar('gh', args);
+  if (r.status !== 0) return null;
+  try {
+    return JSON.parse(r.stdout);
+  } catch {
+    return null;
+  }
+}
+
+// Devolve o motivo do GitHub, ou null: qualquer leitura que falha segue vermelha.
+function motivoNaoIniciado(check) {
+  const m = /^https:\/\/[^/]+\/([\w.-]+\/[\w.-]+)\/actions\/runs\/\d+\/job\/(\d+)$/.exec(check.link || '');
+  if (!m) return null;
+  const job = lerJson(['api', `repos/${m[1]}/actions/jobs/${m[2]}`]);
+  if (!job || !Array.isArray(job.steps) || job.steps.length > 0 || job.runner_id !== 0) return null;
+  const notas = lerJson(['api', `repos/${m[1]}/check-runs/${m[2]}/annotations`]);
+  if (!Array.isArray(notas)) return null;
+  const nota = notas.find((n) => MOTIVO_NAO_INICIADO.test((n && n.message) || ''));
+  return nota ? nota.message : null;
+}
+
+// Decide o exit de quem não está verde: 9 só se TODOS não iniciaram; senão 5.
+function sairNaoVerde(pr, naoVerdes, detalhe) {
+  const motivos = naoVerdes.map(motivoNaoIniciado);
+  if (motivos.every(Boolean)) {
+    erro(`CI não iniciou no PR ${pr}: o GitHub não rodou nenhum passo destes jobs. Não é verde nem defeito do código`);
+    naoVerdes.forEach((c, i) => erro(`  ${c.name} (workflow ${c.workflow || '?'}): ${motivos[i]}`));
+    erro('rode aqui, no HEAD do PR, os comandos de cada workflow citado e cole a saída; sem ela verde, não mergeie. O que esta máquina não roda, reenvie com gh run rerun <run> --failed');
+    return 9;
+  }
+  erro(`CI não verde no PR ${pr}${detalhe}: ${naoVerdes.map((c) => `${c.name} (${c.bucket})`).join(', ')}`);
+  return 5;
+}
+
 function esperarCi(pr) {
   const sem = exigirGithub();
   if (sem !== 0) return sem;
@@ -346,7 +390,7 @@ function esperarCi(pr) {
     // #587 (D4): o --watch saiu ≠ 0 e o stderr dele não chega aqui (stdio inherit).
     // A decisão é pelo estado relido, não pelo texto do erro: fail/cancel → 5;
     // leitura ilegível ou espera interrompida (pending/pass) → 69 nao-verificavel.
-    const relido = executar('gh', ['pr', 'checks', String(pr), '--json', 'name,bucket']);
+    const relido = executar('gh', ['pr', 'checks', String(pr), '--json', 'name,bucket,link,workflow']);
     let relidos;
     try {
       relidos = JSON.parse(relido.stdout);
@@ -361,12 +405,10 @@ function esperarCi(pr) {
       erro(`nao-verificavel: CI do PR ${pr} não pôde ser lido (gh pr checks saiu ${checks.status}; releitura sem JSON)`, relido.stderr);
       return 69;
     }
-    const falhos = relidos.filter((c) => c.bucket === 'fail' || c.bucket === 'cancel');
-    if (falhos.length) {
-      erro(`CI não verde no PR ${pr} (gh pr checks saiu ${checks.status}): ${falhos.map((c) => `${c.name} (${c.bucket})`).join(', ')}`);
-      return 5;
+    if (relidos.some((c) => c.bucket === 'fail' || c.bucket === 'cancel')) {
+      return sairNaoVerde(pr, relidos.filter((c) => c.bucket !== 'pass' && c.bucket !== 'skipping'), ` (gh pr checks saiu ${checks.status})`);
     }
-    if (!falhos.length && relidos.length) {
+    if (relidos.length) {
       erro(`nao-verificavel: espera do CI do PR ${pr} interrompida (gh pr checks saiu ${checks.status}); nenhum check falhou, mas nem todos concluíram`);
       return 69;
     }
@@ -378,7 +420,7 @@ function esperarCi(pr) {
   // CANCELLED (bucket `cancel`, impresso como `fail`), e um shard que estourou o
   // timeout-minutes virou "CI verde: merge autorizado" no PR #537. Só `pass` e
   // `skipping` contam; qualquer outro bucket, ou leitura que falha, não é verde.
-  const lidos = executar('gh', ['pr', 'checks', String(pr), '--json', 'name,bucket']);
+  const lidos = executar('gh', ['pr', 'checks', String(pr), '--json', 'name,bucket,link,workflow']);
   let naoVerdes;
   try {
     const lista = JSON.parse(lidos.stdout);
@@ -388,10 +430,7 @@ function esperarCi(pr) {
     erro(`CI não verde no PR ${pr}: não deu para ler os checks em JSON`, lidos.stderr);
     return 5;
   }
-  if (naoVerdes.length) {
-    erro(`CI não verde no PR ${pr}: ${naoVerdes.map((c) => `${c.name} (${c.bucket})`).join(', ')}`);
-    return 5;
-  }
+  if (naoVerdes.length) return sairNaoVerde(pr, naoVerdes, '');
 
   if (!mergeAutorizado()) {
     process.stdout.write('CI verde: merge não autorizado (fechar-mergear desligada) — pare no PR aberto\n');

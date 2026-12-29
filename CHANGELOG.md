@@ -10,6 +10,14 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.48.0 — 2026-12-28
+
+CI que o GitHub não chegou a iniciar deixa de parecer teste quebrado.
+
+- **Saída própria no `esperar-ci`.** Com cobrança recusada, limite de gastos atingido ou falta de máquina, o GitHub marca o check como falho sem rodar nenhum passo. O script respondia "CI não verde" e mandava consertar código que não tinha defeito. Agora sai 9, mostra o motivo que o GitHub deu e o workflow de cada job, e manda rodar os comandos dele na sua máquina antes do merge. Se houver qualquer check vermelho de verdade ou pendente no meio, continua sendo CI vermelho.
+- **O exemplo era recusado.** Faltando `comando` ou `saida`, o script imprimia uma forma sem `mutacao` no `executar` e sem `sensor_externo` no `verificar`, e copiá-la levava a outra recusa. Agora a forma impressa traz todos os campos exigidos nos dois; no `executar`, troque os números de tarefa pelos do seu plano.
+- **Caminho com contrabarra no `sensor_externo`.** Repetir ao pé da letra um `comando` como `bash scripts\testa-x.sh` era recusado, porque só um dos lados tinha a barra convertida.
+
 ## 2.47.1 — 2026-12-28
 
 Os exemplos de fechamento do `executar` e do `verificar` passam a ser aceitos como estão escritos.

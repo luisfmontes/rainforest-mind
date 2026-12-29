@@ -1,0 +1,20 @@
+{
+  "slug": "2026-12-28-ci-nao-iniciado",
+  "titulo": "fluxo/ci-nao-iniciado",
+  "criado_em": "2026-12-28",
+  "leve": {
+    "motivo": "esperar-ci distingue job que o GitHub nao iniciou de CI vermelho (exit 9), com bateria",
+    "data": "2026-12-28"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a2f2fd38804c450d1",
+        "veredito": "ok",
+        "em": "2026-12-28",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/4a3be695-7c37-427b-beaf-0519cd81d11d/subagents/agent-a2f2fd38804c450d1.jsonl"
+      }
+    ]
+  }
+}

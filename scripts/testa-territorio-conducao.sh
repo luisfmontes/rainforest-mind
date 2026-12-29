@@ -134,18 +134,18 @@ caso "local gravar sem_probat sim: exit 0, cria a pasta e grava sem .tmp sobrand
 out=$(T estagio verificar --raiz "$RC" --arquivo fonte.prw 2>&1); rc=$?
 [ $rc = 0 ] && echo "$out" | grep -qx 'comando: lint echo sim fonte.prw obrigatorio=true'
 caso "estagio enxerga o valor gravado pelo local gravar" $?
-out=$(T local gravar --chave ambientes_proprios --valor 'P12_LUIS,P12_TECH_2610' --raiz "$RC" 2>&1); rc=$?
-[ $rc = 0 ] && [ "$(campo sem_probat)" = sim ] && [ "$(campo ambientes_proprios)" = 'P12_LUIS,P12_TECH_2610' ]
+out=$(T local gravar --chave ambientes_proprios --valor 'DEV_A,DEV_B_2610' --raiz "$RC" 2>&1); rc=$?
+[ $rc = 0 ] && [ "$(campo sem_probat)" = sim ] && [ "$(campo ambientes_proprios)" = 'DEV_A,DEV_B_2610' ]
 caso "gravar ambientes_proprios preserva sem_probat" $?
 out=$(T local gravar --chave sem_probat --valor nao --raiz "$RC" 2>&1); rc=$?
-[ $rc = 0 ] && [ "$(campo sem_probat)" = nao ] && [ "$(campo ambientes_proprios)" = 'P12_LUIS,P12_TECH_2610' ]
+[ $rc = 0 ] && [ "$(campo sem_probat)" = nao ] && [ "$(campo ambientes_proprios)" = 'DEV_A,DEV_B_2610' ]
 caso "gravar sem_probat nao preserva ambientes_proprios" $?
 out=$(T local ler --chave sem_probat --raiz "$RC" 2>&1); rc=$?
 [ $rc = 0 ] && [ "$out" = nao ]
 caso "local ler devolve o valor gravado, exit 0" $?
 
 cp "$LOC" "$SBP/antes.json"
-for par in 'sem_probat|talvez' 'ambientes_proprios|P12 LUIS' 'ambientes_proprios|a,,b' 'ambientes_proprios|'; do
+for par in 'sem_probat|talvez' 'ambientes_proprios|DEV A' 'ambientes_proprios|a,,b' 'ambientes_proprios|'; do
   chave="${par%%|*}"; valor="${par#*|}"
   out=$(T local gravar --chave "$chave" --valor "$valor" --raiz "$RC" 2>&1); rc=$?
   [ $rc = 2 ] && cmp -s "$LOC" "$SBP/antes.json"
