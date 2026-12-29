@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Claude_Code-plugin-2e8b57?style=flat-square" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-2.48.0-1e5c3f?style=flat-square" alt="versão 2.48.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.49.0-1e5c3f?style=flat-square" alt="versão 2.49.0">
   <img src="https://img.shields.io/badge/instala%C3%A7%C3%A3o-1_comando-6fcf97?style=flat-square" alt="uma instalação">
   <img src="https://img.shields.io/badge/runtime-Node-9fd8ba?style=flat-square" alt="runtime Node">
 </p>
@@ -186,7 +186,9 @@ mesmo assim**.
 > Enquanto o veredito de uma checagem for redigido pelo mesmo agente que ela
 > deveria travar, ela não trava nada. **Exit code não se argumenta.**
 
-As baterias dos gates rodam em Windows + Git Bash (ambiente do CI: `runs-on: windows-latest`); Linux e macOS não são medidos. Cada gate declara seu modelo de ameaça nos docblocks.
+As baterias rodam no CI em Windows com Git Bash (Node 24) e em Ubuntu (Node 22); macOS não é medido. Cada gate declara seu modelo de ameaça nos docblocks.
+
+**Em Linux.** Os gates, o fluxo, a memória, o backup e a troca de conta funcionam em Ubuntu. O backup (`scripts/backup.cjs`) pede `zip` e `unzip`, e o vigia da troca de conta pede `crontab`. Só existe no Windows o que é script PowerShell: o atualizador da CLI, os vigias agendados e a cópia agendada do estado. As baterias dessas partes ficam em `scripts/baterias-so-windows.txt` com o motivo, e fora do Windows a varredura as mostra como `NAO RODA`: `scripts/testa-atualizar-cli.sh`, `scripts/testa-git-por-nome.sh`, `scripts/testa-backup-estado.sh`, `scripts/testa-registrar-erro.sh`, `scripts/testa-erros-md-raiz.sh` e `scripts/testa-run-vigia-claude.sh`.
 
 Os 17 gates de shell e de escrita listados em `hooks/despachante-gates.json` rodam num processo só, o `hooks/despachante.cjs`, com um `worker_thread` por gate; a tabela abaixo traz os principais, mais `portaria` e `gate-teto-despachos`, que cuidam de `Task` e `Agent` e seguem em processo próprio. Uma chamada de `Bash` passou de 15 processos do plugin para 1. Esse arquivo guarda o `matcher` de cada gate e aceita um prazo por gate (`prazoMs`), que vale também para o gate parado num programa externo. Gate que quebra ou estoura o prazo não barra, como o harness faz com hook que falha, e o despachante diz o nome dele. O aviso de gate que libera a chamada aparece na tela e chega ao Claude. `RAINFOREST_DESPACHANTE_OFF=1` volta a rodar cada gate num processo próprio.
 
@@ -390,7 +392,7 @@ Uma conta do Claude Code tem limite de 5 h e de semana. Quando a conta de uma pa
   O texto que vem do log (o motivo da falha) entra sem quebra de linha e sem `#`, crase, `<` e `>`.
 
   Cada problema aparece uma vez por sessão, até 7 dias depois do evento, em no máximo 5 linhas de até 200 caracteres; o que passar vira uma linha `... e mais N`. O mesmo problema que se repete na mesma sessão não é anunciado de novo.
-- **O vigia:** uma tarefa agendada do Windows roda a cada 1 minuto (`schtasks`), consulta o uso das duas contas e faz a troca. Cada rodada leva ~0,7 s e não fica nenhum processo residente; uma trava impede duas rodadas ao mesmo tempo. `node scripts/conta.cjs agendar` cria a tarefa `\ClaudeVigias\troca-de-conta` com `/SC MINUTE /MO 1`, sem data de fim (`/ED`), e só roda depois que as duas reservas existem; `agendar --imprimir` só mostra o comando, sem chamar o `schtasks`; `desagendar` remove a tarefa.
+- **O vigia:** uma tarefa agendada do Windows roda a cada 1 minuto (`schtasks`), consulta o uso das duas contas e faz a troca. Cada rodada leva ~0,7 s e não fica nenhum processo residente; uma trava impede duas rodadas ao mesmo tempo. `node scripts/conta.cjs agendar` cria a tarefa `\ClaudeVigias\troca-de-conta` com `/SC MINUTE /MO 1`, sem data de fim (`/ED`), e só roda depois que as duas reservas existem; `agendar --imprimir` só mostra o comando, sem chamar o `schtasks`; `desagendar` remove a tarefa. Fora do Windows, `agendar` grava uma linha marcada no seu `crontab`, também a cada minuto, e `desagendar` tira só ela; as outras linhas ficam como estão.
 - **Uma credencial nunca fica em dois lugares:** a troca move o login, nunca copia. Cada conta tem uma reserva guardada fora das duas pastas, e antes de mover os dois logins precisam ter pelo menos 30 min de vida no access token (exceção: o login que sai da pasta, vencido há mais de 10 min, dispensa a guarda, porque nenhuma sessão usa a pasta). A troca manual (`/conta pessoal|trabalho`) segue a mesma guarda e, ao recusar, diz qual login está curto e quando tentar de novo. A conferência é feita no servidor depois da troca; se não bater, a troca é desfeita; se nem o desfazer der certo, o aviso diz que a troca ficou pela metade ou não pôde ser desfeita e manda conferir com `/conta`.
 - **Pré-requisito:** com as duas pastas, a troca automática só liga depois de `/conta preparar pessoal` e `/conta preparar trabalho`, um login no navegador por conta. Com uma pasta só, basta `/conta preparar pessoal`.
 - **Os limites:** 97% para trocar, 60% (5 h) e 85% (semana) para o destino, em `<dados>/contas/config.json` (`trocarEm`, `destinoMax5h`, `destinoMaxSemana`; chave ausente ou fora de 1 a 100 usa o padrão). `/conta` mostra os valores em uso.
