@@ -8,7 +8,8 @@
 
 set -u
 
-CACHE="${TEMP:-$HOME/AppData/Local/Temp}/claude-statusline-jornada.txt"
+# TEMP vem da barra (statusline.py, pasta_do_cache); o resto e para rodar a mao.
+CACHE="${TEMP:-${XDG_CACHE_HOME:-$HOME/.cache}}/claude-statusline-jornada.txt"
 CACHE="${CACHE//\\//}"
 LOCK="$CACHE.lock"
 

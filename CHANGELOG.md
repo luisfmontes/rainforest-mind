@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.3 — 2026-12-29
+
+A barra de status atualiza a jornada e o aviso de versão fora do Windows.
+
+- **Jornada e aviso de versão no Linux.** Os dois são atualizados em segundo plano por um script que só era chamado pelo bash do Git para Windows, e o resultado ia para uma pasta `AppData` que não existe no Linux, então nunca apareciam. Agora o bash vem do `PATH` e o resultado fica em `XDG_CACHE_HOME` ou `~/.cache`. No Windows nada muda.
+
 ## 2.49.2 — 2026-12-29
 
 A barra de status aparece onde só existe `python3`.
