@@ -88,23 +88,49 @@
     ]
   },
   "revisar": {
-    "status": "pendente",
+    "status": "ok",
     "snapshot": {
-      "head": "b4b5d875b294c6e54c4c2b145044621cdcf2243f",
+      "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870",
       "caminhos_sujos": []
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "adcd8c2ac65b1ee69",
+        "agente_id": "a467ba92d0f1f4d85",
         "veredito": "ok",
         "em": "2026-12-29",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-adcd8c2ac65b1ee69.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a467ba92d0f1f4d85.jsonl"
       }
-    ]
+    ],
+    "voltas": [
+      {
+        "volta": 1,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "adcd8c2ac65b1ee69",
+            "veredito": "ok",
+            "em": "2026-12-29",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-adcd8c2ac65b1ee69.jsonl"
+          }
+        ]
+      }
+    ],
+    "achados": 3,
+    "base": "456f2e6d971d78c097a4b36e4a23ffb39486ad61",
+    "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870",
+    "em": "2026-12-29"
   },
   "verificar": {
-    "status": "pendente"
+    "status": "ok",
+    "comando": "bash scripts/varrer-baterias.sh --shard <1..4>/4 no CI (windows Node 24 e ubuntu Node 22, run 52446440334, HEAD 5660d8c1); node scripts/conferir-fluxo.cjs mutacoes; node scripts/conferir-versao.cjs",
+    "saida": "8 fatias success. Windows: 81, 83, 83 e 111 baterias passaram. Ubuntu: 109, 81, 81 e 81 baterias passaram. Mutacoes: tarefas 1, 2, 4 e 9 vermelho, demais puladas com motivo. conferir-versao: ok 2.49.0, exit 0.",
+    "sensor_externo": "bash scripts/varrer-baterias.sh",
+    "prova_app": {
+      "nao_se_aplica": "plugin de linha de comando, sem tela"
+    },
+    "em": "2026-12-29",
+    "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870"
   },
   "fechar": {
     "status": "pendente"
