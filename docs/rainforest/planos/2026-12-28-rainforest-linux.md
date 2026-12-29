@@ -197,7 +197,7 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `hooks/lib/cwd-efetivo.cjs`
-  de: `(?=-C|--work-tree)(?<=^|[\s"'\\`{,)}\]%^]|#>|\$[^\s/\\$-]+)`
+  de: `(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+))`
   para: `(?=-C|--work-tree)`
   bateria: `bash hooks/testa-cwd-efetivo.sh`
   fixture: `testa-cwd-efetivo.sh, caso "pasta com -C no meio do nome nao muda o cwd do git"`

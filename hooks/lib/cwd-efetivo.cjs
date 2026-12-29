@@ -709,12 +709,13 @@ function contemSubshellOuGrupo(seg) {
  * `git -C /a -C /b commit` → usa `/b`.
  */
 function extrairUltimoDirGit(seg) {
-  // Encontra todas as ocorrências de -C ou --work-tree. Só no começo da palavra: em
-  // `git commit -F /tmp/x-Cab/m` o `-C` é pedaço do nome da pasta. Aspa, escape e
-  // expansão na frente ainda contam, porque podem sumir (`git $X-C dir`, `${X}-C`, `$(x)-C`,
-  // e no PowerShell `$env:X-C` e `<##>-C`).
+  // Encontra todas as ocorrências de -C ou --work-tree, menos com letra colada antes: em
+  // `git commit -F /tmp/x-Cab/m` o `-C` é pedaço do nome da pasta. Qualquer outro
+  // caractere na frente ainda conta, porque pode sumir antes de o git ler (aspa, inclusive a
+  // tipográfica do PowerShell, escape, `${X}-C`, `$(x)-C`, `<##>-C`). Nome de variável
+  // também conta: `git $X-C dir`.
   // O `(?=` vem antes para o `(?<=` só andar para trás onde há `-C`, não a cada letra.
-  const regex = /(?=-C|--work-tree)(?<=^|[\s"'\\`{,)}\]%^]|#>|\$[^\s/\\$-]+)(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
+  const regex = /(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+))(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
   let ultima = null;
   let match;
 

@@ -1066,8 +1066,9 @@ console.log("== -C no meio de um nome nao e a opcao do git ==");
     for (const p of ["", "'", '"', B, "$X", "$@"]) {
       eq(dir(`git ${p}-C '${testD}' status`), testD, `antes do -C: ${p}`);
     }
-    // No PowerShell, variavel com escopo e comentario tambem somem.
-    for (const p of ["$env:X", "$script:x", "<#c#>"]) {
+    // No PowerShell, variavel com escopo, comentario, $$ e aspa tipografica tambem somem.
+    const aspa = (a, b) => String.fromCharCode(a, b);
+    for (const p of ["$env:X", "$script:x", "<#c#>", "$$", aspa(0x2018, 0x2019), aspa(0x201c, 0x201d), aspa(0x201a, 0x201b), aspa(0x201e, 0x201d)]) {
       eq(cwdPorSegmento(`git ${p}-C '${testD}' status`, testA, false, { ferramentaPowerShell: true }).pop().cwd, testD, `PowerShell, antes do -C: ${p}`);
     }
     // Chave e subshell deixam o cwd do segmento incerto; aqui vale a leitura crua, que o gate de worktree usa.
