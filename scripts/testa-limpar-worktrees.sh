@@ -219,7 +219,9 @@ fi
 
 # E --remover não deve tentar remover a raiz principal
 saida_e_remover=$(node "$SRC/scripts/limpar-worktrees.cjs" --raiz "$work_e_win" --remover 2>&1)
-if echo "$saida_e_remover" | grep -qi "removendo $work_e_win"; then
+# A linha da raiz é `removendo <raiz>...` ou `removendo <raiz> (sujo...`. Sem essa
+# terminação, casa a pasta irmã `<raiz>-worktrees/wt-e` (prefixo comum).
+if echo "$saida_e_remover" | grep -qiF "removendo $work_e_win..." || echo "$saida_e_remover" | grep -qiF "removendo $work_e_win ("; then
   falhou=$((falhou+1))
   echo "  FALHA --remover tentou remover a raiz principal"
   echo "        Saída: $saida_e_remover"
@@ -264,7 +266,7 @@ if [ "$work_f_win" != "$work_f" ]; then
     echo "  ok    raiz principal não aparece com letra de drive em caixa alternada"
   fi
 else
-  echo "  (pulado: cygpath não retornou caminho Windows nesta máquina)"
+  echo "  so-windows caso f (letra de drive em caixa alternada): o caminho com letra de drive so existe no Windows"
 fi
 
 # --- CASO (g): --remover com limpo+sujo+orfao juntos: remove SO o limpo

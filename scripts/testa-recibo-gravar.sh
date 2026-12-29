@@ -40,6 +40,7 @@ cleanup() {
   if [ -n "${RECIBO_ARQUIVO:-}" ]; then
     chmod 644 "$RECIBO_ARQUIVO" 2>/dev/null || { [ -n "${ATTRIB_PATH:-}" ] && cmd //c attrib -r "$ATTRIB_PATH" >/dev/null 2>&1; }
   fi
+  if [ -n "${PASTA_RO:-}" ]; then chmod u+w "$PASTA_RO" 2>/dev/null || true; fi
   for dir in "${SANDBOXES[@]}"; do rm -rf "$dir" 2>/dev/null || true; done
 }
 trap cleanup EXIT
@@ -254,11 +255,24 @@ if [ -f "$RECIBO_ARQUIVO" ]; then
   # Tenta com attrib primeiro (Windows), depois chmod
   MARCADO=0
   ATTRIB_PATH=$(cygpath -w "$RECIBO_ARQUIVO" 2>/dev/null || echo "$RECIBO_ARQUIVO")
-  if cmd //c attrib +r "$ATTRIB_PATH" >/dev/null 2>&1; then
-    MARCADO=1
-  elif chmod 444 "$RECIBO_ARQUIVO" 2>/dev/null; then
-    MARCADO=1
-  fi
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      if cmd //c attrib +r "$ATTRIB_PATH" >/dev/null 2>&1; then
+        MARCADO=1
+      elif chmod 444 "$RECIBO_ARQUIVO" 2>/dev/null; then
+        MARCADO=1
+      fi ;;
+    *)
+      # Em Linux o rename troca o arquivo mesmo somente-leitura: quem barra a
+      # escrita do recibo novo e' a PASTA. Tira o w da pasta; o cleanup devolve.
+      if [ "$(id -u)" -eq 0 ]; then
+        SO_WIN=1
+        echo "  so-windows T2i: rodando como root (id -u 0); chmod a-w na pasta nao barra a escrita"
+      elif chmod a-w "$(dirname "$RECIBO_ARQUIVO")" 2>/dev/null; then
+        MARCADO=1
+        PASTA_RO="$(dirname "$RECIBO_ARQUIVO")"
+      fi ;;
+  esac
 
   if [ "$MARCADO" -eq 1 ]; then
     # O cleanup() do topo do arquivo ja restaura RECIBO_ARQUIVO/ATTRIB_PATH
@@ -275,6 +289,8 @@ if [ -f "$RECIBO_ARQUIVO" ]; then
     # Confere que nenhum .tmp sobrou
     TMP_COUNT=$(find "$S/.rainforest/colheita/" -name "*.tmp-*" 2>/dev/null | wc -l)
     afirma "T2i4. nenhum arquivo .tmp-* sobrou em colheita" "$([ "$TMP_COUNT" -eq 0 ] && echo 1 || echo 0)"
+  elif [ "${SO_WIN:-0}" -eq 1 ]; then
+    echo "  so-windows T2i1-T2i4: root nao e' barrado por permissao de pasta; nao contado como ok"
   else
     echo "  ok   T2i1. (pulado: nao consegui marcar arquivo como read-only)"
     echo "  ok   T2i2. (pulado: nao consegui marcar arquivo como read-only)"

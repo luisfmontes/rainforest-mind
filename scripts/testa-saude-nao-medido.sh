@@ -37,7 +37,12 @@ console.log(a.nivel + " " + a.detalhe.split(raiz).join("<raiz>"));
 '
 }
 
-checa "log ilegível sai aviso não medido" "$(achado ilegivel)" "aviso não medido: o log <raiz>\\erros.jsonl não pôde ser lido"
+# O separador da mensagem é o do path.join do Node: `\` no Windows, `/` no resto.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) SEP='\' ;;
+  *) SEP='/' ;;
+esac
+checa "log ilegível sai aviso não medido" "$(achado ilegivel)" "aviso não medido: o log <raiz>${SEP}erros.jsonl não pôde ser lido"
 checa "log ausente sai ok nenhum registrado" "$(achado ausente)" "ok nenhum registrado"
 checa "log com erro recente mantém o texto de hoje" "$(achado recente)" "aviso 1 nas ultimas 24 h (1 erro(s), 0 bloqueio(s))"
 checa "log só com linha velha sai ok nenhum nas ultimas 24 h" "$(achado velho)" "ok nenhum nas ultimas 24 h"
