@@ -125,8 +125,13 @@ esac
 # Controle (alarme falso): a fixture TEM de exercitar o desvio do resumo. Sem a flag
 # o resumo omite a secao Concluidos e o ultimo avanco; se nao omitisse, o caso 1 nao
 # provaria que o mod entrega "inteiro".
+# O hook de hoje roda de uma copia em pasta temporaria, como o golden da secao 2: a abertura
+# cita a raiz do plugin e corta por bytes, entao raizes de tamanho diferente cortam em pontos
+# diferentes (em Linux o checkout e a pasta temporaria tem tamanhos bem distintos).
+HOJE_POSIX="$(novo_sandbox)"
+cp -r "$SRC/hooks" "$SRC/scripts" "$SRC/skills" "$HOJE_POSIX/"
 OUT_SEM="$BASE_POSIX/sem.json"
-rodar_hook "$SRC" > "$OUT_SEM" 2>/dev/null
+rodar_hook "$HOJE_POSIX" > "$OUT_SEM" 2>/dev/null
 campo "$OUT_SEM" additionalContext > "$BASE_POSIX/sem.txt" 2>/dev/null
 if grep -q "$ULTIMA_FOCO" "$BASE_POSIX/sem.txt"; then
   falha "controle: sem a flag a fixture ja traz o FOCO.md inteiro (ela nao exercita o resumo)"
@@ -168,7 +173,7 @@ if (j.systemMessage != null) j.systemMessage = norm(j.systemMessage);
 process.stdout.write(JSON.stringify(j) + '\n');
 " "$(mixto "$1")" "$(mixto "$2")"
 }
-normalizar "$OUT_SEM" "$SRC" > "$BASE_POSIX/sem.norm"
+normalizar "$OUT_SEM" "$HOJE_POSIX" > "$BASE_POSIX/sem.norm"
 normalizar "$OUT_GOLD" "$GOLD_POSIX" > "$BASE_POSIX/gold.norm"
 if [ -s "$BASE_POSIX/sem.norm" ] && cmp -s "$BASE_POSIX/sem.norm" "$BASE_POSIX/gold.norm"; then
   passa "sem a flag o stdout do HEAD e identico (cmp) ao do $BASE_GOLDEN ($(wc -c < "$BASE_POSIX/gold.norm" | tr -d ' ') B, raiz do plugin normalizada)"

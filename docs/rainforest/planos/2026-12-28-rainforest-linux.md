@@ -147,7 +147,7 @@ Causas medidas: aviso do Node 22 lido junto em memoria, memoria-cascata, observa
 
 ### 9. Lista de baterias só de Windows e job Ubuntu [tipo: implementar]
 atende: D6, D7
-arquivos: `scripts/varrer-baterias.sh`, `scripts/baterias-so-windows.txt`, `scripts/testa-varrer-baterias.sh`, `scripts/testa-ci-shards.sh`, `.github/workflows/baterias.yml`
+arquivos: `scripts/varrer-baterias.sh`, `scripts/baterias-so-windows.txt`, `scripts/testa-varrer-baterias.sh`, `scripts/testa-ci-shards.sh`, `.github/workflows/baterias.yml`, `hooks/testa-abertura-mod-foco.sh`
 depende de: 1, 2, 3, 4, 5, 6, 7, 8
 busca:
 - repo | rg "so-windows" scripts hooks | nada; a lista de obrigatórias é o molde
@@ -173,7 +173,9 @@ Conteúdo da lista, uma por linha, `caminho | motivo`; linha vazia e `#` passam:
 
 Varredor: `NAO RODA` sai no stderr; a lista sai depois dos pisos e das obrigatórias e antes da fatia; com `--so` a bateria pedida que está na lista também não roda em Linux; lista ausente vale vazia. `RFM_VARRER_SO_WINDOWS` aponta outra lista e `RFM_VARRER_PLATAFORMA=linux` força o ramo, os dois só com `RFM_TEST=1`, para a bateria exercitar tudo no Windows.
 
-Job `baterias-linux`, nome `baterias linux (node 22, i/4)`, `ubuntu-latest`, matriz `shard: [1, 2, 3, 4]`, Node 22, Python do runner, `git config` de identidade igual à do job Windows, `zip` e `unzip` conferidos por `command -v`, e o mesmo comando de varredura. `testa-ci-shards.sh` passa a ler cada job no próprio bloco.
+Job `baterias-linux`, nome `baterias linux (node 22, i/4)`, `ubuntu-latest`, matriz `shard: [1, 2, 3, 4]`, Node 22, Python 3.12, `git config` de identidade igual à do job Windows, `zip` e `unzip` conferidos por `command -v`, e o mesmo comando de varredura. `testa-ci-shards.sh` passa a ler cada job no próprio bloco.
+
+`testa-abertura-mod-foco.sh` compara a abertura de hoje com a de um commit antigo, e a abertura corta por bytes e cita a raiz do plugin. As duas passam a rodar de pasta temporária de mesmo tamanho; sem isso, a bateria falha em Linux conforme o caminho do checkout.
 
 ### 10. README, notas e versão [tipo: docs]
 atende: D8
