@@ -54,8 +54,8 @@ busca:
 desfecho: estender
 mutacao:
   arquivo: `hooks/gate-git-verificacao.cjs`
-  de: `return exato === -1 ? porCaminho : [exato, ...porCaminho];`
-  para: `return exato === -1 ? [] : [exato];`
+  de: `if (ehTokenGit(t) || porCaminho(t)) indices.push(i);`
+  para: `if (ehTokenGit(t)) indices.push(i);`
   bateria: `bash hooks/testa-gate-git-verificacao.sh`
   fixture: `testa-gate-git-verificacao.sh, caso "git por caminho absoluto com --no-verify barra"`
 prova: `bash -c 'printf "%s" "{\"tool_name\":\"Bash\",\"cwd\":\".\",\"tool_input\":{\"command\":\"/usr/bin/git commit --no-verify -m x\"}}" | node hooks/gate-git-verificacao.cjs; test $? -eq 2'`
@@ -81,7 +81,7 @@ Em Linux, `compactarSimples` apaga o `.zip` parcial que houver e roda `zip -q -r
 
 ### 4. Vigia de conta pelo crontab [tipo: implementar]
 atende: D4
-arquivos: `scripts/conta.cjs`, `scripts/testa-conta-crontab.cjs`, `commands/conta.md`
+arquivos: `scripts/conta.cjs`, `scripts/lib/conta-unificar.cjs`, `scripts/testa-conta-crontab.cjs`, `commands/conta.md`
 depende de: nenhuma
 busca:
 - repo | rg "crontab" scripts hooks | nada no repo mexe em crontab
@@ -136,7 +136,7 @@ Causas medidas: `cygpath` sem fallback em integrar-tarefa e conferir-mutacao, qu
 
 ### 8. Baterias de memória, processo e poda [tipo: teste]
 atende: D6
-arquivos: `scripts/testa-memoria.sh`, `scripts/testa-memoria-cascata.sh`, `scripts/testa-observar.sh`, `scripts/testa-utilidade.sh`, `scripts/testa-rodar-longo.sh`, `scripts/testa-poda.sh`, `scripts/testa-despachar-codex.sh`
+arquivos: `scripts/testa-memoria.sh`, `scripts/testa-memoria-cascata.sh`, `scripts/testa-observar.sh`, `scripts/testa-utilidade.sh`, `scripts/fixtures/utilidade/gerar-banco.cjs`, `scripts/testa-rodar-longo.sh`, `scripts/testa-poda.sh`, `scripts/testa-despachar-codex.sh`
 depende de: nenhuma
 mutacao: n/a
   motivo: porta o teste para outra plataforma, sem comportamento novo a inverter

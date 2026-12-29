@@ -195,6 +195,9 @@ gate "git por caminho absoluto com --no-verify barra"  2 "$(b '/usr/bin/git comm
 gate "git .exe com caminho Windows e --no-verify barra" 2 "$(b '"C:/Program Files/Git/cmd/git.exe" commit --no-verify -m x')"
 gate "git.exe push --no-verify barra"                  2 "$(b 'git.exe push --no-verify')"
 gate "env -C /srv/git git commit --no-verify barra"    2 "$(b 'env -C /srv/git git commit --no-verify -m x')"
+gate "env -C git git commit --no-verify barra"         2 "$(b 'env -C git git commit --no-verify -m x')"
+gate "sudo -u git git commit --no-verify barra"        2 "$(b 'sudo -u git git commit --no-verify -m x')"
+gate "sudo -u git /usr/bin/git push --no-verify barra" 2 "$(b 'sudo -u git /usr/bin/git push --no-verify')"
 
 echo
 echo "== git por caminho sem flag proibida, e caminho com nome git que nao e invocacao: DEVE passar (exit 0) =="
@@ -202,6 +205,7 @@ gate "ls /srv/git (caminho com nome git, nao e invocacao)" 0 "$(b 'ls /srv/git')
 gate "cat docs/git --no-verify (arquivo chamado git)"      0 "$(b 'cat docs/git --no-verify')"
 gate "/usr/bin/git commit -m x (sem flag)"                 0 "$(b '/usr/bin/git commit -m x')"
 gate "env -C /srv/git git status"                          0 "$(b 'env -C /srv/git git status')"
+gate "sudo -u git git commit -m x (sem flag)"              0 "$(b 'sudo -u git git commit -m x')"
 
 echo
 echo "== o resto passa sempre =="

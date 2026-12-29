@@ -763,34 +763,40 @@ function tokens(seg) {
 }
 
 /**
- * Indices dos tokens que podem ser a invocacao do git: o `git` nu e os tokens
- * com caminho ou `.exe` cujo basename e `git`. Em Linux o git costuma ser
- * chamado por `/usr/bin/git`, entao o candidato por caminho SOMA ao `git` nu,
- * nunca o substitui (`env -C /srv/git git commit --no-verify`).
+ * Indices de TODOS os tokens que podem ser a invocacao do git: o `git` nu e os
+ * tokens com caminho ou `.exe` cujo basename e `git` (`/usr/bin/git`). O
+ * primeiro nem sempre e a invocacao: em `sudo -u git git commit --no-verify` e
+ * em `env -C /srv/git git commit --no-verify` ele e valor de opcao.
  */
 function candidatosGit(toks) {
-  const exato = toks.findIndex(ehTokenGit);
-  const porCaminho = [];
-  toks.forEach((t, i) => { if (/[\\/]|\.exe$/i.test(t) && basenomeShell(t).toLowerCase() === "git") porCaminho.push(i); });
-  return exato === -1 ? porCaminho : [exato, ...porCaminho];
+  const porCaminho = (t) => /[\\/]|\.exe$/i.test(t) && basenomeShell(t).toLowerCase() === "git";
+  const indices = [];
+  toks.forEach((t, i) => { if (ehTokenGit(t) || porCaminho(t)) indices.push(i); });
+  return indices;
 }
 
 /**
  * null se o segmento nao contem uma chamada de git a partir do token `inicio`;
- * senao {sub, args, dirC, argsOrigins}. O chamador percorre `candidatosGit`.
+ * senao {sub, args, dirC, argsOrigins}. O chamador percorre `candidatosGit` e
+ * passa o mesmo `vistos` a todos: os argumentos de um candidato sao um sufixo
+ * dos do anterior, entao posicao ou subcomando ja lido nao acha nada novo, e
+ * reler deixaria o gate quadratico em texto cheio de `git`.
  * Lista de prefixos aceitos antes dele (`env`, `sudo`, `VAR=valor`...)
  * sempre esquece um caso — `then`, `do`, `else`, `{` inclusive.
  */
-function analisaGit(toks, origins, inicio) {
+function analisaGit(toks, origins, inicio, vistos) {
   if (inicio === -1) return null;
   let i = inicio + 1;
 
   let dirC = null;
   while (i < toks.length && toks[i].startsWith("-")) {
+    if (vistos.posicoes.has(i)) return null;
+    vistos.posicoes.add(i);
     if (toks[i] === "-C" && toks[i + 1]) dirC = toks[i + 1];
     i += FLAG_COM_VALOR.has(toks[i]) && !toks[i].includes("=") ? 2 : 1;
   }
-  if (i >= toks.length) return null;
+  if (i >= toks.length || vistos.subs.has(toks[i])) return null;
+  vistos.subs.add(toks[i]);
   return {
     sub: toks[i],
     args: toks.slice(i + 1),
@@ -1000,8 +1006,9 @@ function analisaComando(cmd, profundidade) {
   for (const seg of segs) {
     const { tokens: toks, origins } = tokens(seg);
 
+    const vistos = { posicoes: new Set(), subs: new Set() };
     for (const inicio of candidatosGit(toks)) {
-      const g = analisaGit(toks, origins, inicio);
+      const g = analisaGit(toks, origins, inicio, vistos);
       if (!g) continue;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
