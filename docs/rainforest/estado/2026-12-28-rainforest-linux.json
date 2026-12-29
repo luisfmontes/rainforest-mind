@@ -30,10 +30,10 @@
     "status": "ok",
     "em": "2026-12-29",
     "catraca_mutacao": "2026-12-29",
-    "comando": "bash scripts/varrer-baterias.sh --shard i/4 (Ubuntu 26.04, Node 22) e as baterias tocadas no Windows",
-    "saida": "Ubuntu: todas verdes, seis fora por serem so do Windows; Windows: gate-worktree 970 ok, staging-total 608 ok, demais exit 0",
-    "tarefas_ok": 10,
-    "tarefas": 10,
+    "comando": "bash hooks/testa-cwd-efetivo.sh; bash hooks/testa-ferramentas-consulta.sh; node scripts/conferir-mutacao.cjs nas tarefas 11 e 12; varredura do CI nas duas plataformas para as tarefas 1 a 10",
+    "saida": "cwd-efetivo 134 ok, 0 falha; ferramentas-consulta 63 ok, 0 falha no Windows e em 40 rodadas no Ubuntu; mutacoes 11 e 12 vermelhas em duas rodadas; 2.190 comparacoes do -C com a main, diferentes so $-, @e e @args, que o shell entrega literais; tarefas 1 a 10: 8 fatias verdes no 5660d8c1",
+    "tarefas_ok": 12,
+    "tarefas": 12,
     "mutacao": [
       {
         "tarefa": 1,
@@ -84,22 +84,35 @@
         "tarefa": 10,
         "resultado": "n/a",
         "motivo": "tarefa so de doc"
+      },
+      {
+        "tarefa": 11,
+        "resultado": "vermelho",
+        "fixture": "testa-cwd-efetivo.sh, caso \"pasta com -C no meio do nome nao muda o cwd do git\""
+      },
+      {
+        "tarefa": 12,
+        "resultado": "vermelho",
+        "fixture": "testa-ferramentas-consulta.sh, caso \"prazo estourado com status 0 é incerteza\""
       }
-    ]
+    ],
+    "reaberturas": 1
   },
   "revisar": {
     "status": "ok",
     "snapshot": {
-      "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870",
-      "caminhos_sujos": []
+      "head": "f5f1d9d28fb5285a792db03d77bc498fb7d8ac84",
+      "caminhos_sujos": [
+        "docs/rainforest/estado/2026-12-28-rainforest-linux.json"
+      ]
     },
     "vereditos": [
       {
         "agente": "rainforest-mind:revisor",
-        "agente_id": "a467ba92d0f1f4d85",
+        "agente_id": "a9d63260f8b7f784b",
         "veredito": "ok",
         "em": "2026-12-29",
-        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a467ba92d0f1f4d85.jsonl"
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a9d63260f8b7f784b.jsonl"
       }
     ],
     "voltas": [
@@ -114,26 +127,77 @@
             "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-adcd8c2ac65b1ee69.jsonl"
           }
         ]
+      },
+      {
+        "volta": 2,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a467ba92d0f1f4d85",
+            "veredito": "ok",
+            "em": "2026-12-29",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a467ba92d0f1f4d85.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 3,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a9d63260f8b7f784b",
+            "veredito": "reprovado",
+            "em": "2026-12-29",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a9d63260f8b7f784b.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 4,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a9d63260f8b7f784b",
+            "veredito": "reprovado",
+            "em": "2026-12-29",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a9d63260f8b7f784b.jsonl"
+          }
+        ]
+      },
+      {
+        "volta": 5,
+        "vereditos": [
+          {
+            "agente": "rainforest-mind:revisor",
+            "agente_id": "a9d63260f8b7f784b",
+            "veredito": "reprovado",
+            "em": "2026-12-29",
+            "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/d3d49fbb-2855-4ecc-803d-4968b3283666/subagents/agent-a9d63260f8b7f784b.jsonl"
+          }
+        ]
       }
     ],
-    "achados": 3,
+    "achados": 1,
     "base": "456f2e6d971d78c097a4b36e4a23ffb39486ad61",
-    "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870",
-    "em": "2026-12-29"
+    "head": "f5f1d9d28fb5285a792db03d77bc498fb7d8ac84",
+    "em": "2026-12-29",
+    "faltou": "variavel com chave, escopo do PowerShell e comentario colados antes do -C"
   },
   "verificar": {
     "status": "ok",
-    "comando": "bash scripts/varrer-baterias.sh --shard <1..4>/4 no CI (windows Node 24 e ubuntu Node 22, run 52446440334, HEAD 5660d8c1); node scripts/conferir-fluxo.cjs mutacoes; node scripts/conferir-versao.cjs",
-    "saida": "8 fatias success. Windows: 81, 83, 83 e 111 baterias passaram. Ubuntu: 109, 81, 81 e 81 baterias passaram. Mutacoes: tarefas 1, 2, 4 e 9 vermelho, demais puladas com motivo. conferir-versao: ok 2.49.0, exit 0.",
+    "comando": "bash scripts/varrer-baterias.sh --shard <1..4>/4 no CI (windows Node 24 e ubuntu Node 22, run 52463420073, HEAD f5f1d9d2); node scripts/conferir-mutacao.cjs nas tarefas 11 e 12; node scripts/conferir-versao.cjs",
+    "saida": "8 fatias success. Windows: 81, 83, 83 e 111 baterias passaram. Ubuntu: 109, 81, 81 e 81 baterias passaram. Mutacoes: 1, 2, 4 e 9 vermelho no 5660d8c1; 11 e 12 vermelho no codigo do HEAD; demais puladas com motivo. conferir-versao: exit 0.",
     "sensor_externo": "bash scripts/varrer-baterias.sh",
     "prova_app": {
       "nao_se_aplica": "plugin de linha de comando, sem tela"
     },
     "em": "2026-12-29",
-    "head": "5660d8c13d7538a372b9b92affa2cb855e7d3870"
+    "head": "f5f1d9d28fb5285a792db03d77bc498fb7d8ac84"
   },
   "fechar": {
-    "status": "pendente"
+    "status": "ok",
+    "em": "2026-12-29",
+    "acao": "merge"
   },
   "decididos": [
     {
@@ -170,6 +234,41 @@
       "porque": "O cron nao herda o ambiente do shell; sem isso o vigia nao acha as reservas e a troca de conta nunca acontece",
       "estagio": "revisar",
       "em": "2026-12-29T04:07:03.070Z"
+    },
+    {
+      "pergunta": "O CI do PR achou um furo antigo: pasta com -C no nome e lida como git -C. Consertar aqui ou abrir issue?",
+      "escolha": "Consertar nesta branch, tarefa 11",
+      "porque": "derruba o CI ao acaso (1 em 60) e deixa o gate de mensagem mudo; o conserto cabe numa linha",
+      "estagio": "executar",
+      "em": "2026-12-29T05:20:00.242Z"
+    },
+    {
+      "pergunta": "A leitura do -C perde o acesso a membro de literal do PowerShell (git ''.x-C dir), que a main lia. Conserta agora?",
+      "escolha": "Fica como residuo declarado no PR e na issue",
+      "porque": "So se escreve assim para driblar o gate, nenhum gate mudou de saida nos 42 pares medidos, e a troca fecha o furo da pasta com -C no nome, que acontece ao acaso",
+      "estagio": "revisar",
+      "em": "2026-12-29T06:08:35.879Z"
+    },
+    {
+      "pergunta": "Com codigo mudando de novo, a forma ''.x-C continua como residuo?",
+      "escolha": "Nao: consertada no cf68802c, junto da tarefa 12",
+      "porque": "O conserto era uma alternativa na mesma expressao e a volta de revisao ja ia acontecer por causa da sonda",
+      "estagio": "revisar",
+      "em": "2026-12-29T06:19:06.513Z"
+    },
+    {
+      "pergunta": "A sonda de programa que diz 'nao encontrado' com prazo estourado em Linux entra nesta branch?",
+      "escolha": "Entra, tarefa 12",
+      "porque": "E defeito que so aparece em Linux, derrubou o CI deste PR ao acaso e o conserto e uma condicao",
+      "estagio": "revisar",
+      "em": "2026-12-29T06:19:06.614Z"
+    }
+  ],
+  "reaberturas": [
+    {
+      "em": "2026-12-29",
+      "de": "verificar",
+      "motivo": "CI vermelho no PR 879: pasta com -C no meio do nome era lida como git -C e o gate de mensagem saia mudo; defeito que ja existe na main"
     }
   ]
 }
