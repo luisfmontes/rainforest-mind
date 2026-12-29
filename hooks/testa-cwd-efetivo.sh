@@ -933,9 +933,10 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
       eq(ultimo(mapa(`${f}\nx`))[1], true, JSON.stringify(f));
       eq(ultimo(comLeituraAntiga(() => mapa(`${f}\nx`)))[1], true, `${JSON.stringify(f)} (leitura antiga)`);
     }
-    igual(ultimo(mapa(`cd ${testA}${BS}\nx`, true)), [testA, false], "PowerShell: barra no fim e caminho");
+    if (process.platform === "win32") igual(ultimo(mapa(`cd ${testA}${BS}\nx`, true)), [testA, false], "PowerShell: barra no fim e caminho");
     // Barra dupla no fim: a primeira escapa a segunda, e o bash vai para `A\`, que e `A` (4a volta do revisor).
-    for (const f of [`cd ${testA}${BS}${BS} `, `cd ${testA}${BS}${BS}`, `pushd ${testA}${BS}${BS} `, `cd -P ${testA}${BS}${BS} `]) {
+    // So no Windows: em Linux a contrabarra faz parte do nome, e `A\` e outra pasta.
+    for (const f of process.platform !== "win32" ? [] : [`cd ${testA}${BS}${BS} `, `cd ${testA}${BS}${BS}`, `pushd ${testA}${BS}${BS} `, `cd -P ${testA}${BS}${BS} `]) {
       igual(ultimo(mapa(`${f}\nx`)), [testA, false], `${JSON.stringify(f)} move`);
     }
     eq(ultimo(mapa(`cd ${testA}${BS}${BS}${BS} \nx`))[1], true, "tres barras: a ultima escapa, incerto");
@@ -976,7 +977,7 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     }
     // Leitura antiga vinda do PowerShell: a barra no fim do destino nao escapa nada.
     // E a leitura antiga do staging: ela nao le escape, entao o `;` separa.
-    igual(ultimo(comLeituraAntiga(() => cwdPorSegmento(`cd ${testA}${BS}; x`, testDir, false, { ferramentaPowerShell: true })).map((e) => [e.cwd, e.incerto])), [testA, false], "barra no fim, ferramenta PowerShell");
+    if (process.platform === "win32") igual(ultimo(comLeituraAntiga(() => cwdPorSegmento(`cd ${testA}${BS}; x`, testDir, false, { ferramentaPowerShell: true })).map((e) => [e.cwd, e.incerto])), [testA, false], "barra no fim, ferramenta PowerShell");
     // Medido no bash real: `echo a\>| cd M; x` fica onde estava; `cd M >& f; x` vai para M.
     igual(ultimo(mapa(`echo a${BS}>| cd '${testA}'; x`)), [testDir, false], "\\>| e pipeline");
     igual(ultimo(mapa(`cd '${testA}' >& f; x`)), [testA, false], ">& arquivo move");
@@ -1008,6 +1009,17 @@ console.log("== #746 (zerar-issues-22): cd isolado, barra no fim e NBSP no comen
     igual(ultimo(mapa(`pushd '${testA}'; popd | cat; popd; x`)), [testDir, false], "pop no pipeline se desfaz (pilha)");
     // Sem o dialeto, o pushd no pipeline continua marcando incerto.
     eq(ultimo(cwdPorSegmento(`pushd . | cat; x`, testDir).map((e) => e.incerto)), true, "pushd . | cat sem dialeto");
+  });
+  test("cd ~/pasta move o cwd para a casa e fica incerto", () => {
+    const casa = require("os").homedir();
+    for (const f of ["cd ~/pasta", "cd $HOME/pasta", 'cd "$HOME/pasta"', 'cd "${HOME}/pasta"', "pushd ~/pasta"]) {
+      igual(ultimo(mapa(`${f}; x`)), [path.join(casa, "pasta"), true], f);
+    }
+    igual(ultimo(mapa("cd ~; x")), [path.join(casa, "."), true], "cd ~");
+    // Til de outro usuario, til citado e variavel no resto: a pasta nao se sabe, o cwd fica.
+    for (const f of ["cd ~fulano/pasta", "cd '~/pasta'", "cd ~/$D", "cd $HOMEX/pasta", "cd $D/pasta"]) {
+      igual(ultimo(mapa(`${f}; x`)), [testDir, true], f);
+    }
   });
   // #752: os gates de `gh` usam a leitura antiga e pedem o `>|` lido como redirecionamento.
   const antigaNc = (c, opcoes = { noclobber: true }) => comLeituraAntiga(() => cwdPorSegmento(c, testDir, undefined, opcoes));

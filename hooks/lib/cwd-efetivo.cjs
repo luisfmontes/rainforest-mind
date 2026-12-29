@@ -8,6 +8,7 @@
 
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { caminhoExecutavel } = require("./resolver-executavel.cjs");
 const {
@@ -114,6 +115,16 @@ function destinoComBarraNoFim(destino, semAspas, ehPowerShell) {
   if (ehPowerShell || destino !== semAspas || typeof destino !== "string") return false;
   const barras = destino.length - destino.replace(/\\+$/, "").length;
   return barras % 2 === 1;
+}
+
+// `cd ~/x` e `cd $HOME/x` apontam para a casa. O destino continua incerto (a casa pode ter sido
+// redefinida na linha), mas quem julga pelo cwd passa a ver a pasta provavel, e nao so a de antes:
+// em Linux o checkout costuma morar sob a casa. `estado.pelaCasa` diz que o cwd veio dela.
+// O til entre aspas e literal. Null = nao e a casa.
+function destinoNaCasa(destino, semAspas) {
+  const m = /^(?:(~)|\$HOME|\$\{HOME\})(?=[\\/]|$)(.*)$/.exec(String(destino));
+  if (!m || /[$`]/.test(m[2]) || (m[1] && destino !== semAspas)) return null;
+  return path.join(os.homedir(), m[2]);
 }
 
 // Quantas contrabarras seguidas há logo antes de `pos` (a leitura antiga não marca escape; #752).
@@ -1012,6 +1023,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
     // (ou o proprio regex "escorregando" pra alternativa posicional) — nunca
     // um destino de verdade. Incerto, nao cwd fabricado.
     if (/[$`]/.test(destino) || /^~/.test(destino) || /^-/.test(destino)) {
+      const casa = destinoNaCasa(destino, pd[3]);
+      if (casa) { estado.atual = casa; estado.pelaCasa = true; }
       estado.incerto = true;
     } else {
       const alvo = path.resolve(estado.atual, destino);
@@ -1057,6 +1070,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
     // comece com `-` e flag nao reconhecida ou escorregao de parsing, nunca
     // destino de verdade.
     if (/[$`]/.test(destino) || /^~/.test(destino) || /^-/.test(destino)) {
+      const naCasa = destinoNaCasa(destino, cd[3]);
+      if (naCasa) { estado.atual = naCasa; estado.pelaCasa = true; }
       estado.incerto = true;
       return { cwd: estado.atual, incerto: estado.incerto, soMovedor: true };
     }

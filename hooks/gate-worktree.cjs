@@ -1526,7 +1526,7 @@ const GIT_DE_LEITURA = new Set(["log", "show", "diff", "status", "rev-parse", "l
 const OPCOES_DE_TEXTO = new Set(["-m", "--message", "--body", "--title", "-t"]);
 // Caminho absoluto no texto: `C:\...`, `C:/...`, e no Bash a forma MSYS `/c/...`.
 const CAMINHO_WINDOWS = /[A-Za-z]:[\\/][^\s'"`;|&<>(){},]*/g;
-const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,]))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
+const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]+))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
 // Componente `..` (D5): o token inteiro que o contem.
 const CAMINHO_RELATIVO_ACIMA = /(?:^|(?<=[\s'"=:({,]))(?:[^\s'"`;|&<>(){},]*[\\/])?\.\.(?:[\\/][^\s'"`;|&<>(){},]*)?(?=$|[\s'"`;|&<>(){},])/g;
 
@@ -1626,7 +1626,9 @@ function segmentoDeLeitura(toks, seg, ehPowerShell, configGitNaLinha) {
   const nome = toks[pos].v.replace(/`/g, "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
   if (COPIA_DA_REDE.has(nome) && (ehPowerShell || nome === "cp")) {
     // `cp -t <P> a` poe o destino numa opcao: a lista nao o ve, entao nao e leitura.
-    return !toks.some((t) => /^(-t|--target-directory)(=|$)/.test(t.v));
+    // Colado (`-t<P>`, `-rt<P>`) tambem; no PowerShell nao, onde `-Dest` e outra opcao.
+    const destino = ehPowerShell ? /^(-t|--target-directory)(=|$)/ : /^(-[a-zA-Z]*t|--target-directory(=|$))/;
+    return !toks.some((t) => destino.test(t.v));
   }
   // Leitura que escreve por opcao (revisao de seguranca): `git log --output=f`,
   // `sort -o f`, `uniq a f`, `rg --pre cmd`, `find -fls f`.
@@ -1716,8 +1718,10 @@ function semTextoDeMensagem(toks) {
   return saida;
 }
 
-// Caminho absoluto POSIX (`/srv/repo/...`), fora do Windows.
-const CAMINHO_POSIX = /(?:^|(?<=[\s'"=:({,]))\/[^\s'"`;|&<>(){},]*/g;
+// Caminho absoluto POSIX (`/srv/repo/...`), fora do Windows. Colado na opcao curta tambem conta
+// (`tar -C/srv/repo`, `sort -o/srv/repo/f`): sem letra de unidade, so o que vem antes da barra diz
+// que ali comeca um caminho.
+const CAMINHO_POSIX = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]+))\/[^\s'"`;|&<>(){},]*/g;
 // Pasta do usuario por atalho (revisao de seguranca): til, a variavel HOME e as de
 // perfil do PowerShell e do cmd.
 const ATALHO_DE_HOME = /(^|[\s'"=:(,])~(?=[\\/]|$|[\s'"])|\$\{HOME\}|\$HOME\b|\$\{?HOMEDRIVE\}?\$\{?HOMEPATH\}?|\$\{USERPROFILE\}|\$USERPROFILE\b|\$\{?env:HOMEDRIVE\}?\$\{?env:HOMEPATH\}?|%HOMEDRIVE%%HOMEPATH%|\$\{env:(?:USERPROFILE|HOME)\}|\$env:(?:USERPROFILE|HOME)\b|%USERPROFILE%/gi;
@@ -2152,8 +2156,9 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false) {
       if (aninhado) return alvo(`Trecho entre parenteses ou chaves cita caminho do checkout principal: ${aninhado}`);
       continue;
     }
-    // Fora de leitura: rodar com cwd no principal, ou citar caminho dele.
-    if (!mov.incerto && protegido(base, base)) return alvo(`Segmento fora de leitura roda com cwd no checkout principal (${base}): ${seg.trim()}`);
+    // Fora de leitura: rodar com cwd no principal, ou citar caminho dele. O cwd que veio da casa
+    // (`cd ~/x`) conta mesmo incerto: a linha que redefine a casa ja barrou em `casaRedefinida`.
+    if ((!mov.incerto || estado.pelaCasa) && protegido(base, base)) return alvo(`Segmento fora de leitura roda com cwd no checkout principal (${base}): ${seg.trim()}`);
     // Texto cru (as aspas delimitam o caminho: `('<P>'+'/f')`); em `git`/`gh`, os tokens sem a mensagem (D4).
     const semMensagem = semTextoDeMensagem(toks);
     const texto = semMensagem === toks ? seg : semMensagem.map((t) => t.v).join(" ");

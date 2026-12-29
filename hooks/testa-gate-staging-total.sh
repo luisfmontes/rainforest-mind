@@ -31,6 +31,8 @@ echo "(caixa de areia: $RAIZ)"
 export RFM_ROOT="$RAIZ/dados-neutros"; mkdir -p "$RFM_ROOT"
 
 ok=0; falhou=0
+# Caso que depende da contrabarra como separador de pasta so existe no Windows.
+gate_win() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) gate "$@";; *) echo "  --   $1 (so no Windows)";; esac; }
 gate() { # nome, exit esperado, json
   local nome="$1" esp="$2" json="$3"
   # payload vazio = o helper que o monta falhou: nunca vira "ok" (#403)
@@ -904,7 +906,7 @@ gate "736-cd5: do principal, cd <worktree>\\ #c + quebra + git add -A barra" 2 "
 git add -A")"
 # Revisao de seguranca automatica do commit de313a38: no PowerShell a contrabarra e
 # literal, e `Set-Location <principal>\ #c` move para o principal.
-gate "736-cd7: do worktree, Set-Location <principal>\\ #c + quebra + git add -A barra (PowerShell)" 2 "$(pml "Set-Location $R\\ #c
+gate_win "736-cd7: do worktree, Set-Location <principal>\\ #c + quebra + git add -A barra (PowerShell)" 2 "$(pml "Set-Location $R\\ #c
 git add -A" "$WT")"
 NBSP736=$(printf '\302\240')
 gate "736-cd6: do principal, cd <worktree><NBSP>#c + quebra + git add -A barra" 2 "$(bml "cd $WT$NBSP736#c
@@ -930,7 +932,7 @@ gate "746-st7: do principal, { true; } & git add -A barra (o & fecha o grupo)" 2
 gate "746-st8: do principal, Push-Location <worktree> | Out-Null; git add -A passa (PowerShell, as duas leituras)" 0 "$(pml "Push-Location $WT | Out-Null; git add -A" "$R")"
 # Revisor do fluxo, volta 2.
 gate "746-st9: do principal, if (\$true) { 1 }; & \$g add -A barra (call operator do PowerShell)" 2 "$(pml 'if ($true) { 1 }; & $g add -A' "$R")"
-gate "746-st10: do principal, cd <worktree>\\; git add -A passa (PowerShell: a barra no fim nao escapa)" 0 "$(pml "cd $WT\\; git add -A" "$R")"
+gate_win "746-st10: do principal, cd <worktree>\\; git add -A passa (PowerShell: a barra no fim nao escapa)" 0 "$(pml "cd $WT\\; git add -A" "$R")"
 gate "746-st11: do worktree, cd <principal> >& /dev/null; git add -A barra (>& arquivo e redirecionamento)" 2 "$(bml "cd $R >& /dev/null; git add -A" "$WT")"
 gate "746-st12: do principal, echo a >| cd <worktree>; git add -A barra (cd e o arquivo do >|)" 2 "$(bml "echo a >| cd $WT; git add -A" "$R")"
 gate "746-st13: controle, do principal, cd <worktree> >| /dev/null; git add -A passa" 0 "$(bml "cd $WT >| /dev/null; git add -A" "$R")"
@@ -938,7 +940,7 @@ gate "746-st14: >|git add echo -A barra (a leitura antiga corta em >|, como a ba
 gate "746-st15: do principal, if (\$true) { 1 } & \$g add -A barra (call operator com so espaco depois do }, volta 3)" 2 "$(pml 'if ($true) { 1 } & $g add -A' "$R")"
 gate "746-st16: controle, do principal no Bash, { true; } & git add -A continua barrando" 2 "$(bml "{ true; } & git add -A" "$R")"
 gate "746-st17: do principal no PowerShell, (cd <worktree>) & git add -A barra (cd em grupo fica incerto; no pwsh 7 o & poe o grupo em segundo plano)" 2 "$(pml "(cd $WT) & git add -A" "$R")"
-gate "746-st18: do worktree, cd <principal>\\ ; git add -A barra (barra dupla: o bash vai para <principal>\\, 4a volta)" 2 "$(bml "cd $R\\\\ ; git add -A" "$WT")"
+gate_win "746-st18: do worktree, cd <principal>\\ ; git add -A barra (barra dupla: o bash vai para <principal>\\, 4a volta)" 2 "$(bml "cd $R\\\\ ; git add -A" "$WT")"
 
 echo
 echo "== #737: as 55 formas barram e os controles passam =="

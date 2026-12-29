@@ -23,6 +23,10 @@ RAIZ="$(cygpath -m "$RAIZ_POSIX" 2>/dev/null || printf '%s' "$RAIZ_POSIX")"
 # longo, e as guardas "sob a casa" comparam texto. O nome curto tem secao propria (#552 8.3).
 RAIZ="$(node -e 'const fs=require("fs");try{process.stdout.write(fs.realpathSync.native(process.argv[1]).split(String.fromCharCode(92)).join("/"))}catch{process.stdout.write(process.argv[1])}' "$RAIZ")"
 trap 'rm -rf "$RAIZ_POSIX"' EXIT
+# Fora do Windows o temp nao fica sob a casa, e os casos de atalho (~, $HOME) precisam que fique:
+# a caixa de areia vira a casa. Caso de contrabarra ou de caixa ignorada so existe no Windows.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) NO_WINDOWS=1;; *) NO_WINDOWS=0;; esac
+[ "$NO_WINDOWS" = 1 ] || export HOME="$RAIZ"
 echo "(caixa de areia: $RAIZ)"
 
 # Issue #160: a bateria lia a config REAL de quem a roda — quem desligou um gate
@@ -41,6 +45,8 @@ gate() { # nome, exit esperado, json
   if [ "$got" = "$esp" ]; then ok=$((ok+1)); echo "  ok   $nome (exit $got)"
   else falhou=$((falhou+1)); echo "  FALHA $nome: esperava $esp, veio $got"; echo "$saida" | sed 's/^/         /' | head -6; fi
 }
+
+gate_win() { if [ "$NO_WINDOWS" = 1 ]; then gate "$@"; else echo "  --   $1 (so no Windows)"; fi; }
 
 R="$RAIZ/principal"
 git init -q "$R"; git -C "$R" config user.email t@t; git -C "$R" config user.name t
@@ -1543,6 +1549,7 @@ echo "== #552: rede de caminho do principal =="
 # DENTRO do principal (para o caso com ..).
 WN="$R/.claude/worktrees/x"; mkdir -p "$R/.claude/worktrees"; git -C "$R" worktree add -q -b wn "$WN" >/dev/null 2>&1
 RB="${R//\//\\}"; RL="${R,,}"; RM="/${R:0:1}"; RM="${RM,,}${R:2}"
+[ "$NO_WINDOWS" = 1 ] || RM="$R"
 s552() { local s; s=$(cat); s=${s//__RB__/$RB}; s=${s//__RM__/$RM}; s=${s//__RL__/$RL}; s=${s//__WN__/$WN}; s=${s//__R__/$R}; s=${s//__WT__/$WT}; printf "%s" "$s"; }
 gate "#552: Remove-Item <P>/f, do worktree, BARRA" 2 "$(bp "$(s552 <<'EOC'
 Remove-Item __R__/f
@@ -1608,11 +1615,11 @@ gate "#552: rm ../../../f, do worktree, BARRA" 2 "$(b "$(s552 <<'EOC'
 rm ../../../f
 EOC
 )" "$WN")"
-gate "#552: Remove-Item <PB><BS>f, do worktree, BARRA" 2 "$(bp "$(s552 <<'EOC'
+gate_win "#552: Remove-Item <PB><BS>f, do worktree, BARRA" 2 "$(bp "$(s552 <<'EOC'
 Remove-Item __RB__\f
 EOC
 )" "$WT")"
-gate "#552: Remove-Item '<PB><BS>f', do worktree, BARRA" 2 "$(bp "$(s552 <<'EOC'
+gate_win "#552: Remove-Item '<PB><BS>f', do worktree, BARRA" 2 "$(bp "$(s552 <<'EOC'
 Remove-Item '__RB__\f'
 EOC
 )" "$WT")"
@@ -1620,7 +1627,7 @@ gate "#552: rm <PM>/f, do worktree, BARRA" 2 "$(b "$(s552 <<'EOC'
 rm __RM__/f
 EOC
 )" "$WT")"
-gate "#552: rm <PL>/f, do worktree, BARRA" 2 "$(b "$(s552 <<'EOC'
+gate_win "#552: rm <PL>/f, do worktree, BARRA" 2 "$(b "$(s552 <<'EOC'
 rm __RL__/f
 EOC
 )" "$WT")"
@@ -2443,7 +2450,29 @@ gate "746-wt8: PowerShell no principal, if (\$true) { 1 }; & \$g commit barra (c
 gate "746-wt9: subagente no worktree, echo x >| <principal>/f barra (>| e escrita)" 2 "$(b "echo x >| $R/f" "$WT")"
 gate "746-wt10: controle, subagente no principal, cd <worktree> >| /dev/null; git commit passa (>| nao e pipeline)" 0 "$(b "cd $WT >| /dev/null; git commit -m x" "$R")"
 gate "746-wt11: PowerShell no principal, if (\$true) { 1 } & \$g commit barra (call operator com so espaco, volta 3)" 2 "$(bp '$g="git"; if ($true) { 1 } & $g commit -m x' "$R")"
-gate "746-wt12: subagente no worktree, cd <principal>\\ ; touch f barra (barra dupla move, 4a volta)" 2 "$(b "cd $R\\\\ ; touch f" "$WT")"
+gate_win "746-wt12: subagente no worktree, cd <principal>\\ ; touch f barra (barra dupla move, 4a volta)" 2 "$(b "cd $R\\\\ ; touch f" "$WT")"
+
+echo "== casa do usuario e opcao curta colada (Linux) =="
+# Em Linux o checkout mora sob a casa, e o caminho nao tem letra de unidade que o denuncie.
+case "${R,,}" in "${CASA,,}"/*) RC="${R:${#CASA}}"; WC="${WT:${#CASA}}"
+  gate "casa: cd ~/<principal> && touch f, do worktree, BARRA" 2 "$(b "cd ~$RC && touch f" "$WT")"
+  gate "casa: cd \$HOME/<principal> && touch f, do worktree, BARRA" 2 "$(b "cd \$HOME$RC && touch f" "$WT")"
+  gate "casa: pushd ~/<principal> && touch f, do worktree, BARRA" 2 "$(b "pushd ~$RC && touch f" "$WT")"
+  gate "casa: cd ~/<principal> && git commit, do worktree, BARRA" 2 "$(b "cd ~$RC && git commit -m x" "$WT")"
+  gate "casa: cd ~/<principal> && cat a.txt, do worktree, PASSA" 0 "$(b "cd ~$RC && cat a.txt" "$WT")"
+  gate "casa: cd ~/<worktree> && touch f, do worktree, PASSA" 0 "$(b "cd ~$WC && touch f" "$WT")"
+  # O git depois de cd incerto barra, como no 743-wt4: a casa nao abre excecao.
+  gate "casa: cd ~/<worktree> && git commit, do worktree, BARRA (incerto)" 2 "$(b "cd ~$WC && git commit -m x" "$WT")";;
+  *) falhou=$((falhou+1)); echo "  FALHA casa: a caixa de areia nao fica sob a casa ($CASA)";; esac
+gate "colada: tar -xf x.tar -C<principal>, do worktree, BARRA" 2 "$(b "tar -xf x.tar -C$R" "$WT")"
+gate "colada: sort a -o<principal>/f, do worktree, BARRA" 2 "$(b "sort a -o$R/f" "$WT")"
+gate "colada: cp a -t<principal>, do worktree, BARRA" 2 "$(b "cp a -t$R" "$WT")"
+gate "colada: cp -rt<principal> a, do worktree, BARRA" 2 "$(b "cp -rt$R a" "$WT")"
+gate "colada: curl -o<principal>/f http://x, do worktree, BARRA" 2 "$(b "curl -o$R/f http://x" "$WT")"
+gate "colada: cp -t<worktree> a, do worktree, PASSA" 0 "$(b "cp -t$WT a" "$WT")"
+gate "colada: tar -xf x.tar -C<worktree>, do worktree, PASSA" 0 "$(b "tar -xf x.tar -C$WT" "$WT")"
+gate "colada: gcc -I/usr/include a.c -o a, do worktree, PASSA" 0 "$(b "gcc -I/usr/include a.c -o a" "$WT")"
+gate "colada: cp /etc/hosts ., do worktree, PASSA" 0 "$(b "cp /etc/hosts ." "$WT")"
 
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
