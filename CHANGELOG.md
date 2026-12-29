@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.1 — 2026-12-29
+
+A vigia de WhatsApp arma com a bridge que exige token.
+
+- **Bridge com token deixa de parecer fora do ar.** Com `API_AUTH_TOKEN` ligado na bridge, `vigiar-checar.cjs` recebia HTTP 401 e dizia que ela tinha caído. Agora manda o token, lido de `WHATSAPP_API_AUTH_TOKEN` ou, na falta dela, do `API_AUTH_TOKEN` de `~/.whatsapp-mcp/token.env`. Token ausente ou errado sai como falha de autenticação.
+- **Clone do whatsapp-mcp achado sem variável.** Sem `WHATSAPP_MCP_DIR`, o script procurava só em `C:/Projetos/whatsapp-mcp`. Agora acha o clone a partir das pastas das contas no `accounts.json`.
+
 ## 2.49.0 — 2026-12-29
 
 O plugin passa a funcionar em Linux.
