@@ -65,6 +65,13 @@ trap cleanup EXIT
 MEMORIA="node $SRC/scripts/memoria.cjs"
 ok=0; falhou=0
 
+# O transcrito versionado tem cwd do Windows; fora dele, o mesmo corpus sai com cwd do sistema.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) ;;
+  *) DIR_FIXTURE="$(mktemp -d)"; SANDBOXES+=("$DIR_FIXTURE"); FIXTURE="$DIR_FIXTURE/transcrito-sessao.jsonl"
+     node --no-warnings "$SRC/scripts/fixtures/utilidade/gerar-banco.cjs" --emitir-transcrito "$FIXTURE" >/dev/null ;;
+esac
+
 if [ ! -f "$FIXTURE" ]; then
   echo "FALHA fixture ausente: $FIXTURE"
   echo "== resultado: 0 ok, 1 falha(s) =="
