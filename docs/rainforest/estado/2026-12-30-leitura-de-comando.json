@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-30-leitura-de-comando",
+  "titulo": "fluxo/leitura-de-comando",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "conserto de leitura de comando em dois gates (#878, #880), sem decisao de design",
+    "data": "2026-12-30"
+  }
+}

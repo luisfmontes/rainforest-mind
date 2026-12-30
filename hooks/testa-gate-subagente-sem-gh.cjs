@@ -604,6 +604,31 @@ caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue clo
   }
 }
 
+// #878: o `cd` de dentro do subshell não move o shell de fora.
+{
+  const outra = path.join(caixa, "outra").split(path.sep).join("/");
+  const terceira = path.join(caixa, "terceira").split(path.sep).join("/");
+  for (const d of [outra, terceira]) fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(projeto, "x878.sh"), "gh issue close 12\n");
+  fs.writeFileSync(path.join(projeto, "y878.sh"), "echo oi\n");
+  fs.writeFileSync(path.join(terceira, "z878.sh"), "gh issue close 12\n");
+  fs.writeFileSync(path.join(outra, "z878.sh"), "echo oi\n");
+  const c878 = (cmd, esperado) => caso("(#878) " + cmd.split(caixa.split(path.sep).join("/")).join("<caixa>"), rodar(cmd).status, esperado);
+  c878("bash x878.sh", 2);
+  c878(`(cd ${outra} && ls); bash x878.sh`, 2);
+  c878(`(cd ${outra} && ls); ./x878.sh`, 2);
+  c878(`(cd ${outra} && ls); source x878.sh`, 2);
+  c878(`(cd ${outra} && ls); bash y878.sh`, 0);
+  c878(`cd ${terceira}; (cd ${outra} && ls); bash z878.sh`, 2);
+  c878(`cd ${outra}; bash z878.sh; cd ${terceira}; bash z878.sh`, 2);
+  c878(`cd ${outra}; bash z878.sh`, 0);
+  c878(`cd ${terceira} && cat z878.sh | bash`, 2);
+  const muitas = Array.from({ length: 60 }, (_, i) => `cd ${outra}/d${i}`).join("; ");
+  c878(`${muitas}; (cd .. && ls); bash y878.sh`, 2);
+  c878(`${muitas}; (cd .. && ls); bash ${projeto.split(path.sep).join("/")}/y878.sh`, 0);
+  for (const f of ["x878.sh", "y878.sh"]) fs.rmSync(path.join(projeto, f));
+}
+
 console.log("-----------------------------------------");
 console.log(`ok: ${ok}   falhou: ${falhou}`);
 process.exit(falhou === 0 ? 0 : 1);

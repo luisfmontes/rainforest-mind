@@ -213,6 +213,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { posicaoDeComando } = require("./lib/tokens-comando.cjs");
 
 // Flags globais do git que consomem o token seguinte (`git -C <dir> commit`).
 const FLAG_COM_VALOR = new Set([
@@ -467,7 +468,10 @@ function removeCorposDeHeredoc(cmd) {
     INICIO_HEREDOC.lastIndex = 0;
     let m;
     const marcadores = [];
+    const comentario = linha.includes("#") && linha.includes("<<") ? inicioDoComentario(linha) : -1;
     while ((m = INICIO_HEREDOC.exec(linha)) !== null) {
+      // `git log # <<EOF`: marcador em comentario nao abre heredoc, e a linha seguinte e comando.
+      if (comentario !== -1 && m.index > comentario) break;
       const delim = m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4] !== undefined ? m[4] : m[5];
       const citado = m[2] !== undefined || m[3] !== undefined || m[4] !== undefined;
       if (delim) marcadores.push({ delim, dash: m[1] === "-", citado });
@@ -492,12 +496,68 @@ function removeCorposDeHeredoc(cmd) {
 }
 
 /**
- * Costura de volta linha continuada (`\` + quebra de linha): sem isso, a
- * quebra de linha vira separador de segmento e a flag fica orfa de comando
- * no segmento seguinte (`git commit \` + quebra + ` --no-verify -m x`).
+ * Percorre `cmd` como o bash le aspas, contrabarra e comentario, e chama `emite(texto)` com o que
+ * sobra sem comentario e sem a quebra de linha continuada. `#` so abre comentario fora de aspas e
+ * no comeco da palavra. Se `noComentario` vier, recebe a posicao de cada `#` que abre comentario, e
+ * devolver true para a leitura ali.
+ */
+function percorreSemComentario(cmd, emite, noComentario) {
+  let aspa = null; // null | "'" | '"' | "ansi"
+  let inicioDePalavra = true;
+  let cifrao = false; // o caractere anterior foi um `$` sem escape
+  for (let i = 0; i < cmd.length; i += 1) {
+    const c = cmd[i];
+    if (aspa === "'") {
+      if (c === "'") aspa = null;
+      emite(c);
+      continue;
+    }
+    if (c === "\\") {
+      const quebra = cmd[i + 1] === "\r" && cmd[i + 2] === "\n" ? 2 : cmd[i + 1] === "\n" ? 1 : 0;
+      if (quebra > 0 && aspa !== "ansi") { i += quebra; continue; }
+      emite(cmd.slice(i, i + 2));
+      i += 1;
+      inicioDePalavra = false;
+      cifrao = false;
+      continue;
+    }
+    if (aspa !== null) {
+      if (c === (aspa === "ansi" ? "'" : '"')) aspa = null;
+      emite(c);
+      continue;
+    }
+    if (c === "#" && inicioDePalavra) {
+      if (noComentario && noComentario(i)) return;
+      const fim = cmd.indexOf("\n", i);
+      if (fim === -1) return;
+      i = fim - 1;
+      continue;
+    }
+    if (c === "'") aspa = cifrao ? "ansi" : "'";
+    else if (c === '"') aspa = '"';
+    emite(c);
+    inicioDePalavra = /[\s;|&()<>]/.test(c);
+    cifrao = c === "$";
+  }
+}
+
+/** Posicao do `#` que abre comentario na linha, ou -1. */
+function inicioDoComentario(linha) {
+  let posicao = -1;
+  percorreSemComentario(linha, () => {}, (i) => { posicao = i; return true; });
+  return posicao;
+}
+
+/**
+ * Tira os comentarios e costura de volta a linha continuada (`\` + quebra de linha), como o bash:
+ * sem costurar, a flag fica orfa de comando no segmento seguinte (`git commit \` + quebra +
+ * ` --no-verify -m x`). A contrabarra escapada (`\\`) e a que esta num comentario nao continuam
+ * nada (#880): a linha de baixo e outro comando. A aspa de um comentario tambem nao abre nada.
  */
 function costuraContinuacao(cmd) {
-  return cmd.replace(/\\\r?\n/g, " ");
+  const partes = [];
+  percorreSemComentario(cmd, (texto) => partes.push(texto));
+  return partes.join("");
 }
 
 /**
@@ -528,7 +588,8 @@ function extraiSubstituicoes(cmd) {
  */
 function segmentosDoComando(cmd) {
   const { cmd: semHeredoc, extras } = removeCorposDeHeredoc(cmd);
-  const partes = extraiSubstituicoes(costuraContinuacao(semHeredoc));
+  // A costura vem depois da extracao: dentro de `"$(...)"` o comentario so aparece com o miolo solto.
+  const partes = extraiSubstituicoes(semHeredoc).map(costuraContinuacao);
   const segs = [];
   let ambigua = false;
 
@@ -1017,7 +1078,8 @@ function analisaComando(cmd, profundidade) {
     for (const inicio of candidatosGit(toks)) {
       const g = analisaGit(toks, origins, inicio, vistos);
       if (!g) continue;
-      if (inicio === 0 && SUBS_DE_LEITURA.has(g.sub)) break;
+      // Na posicao de comando, contando `sudo`/`env` na frente: dali em diante e argumento da leitura.
+      if (SUBS_DE_LEITURA.has(g.sub) && inicio === posicaoDeComando(toks.map((v) => ({ v, q: false })))) break;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
     }

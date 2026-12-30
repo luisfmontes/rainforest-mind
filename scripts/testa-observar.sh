@@ -709,8 +709,9 @@ PARADO_DIR="$(novo_sandbox)"; mkdir -p "$PARADO_DIR/projects/proj-fatia"
 cp "$FATIA_DIR/projects/proj-fatia/sgrande.jsonl" "$PARADO_DIR/projects/proj-fatia/sgrande.jsonl" 2>/dev/null
 cat > "$PARADO_DIR/duble-parado.cjs" <<'DUBLE_PARADO'
 module.exports.chamarLLM = async (texto) => {
-  // Bem mais lento que o orcamento: so o corte por chamada faz a passada parar a tempo.
-  await new Promise((r) => setTimeout(r, 5000));
+  // Muito mais lento que o orcamento: so o corte por chamada faz a passada parar a tempo. Com
+  // `unref` o processo nao espera o duble depois do corte.
+  await new Promise((r) => setTimeout(r, 60000).unref());
   return 'resumo parado de ' + texto.length;
 };
 DUBLE_PARADO
@@ -722,7 +723,8 @@ db.prepare('INSERT INTO marca_dagua (projeto,sessao,arquivo,offset,offset_proces
   .run('proj-fatia','sgrande',process.env.RFM_ROOT + '/projects/proj-fatia/sgrande.jsonl',Number(process.env.TAM_GRANDE),0,'2026-08-20T05:00:00Z');
 db.close();
 ")
-# O processo vive ate o dublê terminar (~5 s): a medida e o decorrido impresso.
+# O teto fica longe do orcamento (2,5 s) e do duble (60 s): com a maquina carregada o corte ja veio em
+# 5,6 s, e um teto de 3,5 s reprovava sem defeito (#880).
 SAIDA_PARADO=$(RFM_ROOT="$PARADO_DIR" TESTADOR_ORCAMENTO_MS=2500 TESTADOR_CHAMAR_LLM="$PARADO_DIR/duble-parado.cjs" \
   node "$SRC/scripts/observar.cjs" 2>&1)
 DECORRIDO=$(echo "$SAIDA_PARADO" | sed -n 's/.*atingido durante a fatia 1 (decorrido \([0-9]*\)ms).*/\1/p' | head -1)
@@ -734,10 +736,10 @@ const n = db.prepare('SELECT count(*) c FROM observacoes').get().c;
 db.close();
 process.stdout.write(m.o + ':' + n);
 ")
-if [ -n "$DECORRIDO" ] && [ "$DECORRIDO" -lt 3500 ] && [ "$ESTADO_PARADO" = "0:0" ]; then
+if [ -n "$DECORRIDO" ] && [ "$DECORRIDO" -lt 30000 ] && [ "$ESTADO_PARADO" = "0:0" ]; then
   ok=$((ok+1)); echo "  ok    cortou a fatia 1 em ${DECORRIDO}ms, sem observacao e com a marca em 0"
 else
-  falhou=$((falhou+1)); echo "  FALHA esperava corte abaixo de 3500ms e marca 0:0, veio decorrido=[$DECORRIDO] estado=$ESTADO_PARADO: $(echo "$SAIDA_PARADO" | tail -2 | tr '\n' ' ')"
+  falhou=$((falhou+1)); echo "  FALHA esperava corte abaixo de 30000ms e marca 0:0, veio decorrido=[$DECORRIDO] estado=$ESTADO_PARADO: $(echo "$SAIDA_PARADO" | tail -2 | tr '\n' ' ')"
 fi
 
 echo "  8.f — #701: no caminho real, o processo do modelo morre no corte"

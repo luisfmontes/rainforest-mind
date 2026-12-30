@@ -495,6 +495,16 @@ const MSG_GIT_ADD =
   "rode `git add` nele antes de rodar uma bateria nova, para ele virar isento.\n\n";
 
 function bloqueiaArquivo(achado) {
+  if (achado.pastasDemais) {
+    bloqueia(
+      `BLOQUEADO pelo gate de subagente sem GitHub do rainforest-mind.\n\n` +
+      `Arquivo executado: \`${achado.caminho}\`\n\n` +
+      `Razão: o comando passa por mais de ${MAX_CWDS} pastas, e o gate não sabe em qual delas o arquivo está. ` +
+      `Use o caminho absoluto do arquivo.\n\n` +
+      MSG_JANELA_PRINCIPAL + "\n" + MSG_MEDIR
+    );
+    return;
+  }
   if (achado.ehFechaIssue) {
     bloqueia(
       `BLOQUEADO pelo gate de subagente sem GitHub do rainforest-mind.\n\n` +
@@ -774,8 +784,22 @@ function arquivoIsento(caminho, cwd) {
  * relativo terminado nisso) é negado PELO NOME, antes de qualquer leitura —
  * mesmo rastreado, mesmo sem conteúdo de escrita literal (o fechador oficial
  * monta o comando `gh` dinamicamente, o texto pode não bater com D2).
+ *
+ * `cwds` são as pastas em que o segmento pode rodar (#878): nega se em qualquer uma
+ * delas o arquivo escreve.
  */
-function arquivoDeScriptExecutado(caminhoBruto, cwd) {
+function arquivoDeScriptExecutado(caminhoBruto, cwds) {
+  if (cwds.length > MAX_CWDS && !path.isAbsolute(normalizarMsys(String(caminhoBruto)))) {
+    return { caminho: caminhoBruto, pastasDemais: true };
+  }
+  for (const cwd of cwds) {
+    const achado = arquivoDeScriptNoCwd(caminhoBruto, cwd);
+    if (achado !== null) return achado;
+  }
+  return null;
+}
+
+function arquivoDeScriptNoCwd(caminhoBruto, cwd) {
   const normalizado = String(caminhoBruto).replace(/\\/g, "/");
   if (/(^|\/)scripts\/fechar-issue\.cjs$/i.test(normalizado)) {
     return { caminho: caminhoBruto, linha: null, texto: null, ehFechaIssue: true };
@@ -798,10 +822,13 @@ function arquivoDeScriptExecutado(caminhoBruto, cwd) {
   return { caminho: resolvido, linha: achado.linha, texto: achado.texto, ehFechaIssue: false, sugereGitAdd };
 }
 
+// Acima disto, procurar o mesmo arquivo pasta por pasta estouraria o prazo do hook, que então libera.
+const MAX_CWDS = 50;
+
 /**
  * Aplica as checagens D2/D3/D4/D5 a UM segmento (já separado por `;`, `&&`,
- * `||`, `|`, `(`, `)`, `{`, `}` via `segmentosParaGate`). `cwd` é o diretório
- * efetivo ONDE ESTE SEGMENTO roda (D4) — usado só para resolver caminho
+ * `||`, `|`, `(`, `)`, `{`, `}` via `segmentosParaGate`). `cwds` são os diretórios
+ * ONDE ESTE SEGMENTO pode rodar (D4) — usados só para resolver caminho
  * relativo de arquivo executado.
  */
 // Shells que leem o script da entrada padrão: `bash <<< 'x'` roda `x`.
@@ -852,7 +879,7 @@ function palavraDeHereString(resto) {
   return palavra;
 }
 
-function processarSegmento(segmento, cwd) {
+function processarSegmento(segmento, cwds) {
   const toks = tokensComAspas(segmento);
   if (toks.length === 0) return;
 
@@ -872,7 +899,7 @@ function processarSegmento(segmento, cwd) {
   const exeNorm = pos !== null ? normalizarExecutavel(toks[pos].v) : null;
   if (exeNorm === "source" || exeNorm === ".") {
     const arq = caminhoDeArquivoExecutado(toks, pos);
-    const achado = arq === null ? null : arquivoDeScriptExecutado(arq, cwd);
+    const achado = arq === null ? null : arquivoDeScriptExecutado(arq, cwds);
     if (achado !== null) bloqueiaArquivo(achado);
     return;
   }
@@ -917,7 +944,7 @@ function processarSegmento(segmento, cwd) {
       const hs = desempacotarWrapperDeString(`${exeNorm} -c -- ${palavra}`);
       if (hs.ilegivel) bloqueiaIlegivel(segmento);
       if (hs.interno !== null) {
-        for (const sub of segmentosParaGate(hs.interno)) processarSegmento(sub, cwd);
+        for (const sub of segmentosParaGate(hs.interno)) processarSegmento(sub, cwds);
       }
     }
   }
@@ -930,14 +957,14 @@ function processarSegmento(segmento, cwd) {
   }
   if (interno !== null) {
     for (const sub of segmentosParaGate(interno)) {
-      processarSegmento(sub, cwd);
+      processarSegmento(sub, cwds);
     }
     return;
   }
 
   // D4: o segmento executa um ARQUIVO — interpretador (`bash|sh|node|python`,
   // sem `-c`/forma de string, já descartada acima) ou caminho direto
-  // (`./x.sh`). Lê o arquivo (resolvido contra `cwd`) e nega por conteúdo
+  // (`./x.sh`). Lê o arquivo (resolvido contra `cwds`) e nega por conteúdo
   // (D2 dentro dele) ou por nome (D5, `scripts/fechar-issue.cjs`).
   if (pos !== null) {
     const inline = codigoInline(toks, pos);
@@ -949,7 +976,7 @@ function processarSegmento(segmento, cwd) {
     }
     const arq = caminhoDeArquivoExecutado(toks, pos);
     if (arq !== null) {
-      const achado = arquivoDeScriptExecutado(arq, cwd);
+      const achado = arquivoDeScriptExecutado(arq, cwds);
       if (achado !== null) bloqueiaArquivo(achado);
       // Sem achado no arquivo, o segmento ainda passa pela W2 abaixo: o
       // "arquivo" pode não existir porque era outra coisa.
@@ -1043,25 +1070,30 @@ function main() {
     porSegmentoCwd = [];
     porSegmentoCwdCru = [];
   }
-  // Indice por texto (trim) -> cwd da PRIMEIRA entrada, como a varredura linear fazia.
+  // Indice por texto (trim) -> as pastas em que esse texto roda: o mesmo `bash x.sh` pode
+  // aparecer duas vezes, em pastas diferentes. Pasta incerta (#878: `(cd b && ls); bash x.sh`
+  // roda na pasta de antes do subshell) vale por todas as do comando.
   // Comando grande gera milhares de segmentos (corpo analisado linha a linha), e varrer
   // a lista a cada um era quadratico (revisao 3 do heredoc-inverter: +7,7 s com 16
   // corpos de 60 KB).
+  const todasAsPastas = [...new Set([projeto, ...porSegmentoCwd.map((i) => i.cwd), ...porSegmentoCwdCru.map((i) => i.cwd)])];
   function indicePorTexto(lista) {
     const m = new Map();
     for (const item of lista) {
       const k = item.seg.trim();
-      if (!m.has(k)) m.set(k, item.cwd);
+      if (item.incerto) m.set(k, todasAsPastas);
+      else if (!m.has(k)) m.set(k, [item.cwd]);
+      else if (!m.get(k).includes(item.cwd)) m.get(k).push(item.cwd);
     }
     return m;
   }
   const indiceCwd = indicePorTexto(porSegmentoCwd);
   const indiceCwdCru = indicePorTexto(porSegmentoCwdCru);
-  function cwdDoSegmento(segmento) {
+  function cwdsDoSegmento(segmento) {
     const alvo = segmento.trim();
     if (indiceCwd.has(alvo)) return indiceCwd.get(alvo);
     if (indiceCwdCru.has(alvo)) return indiceCwdCru.get(alvo);
-    return projeto;
+    return [projeto];
   }
 
   TEXTOS_DE_HEREDOC = [];
@@ -1075,13 +1107,13 @@ function main() {
   while ((mCat = reCatPipe.exec(comando)) !== null) {
     for (const tok of tokensComAspas(mCat[1])) {
       if (!tok.q && tok.v.startsWith("-")) continue;
-      const achado = arquivoDeScriptExecutado(tok.v, projeto);
+      const achado = arquivoDeScriptExecutado(tok.v, todasAsPastas);
       if (achado !== null) bloqueiaArquivo(achado);
     }
   }
 
   for (const segmento of segmentosParaGate(comando)) {
-    processarSegmento(segmento, cwdDoSegmento(segmento));
+    processarSegmento(segmento, cwdsDoSegmento(segmento));
   }
   verificarTextosDeHeredoc();
 

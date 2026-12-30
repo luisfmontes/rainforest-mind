@@ -197,7 +197,8 @@ function resolverLado(rotulo, flag, dir) {
 }
 
 function rodarComando(lado, comando, timeout) {
-  const inicio = Date.now();
+  // Relogio monotonico: com `Date.now()` a correcao da hora da maquina no meio dava duracao negativa (#880).
+  const inicio = performance.now();
   const r = spawnSync(comando, {
     shell: true,
     cwd: lado.dir,
@@ -208,7 +209,7 @@ function rodarComando(lado, comando, timeout) {
     timeout,
     maxBuffer: 32 * 1024 * 1024,
   });
-  const duracao = Date.now() - inicio;
+  const duracao = Math.round(performance.now() - inicio);
   return { r, duracao };
 }
 
