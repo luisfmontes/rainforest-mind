@@ -10,6 +10,17 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.4 — 2026-12-30
+
+O verificador do commit lê o que a própria linha vai commitar.
+
+- **`git add x && git commit` e `git commit -a` deixam de passar sem leitura.** O gate olhava só o índice, e nessas formas o arquivo ainda não está lá quando ele roda. Agora lê do disco o que a linha vai levar, inclusive em `git commit <caminho>` e em outro worktree do mesmo repositório. Se o caminho vem de variável ou de `xargs`, confere todo arquivo modificado ou novo. O que já estava no índice continua conferido: arquivo consertado no disco pede `git add` num comando e `git commit` no seguinte, e a mensagem diz isso.
+- **Pasta em variável confere todos os worktrees do repositório.** Em `cd "$WT" && git commit`, o gate não sabe onde o commit vai rodar.
+- **Linha longa de arquivos não desliga o verificador.** Acima de 32 mil caracteres o Windows recusava a chamada e o commit passava. Agora ele roda em lotes. Acima de 1000 arquivos fora do índice, o gate manda separar.
+- **Arquivo com acento no nome é conferido.** O git devolvia o nome entre aspas e o gate pulava o arquivo.
+- **Arquivo acima de 1 MB é conferido.** A leitura do git parava em 1 MB e o gate pulava o arquivo.
+- **Leitura do índice que falha barra.** Se o git não lista ou não lê um arquivo do índice, o commit é barrado em vez de passar sem conferência. Submódulo fica de fora.
+
 ## 2.49.3 — 2026-12-29
 
 A barra de status atualiza a jornada e o aviso de versão fora do Windows.
