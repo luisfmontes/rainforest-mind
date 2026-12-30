@@ -1153,6 +1153,22 @@ gate "D7 guarda \$(true). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"''
 gate "D7 guarda \$(echo \"(\" ). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(echo "(" ). t.sh' 'EOF' 'eval true')")"
 gate "D7 ponto depois de ) com a palavra case em prosa passa" 0 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' 'texto (19.980 tokens, L2). In this case the value in the table' 'EOF' 'eval true')")"
 gate "D7 guarda \$(echo \${x#(}). t.sh barra" 2 "$(b "$(hd 'cat > n.txt <<'"'"'EOF'"'"'' '$(echo ${x#(}). t.sh' 'EOF' 'eval true')")"
+gate '855-a1 chave no meio do add barra' 2 "$(b "$(hd 'git add {x} -A')")"
+gate '855-a2 chave solta colada no argumento barra' 2 "$(b "$(hd 'git add x} -A')")"
+gate '855-a3 chave no argumento dentro de bash -c barra' 2 "$(b "$(hd 'bash -c "git add {x} -A"')")"
+gate '855-a4 -a depois da mensagem citada em script barra' 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git commit -m "fix" -a'"'"')' 'PY')")"
+gate '855-a5 -A depois de caminho citado em script barra' 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system("git add '"'"'a b'"'"' -A")' 'PY')")"
+gate '855-a6 ponto citado em script barra' 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system("git add '"'"'.'"'"'")' 'PY')")"
+gate '855-a7 -a antes da mensagem citada segue barrando' 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git commit -a -m "fix"'"'"')' 'PY')")"
+gate '855-a8 grupo com chaves segue barrando' 2 "$(b "$(hd '{ git add -A; }')")"
+gate '855-a9 funcao com chaves segue barrando' 2 "$(b "$(hd 'f() { git add -A; }; f')")"
+gate '855-ctl1 mensagem que cita git add -A passa' 0 "$(b "$(hd 'git commit -m "veja git add -A"')")"
+gate '855-ctl2 mensagem que cita git add -A em script passa' 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git commit -m "veja git add -A"'"'"')' 'PY')")"
+gate '855-ctl3 mensagem que cita -a em script passa' 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git commit -m "use -a aqui" -- a.txt'"'"')' 'PY')")"
+gate '855-ctl4 chave em argumento sem staging em massa passa' 0 "$(b "$(hd 'git add {x} a.txt')")"
+gate '855-ctl5 chave no argumento de outro comando passa' 0 "$(b "$(hd 'git add a.txt; echo {x} -A')")"
+gate '855-ctl6 -a de outra string do script passa' 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git commit -m "fix"'"'"'); print("-a")' 'PY')")"
+
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

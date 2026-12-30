@@ -190,6 +190,21 @@ try {
   caso('846-a42 -C relativo do principal depois do worktree isolado barra', 2, [`git -C ${wt} add -A; git -C sub add -A`], repo, dados);
   caso('846-a43 -C do principal em grupo depois do worktree isolado barra', 2, [`cd ${wt} && git add -A; (git -C ${principal} add -A)`], repo, dados);
   caso('846-a44 primeiro alvo com -C relativo é julgado na pasta da sessão, como na 2.45.3', 2, [`cd ${wt} && git -C . add -A`], repo, dados);
+  caso("855-a1 chave no meio do add barra", 2, ["git add {x} -A"], repo, dados);
+  caso("855-a2 chave solta colada no argumento barra", 2, ["git add x} -A"], repo, dados);
+  caso("855-a3 chave no argumento dentro de bash -c barra", 2, ["bash -c \"git add {x} -A\""], repo, dados);
+  caso("855-a4 -a depois da mensagem citada em script barra", 2, ["python - <<'PY'","import os","os.system('git commit -m \"fix\" -a')","PY"], repo, dados);
+  caso("855-a5 -A depois de caminho citado em script barra", 2, ["python - <<'PY'","import os","os.system(\"git add 'a b' -A\")","PY"], repo, dados);
+  caso("855-a6 ponto citado em script barra", 2, ["python - <<'PY'","import os","os.system(\"git add '.'\")","PY"], repo, dados);
+  caso("855-a7 -a antes da mensagem citada segue barrando", 2, ["python - <<'PY'","import os","os.system('git commit -a -m \"fix\"')","PY"], repo, dados);
+  caso("855-a8 grupo com chaves segue barrando", 2, ["{ git add -A; }"], repo, dados);
+  caso("855-a9 funcao com chaves segue barrando", 2, ["f() { git add -A; }; f"], repo, dados);
+  caso("855-ctl1 mensagem que cita git add -A passa", 0, ["git commit -m \"veja git add -A\""], repo, dados);
+  caso("855-ctl2 mensagem que cita git add -A em script passa", 0, ["python - <<'PY'","import os","os.system('git commit -m \"veja git add -A\"')","PY"], repo, dados);
+  caso("855-ctl3 mensagem que cita -a em script passa", 0, ["python - <<'PY'","import os","os.system('git commit -m \"use -a aqui\" -- a.txt')","PY"], repo, dados);
+  caso("855-ctl4 chave em argumento sem staging em massa passa", 0, ["git add {x} a.txt"], repo, dados);
+  caso("855-ctl5 chave no argumento de outro comando passa", 0, ["git add a.txt; echo {x} -A"], repo, dados);
+  caso("855-ctl6 -a de outra string do script passa", 0, ["python - <<'PY'","import os","os.system('git commit -m \"fix\"'); print(\"-a\")","PY"], repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
     const corpo = py(trecho.repeat(n)).join('\n');
@@ -197,6 +212,7 @@ try {
     for (let i = 0; i < 3; i++) {
       const t = process.hrtime.bigint();
       mascararCorposDeHeredoc(corpo, { scriptNaoShell: true, soGitNoAnalisado: true });
+      mascararCorposDeHeredoc(corpo, { scriptNaoShell: true, soGitNoAnalisado: true, restoDoComando: true });
       menor = Math.min(menor, Number(process.hrtime.bigint() - t) / 1e6);
     }
     return menor;
@@ -209,6 +225,7 @@ try {
   custo('846-d2 custo de milhares de listas cresce em linha reta', "['git','x'];", 3000);
   custo('846-d3 custo de git em linhas comentadas cresce em linha reta', "#'git'\n", 1000);
   custo('846-d4 custo de chave e comentario na mesma linha cresce em linha reta', "'git',a:1 #", 1000);
+  custo('855-d1 custo de muitos comandos com citacao cresce em linha reta', "os.system('git commit -m \"fix\" -x')\n", 1000);
   custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }

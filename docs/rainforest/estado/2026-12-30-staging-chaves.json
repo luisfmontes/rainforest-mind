@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-30-staging-chaves",
+  "titulo": "fluxo/staging-chaves",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "conserto de leitura no gate de staging total (#855), sem decisao de design",
+    "data": "2026-12-30"
+  }
+}
