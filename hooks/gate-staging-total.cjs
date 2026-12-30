@@ -456,6 +456,11 @@ function bloqueia(motivo, dir, quem, segmento) {
   process.exit(2);
 }
 
+/** Nome longo demais ou sem permissao faz o `statSync` lancar, e hook que quebra libera. */
+function existePasta(dir) {
+  try { return fs.statSync(dir).isDirectory(); } catch { return false; }
+}
+
 /**
  * O disco basta para dizer que `dir` nao barra: pasta que nao existe, fora de repo ou em worktree linkado.
  * Na duvida (rede, caminho que nao e do sistema, `GIT_DIR` no ambiente) devolve false e quem decide e o git.
@@ -463,10 +468,13 @@ function bloqueia(motivo, dir, quem, segmento) {
 function livreSemGit(dir) {
   const doSistema = process.platform === "win32" ? /^[A-Za-z]:[\\/]/ : /^\//;
   if (process.env.GIT_DIR || !doSistema.test(dir)) return false;
-  // O Windows abre `repo.` e `repo ` como `repo`; o realpath diz que nao existem.
-  if (process.platform === "win32" && /[. ](?=[\\/]|$)/.test(dir)) return false;
-  let pasta;
-  try { pasta = fs.realpathSync.native(dir); } catch (e) { return e.code === "ENOENT"; }
+  let pasta = path.resolve(dir);
+  // O Windows abre `repo.`, `repo ` e `repo::$INDEX_ALLOCATION` como `repo`; o realpath nao.
+  if (process.platform === "win32") {
+    const [unidade, ...nomes] = pasta.split("\\");
+    pasta = [unidade, ...nomes.map((n) => n.replace(/:.*$/, "").replace(/[. ]+$/, ""))].join("\\");
+  }
+  try { pasta = fs.realpathSync.native(pasta); } catch (e) { return e.code === "ENOENT"; }
   if (!doSistema.test(pasta)) return false;
   for (;;) {
     const ponto = path.join(pasta, ".git");
@@ -554,7 +562,9 @@ function main() {
   function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou) {
     // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
     let uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
-    const comVariavel = uteis.findLastIndex((d) => /[$`]/.test(d));
+    // `-C 'repo$1'` entre aspas simples: se a pasta existe com esse nome, o `$` e texto.
+    const ehTexto = uteis.length > 0 && existePasta(path.resolve(cwdDoEvento, ...uteis));
+    const comVariavel = ehTexto ? -1 : uteis.findLastIndex((d) => /[$`]/.test(d));
     if (comVariavel >= 0) uteis = uteis.slice(comVariavel + 1);
     // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.
     if (comVariavel >= 0 && uteis.length === 0) return null;
@@ -584,7 +594,7 @@ function main() {
       return null;
     }
     // `cd <pasta que nao existe>; git -C . add -A` roda onde o shell ja estava.
-    const ehPasta = daqui !== null && fs.statSync(daqui, { throwIfNoEntry: false })?.isDirectory();
+    const ehPasta = daqui !== null && existePasta(daqui);
     return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis)) ||
       (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis)) : null);
   }

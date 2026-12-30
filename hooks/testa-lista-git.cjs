@@ -223,6 +223,14 @@ try {
   caso("860-b17 segundo git de um bash -c no principal, depois de doze --work-tree, barra", 2, [pastas.map((d) => `git --work-tree=${d} add -A`).join("; ") + `; bash -c "git add -A; cd ${principal} && git add -A"`], wt, dados);
   caso("860-ctl8 doze pastas fora de repo e git no worktree passa", 0, [pastas.map((d) => `git -C ${d} add -A`).join("; ") + `; git -C ${wt} add -A`], wt, dados);
   if (process.platform === "win32") for (const fim of [".", " ", "..."]) caso(`860-b18 -C do principal com "${fim}" no fim do nome barra`, 2, [`git -C "${principal}${fim}" add -A`], wt, dados);
+  if (process.platform === "win32") {
+    caso("860-b19 -C do principal com ::$INDEX_ALLOCATION barra", 2, [`git -C '${principal}::$INDEX_ALLOCATION' add -A`], wt, dados);
+    caso("860-b20 -C do principal depois de doze pastas inexistentes com ponto no fim barra", 2, [Array.from({ length: 12 }, (_, i) => `git -C C:/n${i}. add -A`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
+  }
+  const comCifrao = path.join(principal, "p$x").split(path.sep).join("/");
+  fs.mkdirSync(comCifrao);
+  caso("860-b21 -C entre aspas simples em pasta com cifrão no nome barra", 2, [`git -C '${comCifrao}' add -A`], wt, dados);
+  fs.rmdirSync(comCifrao);
   caso("860-b5 eval depois de -C relativo e cd para o principal barra", 2, [`cd ${wt} && git -C . status && cd ${principal} && eval "$X"`], repo, dados);
   caso("860-b8 source dentro de bash -c depois do cd para o principal barra", 2, [`cd ${wt} && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
   caso("860-b9 source depois de -C relativo e de cd dentro de bash -c barra", 2, [`cd ${wt} && git -C . status && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
