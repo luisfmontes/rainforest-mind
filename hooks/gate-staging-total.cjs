@@ -526,15 +526,14 @@ function main() {
   // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
   const cwds = new Map();
   const raizes = new Map();
-  function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou) {
+  function ondeBarra(texto, idx, { dirs = [], dentro = [], extra = false }, pulou) {
     // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
     let uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
     const comVariavel = uteis.findLastIndex((d) => /[$`]/.test(d));
     if (comVariavel >= 0) uteis = uteis.slice(comVariavel + 1);
     // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.
     if (comVariavel >= 0 && uteis.length === 0) return null;
-    const interno = dentro.length > 0;
-    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis), interno);
+    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis), extra);
     if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
     const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
     // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
@@ -554,23 +553,23 @@ function main() {
     // Sem `-C`, a pasta de dentro da string e a do `--work-tree` sao leituras a mais: a de fora continua valendo.
     if (uteis.length === 0) {
       for (const dir of new Set([fora, daqui, comWorkTree])) {
-        const raiz = dir === null ? null : raizDe(dir, interno);
+        const raiz = dir === null ? null : raizDe(dir, extra);
         if (raiz) return raiz;
       }
       return null;
     }
     // `cd <pasta que nao existe>; git -C . add -A` roda onde o shell ja estava.
     const ehPasta = daqui !== null && fs.statSync(daqui, { throwIfNoEntry: false })?.isDirectory();
-    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), interno) ||
-      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), interno) : null);
+    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), extra) ||
+      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), extra) : null);
   }
-  // Os alvos de dentro de `bash -c "..."` tem teto proprio, para nao gastar o dos git da linha.
-  const consultados = { interno: 0, linha: 0 };
-  function raizDe(dir, interno) {
+  // Do segundo git em diante de um `bash -c "..."` o teto e outro, para nao gastar o dos git da linha.
+  const consultados = { extra: 0, linha: 0 };
+  function raizDe(dir, extra) {
     if (raizes.has(dir)) return raizes.get(dir);
     // Cada alvo novo chama o git. Com 50 `-C` que nao resolvem o hook passaria do prazo dele, e hook que estoura libera
     // tudo: depois do teto so o diretorio da sessao ainda e consultado, e o gate diz que parou.
-    const conta = interno ? "interno" : "linha";
+    const conta = extra ? "extra" : "linha";
     if (consultados[conta] >= MAX_ALVOS && dir !== cwdDoEvento) {
       if (!avisouTeto) process.stderr.write(`[gate-staging-total] mais de ${MAX_ALVOS} alvos sem staging a barrar — os seguintes nao foram conferidos.\n`);
       avisouTeto = true;
@@ -595,14 +594,17 @@ function main() {
     const segs = segmentos(texto, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
     for (let idx = 0; idx < segs.length; idx += 1) {
       if (ehPontoForaDePosicaoDeComando(texto, segs, idx)) continue;
-      for (const g of analisaSegmentoGit(segs[idx], ev.tool_name)) {
-        if (g.dirs && g.dirs.length > 0) ultimoComDir = { idx, dirs: g.dirs, dentro: g.dentro };
+      let extra = false;
+      for (const lido of analisaSegmentoGit(segs[idx], ev.tool_name)) {
+        const g = { ...lido, extra };
+        extra = true;
+        if (g.dirs && g.dirs.length > 0) ultimoComDir = { idx, dirs: g.dirs, dentro: g.dentro, extra: g.extra };
         if (g.incerto) {
           // Cada `-C` parte da pasta do segmento em que foi escrito. O relativo nao diz onde este
           // comando roda: `git -C . status && cd <principal> && eval "$X"`.
           const relativo = ultimoComDir && !ultimoComDir.dirs.some((d) => path.isAbsolute(d)) && !/[$`]/.test(ultimoComDir.dirs.at(-1));
           const toplevel = (ultimoComDir && ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou)) ||
-            (!ultimoComDir || relativo ? ondeBarra(texto, idx, { dentro: g.dentro }, pulou) : null);
+            (!ultimoComDir || relativo ? ondeBarra(texto, idx, { dentro: g.dentro, extra: g.extra }, pulou) : null);
           if (toplevel) return {
             motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
               "conteudo nao resolvivel — pode esconder git add -A/commit -a",
