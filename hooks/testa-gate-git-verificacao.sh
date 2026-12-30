@@ -230,6 +230,27 @@ gate "continuacao normal sem flag passa"              0 "$(b $'git commit \\\n  
 gate "--no-verify so no comentario passa"             0 "$(b 'git commit -m x # sem --no-verify')"
 gate "heredoc de verdade depois de # entre aspas"     0 "$(b $'cat > "a # b" <<EOF\ngit commit --no-verify\nEOF')"
 
+gate '(revisao de seguranca) `#` colado em $(...) e texto' 2 "$(b 'git commit -m $(date)#1 --no-verify')"
+gate '(revisao de seguranca) `#` colado em crase e texto' 2 "$(b 'git commit -m `date`#1 --no-verify')"
+gate '(revisao de seguranca) `#` colado em substituicao aninhada e texto' 2 "$(b 'git commit -m $(echo $(date))#1 --no-verify')"
+gate '(revisao de seguranca) `#` colado em conta e texto' 2 "$(b 'git commit -m $((1+2))#1 --no-verify')"
+gate '(revisao de seguranca) espaco sem quebra nao separa palavra' 2 "$(b 'git commit -m x #1 --no-verify')"
+gate '(revisao de seguranca) `#` dentro de ${...} e texto' 2 "$(b 'git commit -m ${y:-a #b} --no-verify')"
+gate '(revisao de seguranca) comentario depois de aspa fechada noutra linha nao abre heredoc' 2 "$(b 'echo '\''a
+b'\'' # <<EOF
+git commit --no-verify -m x
+EOF')"
+gate '(revisao de seguranca) comentario colado em ) nao abre heredoc' 2 "$(b '(true)# <<EOF
+git commit --no-verify -m x
+EOF')"
+gate '(revisao de seguranca) aspa em comentario colado em ) nao esconde a linha seguinte' 2 "$(b '(true)# don'\''t
+git commit --no-verify -m x # it'\''s')"
+gate '(revisao de seguranca) flag depois de substituicao aninhada' 2 "$(b 'git commit -m $(echo $(date)) --no-verify')"
+gate '(revisao de seguranca) comentario depois de $(...) passa' 0 "$(b 'git commit -m $(date) # --no-verify')"
+gate '(revisao de seguranca) comentario depois de aspa de duas linhas passa' 0 "$(b 'echo '\''a
+b'\''
+git commit -m x # --no-verify')"
+
 echo
 # Texto grande com muitos subcomandos diferentes: o tempo cresce junto com o texto, nao com o quadrado dele.
 # A medida e a razao entre dois tamanhos: um teto em ms depende da maquina, e deixou passar 493 ms (#880).

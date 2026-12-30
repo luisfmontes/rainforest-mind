@@ -626,6 +626,13 @@ caso("revisao 6 controle: ${x}ghx issue close 7 passa", rodar("${x}ghx issue clo
   const muitas = Array.from({ length: 60 }, (_, i) => `cd ${outra}/d${i}`).join("; ");
   c878(`${muitas}; (cd .. && ls); bash y878.sh`, 2);
   c878(`${muitas}; (cd .. && ls); bash ${projeto.split(path.sep).join("/")}/y878.sh`, 0);
+  // Revisao de seguranca: caminho absoluto e um arquivo so, e a conta de arquivos tem teto.
+  const absY = projeto.split(path.sep).join("/") + "/y878.sh";
+  const antes878 = Date.now();
+  c878(`${muitas}; (cd .. && ls); ${Array.from({ length: 200 }, (_, i) => `bash ${absY} ${i}`).join("; ")}`, 0);
+  caso("(#878) mesmo arquivo absoluto 200 vezes em muitas pastas nao estoura o prazo", Date.now() - antes878 < 5000, true);
+  c878(Array.from({ length: 301 }, (_, i) => `bash nao-existe-${i}.sh`).join("; "), 2);
+  c878(Array.from({ length: 299 }, (_, i) => `bash nao-existe-${i}.sh`).join("; "), 0);
   for (const f of ["x878.sh", "y878.sh"]) fs.rmSync(path.join(projeto, f));
 }
 

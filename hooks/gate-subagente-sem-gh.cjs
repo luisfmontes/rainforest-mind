@@ -495,6 +495,16 @@ const MSG_GIT_ADD =
   "rode `git add` nele antes de rodar uma bateria nova, para ele virar isento.\n\n";
 
 function bloqueiaArquivo(achado) {
+  if (achado.arquivosDemais) {
+    bloqueia(
+      `BLOQUEADO pelo gate de subagente sem GitHub do rainforest-mind.\n\n` +
+      `Arquivo executado: \`${achado.caminho}\`\n\n` +
+      `Razão: o comando executa mais de ${MAX_ARQUIVOS} arquivos, e o gate não lê todos a tempo. ` +
+      `Divida o comando.\n\n` +
+      MSG_JANELA_PRINCIPAL + "\n" + MSG_MEDIR
+    );
+    return;
+  }
   if (achado.pastasDemais) {
     bloqueia(
       `BLOQUEADO pelo gate de subagente sem GitHub do rainforest-mind.\n\n` +
@@ -768,7 +778,7 @@ function lerEscritaEmArquivo(caminho) {
  * isento, mesmo rastreado. Git ausente ou erro qualquer → não isento
  * (conservador: some do lado errado nunca é "passa de graça").
  */
-function arquivoIsento(caminho, cwd) {
+function arquivoIsento(caminho) {
   const base = path.basename(caminho);
   if (!/^testa-/.test(base)) return false;
   const dir = path.dirname(caminho);
@@ -786,13 +796,12 @@ function arquivoIsento(caminho, cwd) {
  * monta o comando `gh` dinamicamente, o texto pode não bater com D2).
  *
  * `cwds` são as pastas em que o segmento pode rodar (#878): nega se em qualquer uma
- * delas o arquivo escreve.
+ * delas o arquivo escreve. Caminho absoluto e o mesmo arquivo em todas: basta uma.
  */
 function arquivoDeScriptExecutado(caminhoBruto, cwds) {
-  if (cwds.length > MAX_CWDS && !path.isAbsolute(normalizarMsys(String(caminhoBruto)))) {
-    return { caminho: caminhoBruto, pastasDemais: true };
-  }
-  for (const cwd of cwds) {
+  const absoluto = path.isAbsolute(normalizarMsys(String(caminhoBruto)));
+  if (cwds.length > MAX_CWDS && !absoluto) return { caminho: caminhoBruto, pastasDemais: true };
+  for (const cwd of absoluto ? cwds.slice(0, 1) : cwds) {
     const achado = arquivoDeScriptNoCwd(caminhoBruto, cwd);
     if (achado !== null) return achado;
   }
@@ -813,10 +822,17 @@ function arquivoDeScriptNoCwd(caminhoBruto, cwd) {
     return null;
   }
 
-  if (arquivoIsento(resolvido, cwd)) return null;
+  if (CONFERIDOS.has(resolvido)) return CONFERIDOS.get(resolvido);
+  if (CONFERIDOS.size >= MAX_ARQUIVOS) return { caminho: caminhoBruto, arquivosDemais: true };
+  const resultado = achadoNoArquivo(resolvido);
+  CONFERIDOS.set(resolvido, resultado);
+  return resultado;
+}
 
+function achadoNoArquivo(resolvido) {
   const achado = lerEscritaEmArquivo(resolvido);
-  if (achado === null) return null;
+  // A isencao chama o git, que e caro: so vale perguntar de arquivo que escreve.
+  if (achado === null || arquivoIsento(resolvido)) return null;
 
   const sugereGitAdd = /^testa-/.test(path.basename(resolvido));
   return { caminho: resolvido, linha: achado.linha, texto: achado.texto, ehFechaIssue: false, sugereGitAdd };
@@ -824,6 +840,9 @@ function arquivoDeScriptNoCwd(caminhoBruto, cwd) {
 
 // Acima disto, procurar o mesmo arquivo pasta por pasta estouraria o prazo do hook, que então libera.
 const MAX_CWDS = 50;
+// O mesmo prazo, somado: cada arquivo e lido uma vez por comando, e a conta para aqui.
+const MAX_ARQUIVOS = 300;
+const CONFERIDOS = new Map();
 
 /**
  * Aplica as checagens D2/D3/D4/D5 a UM segmento (já separado por `;`, `&&`,
