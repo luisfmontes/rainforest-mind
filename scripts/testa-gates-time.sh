@@ -660,6 +660,16 @@ aponta "cliente-a/docs/plans/$S-evidencias"; espera "vizinho: pasta apontada e m
 echo nota > "$RAIZ_SB/fora-do-repo.txt"
 aponta "$(node -p 'require("path").resolve(process.argv[1]).split(require("path").sep).join("/")' "$RAIZ_SB")/fora-do-repo.txt"; espera "tests_unit: arquivo absoluto fora do repositorio recusa" 2 'fora do repositorio'
 aponta "/nao-existe-aqui/teste-manual"; espera "vizinho: texto que parece caminho e nao existe passa" 0 'gravado: tests_unit=ok'
+# #871: caminho com sufixo, ou relativo a pasta do cliente, tambem e varrido.
+printf 'GET /api HTTP/1.1\n%s: %s tokenfalso123\n' "$AUT" "$BEA" > "$EVR/rest.txt"
+for forma in "cliente-a/docs/plans/$S-evidencias/rest.txt:2" "cliente-a/docs/plans/$S-evidencias/rest.txt (3 casos verdes)" \
+  "cliente-a/docs/plans/$S-evidencias/rest.txt#L2" "cliente-a/docs/plans/$S-evidencias/rest.txt, 3 casos" \
+  "docs/plans/$S-evidencias/rest.txt" "docs/plans/$S-evidencias/rest.txt:2" "docs/plans/$S-evidencias"; do
+  aponta "$forma"; espera "tests_unit: apontamento '${forma/$S/<slug>}' e varrido" 2 'rest.txt:2 [Authorization sem mascara]'
+done
+aponta "12 / 12 verdes em ./ e /, sem arquivo"; espera "vizinho: barra e ponto soltos numa frase nao varrem o repositorio" 0 'gravado: tests_unit=ok'
+aponta "log em cliente-a/docs/plans/$S-evidencias/rest.txt"; espera "vizinho: caminho no meio da frase segue como frase" 0 'gravado: tests_unit=ok'
+aponta "$(node -p 'require("path").resolve(process.argv[1]).split(require("path").sep).join("/")' "$RAIZ_SB")/fora-do-repo.txt, 3 casos"; espera "vizinho: frase que comeca por arquivo de fora passa" 0 'gravado: tests_unit=ok'
 
 # B8: formas de segredo que passam: curl -u/--user e Cookie, com os vizinhos mascarados.
 novo_repo r9b; com_fonte; semear; guardar
@@ -919,6 +929,14 @@ printf 'x\n' > "$R/cliente-a/SOLTO.prw"
 G --gate tests_unit --status ok --json '{"evidencia":"x"}'
 v=1; [ "$rc" = 0 ] && printf '%s' "$saida" | grep -qF 'arquivo fora dele: cliente-a/SOLTO.prw' && v=0; caso "gate gravado com fonte solto avisa e diz o arquivo" $v
 rm "$R/cliente-a/SOLTO.prw"
+# #871: sem pasta de dados o painel do fluxo nasce em .rainforest/fluxos/, e nao e codigo da demanda.
+mkdir -p "$R/.rainforest/fluxos/$S"; echo x > "$R/.rainforest/fluxos/$S/painel.html"
+G --gate tests_unit --status ok --json '{"evidencia":"x"}'
+v=1; [ "$rc" = 0 ] && ! printf '%s' "$saida" | grep -qF 'arquivo fora dele' && v=0; caso "painel local do fluxo nao entra no aviso de arquivo solto" $v
+echo '{}' > "$R/.rainforest/config.json"
+G --gate tests_unit --status ok --json '{"evidencia":"x"}'
+v=1; [ "$rc" = 0 ] && printf '%s' "$saida" | grep -qF 'arquivo fora dele: .rainforest/config.json' && v=0; caso "vizinho: outro arquivo de .rainforest/ solto ainda avisa" $v
+rm -r "$R/.rainforest"
 
 # Registro local que nao aceita gravacao: ou grava os dois, ou nenhum.
 OKD='{"decisao":{"escolha":"a","alternativa_descartada":"b","motivo":"c","quem":"d"}}'
