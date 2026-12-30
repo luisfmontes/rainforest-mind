@@ -1009,6 +1009,55 @@ function alvosDeCmdlet(toks, posCmd, base, empurra) {
 }
 
 /**
+ * Os tokens sem operador e destino de redirecionamento depois do comando, para o log de
+ * `cp a b > log` nao virar o destino da copia. `*>` o laco de redirecionamento nao le: o
+ * destino dele e empurrado aqui.
+ */
+function semRedirecionamentoPS(toks, posCmd, base, empurra) {
+  if (posCmd === null || posCmd === undefined) return toks;
+  const saida = toks.slice(0, posCmd + 1);
+  for (let i = posCmd + 1; i < toks.length; i += 1) {
+    const m = toks[i].q ? null : /^([0-9]*|[&*])>>?(.*)$/.exec(toks[i].v);
+    if (!m) { saida.push(toks[i]); continue; }
+    let alvo = m[2];
+    if (!alvo && i + 1 < toks.length) alvo = toks[i += 1].v;
+    if (m[1] === "*" && !alvo.startsWith("&") && !ehDescarteDeSaida(alvo, true)) empurra(base, alvo, ">");
+  }
+  return saida;
+}
+
+/**
+ * Comando PowerShell sem os comentarios de bloco (`<# nota #>`), para o `#>` nao ser lido como
+ * redirecionamento. Na duvida devolve o texto como veio, e quem julga e a leitura de sempre:
+ * crase, here-string, `--%`, aspa tipografica, `$` entre aspas duplas ou `${` (desalinham as
+ * aspas), `#` que nao abre bloco, bloco sem fechar, com aspas dentro ou colado em palavra.
+ */
+function semComentarioDeBloco(texto) {
+  if (!texto.includes("<#") || /[`‘-„]|@['"]|--%|\$\{/.test(texto)) return texto;
+  let saida = "";
+  let copiado = 0;
+  let aspa = null;
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto[i];
+    if (aspa) {
+      if (c === aspa) aspa = null;
+      else if (c === "$" && aspa === '"') return texto;
+      continue;
+    }
+    if (c === "'" || c === '"') { aspa = c; continue; }
+    if (c === "#") return texto;
+    if (c !== "<" || texto[i + 1] !== "#") continue;
+    const fim = texto.indexOf("#>", i + 2);
+    if (fim < 0 || (i > 0 && !/[\s;|({]/.test(texto[i - 1])) || !/^(?:$|[\s;|)}])/.test(texto.charAt(fim + 2))) return texto;
+    if (/['"]/.test(texto.slice(i + 2, fim))) return texto;
+    saida += texto.slice(copiado, i) + " ";
+    copiado = fim + 2;
+    i = fim + 1;
+  }
+  return aspa ? texto : saida + texto.slice(copiado);
+}
+
+/**
  * Crase fora de aspas, `#` fora de aspas ou here-string (`@'`/`@"`) (D5, rodada 3): a
  * mascara de aspas nao acompanha a leitura do PowerShell nesses casos (a crase faz o
  * apostrofo seguinte literal, o comentario `# it's` abre uma aspa falsa, o here-string
@@ -1251,7 +1300,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     if (alvo === null) { if (incerto) alvos.push({ dir: base, tipo, incerto: true }); return; }
     if (!alvo) return;
     if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo });
-    else alvos.push({ dir: path.resolve(base, alvo), tipo });
+    else alvos.push({ dir: path.resolve(base, ehPowerShell ? alvo : normalizarMsys(alvo)), tipo });
   };
 
   // Comentario de bloco do PowerShell (`<#...#>`): o tokenizador nao o conhece, e ele
@@ -1314,7 +1363,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const posCmd = posicaoDeComando(toks);
     const ehCmd = (i, nome) => ehComando(toks[i], nome, i === posCmd);
     // D2 (#533): cmdlet de escrita do PowerShell, so na ferramenta PowerShell.
-    if (ehPowerShell) alvosDeCmdlet(toks, posCmd, base, empurra);
+    if (ehPowerShell) alvosDeCmdlet(semRedirecionamentoPS(toks, posCmd, base, empurra), posCmd, base, empurra);
     // D5 (rodada 3): `iex`/`Invoke-Expression` com texto literal roda, de fato, o que
     // o texto diz — a mesma analise de cmdlet vale para o texto. Argumento nao literal: incerto.
     if (ehPowerShell && posCmd !== null && posCmd !== undefined) {
@@ -1357,6 +1406,11 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const tipo = ehCmd(i, "cp") ? "cp" : "mv";
         const pos = posicionaisApos(toks, i);
         if (pos.length >= 2) empurra(base, pos[pos.length - 1].v, tipo);
+        // Destino em opcao (`-t`). So na posicao de comando do Bash: no PowerShell `-Detailed` e
+        // parametro, e em `rg cp --type js` o `cp` e argumento.
+        if (!ehPowerShell && i === posCmd) {
+          for (const d of lerOpcoesDoEscritor(tipo, toks.slice(i + 1).map((t) => t.v)).destinos) empurra(base, d, tipo);
+        }
         break;
       }
     }
@@ -1928,6 +1982,17 @@ function alvosDeEscritor(toks) {
   const com = (alvo) => ({ comando: nome, alvo });
   if (nome === "dd") return args.filter((a) => a.startsWith("of=")).map((a) => com(a.slice(3)));
   if (nome === "sed" && !args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a))) return [];
+  const { posicionais, destinos, scriptPorOpcao } = lerOpcoesDoEscritor(nome, args);
+  let alvos;
+  if (nome === "mv") alvos = destinos.concat(posicionais);
+  else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = destinos.concat(posicionais.slice(-1));
+  else if (nome === "sed") alvos = scriptPorOpcao ? posicionais : posicionais.slice(1);
+  else alvos = posicionais;
+  return alvos.map(com);
+}
+
+/** Posicionais e valores de `-t`/`--target-directory` dos argumentos de um escritor. */
+function lerOpcoesDoEscritor(nome, args) {
   const comValor = OPCOES_COM_VALOR_DO_ESCRITOR[nome] || [];
   const posicionais = [];
   const destinos = [];
@@ -1949,12 +2014,7 @@ function alvosDeEscritor(toks) {
     if (/^(-e|-f|--expression=|--file=)/.test(a) && nome === "sed") scriptPorOpcao = true;
     if (comValor.includes(a)) k += 1;
   }
-  let alvos;
-  if (nome === "mv") alvos = destinos.concat(posicionais);
-  else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = destinos.concat(posicionais.slice(-1));
-  else if (nome === "sed") alvos = scriptPorOpcao ? posicionais : posicionais.slice(1);
-  else alvos = posicionais;
-  return alvos.map(com);
+  return { posicionais, destinos, scriptPorOpcao };
 }
 
 /**
@@ -2263,6 +2323,7 @@ function main() {
     if (alvo) { alvos = [{ dir: alvo, incerto: false }]; motivo = `Escrita (${nome}) em ${alvo}`; }
   } else if ((nome === "Bash" || nome === "PowerShell") && typeof entrada.command === "string") {
     const ehPS = nome === "PowerShell";
+    if (ehPS) entrada.command = semComentarioDeBloco(entrada.command);
     if (!ehPS) {
       // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
       const tetoHeredoc = tetoDoAnalisado(entrada.command);

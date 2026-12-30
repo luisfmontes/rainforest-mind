@@ -2532,6 +2532,43 @@ gate "(#877) cd <principal>; cd /nao/existe; git log -1, PASSA" 0 "$(b 'cd '"$R"
 gate "(#877) pushd <principal>; git log -1; popd; touch f, PASSA" 0 "$(b 'pushd '"$R"'; git log -1; popd; touch f' "$WT")"
 gate "(#877) cd <principal> && git log -1 && cd \$OLDPWD && touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1 && cd "$OLDPWD" && touch f' "$WT")"
 gate "(#877) cd <principal>; cd \$SUB; echo x > <worktree>/f, PASSA" 0 "$(b 'cd '"$R"'; cd $SUB; echo x > '"$WT"'/f' "$WT")"
+echo "== #867: cp -t, /c/, redirecionamento e comentario de bloco no PowerShell =="
+F867="$FORA/a.txt"
+gate "(#867) controle: cp <fora> <principal>/b.txt BARRA" 2 "$(b "cp $F867 $R/b.txt" "$R")"
+if [ "$NO_WINDOWS" = 1 ]; then
+  RU867="$(msys "$R")"; WU867="$(msys "$R/.claude/worktrees/x")"
+  git -C "$R" worktree add -q -b a867x "$R/.claude/worktrees/x" >/dev/null 2>&1
+  gate "(#867) cp /c/<principal>/a.txt /c/<principal>/b.txt BARRA" 2 "$(b "cp $RU867/a.txt $RU867/b.txt" "$R")"
+  gate "(#867) echo x > /c/<principal>/b.txt BARRA" 2 "$(b "echo x > $RU867/b.txt" "$R")"
+  gate "(#867) sed -i /c/<principal>/b.txt BARRA" 2 "$(b "sed -i s/x/y/ $RU867/b.txt" "$R")"
+  gate "(#867) echo x > /c/<proprio worktree>/f PASSA" 0 "$(b "echo x > $WU867/f" "$R/.claude/worktrees/x")"
+  git -C "$R" worktree remove --force "$R/.claude/worktrees/x" >/dev/null 2>&1; git -C "$R" branch -q -D a867x
+else
+  echo "  so-windows (#867) /c/: a forma MSYS so existe no Windows"
+fi
+for op867 in "-t " "-t" "-vt " "--target-directory=" "--target-directory " "--t=" "--targ "; do
+  gate "(#867) cp ${op867}<principal> <fora>/a.txt BARRA" 2 "$(b "cp $op867$R $F867" "$R")"
+done
+gate "(#867) mv -t <principal> <fora>/a.txt BARRA" 2 "$(b "mv -t $R $F867" "$R")"
+gate "(#867) cp -t <worktree> <fora>/a.txt PASSA" 0 "$(b "cp -t $WT $F867" "$WT")"
+gate "(#867) cp -t <fora> <principal>/a.txt, do principal, mantem o exit da base" 2 "$(b "cp -t $FORA $R/a.txt" "$R")"
+gate "(#867) rg cp --type js, leitura no principal, PASSA" 0 "$(b "rg cp --type js" "$R")"
+gate "(#867) PowerShell: cp a <principal>/b.txt > <fora>/log BARRA" 2 "$(bp "cp $F867 $R/b.txt > $FORA/log.txt" "$R")"
+for op867 in ">" "2> " "*> " ">> " "3>>"; do
+  gate "(#867) PowerShell: cp a <principal>/b.txt ${op867}<fora>/log BARRA" 2 "$(bp "cp $F867 $R/b.txt $op867$FORA/log.txt" "$R")"
+done
+gate "(#867) PowerShell: cp a <principal>/b.txt 2>&1 BARRA" 2 "$(bp "cp $F867 $R/b.txt 2>&1" "$R")"
+gate "(#867) PowerShell: cp a <fora>/b *> <principal>/log segue BARRANDO" 2 "$(bp "cp $F867 $FORA/b.txt *> $R/log.txt" "$R")"
+gate "(#867) PowerShell: cp <principal>/a <wt>/b > <wt>/log, do worktree, mantem o exit da base" 0 "$(bp "cp $R/a.txt $WT/b.txt > $WT/log.txt" "$WT")"
+gate "(#867) PowerShell: <# nota #> Get-Content, no principal, PASSA" 0 "$(bp "<# nota #> Get-Content $R/b.txt" "$R")"
+gate "(#867) PowerShell: <# nota #> Get-Content do principal, do worktree, PASSA" 0 "$(bp "<# nota #> Get-Content $R/b.txt" "$WT")"
+gate "(#867) PowerShell: Set-Content <##> <principal>/f BARRA" 2 "$(bp "Set-Content <##> $R/f x" "$R")"
+gate "(#867) PowerShell: <# em comentario de linha nao esconde a escrita" 2 "$(bp "# <#
+Set-Content $R/f x #>" "$R")"
+gate "(#867) PowerShell: <# entre aspas nao esconde a escrita" 2 "$(bp "Write-Output '<#'; Set-Content $R/f x; Write-Output '#>'" "$R")"
+gate "(#867) PowerShell: <# colado em palavra nao e comentario" 2 "$(bp "Write-Output a<#; Set-Content $R/f x #>" "$R")"
+gate "(#867) PowerShell: Get-Help cp -Detailed PASSA" 0 "$(bp "Get-Help cp -Detailed" "$R")"
+gate "(#867) PowerShell: Get-Alias cp -ErrorAction SilentlyContinue PASSA" 0 "$(bp "Get-Alias cp -ErrorAction SilentlyContinue" "$R")"
 
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
