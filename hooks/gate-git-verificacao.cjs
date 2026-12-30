@@ -340,6 +340,7 @@ function segmentos(cmd) {
   let segmento = "";
   const mapa = analisaAspas(cmd);
   let dentroDeAspa = false; // rastreia se ainda está dentro de aspa no final
+  let posRedirecionamento = -2; // ultimo `<` ou `>` fora de aspas e sem escape
 
   for (let i = 0; i < cmd.length; i++) {
     const char = cmd[i];
@@ -368,10 +369,13 @@ function segmentos(cmd) {
         if (segmento) resultado.push(segmento);
         segmento = "";
         i += 1;
+      } else if (char === "&" && posRedirecionamento === i - 1) {
+        segmento += char; // `2>&1` duplica descritor, nao separa comando
       } else if (/[;|\n&()]/.test(char)) {
         if (segmento) resultado.push(segmento);
         segmento = "";
       } else {
+        if (char === "<" || char === ">") posRedirecionamento = i;
         segmento += char;
       }
     } else {
@@ -787,7 +791,18 @@ function tokens(seg) {
   let cur = "";
   let temOrigem = null; // Rastreia a procedência do token sendo montado
   let tem = false;
+  let ehDestino = false; // a palavra em curso é o destino de um redirecionamento
   const mapa = analisaAspas(seg);
+  const fechaPalavra = (descarta) => {
+    if (tem && !descarta) {
+      toks.push(cur);
+      origins.push(temOrigem || { nua: true });
+    }
+    if (tem) ehDestino = false;
+    cur = "";
+    temOrigem = null;
+    tem = false;
+  };
 
   for (let i = 0; i < seg.length; i += 1) {
     const c = seg[i];
@@ -866,25 +881,20 @@ function tokens(seg) {
       i += 1;
       tem = true;
     } else if (/\s/.test(c)) {
-      if (tem) {
-        toks.push(cur);
-        origins.push(temOrigem || { nua: true });
-        cur = "";
-        temOrigem = null;
-        tem = false;
-      }
+      fechaPalavra(ehDestino);
     } else if (c === "$" || c === "'" || c === '"') {
       // Aspas de abertura fora de aspas — não acumula, apenas transição
       // Não é preciso fazer nada aqui: o estado já marca a transição para aspas
     } else if (c === "\\") {
       // Contrabarra no fim do texto: o bash a descarta ao ler de arquivo (`-n\`).
     } else {
-      // O redirecionamento encerra a palavra (`-n>/dev/null`).
-      if ((c === ">" || c === "<") && cur.startsWith("-")) {
-        toks.push(cur);
-        origins.push(temOrigem || { nua: true });
-        cur = "";
-        temOrigem = null;
+      // O redirecionamento encerra a palavra (`-n>/dev/null`), e nem o número antes dele nem o
+      // destino são argumento: `git --no-pager>log commit` roda `git --no-pager commit`.
+      if (c === ">" || c === "<") {
+        fechaPalavra(ehDestino || /^\d+$/.test(cur));
+        ehDestino = true;
+        while (/[<>&|]/.test(seg[i + 1] || "") && mapa[i + 1] === 0) i += 1;
+        continue;
       }
       if (!temOrigem) temOrigem = { nua: true };
       cur += c;
@@ -892,10 +902,7 @@ function tokens(seg) {
     }
   }
 
-  if (tem) {
-    toks.push(cur);
-    origins.push(temOrigem || { nua: true });
-  }
+  fechaPalavra(ehDestino);
 
   return { tokens: toks, origins };
 }
