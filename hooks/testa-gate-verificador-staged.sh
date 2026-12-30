@@ -484,7 +484,6 @@ echo "SEGREDO" >> "$CASE_L_POSIX/rastreado.txt"
 gate "l: -am com rastreado proibido" "$CASE_L" "git commit -am 'x'" 2
 gate "l: -a -m com rastreado proibido" "$CASE_L" "git commit -a -m 'x'" 2
 gate "l: --all com rastreado proibido" "$CASE_L" "git commit --all -m 'x'" 2
-gate "l: --al, abreviação de --all" "$CASE_L" "git commit --al -m x" 2
 gate "l: commit com caminho leva o disco" "$CASE_L" "git commit rastreado.txt -m 'x'" 2
 gate "l: -ma é a mensagem 'a', não o -a" "$CASE_L" "git commit -ma" 0
 gate "l: valor de --author não é caminho" "$CASE_L" "git commit --author rastreado.txt -m x" 0
@@ -524,6 +523,9 @@ echo "SEGREDO" >> "$CASE_L_POSIX/rastreado.txt"
 gate "l: -a depois de mensagem com aspa escapada e seta" "$CASE_L" 'git commit -m "x \"a -> b\"" -a' 2
 gate "l: caminho depois de mensagem com aspa escapada e seta" "$CASE_L" 'git commit -m "x \"a -> b\"" rastreado.txt' 2
 gate "l: aspa escapada e seta sem -a passa" "$CASE_L" 'git commit -m "x \"a -> b\""' 0
+gate "l: aspa escapada e > /dev/null sem -a passa" "$CASE_L" 'git commit -m "x \"y\"" > /dev/null 2>&1' 0
+gate "l: aspa escapada, > /dev/null e -a" "$CASE_L" 'git commit -m "x \"a -> b\"" > /dev/null 2>&1 -a' 2
+gate "l: contrabarra e > /dev/null no add do limpo passa" "$CASE_L" 'git add limpo\.txt > /dev/null && git commit -m x' 0
 git -C "$CASE_L_POSIX" checkout -q -- rastreado.txt
 # O repositório pode ter uma pasta com qualquer nome, e um arquivo pode virar pasta
 mkdir -p "$CASE_L_POSIX/do-disco"
@@ -544,6 +546,19 @@ git -C "$CASE_L_POSIX" add grande.txt
 gate "l: arquivo staged acima de 1 MB é conferido" "$CASE_L" "git commit -m x" 2
 git -C "$CASE_L_POSIX" reset -q
 rm -f "$CASE_L_POSIX/grande.txt"
+# Verificador que reprova com mais de 1 MB de saída
+cp "$CASE_L_POSIX/scripts/check-personal-data.cjs" "$SANDBOXES_POSIX/verificador-l"
+echo 'require("fs").writeSync(1, "x\n".repeat(2000000)); process.exit(1);' > "$CASE_L_POSIX/scripts/check-personal-data.cjs"
+git -C "$CASE_L_POSIX" add limpo.txt
+gate "l: verificador com mais de 1 MB de saída reprova" "$CASE_L" "git commit -m x" 2
+cp "$SANDBOXES_POSIX/verificador-l" "$CASE_L_POSIX/scripts/check-personal-data.cjs"
+# Submódulo não tem conteúdo no índice; arquivo que virou link é lido
+git -C "$CASE_L_POSIX" update-index --add --cacheinfo "160000,1111111111111111111111111111111111111111,modulo"
+gate "l: submódulo staged passa" "$CASE_L" "git commit -m x" 0
+alvo=$(printf 'SEGREDO' | git -C "$CASE_L_POSIX" hash-object -w --stdin)
+git -C "$CASE_L_POSIX" update-index --cacheinfo "120000,$alvo,rastreado.txt"
+gate "l: arquivo que virou link é conferido" "$CASE_L" "git commit -m x" 2
+git -C "$CASE_L_POSIX" reset -q
 # Linha de argumentos acima do que o Windows aceita: o verificador roda em lotes e acha o proibido
 node -e '
 const fs = require("fs"), d = process.argv[1] + "/muitos"; fs.mkdirSync(d);

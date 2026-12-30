@@ -76,13 +76,15 @@ const NAO_RESOLVE = /[$`{]|^~|\\["\\]/;
 const MAX_FORA_DO_INDICE = 1000;
 // O Windows recusa linha de comando acima de 32 mil caracteres: o verificador roda em lotes.
 const MAX_ARGUMENTOS = 20000;
+// O padrão do Node é 1 MB: arquivo ou relatório do verificador acima disso passava sem conferência.
+const MAX_SAIDA = 256 * 1024 * 1024;
 
 function git(dir, args) {
   try {
     return execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
-      maxBuffer: 256 * 1024 * 1024, // o padrão é 1 MB, e arquivo maior passava sem conferência
+      maxBuffer: MAX_SAIDA,
     }).trim();
   } catch {
     return null;
@@ -149,7 +151,7 @@ function leCommit(args) {
     const a = args[i];
     if (a === "--") { r.caminhos.push(...args.slice(i + 1)); break; }
     if (!a.startsWith("-") || a === "-") r.caminhos.push(a);
-    else if (/^--al?l?$/.test(a)) r.tudo = true; // o git aceita a opção longa abreviada
+    else if (a === "--all") r.tudo = true; // abreviada (`--al`), o git recusa por ambígua
     else if (a.startsWith("--pathspec-from-file")) r.incerto = true;
     else if (LONGA_COM_VALOR.has(a)) i += 1;
     else if (!a.startsWith("--")) {
@@ -161,6 +163,17 @@ function leCommit(args) {
     }
   }
   return r.tudo || r.incerto || r.caminhos.length > 0 ? r : null;
+}
+
+/** Tokens sem o operador de redirecionamento e o destino dele (`2>&1` não tem destino). */
+function semTokensDeRedirecionamento(toks) {
+  const saida = [];
+  for (let i = 0; i < toks.length; i += 1) {
+    const m = toks[i].q ? null : /^(?:\d+|&)?(?:>\||>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(toks[i].v);
+    if (!m) saida.push(toks[i]);
+    else if (m[0] === toks[i].v && !/&(?:\d+|-)$/.test(m[0])) i += 1;
+  }
+  return saida;
 }
 
 /** { sub, args, dirs } do segmento, com todos os `-C` na ordem, ou null se não é git. */
@@ -198,11 +211,11 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       // A leitura do git tira os redirecionamentos (`> /dev/null` não é caminho) e, no bash, a
       // contrabarra (`meu\ arquivo`); o desempacotador de wrapper precisa do segmento cru.
       // Quem tira o redirecionamento não entende `\"` (`-m "x \"a -> b\"" -a`), então com contrabarra
-      // no segmento vale também o que se lê sem tirar nada.
+      // no segmento vale também o que se lê tirando o redirecionamento depois de separar as palavras.
       const textos = [semRedirecionamentos(seg)];
       if (!ehPowerShell && seg.includes("\\") && textos[0] !== seg) textos.push(seg);
       const lidos = textos.map((texto) => {
-        const toksGit = tokensComAspas(texto, { contrabarra: !ehPowerShell });
+        const toksGit = semTokensDeRedirecionamento(tokensComAspas(texto, { contrabarra: !ehPowerShell }));
         return analisaGit(toksGit, posicaoDeComando(toksGit));
       }).filter(Boolean);
       const g = lidos[0];
@@ -306,8 +319,9 @@ function materializa(gitTop, doDisco = null) {
   try {
     // Lista arquivos staged. Com `-z` o nome com acento vem cru; citado, o `git show` não o acha
     // e o arquivo passava sem conferência.
-    const nomes = doDisco ? [...doDisco]
-      : (git(gitTop, ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]) || "").split("\0").filter(Boolean);
+    const staged = doDisco ? "" : git(gitTop, ["diff", "--cached", "--name-only", "--diff-filter=ACMRT", "-z"]);
+    if (staged === null) throw new Error("o git não listou os arquivos do índice");
+    const nomes = doDisco ? [...doDisco] : staged.split("\0").filter(Boolean);
     if (nomes.length === 0) return { pasta, arquivos };
 
     // Em merge, MERGE_HEAD resolve; usado para não reexaminar conteúdo que a
@@ -319,7 +333,11 @@ function materializa(gitTop, doDisco = null) {
       const caminhoTemp = path.join(pasta, nome);
 
       const conteudo = doDisco ? leDoDisco(gitTop, nome) : git(gitTop, ["show", `:${nome}`]);
-      if (conteudo === null) continue;
+      if (conteudo === null) {
+        // Submódulo não tem conteúdo no índice, e no disco null já é "não é arquivo comum".
+        if (doDisco || (git(gitTop, ["ls-files", "-s", "--", `:(top,literal)${nome}`]) || "").startsWith("160000 ")) continue;
+        throw new Error(`o git não leu ${nome} do índice`);
+      }
 
       // Já publicado (idêntico a HEAD ou, em merge, a MERGE_HEAD): não é
       // conteúdo que o autor do commit escreveu, não materializa nem entra
@@ -351,15 +369,22 @@ function materializa(gitTop, doDisco = null) {
   return { pasta, arquivos };
 }
 
-/** Conteúdo do disco, no mesmo formato de `git()`. null para o que não é arquivo comum. */
+/** Conteúdo do disco, no mesmo formato de `git()`. null para o que não é arquivo comum ou já sumiu. */
 function leDoDisco(gitTop, nome) {
-  try {
-    const caminho = path.join(gitTop, nome);
-    return fs.lstatSync(caminho).isFile() ? fs.readFileSync(caminho, "utf8").trim() : null;
-  } catch {
-    return null;
-  }
+  const caminho = path.join(gitTop, nome);
+  const info = fs.lstatSync(caminho, { throwIfNoEntry: false });
+  return info && info.isFile() ? fs.readFileSync(caminho, "utf8").trim() : null;
 }
+
+/**
+ * Exit do verificador. Sem exit (saída acima do limite, processo morto) ele não terminou, e isso
+ * reprova. Interpretador que não existe na máquina continua liberando: não há o que rodar.
+ */
+function exitDe(resultado) {
+  if (resultado.error && resultado.error.code === "ENOENT") return 0;
+  return resultado.status === null ? 127 : resultado.status;
+}
+const erroDe = (resultado) => (resultado.error ? `${resultado.error.message}\n` : "") + (resultado.stderr || "");
 
 /**
  * Chama o verificador (tipo "config" ou "script") com caminhos materializados como argumentos.
@@ -427,9 +452,10 @@ function chamaVerificadorNoLote(verificador, pastaTemp, arquivos, gitTop) {
       stdio: ["ignore", "pipe", "pipe"],
       shell: false,
       env: env,
+      maxBuffer: MAX_SAIDA,
     });
 
-    return { status: resultado.status || 0, stdout: resultado.stdout || "", stderr: resultado.stderr || "" };
+    return { status: exitDe(resultado), stdout: resultado.stdout || "", stderr: erroDe(resultado) };
   } catch (e) {
     return { status: 127, stdout: "", stderr: e.message };
   }
@@ -452,12 +478,13 @@ function chamaConferirPublicacao(verificador, pastaTemp, arquivos) {
         input: conteudo,
         encoding: "utf8",
         stdio: ["pipe", "pipe", "pipe"],
+        maxBuffer: MAX_SAIDA,
       });
 
-      if (resultado.status) {
-        statusGeral = resultado.status;
-        stdoutGeral += resultado.stdout;
-        stderrGeral += resultado.stderr;
+      if (exitDe(resultado)) {
+        statusGeral = exitDe(resultado);
+        stdoutGeral += resultado.stdout || "";
+        stderrGeral += erroDe(resultado);
       }
     } catch (e) {
       statusGeral = 127;
