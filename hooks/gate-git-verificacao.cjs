@@ -454,13 +454,13 @@ const INICIO_HEREDOC = /(?<!<)<<(-?)(?!<)[ \t]*(?:'([^']*)'|"([^"]*)"|\\([A-Za-z
  * heredoc removido (igual ao retorno de antes da rodada 6); `extras` e a
  * lista de comandos extraidos de `$(...)`/crase dentro de corpo NAO citado.
  */
-function removeCorposDeHeredoc(cmd, parenteseSepara) {
+function removeCorposDeHeredoc(cmd, leitura) {
   const linhas = cmd.split("\n");
   const saida = [];
   const extras = [];
   // A aspa aberta numa linha continua na seguinte: o estado da leitura passa de uma para a outra.
-  const temComentario = cmd.includes("#") && cmd.includes("<<");
-  const estado = estadoDeLeitura(parenteseSepara);
+  const temComentario = leitura !== LEITURA_CRUA && cmd.includes("#") && cmd.includes("<<");
+  const estado = estadoDeLeitura(leitura);
 
   let i = 0;
   while (i < linhas.length) {
@@ -471,10 +471,17 @@ function removeCorposDeHeredoc(cmd, parenteseSepara) {
     INICIO_HEREDOC.lastIndex = 0;
     let m;
     const marcadores = [];
-    const comentario = temComentario ? inicioDoComentario(linha, estado) : -1;
+    // Na duvida e comentario, e a linha seguinte e lida como comando: vale tambem a linha lida sozinha,
+    // e o `#` depois de um `$(` ou de uma crase, que em `"$(git log # <<EOF` esta entre aspas.
+    const comentarios = !temComentario ? [] : [
+      inicioDoComentario(linha, estado),
+      inicioDoComentario(linha, estadoDeLeitura(leitura)),
+      comentarioDepoisDeSubstituicao(linha),
+    ].filter((posicao) => posicao !== -1);
+    const comentario = Math.min(...comentarios); // Infinity quando nao ha nenhum
     while ((m = INICIO_HEREDOC.exec(linha)) !== null) {
       // `git log # <<EOF`: marcador em comentario nao abre heredoc, e a linha seguinte e comando.
-      if (comentario !== -1 && m.index > comentario) break;
+      if (m.index > comentario) break;
       const delim = m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4] !== undefined ? m[4] : m[5];
       const citado = m[2] !== undefined || m[3] !== undefined || m[4] !== undefined;
       if (delim) marcadores.push({ delim, dash: m[1] === "-", citado });
@@ -490,13 +497,20 @@ function removeCorposDeHeredoc(cmd, parenteseSepara) {
         corpo.push(linhaCorpo);
       }
       if (!citado && corpo.length) {
-        const [, ...subs] = extraiSubstituicoes(corpo.join("\n"));
+        const [, ...subs] = extraiSubstituicoes(corpo.join("\n"), leitura);
         extras.push(...subs);
       }
     }
   }
   return { cmd: saida.join("\n"), extras };
 }
+
+// Leituras do comando. A crua e a mais antiga: `#` nao e nada, e toda contrabarra no fim da linha a
+// continua. As outras duas entendem comentario e discordam do `#` colado num `)`, que abre comentario
+// em `(x)#c` e e texto em `$(x)#c`.
+const LEITURA_CRUA = "crua";
+const LEITURA_PARENTESE_SEPARA = "separa";
+const LEITURA_PARENTESE_COLA = "cola";
 
 /**
  * Percorre `cmd` como o bash le aspas, contrabarra e comentario, e chama `emite(texto)` com o que
@@ -540,19 +554,26 @@ function percorreSemComentario(cmd, emite, estado, noComentario) {
     else if (c === '"') aspa = '"';
     emite(c);
     // So os separadores do bash: o espaco sem quebra (U+00A0) faz parte da palavra.
-    inicioDePalavra = /[ \t\n;|&(<>]/.test(c) || (c === ")" && estado.parenteseSepara);
-    cifrao = c === "$";
+    inicioDePalavra = /[ \t\n;|&(<>]/.test(c) || (c === ")" && estado.leitura === LEITURA_PARENTESE_SEPARA);
+    cifrao = c === "$" && !cifrao; // `$$` ja e uma variavel: a chave depois dele e texto
   }
   Object.assign(estado, { aspa, inicioDePalavra, cifrao, chaves });
 }
 
 /**
  * Estado inicial de `percorreSemComentario`: `aspa` (null, "'", '"' ou "ansi"), `cifrao` (o caractere
- * anterior foi um `$` sem escape) e `chaves` (quantos `${` abertos). `parenteseSepara` diz se o `#`
- * colado num `)` abre comentario: abre em `(x)#c` e nao abre em `$(x)#c`.
+ * anterior foi um `$` sem escape) e `chaves` (quantos `${` abertos).
  */
-function estadoDeLeitura(parenteseSepara) {
-  return { aspa: null, inicioDePalavra: true, cifrao: false, chaves: 0, parenteseSepara };
+function estadoDeLeitura(leitura) {
+  return { aspa: null, inicioDePalavra: true, cifrao: false, chaves: 0, leitura };
+}
+
+/** Posicao do primeiro `#` em comeco de palavra depois de um `$(` ou de uma crase, ou -1. */
+function comentarioDepoisDeSubstituicao(linha) {
+  const inicio = linha.search(/\$\(|`/);
+  if (inicio === -1) return -1;
+  const achado = linha.slice(inicio).search(/[ \t;|&()<>`]#/);
+  return achado === -1 ? -1 : inicio + achado + 1;
 }
 
 /** Posicao do `#` que abre comentario na linha, ou -1. */
@@ -568,9 +589,9 @@ function inicioDoComentario(linha, estado) {
  * ` --no-verify -m x`). A contrabarra escapada (`\\`) e a que esta num comentario nao continuam
  * nada (#880): a linha de baixo e outro comando. A aspa de um comentario tambem nao abre nada.
  */
-function costuraContinuacao(cmd, parenteseSepara) {
+function costuraContinuacao(cmd, leitura) {
   const partes = [];
-  percorreSemComentario(cmd, (texto) => partes.push(texto), estadoDeLeitura(parenteseSepara));
+  percorreSemComentario(cmd, (texto) => partes.push(texto), estadoDeLeitura(leitura));
   return partes.join("").split(LUGAR_DA_SUBSTITUICAO).join(" ");
 }
 
@@ -584,18 +605,24 @@ const LUGAR_DA_SUBSTITUICAO = String.fromCharCode(1);
  * Devolve [textoSemSubstituicao, ...conteudoDeCadaSubstituicao] — cada
  * elemento e depois segmentado e analisado como os demais.
  */
-function extraiSubstituicoes(cmd) {
+function extraiSubstituicoes(cmd, leitura) {
+  const crua = leitura === LEITURA_CRUA;
   const extras = [];
+  const guarda = (_, dentro) => { extras.push(dentro); return crua ? " " : LUGAR_DA_SUBSTITUICAO; };
   let semSub = cmd;
   // De dentro para fora: `$(echo $(date))` pede duas voltas. O teto segura o texto montado para custar.
-  for (let volta = 0; volta < 10; volta += 1) {
+  for (let volta = 0; volta < (crua ? 1 : 10); volta += 1) {
     const antes = semSub;
-    semSub = semSub.replace(/\$\(\([^()]*\)\)/g, LUGAR_DA_SUBSTITUICAO);
-    semSub = semSub.replace(/\$\(([^()]*)\)/g, (_, dentro) => { extras.push(dentro); return LUGAR_DA_SUBSTITUICAO; });
+    if (!crua) semSub = semSub.replace(/\$\(\(([^()]*)\)\)/g, guarda);
+    semSub = semSub.replace(/\$\(([^()]*)\)/g, guarda);
     if (semSub === antes) break;
   }
-  semSub = semSub.replace(/`([^`]*)`/g, (_, dentro) => { extras.push(dentro); return LUGAR_DA_SUBSTITUICAO; });
-  return [semSub, ...extras];
+  semSub = semSub.replace(/`([^`]*)`/g, guarda);
+  if (crua) return [semSub, ...extras];
+  // Crase dentro de `$(...)` ou de `$((...))` tambem roda.
+  const deCrase = [];
+  for (const extra of extras) for (const m of extra.matchAll(/`([^`]*)`/g)) deCrase.push(m[1]);
+  return [semSub, ...extras, ...deCrase];
 }
 
 /**
@@ -612,19 +639,23 @@ function extraiSubstituicoes(cmd) {
  * segmento fabricado.
  */
 function segmentosDoComando(cmd) {
-  if (!cmd.includes(")#")) return segmentosNumaLeitura(cmd, true);
-  // `)#` abre comentario em `(x)#c` e e texto em `$(x)#c`: sem um parser de verdade, valem as duas.
-  const segs = segmentosNumaLeitura(cmd, true);
-  const outros = segmentosNumaLeitura(cmd, false);
-  const uniao = segs.concat(outros);
-  if (segs._ambigua || outros._ambigua) uniao._ambigua = true;
+  // Leituras somadas, nunca trocadas: a crua nao entende comentario e nao depende de acertar o que o
+  // bash faria, entao um erro nas outras duas so deixa de acrescentar bloqueio.
+  const leituras = [LEITURA_CRUA];
+  if (/[#\\`]|\$\(/.test(cmd)) leituras.push(LEITURA_PARENTESE_SEPARA);
+  if (cmd.includes(")#")) leituras.push(LEITURA_PARENTESE_COLA);
+  const lidas = leituras.map((leitura) => segmentosNumaLeitura(cmd, leitura));
+  const uniao = [].concat(...lidas);
+  if (lidas.some((segs) => segs._ambigua)) uniao._ambigua = true;
   return uniao;
 }
 
-function segmentosNumaLeitura(cmd, parenteseSepara) {
-  const { cmd: semHeredoc, extras } = removeCorposDeHeredoc(cmd, parenteseSepara);
-  // A costura vem depois da extracao: dentro de `"$(...)"` o comentario so aparece com o miolo solto.
-  const partes = extraiSubstituicoes(semHeredoc).map((parte) => costuraContinuacao(parte, parenteseSepara));
+function segmentosNumaLeitura(cmd, leitura) {
+  const { cmd: semHeredoc, extras } = removeCorposDeHeredoc(cmd, leitura);
+  const partes = leitura === LEITURA_CRUA
+    ? extraiSubstituicoes(semHeredoc.replace(/\\\r?\n/g, " "), leitura)
+    // A costura vem depois da extracao: dentro de `"$(...)"` o comentario so aparece com o miolo solto.
+    : extraiSubstituicoes(semHeredoc, leitura).map((parte) => costuraContinuacao(parte, leitura));
   const segs = [];
   let ambigua = false;
 
@@ -641,7 +672,7 @@ function segmentosNumaLeitura(cmd, parenteseSepara) {
   }
 
   for (const extra of extras) {
-    const extrasSegs = segmentosNumaLeitura(extra, parenteseSepara);
+    const extrasSegs = segmentosNumaLeitura(extra, leitura);
     segs.push(...extrasSegs);
     if (extrasSegs._ambigua) ambigua = true;
   }

@@ -227,7 +227,7 @@ gate "# entre aspas nao e comentario"                 2 "$(b 'git commit -m "a #
 gate "# no meio da palavra nao e comentario"          2 "$(b 'git commit -m a#b --no-verify')"
 gate "# escapado nao e comentario"                    2 "$(b 'git commit -m \\# --no-verify')"
 gate "continuacao normal sem flag passa"              0 "$(b $'git commit \\\n  -m x')"
-gate "--no-verify so no comentario passa"             0 "$(b 'git commit -m x # sem --no-verify')"
+gate "--no-verify no comentario segue barrado"         2 "$(b 'git commit -m x # sem --no-verify')"
 gate "heredoc de verdade depois de # entre aspas"     0 "$(b $'cat > "a # b" <<EOF\ngit commit --no-verify\nEOF')"
 
 gate '(revisao de seguranca) `#` colado em $(...) e texto' 2 "$(b 'git commit -m $(date)#1 --no-verify')"
@@ -246,10 +246,17 @@ EOF')"
 gate '(revisao de seguranca) aspa em comentario colado em ) nao esconde a linha seguinte' 2 "$(b '(true)# don'\''t
 git commit --no-verify -m x # it'\''s')"
 gate '(revisao de seguranca) flag depois de substituicao aninhada' 2 "$(b 'git commit -m $(echo $(date)) --no-verify')"
-gate '(revisao de seguranca) comentario depois de $(...) passa' 0 "$(b 'git commit -m $(date) # --no-verify')"
 gate '(revisao de seguranca) comentario depois de aspa de duas linhas passa' 0 "$(b 'echo '\''a
 b'\''
-git commit -m x # --no-verify')"
+git commit -m x # nota')"
+gate '(revisao de seguranca) comentario dentro de $(...) entre aspas nao abre heredoc' 2 "$(b 'echo "$(git log # <<EOF
+git commit --no-verify -m x
+EOF
+)"')"
+gate '(revisao de seguranca) crase dentro de conta roda' 2 "$(b 'echo $((`git commit --no-verify -m x`))')"
+gate '(revisao de seguranca) $$ seguido de chave nao abre ${...}' 2 "$(b 'echo $${ # <<EOF
+git commit --no-verify -m x
+EOF')"
 
 echo
 # Texto grande com muitos subcomandos diferentes: o tempo cresce junto com o texto, nao com o quadrado dele.
