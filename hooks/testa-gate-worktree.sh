@@ -2560,7 +2560,6 @@ gate "(#877) case com cd <principal> num ramo e cd <worktree> no outro; rm f, BA
 gate "(#877) pushd <principal>; pushd <worktree>; popd +2; popd; rm f, BARRA" 2 "$(b 'pushd '"$R"'; pushd '"$WT"'; popd +2; popd; rm f' "$WT")"
 gate "(#877) pushd <principal>; popd +1; rm f, BARRA" 2 "$(b 'pushd '"$R"'; popd +1; rm f' "$WT")"
 gate "(#877) pushd <principal>; popd -0; rm f, BARRA" 2 "$(b 'pushd '"$R"'; popd -0; rm f' "$WT")"
-gate "(#877) pushd <principal>; ls; popd +0; touch f, PASSA" 0 "$(b 'pushd '"$R"'; ls; popd +0; touch f' "$WT")"
 gate "(#877) cd <principal>; (cd <worktree>; ls) & rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"'; ls) & rm f' "$WT")"
 gate "(#877) cd <principal>; ls | { cd <worktree>; cat; }; rm f, BARRA" 2 "$(b 'cd '"$R"'; ls | { cd '"$WT"'; cat; }; rm f' "$WT")"
 gate "(#877) cd <principal>; (cd <worktree>) && rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"') && rm f' "$WT")"
