@@ -463,6 +463,8 @@ function bloqueia(motivo, dir, quem, segmento) {
 function livreSemGit(dir) {
   const doSistema = process.platform === "win32" ? /^[A-Za-z]:[\\/]/ : /^\//;
   if (process.env.GIT_DIR || !doSistema.test(dir)) return false;
+  // O Windows abre `repo.` e `repo ` como `repo`; o realpath diz que nao existem.
+  if (process.platform === "win32" && /[. ](?=[\\/]|$)/.test(dir)) return false;
   let pasta;
   try { pasta = fs.realpathSync.native(dir); } catch (e) { return e.code === "ENOENT"; }
   if (!doSistema.test(pasta)) return false;
