@@ -533,7 +533,8 @@ function main() {
     if (comVariavel >= 0) uteis = uteis.slice(comVariavel + 1);
     // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.
     if (comVariavel >= 0 && uteis.length === 0) return null;
-    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis), extra);
+    const conta = extra ? "extra" : "linha";
+    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis), conta);
     if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
     const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
     // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
@@ -553,24 +554,23 @@ function main() {
     // Sem `-C`, a pasta de dentro da string e a do `--work-tree` sao leituras a mais: a de fora continua valendo.
     if (uteis.length === 0) {
       for (const dir of new Set([fora, daqui, comWorkTree])) {
-        const raiz = dir === null ? null : raizDe(dir, extra || dir !== fora);
+        const raiz = dir === null ? null : raizDe(dir, dir === fora ? conta : "dentro");
         if (raiz) return raiz;
       }
       return null;
     }
     // `cd <pasta que nao existe>; git -C . add -A` roda onde o shell ja estava.
     const ehPasta = daqui !== null && fs.statSync(daqui, { throwIfNoEntry: false })?.isDirectory();
-    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), extra || (ehPasta && daqui !== fora)) ||
-      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), true) : null);
+    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), ehPasta && daqui !== fora ? "dentro" : conta) ||
+      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), "dentro") : null);
   }
-  // Teto a parte para o que e leitura a mais (do segundo git em diante de um `bash -c "..."`, o `cd` de
-  // dentro dele e o `--work-tree`), para nao gastar o da leitura de sempre.
-  const consultados = { extra: 0, linha: 0 };
-  function raizDe(dir, extra) {
+  // Tetos a parte para nao gastar o da leitura de sempre: `extra` e do segundo git em diante de um
+  // `bash -c "..."`; `dentro`, a pasta a mais (o `cd` de dentro dele, o `--work-tree`, o `-C` com variavel).
+  const consultados = { linha: 0, extra: 0, dentro: 0 };
+  function raizDe(dir, conta) {
     if (raizes.has(dir)) return raizes.get(dir);
     // Cada alvo novo chama o git. Com 50 `-C` que nao resolvem o hook passaria do prazo dele, e hook que estoura libera
     // tudo: depois do teto so o diretorio da sessao ainda e consultado, e o gate diz que parou.
-    const conta = extra ? "extra" : "linha";
     if (consultados[conta] >= MAX_ALVOS && dir !== cwdDoEvento) {
       if (!avisouTeto) process.stderr.write(`[gate-staging-total] mais de ${MAX_ALVOS} alvos sem staging a barrar — os seguintes nao foram conferidos.\n`);
       avisouTeto = true;
