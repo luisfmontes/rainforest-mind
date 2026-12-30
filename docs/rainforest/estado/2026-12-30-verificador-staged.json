@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-30-verificador-staged",
+  "titulo": "fluxo/verificador-staged",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "Issue 868 fechada em critério: ler o que a linha do commit ainda vai pôr no índice; um gate e a bateria dele",
+    "data": "2026-12-30"
+  }
+}
