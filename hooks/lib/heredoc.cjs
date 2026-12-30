@@ -863,7 +863,7 @@ function fimDoComando(texto, p, fimDaString, abre, citacoes) {
     const m = citacao.exec(texto);
     if (!m || citacao.lastIndex > fimDaString) return p;
     // O que vem depois da citacao nao tem aspa: a ultima aspa do trecho e a que fecha.
-    if (citacoes) citacoes.push([p, p + m[0].search(/[^'"`]*$/)]);
+    if (citacoes) citacoes.push([p, p + 1 + Math.max(...["'", '"', "`"].map((aspa) => m[0].lastIndexOf(aspa)))]);
     p = citacao.lastIndex;
   }
   return p;
@@ -911,10 +911,13 @@ function mascaraSoGit(trecho, chavesIntactas, restoDoComando) {
     citado = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : Infinity, abre, citacoes);
     for (let c = 0; citacoes && c < citacoes.length; c++) {
       const [a, z] = citacoes[c];
-      const miolo = trecho.slice(a + 1, z - 1);
+      // Aspa escapada (`system("git add \\".\\"")`): a contrabarra faz parte do delimitador.
+      const escapada = trecho[a - 1] === "\\" && trecho[z - 2] === "\\" ? 1 : 0;
+      if (escapada) chars[a - 1] = " ";
+      const miolo = trecho.slice(a + 1, z - 1 - escapada);
       // Palavra simples aparece como o shell a entrega (`git add '.'`); o resto vira `_`. A aspa de
       // abertura vira espaco para nao colar na opcao: `-am'fix'` continua com o `-am` visivel.
-      const texto = /^[\w./:*-]+$/.test(miolo) ? " " + miolo + " " : " " + "_".repeat(z - a - 1);
+      const texto = /^[\w./:*-]+$/.test(miolo) ? " " + miolo + " ".repeat(1 + escapada) : " " + "_".repeat(z - a - 1);
       const depois = semChaves(trecho.slice(z, c + 1 < citacoes.length ? citacoes[c + 1][0] : citado));
       for (let k = 0; k < texto.length; k++) chars[a + k] = texto[k];
       for (let k = 0; k < depois.length; k++) chars[z + k] = depois[k];

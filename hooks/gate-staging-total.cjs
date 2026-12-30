@@ -266,31 +266,40 @@ function semChaveDeArgumento(texto) {
   let palavra = "";
   let chaves = [];
   let lugarDeComando = true;
+  let faltaONome = false;
   let aspa = null;
   const fecha = (separador) => {
     if (palavra !== "") {
       const agrupa = lugarDeComando && (palavra === "{" || palavra === "}");
       if (!agrupa) for (const k of chaves) saida[k] = "_";
-      lugarDeComando = lugarDeComando && ANTES_DE_COMANDO.has(palavra);
+      // `function f {` e `coproc f {`: o grupo vem depois do nome.
+      const nomeia = lugarDeComando && (palavra === "function" || palavra === "coproc");
+      lugarDeComando = nomeia || faltaONome || (lugarDeComando && ANTES_DE_COMANDO.has(palavra));
+      faltaONome = nomeia;
     }
-    if (separador) lugarDeComando = true;
+    if (separador) { lugarDeComando = true; faltaONome = false; }
     palavra = "";
     chaves = [];
   };
   for (let i = 0; i < texto.length; i += 1) {
     const c = texto[i];
     if (aspa) {
-      if (c === "\\" && aspa === '"') i += 1;
-      else if (c === aspa) aspa = null;
+      if (c === "\\" && aspa !== "'") i += 1;
+      else if (c === aspa[aspa.length - 1]) aspa = null;
       continue;
     }
     if (c === "\\") { if (texto[i + 1] !== "\n") palavra += "\\"; i += 1; continue; }
-    if (c === "'" || c === '"') { aspa = c; palavra += c; continue; }
+    // Em comentario a aspa nao abre nada (`# don't`), e em `$'...'` a contrabarra escapa a aspa.
+    if (c === "#" && palavra === "") {
+      while (i + 1 < texto.length && texto[i + 1] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "'" || c === '"') { aspa = c === "'" && texto[i - 1] === "$" ? "$'" : c; palavra += c; continue; }
     if (/[;|&()\n]/.test(c)) { fecha(true); continue; }
     if (/\s/.test(c)) { fecha(false); continue; }
     if (c === "{" || c === "}") chaves.push(i);
     // So importa se a palavra e uma das reservadas: guardar a palavra inteira nao serve para nada.
-    if (palavra.length < 8) palavra += c;
+    if (palavra.length < 9) palavra += c;
   }
   fecha(true);
   return saida.join("");

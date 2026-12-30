@@ -1168,6 +1168,13 @@ gate '855-ctl3 mensagem que cita -a em script passa' 0 "$(b "$(hd 'python - <<'"
 gate '855-ctl4 chave em argumento sem staging em massa passa' 0 "$(b "$(hd 'git add {x} a.txt')")"
 gate '855-ctl5 chave no argumento de outro comando passa' 0 "$(b "$(hd 'git add a.txt; echo {x} -A')")"
 gate '855-ctl6 -a de outra string do script passa' 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system('"'"'git commit -m "fix"'"'"'); print("-a")' 'PY')")"
+gate '855-b1 -a depois da mensagem com aspa escapada em script barra' 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system("git commit -m \"fix\" -a")' 'PY')")"
+gate '855-b2 ponto com aspa escapada em script barra' 2 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system("git add \".\"")' 'PY')")"
+gate '855-b3 aspa em comentario nao esconde a chave de argumento' 2 "$(b "$(hd '# don'"'"'t' 'git add {x} -A')")"
+gate '855-b4 aspa escapada em $'"'"'...'"'"' nao esconde a chave de argumento' 2 "$(b "$(hd 'echo $'"'"'\'"'"''"'"'; git add {x} -A')")"
+gate '855-b5 chave de argumento dentro de function f barra' 2 "$(b "$(hd 'function f { git add {x} -A; }; f')")"
+gate '855-ctl7 mensagem com aspa escapada que cita -a passa' 0 "$(b "$(hd 'python - <<'"'"'PY'"'"'' 'import os' 'os.system("git commit -m \"use -a aqui\" -- a.txt")' 'PY')")"
+gate '855-ctl8 chave em comentario passa' 0 "$(b "$(hd '# don'"'"'t {x} -A' 'git add a.txt')")"
 
 echo
 echo "== resultado: $ok ok, $falhou falha(s) =="

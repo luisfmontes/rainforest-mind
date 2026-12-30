@@ -205,6 +205,14 @@ try {
   caso("855-ctl4 chave em argumento sem staging em massa passa", 0, ["git add {x} a.txt"], repo, dados);
   caso("855-ctl5 chave no argumento de outro comando passa", 0, ["git add a.txt; echo {x} -A"], repo, dados);
   caso("855-ctl6 -a de outra string do script passa", 0, ["python - <<'PY'","import os","os.system('git commit -m \"fix\"'); print(\"-a\")","PY"], repo, dados);
+  caso("855-b1 -a depois da mensagem com aspa escapada em script barra", 2, ["python - <<'PY'","import os","os.system(\"git commit -m \\\"fix\\\" -a\")","PY"], repo, dados);
+  caso("855-b2 ponto com aspa escapada em script barra", 2, ["python - <<'PY'","import os","os.system(\"git add \\\".\\\"\")","PY"], repo, dados);
+  caso("855-b3 aspa em comentario nao esconde a chave de argumento", 2, ["# don't","git add {x} -A"], repo, dados);
+  caso("855-b4 aspa escapada em $'...' nao esconde a chave de argumento", 2, ["echo $'\\''; git add {x} -A"], repo, dados);
+  caso("855-b5 chave de argumento dentro de function f barra", 2, ["function f { git add {x} -A; }; f"], repo, dados);
+  caso("855-ctl7 mensagem com aspa escapada que cita -a passa", 0, ["python - <<'PY'","import os","os.system(\"git commit -m \\\"use -a aqui\\\" -- a.txt\")","PY"], repo, dados);
+  caso("855-ctl8 chave em comentario passa", 0, ["# don't {x} -A","git add a.txt"], repo, dados);
+  caso("855-ctl9 function com add de um arquivo passa", 0, ["function f { git add {x} a.txt; }; f"], repo, dados);
   // Custo da leitura: oito vezes mais texto pode levar umas oito vezes mais tempo, nao sessenta e quatro.
   const tempoDe = (trecho, n) => {
     const corpo = py(trecho.repeat(n)).join('\n');
@@ -226,6 +234,10 @@ try {
   custo('846-d3 custo de git em linhas comentadas cresce em linha reta', "#'git'\n", 1000);
   custo('846-d4 custo de chave e comentario na mesma linha cresce em linha reta', "'git',a:1 #", 1000);
   custo('855-d1 custo de muitos comandos com citacao cresce em linha reta', "os.system('git commit -m \"fix\" -x')\n", 1000);
+  const longa = (n) => "os.system('git commit -m \"" + 'a'.repeat(n) + "\"')";
+  const razaoLonga = tempoDe(longa(8 * 12000), 1) / Math.max(tempoDe(longa(12000), 1), 1);
+  if (razaoLonga < 24) { ok++; console.log('ok   855-d2 custo de uma citacao longa cresce em linha reta'); }
+  else { falha++; console.log(`FALHA 855-d2 custo de uma citacao longa: 8x mais texto levou ${razaoLonga.toFixed(0)}x mais tempo`); }
   custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
