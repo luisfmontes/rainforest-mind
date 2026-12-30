@@ -10,6 +10,16 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.5 — 2026-12-30
+
+Dois gates leem o comando como o bash lê.
+
+- **`gh` dentro de script é achado depois de um `cd` em subshell.** Em `(cd outra && ls); bash x.sh`, o gate do subagente procurava o script na pasta do subshell, não achava e liberava. Agora procura em todas as pastas em que aquele trecho pode rodar.
+- **Contrabarra em comentário não junta mais as linhas.** Em `git log # nota \` seguido de `git commit --no-verify`, o gate do git lia uma linha só e não via a flag. O mesmo vale para a contrabarra escapada (`\\`). A leitura antiga continua valendo ao lado da nova.
+- **Flag colada em redirecionamento é vista.** `git commit -n>/dev/null` e `git commit --no-verify>log` passavam.
+- **Texto longo não trava o gate do git.** Um comando com muitos `env` levava tempo quadrático.
+- **Duas baterias deixam de depender do relógio e da carga da máquina.** `conferir-comparacao` mede com relógio monotônico, e o corte de tempo de `testa-observar` não reprova mais em máquina ocupada.
+
 ## 2.49.4 — 2026-12-30
 
 O verificador do commit lê o que a própria linha vai commitar.
