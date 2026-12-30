@@ -553,17 +553,18 @@ function main() {
     // Sem `-C`, a pasta de dentro da string e a do `--work-tree` sao leituras a mais: a de fora continua valendo.
     if (uteis.length === 0) {
       for (const dir of new Set([fora, daqui, comWorkTree])) {
-        const raiz = dir === null ? null : raizDe(dir, extra);
+        const raiz = dir === null ? null : raizDe(dir, extra || dir !== fora);
         if (raiz) return raiz;
       }
       return null;
     }
     // `cd <pasta que nao existe>; git -C . add -A` roda onde o shell ja estava.
     const ehPasta = daqui !== null && fs.statSync(daqui, { throwIfNoEntry: false })?.isDirectory();
-    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), extra) ||
-      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), extra) : null);
+    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), extra || (ehPasta && daqui !== fora)) ||
+      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), true) : null);
   }
-  // Do segundo git em diante de um `bash -c "..."` o teto e outro, para nao gastar o dos git da linha.
+  // Teto a parte para o que e leitura a mais (do segundo git em diante de um `bash -c "..."`, o `cd` de
+  // dentro dele e o `--work-tree`), para nao gastar o da leitura de sempre.
   const consultados = { extra: 0, linha: 0 };
   function raizDe(dir, extra) {
     if (raizes.has(dir)) return raizes.get(dir);

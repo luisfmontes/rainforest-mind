@@ -214,6 +214,9 @@ try {
   caso("860-b4 -C com variável seguido de -C relativo barra", 2, [`X=${principal}; git -C "$X" -C . add -A`], repo, dados);
   caso("860-b10 cd para o worktree e -C com variável seguido de -C relativo barra", 2, [`X=${principal}; cd ${wt} && git -C "$X" -C . add -A`], repo, dados);
   caso("860-b11 git do principal num segundo bash -c, depois de dez alvos no primeiro, barra", 2, [`bash -c "${Array.from({ length: 10 }, (_, i) => `git -C /n${i} add -A`).join("; ")}"; bash -c "git -C ${principal} add -A"`], wt, dados);
+  const pastas = Array.from({ length: 12 }, (_, i) => { const d = path.join(tmp, "p" + i); fs.mkdirSync(d); return d.split(path.sep).join("/"); });
+  caso("860-b12 git do principal depois de doze bash -c com cd barra", 2, [pastas.map((d) => `bash -c "cd ${d} && git add -A"`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
+  caso("860-b13 git do principal depois de doze --work-tree barra", 2, [pastas.map((d) => `git --work-tree=${d} add -A`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
   caso("860-b5 eval depois de -C relativo e cd para o principal barra", 2, [`cd ${wt} && git -C . status && cd ${principal} && eval "$X"`], repo, dados);
   caso("860-b8 source dentro de bash -c depois do cd para o principal barra", 2, [`cd ${wt} && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
   caso("860-b9 source depois de -C relativo e de cd dentro de bash -c barra", 2, [`cd ${wt} && git -C . status && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
