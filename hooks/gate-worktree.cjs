@@ -64,7 +64,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, rastreadorDePastas, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -1563,6 +1563,8 @@ function principalDoWorktree(cwd) {
  */
 function segmentosDaRede(texto, ehPowerShell) {
   const segs = [];
+  // O separador que fechou cada segmento (#877): `e` (`&&`), `ou` (`||`), `|`, `&` ou `;`.
+  segs.fins = [];
   let atual = "";
   let aspa = null;
   for (let i = 0; i < texto.length; i += 1) {
@@ -1578,13 +1580,17 @@ function segmentosDaRede(texto, ehPowerShell) {
     if (c === ";" || c === "|" || c === "&" || c === "\n" || c === "\r") {
       // `2>&1`, `>&2`, `&>`: e redirecionamento, nao separador.
       if (c === "&" && (/[<>]$/.test(atual) || texto[i + 1] === ">")) { atual += c; continue; }
-      if (atual.trim()) segs.push(atual);
+      if (atual.trim()) {
+        segs.push(atual);
+        const dobrado = texto[i + 1] === c;
+        segs.fins.push(c === "&" && dobrado ? "e" : c === "|" && dobrado ? "ou" : c === "\n" || c === "\r" ? ";" : c);
+      }
       atual = "";
       continue;
     }
     atual += c;
   }
-  if (atual.trim()) segs.push(atual);
+  if (atual.trim()) { segs.push(atual); segs.fins.push(";"); }
   return segs;
 }
 
@@ -2125,6 +2131,26 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
     return citado ? alvo(`A linha cita caminho que cai no checkout principal: ${citado}`) : [];
   }
 
+  // A pasta do principal em que este segmento pode escrever (#877), ou null. Numa pasta incerta
+  // (`false` no rastro) so conta escrita conhecida: `cd "$WT" && npm test` segue livre.
+  const pastaPossivelNoPrincipal = (seg, toks, pastas, ehLeitura) => {
+    if (pastas.size === 0) return null;
+    let relativos = null;
+    const escritos = () => {
+      if (relativos) return relativos;
+      const nomes = destinosDeRedirecionamento(seg, ehPowerShell).filter((d) => !ehDescarteDeSaida(d, ehPowerShell));
+      if (!ehLeitura && ehPowerShell) alvosDeCmdlet(toks, posicaoDeComando(toks), cwd, (_, nome) => { if (nome) nomes.push(nome); });
+      else if (!ehLeitura) nomes.push(...alvosDeEscritor(toks).map((a) => a.alvo));
+      relativos = nomes.filter((n) => n && !/^~/.test(n) && !path.isAbsolute(normalizarMsys(n)));
+      return relativos;
+    };
+    for (const [pasta, certa] of pastas) {
+      if (certa && !ehLeitura && protegido(pasta, pasta)) return pasta;
+      if (escritos().some((n) => protegido(path.resolve(pasta, n), pasta))) return pasta;
+    }
+    return null;
+  };
+
   const segmentos = segmentosDaRede(comando, ehPowerShell);
   // Config do git ou do pager mexida em qualquer segmento da linha (revisao de seguranca).
   const configGitNaLinha = /(^|[\s;&|(])(export\s+)?(GIT_\w*|\w*PAGER)=|\$env:(GIT_|\w*PAGER)|\bgit\b[^;&|]*\sconfig\b/i.test(comando);
@@ -2133,12 +2159,23 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
   // leitura alimenta quem escreve, entao os caminhos dele tambem contam.
   const pipelineComEscritor = temForaDeAspas(comando, "|") && leitura.some((l) => !l);
   const estado = { atual: cwd, incerto: false, pilhaPushd: [], lerCasa: !semCasa };
+  const rastro = rastreadorDePastas(segmentos, segmentos.fins, estado, ehPowerShell);
   let fimDoSegmento = 0;
   for (let i = 0; i < segmentos.length; i += 1) {
+    if (i > 0) rastro.depois(i - 1);
     const seg = segmentos[i];
+    rastro.antes(i);
     const mov = resolverMovedor(seg, estado, ehPowerShell);
+    rastro.move(i);
+    if (rastro.demais()) return alvo("A linha muda de diretorio vezes demais para o gate saber onde o shell esta.");
     const base = mov.cwd;
     const toks = tokensComAspas(seg);
+    // `env -C` roda o comando noutra pasta: ali so vale a leitura de `resolverMovedor`.
+    if (!mov.soMovedor && mov.cwd === estado.atual) {
+      const onde = pastaPossivelNoPrincipal(seg, toks, rastro.pastas(), Boolean(leitura[i]) && !pipelineComEscritor);
+      if (onde) return alvo(`Se um \`cd\` da linha falhar ou nao sair do lugar, isto roda no checkout principal (${onde}): ${seg.trim()}\n` +
+        "Saida: ligue o `cd` ao comando com `&&` e escreva o caminho literal do worktree.");
+    }
     // O segmento e um trecho contiguo do comando; o mesmo trecho em `semHeredoc` tira o corpo de heredoc.
     const ini = comando.indexOf(seg, fimDoSegmento);
     if (ini >= 0) fimDoSegmento = ini + seg.length;

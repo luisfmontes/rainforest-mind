@@ -978,6 +978,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   const exp = expandeChavesDeComandoNoSegmento(segCru, ehPowerShell);
   const seg = exp ? exp.texto : segCru;
   const MOV = ehPowerShell ? MOVEDORES_POWERSHELL : MOVEDORES_BASH;
+  // O movimento lido neste segmento, para `rastreadorDePastas` (#877).
+  estado.movimento = null;
   // `command cd X`, `builtin cd X`, `\cd X` (P5): o comando de verdade que
   // MUDA o cwd do shell continua sendo `cd`/`pushd`/`popd` — so casa contra
   // o segmento NORMALIZADO (prefixo sintatico removido, barra do nome
@@ -1048,6 +1050,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   const pd = segMovedor.match(PUSHD) || segMovedor.match(PUSH_LOCATION);
   if (pd) {
     const destino = pd[1] || pd[2] || pd[3];
+    estado.movimento = { tipo: "pushd", destino, semAspas: pd[3], literal: pd[2] !== undefined };
     estado.pilhaPushd.push(estado.atual);
     if (estado.diarioPilha) estado.diarioPilha.push(null);
     if (destinoComBarraNoFim(destino, pd[3], ehPowerShell || estado.daFerramentaPowerShell === true)) estado.incerto = true;
@@ -1072,6 +1075,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // significa que o destino de verdade depende de um estado de shell que
   // este parser nao enxerga — INCERTO, nunca "supõe que nada mudou".
   if (POPD.test(segMovedor) || POP_LOCATION.test(segMovedor)) {
+    estado.movimento = { tipo: "popd" };
     if (estado.pilhaPushd.length) {
       estado.atual = estado.pilhaPushd.pop();
       if (estado.diarioPilha) estado.diarioPilha.push(estado.atual);
@@ -1085,6 +1089,7 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   const cd = segMovedor.match(CD) || segMovedor.match(SET_LOCATION);
   if (cd) {
     const destino = cd[1] || cd[2] || cd[3];
+    estado.movimento = { tipo: "cd", destino, semAspas: cd[3], literal: cd[2] !== undefined };
     // `cd -`, `cd ~`, `$VAR`, `$(...)`: não dá para resolver aqui sem executar.
     //
     // O `~` só é expansão de home no COMEÇO (`~`, `~/x`, `~fulano/x`). Até
@@ -1381,7 +1386,112 @@ function toplevelConfinado(dir) {
 
 // Exports também as constantes para que alvosBash e alvosBashEscrita as importem,
 // evitando duplicação de regex.
+const MAX_PASTAS = 16;
+const VOLTA_AO_ANTERIOR = /^(?:-|\$OLDPWD|\$\{OLDPWD\})$/;
+const PASTA_ATUAL = /^(?:\$PWD|\$\{PWD\})(?=[\\/]|$)/;
+
+/**
+ * Pastas em que o shell pode estar em cada segmento (#877). `resolverMovedor` supõe que o `cd` deu
+ * certo; quando ele falha, o shell fica onde estava. Cada pasta vai com `true` (o shell pode mesmo
+ * estar nela) ou `false` (só um `cd` de destino desconhecido passou por ela: `cd $SUB` pode ter
+ * ficado, entrado numa subpasta ou ido para longe).
+ *
+ * Quem chama usa `antes(k)`, `resolverMovedor`, `move(k)`, julga o segmento, e `depois(k)`.
+ */
+function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
+  let aqui = new Map([[path.resolve(estado.atual), true]]);
+  let anterior = null; // para onde `cd -` volta
+  let seFalhou = null; // onde o shell está se o `cd` de uma lista `&&` falhou: vale no fim dela
+  let pilha = null;
+  const grupos = [];
+  let lista = null;
+  const foto = () => ({ aqui, anterior, seFalhou, pilha });
+  const volta = (f) => { ({ aqui, anterior, seFalhou, pilha } = f); };
+  const une = (a, b) => {
+    const u = new Map(a);
+    for (const [pasta, certa] of b || []) u.set(pasta, certa || u.get(pasta) === true);
+    return u;
+  };
+  const existe = (pasta) => { try { return fs.statSync(pasta).isDirectory(); } catch { return false; } };
+  const emPipe = (k) => !ehPowerShell && (fins[k] === "|" || (k > 0 && fins[k - 1] === "|"));
+
+  const novasPastas = ({ destino, semAspas, literal }) => {
+    if (!literal && VOLTA_AO_ANTERIOR.test(destino)) return anterior ? { vai: anterior, fica: null } : null;
+    let relativo = destino;
+    if (!literal && PASTA_ATUAL.test(destino)) relativo = "." + destino.replace(PASTA_ATUAL, "");
+    else relativo = destinoNaCasa(destino, semAspas, estado, ehPowerShell) || destino;
+    if (/[$`]/.test(relativo) || /^[~-]/.test(relativo)) return null;
+    const vai = new Map(), fica = new Map();
+    for (const [pasta, certa] of aqui) {
+      const alvo = path.resolve(pasta, normalizarMsys(relativo));
+      // Alvo que não existe não vira candidato: `resolverMovedor` já o segue.
+      if (existe(alvo)) vai.set(alvo, certa || vai.get(alvo) === true || path.isAbsolute(normalizarMsys(relativo)));
+      else fica.set(pasta, certa);
+    }
+    return { vai, fica };
+  };
+
+  return {
+    antes(k) {
+      if (!lista) lista = foto();
+      if (ehPowerShell) return;
+      for (const c of parentesesDe(segmentos[k])) if (c === "(") grupos.push(foto());
+    },
+    move(k) {
+      const mov = estado.movimento;
+      if (!mov || emPipe(k)) return;
+      if (mov.tipo === "popd") {
+        const topo = pilha;
+        anterior = aqui;
+        aqui = topo ? topo.pastas : new Map([...aqui.keys()].map((x) => [x, false]));
+        pilha = topo ? topo.resto : null;
+        return;
+      }
+      const novas = novasPastas(mov);
+      if (mov.tipo === "pushd") pilha = { pastas: aqui, resto: pilha };
+      const saiuDe = aqui;
+      if (!novas) {
+        aqui = new Map([...aqui.keys()].map((x) => [x, false]));
+        anterior = saiuDe;
+        return;
+      }
+      const falhou = novas.fica && novas.fica.size ? novas.fica : null;
+      aqui = novas.vai;
+      anterior = falhou && anterior ? une(saiuDe, anterior) : saiuDe;
+      if (!falhou) return;
+      if (fins[k] === "e") seFalhou = une(falhou, seFalhou);
+      else aqui = une(aqui, falhou);
+    },
+    pastas: () => aqui,
+    demais: () => aqui.size > MAX_PASTAS,
+    depois(k) {
+      if (!ehPowerShell) for (const c of parentesesDe(segmentos[k])) if (c === ")" && grupos.length) volta(grupos.pop());
+      if (fins[k] === "e") return;
+      if (seFalhou) { aqui = une(aqui, seFalhou); seFalhou = null; }
+      if (fins[k] === "|" || fins[k] === "ou") return;
+      // `a && cd X &`: a lista inteira roda em segundo plano, e o `cd` não vale para o shell.
+      if (fins[k] === "&" && !ehPowerShell) volta(lista);
+      lista = null;
+    },
+  };
+}
+
+/** Os `(` e `)` do segmento fora de aspas e sem escape, na ordem. */
+function parentesesDe(seg) {
+  const achados = [];
+  let aspa = null;
+  for (let i = 0; i < seg.length; i += 1) {
+    const c = seg[i];
+    if (c === "\\" && aspa !== "'") { i += 1; continue; }
+    if (aspa) { if (c === aspa) aspa = null; continue; }
+    if (c === "'" || c === '"') aspa = c;
+    else if (c === "(" || c === ")") achados.push(c);
+  }
+  return achados;
+}
+
 module.exports = {
+  rastreadorDePastas,
   resolverCwdEfetivo,
   cwdPorSegmento,
   pipeDeNoclobber,
