@@ -1,0 +1,20 @@
+{
+  "slug": "2026-12-30-leitura-de-comando",
+  "titulo": "fluxo/leitura-de-comando",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "conserto de leitura de comando em dois gates (#878, #880), sem decisao de design",
+    "data": "2026-12-30"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a9be63f0af8003aeb",
+        "veredito": "ok",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-a9be63f0af8003aeb.jsonl"
+      }
+    ]
+  }
+}

@@ -213,6 +213,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { caminhoExecutavel } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
+const { posicaoDeComando } = require("./lib/tokens-comando.cjs");
 
 // Flags globais do git que consomem o token seguinte (`git -C <dir> commit`).
 const FLAG_COM_VALOR = new Set([
@@ -453,10 +454,13 @@ const INICIO_HEREDOC = /(?<!<)<<(-?)(?!<)[ \t]*(?:'([^']*)'|"([^"]*)"|\\([A-Za-z
  * heredoc removido (igual ao retorno de antes da rodada 6); `extras` e a
  * lista de comandos extraidos de `$(...)`/crase dentro de corpo NAO citado.
  */
-function removeCorposDeHeredoc(cmd) {
+function removeCorposDeHeredoc(cmd, leitura) {
   const linhas = cmd.split("\n");
   const saida = [];
   const extras = [];
+  // A aspa aberta numa linha continua na seguinte: o estado da leitura passa de uma para a outra.
+  const temComentario = leitura !== LEITURA_CRUA && cmd.includes("#") && cmd.includes("<<");
+  const estado = estadoDeLeitura(leitura);
 
   let i = 0;
   while (i < linhas.length) {
@@ -467,7 +471,17 @@ function removeCorposDeHeredoc(cmd) {
     INICIO_HEREDOC.lastIndex = 0;
     let m;
     const marcadores = [];
+    // Na duvida e comentario, e a linha seguinte e lida como comando: vale tambem a linha lida sozinha,
+    // e o `#` depois de um `$(` ou de uma crase, que em `"$(git log # <<EOF` esta entre aspas.
+    const comentarios = !temComentario ? [] : [
+      inicioDoComentario(linha, estado),
+      inicioDoComentario(linha, estadoDeLeitura(leitura)),
+      comentarioDepoisDeSubstituicao(linha),
+    ].filter((posicao) => posicao !== -1);
+    const comentario = Math.min(...comentarios); // Infinity quando nao ha nenhum
     while ((m = INICIO_HEREDOC.exec(linha)) !== null) {
+      // `git log # <<EOF`: marcador em comentario nao abre heredoc, e a linha seguinte e comando.
+      if (m.index > comentario) break;
       const delim = m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4] !== undefined ? m[4] : m[5];
       const citado = m[2] !== undefined || m[3] !== undefined || m[4] !== undefined;
       if (delim) marcadores.push({ delim, dash: m[1] === "-", citado });
@@ -483,7 +497,7 @@ function removeCorposDeHeredoc(cmd) {
         corpo.push(linhaCorpo);
       }
       if (!citado && corpo.length) {
-        const [, ...subs] = extraiSubstituicoes(corpo.join("\n"));
+        const [, ...subs] = extraiSubstituicoes(corpo.join("\n"), leitura);
         extras.push(...subs);
       }
     }
@@ -491,26 +505,126 @@ function removeCorposDeHeredoc(cmd) {
   return { cmd: saida.join("\n"), extras };
 }
 
+// Leituras do comando. A crua e a mais antiga: `#` nao e nada, e toda contrabarra no fim da linha a
+// continua. As outras duas entendem comentario e discordam do `#` colado num `)`, que abre comentario
+// em `(x)#c` e e texto em `$(x)#c`.
+const LEITURA_CRUA = "crua";
+const LEITURA_PARENTESE_SEPARA = "separa";
+const LEITURA_PARENTESE_COLA = "cola";
+const CRLF_CONTINUA = process.platform === "win32";
+
 /**
- * Costura de volta linha continuada (`\` + quebra de linha): sem isso, a
- * quebra de linha vira separador de segmento e a flag fica orfa de comando
- * no segmento seguinte (`git commit \` + quebra + ` --no-verify -m x`).
+ * Percorre `cmd` como o bash le aspas, contrabarra e comentario, e chama `emite(texto)` com o que
+ * sobra sem comentario e sem a quebra de linha continuada. `#` so abre comentario fora de aspas e
+ * no comeco da palavra, e nunca dentro de `${...}`. Se `noComentario` vier, recebe a posicao de cada
+ * `#` que abre comentario. `estado` guarda a leitura para continuar no texto seguinte.
  */
-function costuraContinuacao(cmd) {
-  return cmd.replace(/\\\r?\n/g, " ");
+function percorreSemComentario(cmd, emite, estado, noComentario) {
+  let { aspa, inicioDePalavra, cifrao, chaves } = estado;
+  for (let i = 0; i < cmd.length; i += 1) {
+    const c = cmd[i];
+    if (aspa === "'") {
+      if (c === "'") aspa = null;
+      emite(c);
+      continue;
+    }
+    if (c === "\\") {
+      // CRLF so continua a linha no Git Bash; no Linux a contrabarra escapa o CR e a linha acaba.
+      const quebra = cmd[i + 1] === "\n" ? 1 : CRLF_CONTINUA && cmd[i + 1] === "\r" && cmd[i + 2] === "\n" ? 2 : 0;
+      if (quebra > 0 && aspa !== "ansi") { i += quebra; continue; }
+      emite(cmd.slice(i, i + 2));
+      i += 1;
+      inicioDePalavra = false;
+      cifrao = false;
+      continue;
+    }
+    if (aspa !== null) {
+      if (c === (aspa === "ansi" ? "'" : '"')) aspa = null;
+      emite(c);
+      continue;
+    }
+    if (c === "#" && inicioDePalavra && chaves === 0) {
+      if (noComentario) noComentario(i);
+      const fim = cmd.indexOf("\n", i);
+      if (fim === -1) break;
+      i = fim - 1;
+      continue;
+    }
+    if (c === "{" && cifrao) chaves += 1;
+    else if (c === "}" && chaves > 0) chaves -= 1;
+    if (c === "'") aspa = cifrao ? "ansi" : "'";
+    else if (c === '"') aspa = '"';
+    emite(c);
+    // So os separadores do bash: o espaco sem quebra (U+00A0) faz parte da palavra.
+    inicioDePalavra = /[ \t\n;|&(<>]/.test(c) || (c === ")" && estado.leitura === LEITURA_PARENTESE_SEPARA);
+    cifrao = c === "$" && !cifrao; // `$$` ja e uma variavel: a chave depois dele e texto
+  }
+  Object.assign(estado, { aspa, inicioDePalavra, cifrao, chaves });
 }
 
 /**
- * Extrai o conteudo de `$(...)` (nao aninhado, suficiente para o escopo
- * deste gate) e de `` `...` ``, removendo o delimitador do texto original.
+ * Estado inicial de `percorreSemComentario`: `aspa` (null, "'", '"' ou "ansi"), `cifrao` (o caractere
+ * anterior foi um `$` sem escape) e `chaves` (quantos `${` abertos).
+ */
+function estadoDeLeitura(leitura) {
+  return { aspa: null, inicioDePalavra: true, cifrao: false, chaves: 0, leitura };
+}
+
+/** Posicao do primeiro `#` em comeco de palavra depois de um `$(` ou de uma crase, ou -1. */
+function comentarioDepoisDeSubstituicao(linha) {
+  const inicio = linha.search(/\$\(|`/);
+  if (inicio === -1) return -1;
+  const achado = linha.slice(inicio).search(/[ \t;|&()<>`]#/);
+  return achado === -1 ? -1 : inicio + achado + 1;
+}
+
+/** Posicao do `#` que abre comentario na linha, ou -1. */
+function inicioDoComentario(linha, estado) {
+  let posicao = -1;
+  percorreSemComentario(linha + "\n", () => {}, estado, (i) => { posicao = i; });
+  return posicao;
+}
+
+/**
+ * Tira os comentarios e costura de volta a linha continuada (`\` + quebra de linha), como o bash:
+ * sem costurar, a flag fica orfa de comando no segmento seguinte (`git commit \` + quebra +
+ * ` --no-verify -m x`). A contrabarra escapada (`\\`) e a que esta num comentario nao continuam
+ * nada (#880): a linha de baixo e outro comando. A aspa de um comentario tambem nao abre nada.
+ */
+function costuraContinuacao(cmd, leitura) {
+  const partes = [];
+  percorreSemComentario(cmd, (texto) => partes.push(texto), estadoDeLeitura(leitura));
+  return partes.join("").split(LUGAR_DA_SUBSTITUICAO).join(" ");
+}
+
+// Fica no lugar do `$(...)` ate os comentarios sairem: com um espaco ali, o `#1` de `$(date)#1`
+// passaria por comentario e levaria junto a flag que vem depois.
+const LUGAR_DA_SUBSTITUICAO = String.fromCharCode(1);
+
+/**
+ * Extrai o conteudo de `$(...)` (ate 10 niveis; o que tem parentese solto no miolo, como
+ * `$(case x in x) ...)`, fica de fora) e de `` `...` ``, removendo o delimitador do texto original.
  * Devolve [textoSemSubstituicao, ...conteudoDeCadaSubstituicao] — cada
  * elemento e depois segmentado e analisado como os demais.
  */
-function extraiSubstituicoes(cmd) {
+function extraiSubstituicoes(cmd, leitura) {
+  const crua = leitura === LEITURA_CRUA;
   const extras = [];
-  let semSub = cmd.replace(/\$\(([^()]*)\)/g, (_, dentro) => { extras.push(dentro); return " "; });
-  semSub = semSub.replace(/`([^`]*)`/g, (_, dentro) => { extras.push(dentro); return " "; });
-  return [semSub, ...extras];
+  const guarda = (_, dentro) => { extras.push(dentro); return crua ? " " : LUGAR_DA_SUBSTITUICAO; };
+  let semSub = cmd;
+  // De dentro para fora: `$(echo $(date))` pede duas voltas. O teto segura o texto montado para custar.
+  for (let volta = 0; volta < (crua ? 1 : 10); volta += 1) {
+    const antes = semSub;
+    if (!crua) semSub = semSub.replace(/\$\(\(([^()]*)\)\)/g, guarda);
+    semSub = semSub.replace(/\$\(([^()]*)\)/g, guarda);
+    if (semSub === antes) break;
+  }
+  semSub = semSub.replace(/`([^`]*)`/g, guarda);
+  if (crua) return [semSub, ...extras];
+  // Crase dentro de `$(...)` ou de `$((...))` tambem roda.
+  const deCrase = [];
+  for (const extra of extras) for (const m of extra.matchAll(/`([^`]*)`/g)) deCrase.push(m[1]);
+  return [semSub, ...extras, ...deCrase];
 }
 
 /**
@@ -527,8 +641,23 @@ function extraiSubstituicoes(cmd) {
  * segmento fabricado.
  */
 function segmentosDoComando(cmd) {
-  const { cmd: semHeredoc, extras } = removeCorposDeHeredoc(cmd);
-  const partes = extraiSubstituicoes(costuraContinuacao(semHeredoc));
+  // Leituras somadas, nunca trocadas: a crua nao entende comentario e nao depende de acertar o que o
+  // bash faria, entao um erro nas outras duas so deixa de acrescentar bloqueio.
+  const leituras = [LEITURA_CRUA];
+  if (/[#\\`]|\$\(/.test(cmd)) leituras.push(LEITURA_PARENTESE_SEPARA);
+  if (cmd.includes(")#")) leituras.push(LEITURA_PARENTESE_COLA);
+  const lidas = leituras.map((leitura) => segmentosNumaLeitura(cmd, leitura));
+  const uniao = [].concat(...lidas);
+  if (lidas.some((segs) => segs._ambigua)) uniao._ambigua = true;
+  return uniao;
+}
+
+function segmentosNumaLeitura(cmd, leitura) {
+  const { cmd: semHeredoc, extras } = removeCorposDeHeredoc(cmd, leitura);
+  const partes = leitura === LEITURA_CRUA
+    ? extraiSubstituicoes(semHeredoc.replace(/\\\r?\n/g, " "), leitura)
+    // A costura vem depois da extracao: dentro de `"$(...)"` o comentario so aparece com o miolo solto.
+    : extraiSubstituicoes(semHeredoc, leitura).map((parte) => costuraContinuacao(parte, leitura));
   const segs = [];
   let ambigua = false;
 
@@ -545,7 +674,7 @@ function segmentosDoComando(cmd) {
   }
 
   for (const extra of extras) {
-    const extrasSegs = segmentosDoComando(extra);
+    const extrasSegs = segmentosNumaLeitura(extra, leitura);
     segs.push(...extrasSegs);
     if (extrasSegs._ambigua) ambigua = true;
   }
@@ -651,14 +780,27 @@ function decodificaANSIC(inicio, texto) {
  * \uHHHH, \UHHHHHHHH são decodificadas pela função `decodificaANSIC()`, que
  * interpreta o mesmo conjunto que o bash. Usa `analisaAspas()` para ter
  * consistência com `segmentos()`, evitando divergência.
+ *
+ * Com `semRedirecionamento`, o operador, o descritor e o destino saem da lista, como no bash.
  */
-function tokens(seg) {
+function tokens(seg, semRedirecionamento = false) {
   const toks = [];
   const origins = []; // Rastreia a procedência de cada token
   let cur = "";
   let temOrigem = null; // Rastreia a procedência do token sendo montado
   let tem = false;
+  let ehDestino = false; // a palavra em curso é o destino de um redirecionamento
   const mapa = analisaAspas(seg);
+  const fechaPalavra = (descarta) => {
+    if (tem && !descarta) {
+      toks.push(cur);
+      origins.push(temOrigem || { nua: true });
+    }
+    if (tem) ehDestino = false;
+    cur = "";
+    temOrigem = null;
+    tem = false;
+  };
 
   for (let i = 0; i < seg.length; i += 1) {
     const c = seg[i];
@@ -737,27 +879,28 @@ function tokens(seg) {
       i += 1;
       tem = true;
     } else if (/\s/.test(c)) {
-      if (tem) {
-        toks.push(cur);
-        origins.push(temOrigem || { nua: true });
-        cur = "";
-        temOrigem = null;
-        tem = false;
-      }
+      fechaPalavra(ehDestino);
     } else if (c === "$" || c === "'" || c === '"') {
       // Aspas de abertura fora de aspas — não acumula, apenas transição
       // Não é preciso fazer nada aqui: o estado já marca a transição para aspas
+    } else if (c === "\\") {
+      // Contrabarra no fim do texto: o bash a descarta ao ler de arquivo (`-n\`).
     } else {
+      // O redirecionamento encerra a palavra (`-n>/dev/null`), e nem o número antes dele nem o
+      // destino são argumento: `git --no-pager>log commit` roda `git --no-pager commit`.
+      if (semRedirecionamento && (c === ">" || c === "<")) {
+        fechaPalavra(ehDestino || /^\d+$/.test(cur));
+        ehDestino = true;
+        while (/[<>&|]/.test(seg[i + 1] || "") && mapa[i + 1] === 0) i += 1;
+        continue;
+      }
       if (!temOrigem) temOrigem = { nua: true };
       cur += c;
       tem = true;
     }
   }
 
-  if (tem) {
-    toks.push(cur);
-    origins.push(temOrigem || { nua: true });
-  }
+  fechaPalavra(ehDestino);
 
   return { tokens: toks, origins };
 }
@@ -780,6 +923,7 @@ function candidatosGit(toks) {
 const SUBS_JULGADOS = new Set(["commit", "push"]);
 // Subcomando que so le: o `git` depois dele e argumento (`git log --grep git commit -n 5`).
 const SUBS_DE_LEITURA = new Set(["log", "shortlog", "grep", "show", "diff", "blame", "rev-list"]);
+const MAX_PREFIXO = 50;
 
 /**
  * null se o segmento nao contem uma chamada de git a partir do token `inicio`;
@@ -1010,14 +1154,23 @@ function analisaComando(cmd, profundidade) {
     return { motivo: `sintaxe ambígua (aspas não fechadas): ${cmd}`, dirC: null };
   }
 
+  // Leituras somadas: a que tira o redirecionamento erra o destino quando ele era uma substituicao
+  // (`> $(mktemp) --no-verify` chega aqui como `>   --no-verify`), e a outra o le como argumento.
+  const lidos = [];
   for (const seg of segs) {
-    const { tokens: toks, origins } = tokens(seg);
+    lidos.push(tokens(seg));
+    if (/[<>]/.test(seg)) lidos.push(tokens(seg, true));
+  }
 
+  for (const { tokens: toks, origins } of lidos) {
     const vistos = { posicoes: new Set(), subs: new Set() };
     for (const inicio of candidatosGit(toks)) {
       const g = analisaGit(toks, origins, inicio, vistos);
       if (!g) continue;
-      if (inicio === 0 && SUBS_DE_LEITURA.has(g.sub)) break;
+      // Na posicao de comando, contando `sudo`/`env` na frente: dali em diante e argumento da leitura.
+      // Prefixo comprido nao ganha a excecao: `posicaoDeComando` relê o resto do texto a cada `env`.
+      if (SUBS_DE_LEITURA.has(g.sub) && inicio <= MAX_PREFIXO
+        && inicio === posicaoDeComando(toks.slice(0, inicio + 1).map((v) => ({ v, q: false })))) break;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
     }

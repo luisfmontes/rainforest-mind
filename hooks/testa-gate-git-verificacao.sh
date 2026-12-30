@@ -209,19 +209,98 @@ gate "sudo -u git git commit -m x (sem flag)"              0 "$(b 'sudo -u git g
 
 gate "git log --grep git commit -n 5 (o git e argumento da leitura)" 0 "$(b 'git log --grep git commit -n 5')"
 gate "git log -1 && git commit -n -m x (outro comando) barra" 2 "$(b 'git log -1 && git commit -n -m x')"
+gate "sudo git log --grep git --grep commit (so le)"  0 "$(b 'sudo git log --grep git --grep commit -n 5')"
+gate "sudo git log && git commit -n barra"            2 "$(b 'sudo git log -1 && git commit -n -m x')"
+gate "sudo -u log git commit --no-verify barra"       2 "$(b 'sudo -u log git commit --no-verify -m x')"
+
+echo
+echo "== #880: contrabarra que nao continua a linha, e comentario =="
+gate "duas linhas: o commit da segunda barra"         2 "$(b $'git log -1\ngit commit --no-verify -m x')"
+gate "contrabarra no fim do comentario"               2 "$(b $'git log # nota \\\ngit commit --no-verify -m x')"
+gate "contrabarra escapada no fim da linha"           2 "$(b $'git log \\\\\ngit commit --no-verify -m x')"
+gate "tres contrabarras: a ultima continua a linha"   2 "$(b $'git commit -m a\\\\\\\n --no-verify')"
+gate "palavra partida pela continuacao"               2 "$(b $'git com\\\nmit --no-verify -m x')"
+gate "aspa dentro do comentario"                      2 "$(b $'git log # don\'t\ngit commit --no-verify -m \'x\'')"
+gate "heredoc citado no comentario"                   2 "$(b $'git log # <<EOF\ngit commit --no-verify -m x\nEOF')"
+gate "comentario dentro de \$(...) entre aspas"       2 "$(b $'echo "$(git log # nota \\\ngit commit --no-verify -m x)"')"
+gate "# entre aspas nao e comentario"                 2 "$(b 'git commit -m "a # b" --no-verify')"
+gate "# no meio da palavra nao e comentario"          2 "$(b 'git commit -m a#b --no-verify')"
+gate "# escapado nao e comentario"                    2 "$(b 'git commit -m \\# --no-verify')"
+gate "continuacao normal sem flag passa"              0 "$(b $'git commit \\\n  -m x')"
+gate "--no-verify no comentario segue barrado"         2 "$(b 'git commit -m x # sem --no-verify')"
+gate "-n colado em redirecionamento"                  2 "$(b 'git commit -n>/dev/null -m x')"
+gate "--no-verify colado em redirecionamento"         2 "$(b 'git commit -m x --no-verify>log 2>&1')"
+gate "push --no-verify colado em redirecionamento"    2 "$(b 'git push --no-verify>log')"
+gate "opcao global do git colada em redirecionamento" 2 "$(b 'git --no-pager>log commit --no-verify')"
+gate "subcomando colado em redirecionamento"          2 "$(b 'git commit>log --no-verify')"
+gate "git colado em redirecionamento"                 2 "$(b 'git>log commit -n')"
+gate "redirecionamento com destino separado"          2 "$(b 'git 2> log commit -n')"
+gate "redirecionamento antes do -c do shell"          2 "$(b 'bash -l>log -c "git commit --no-verify"')"
+gate "destino por substituicao nao esconde a flag"      2 "$(b 'git commit -m x > $(mktemp) --no-verify')"
+gate "destino por crase nao esconde a flag"            2 "$(b 'git commit -m x >`mktemp` --no-verify')"
+gate "destino por substituicao nao esconde o git"      2 "$(b '> $(mktemp) git commit -n')"
+gate "destino vazio entre aspas nao esconde a flag"    2 "$(b 'git commit -m x <<< "" --no-verify')"
+gate "saida e erro para arquivo continuam livres"      0 "$(b 'git commit -m x > log 2>&1')"
+gate "-n com contrabarra no fim do texto"             2 "$(b 'git commit -m x -n\')"
+gate "mensagem com seta passa"                        0 "$(b 'git commit -m "a -n> b">log')"
+gate "prefixo comprido antes da leitura nao libera"   2 "$(b "$(printf 'env %.0s' {1..60})git log -1 git commit -n")"
+gate "sudo antes da leitura passa"                    0 "$(b 'sudo git log --grep git --grep commit -n 5')"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) crlf=0 ;; *) crlf=2 ;; esac
+gate "contrabarra + CRLF depois de sudo git log"      $crlf "$(b $'sudo git log -1 \\\r\ngit commit --no-verify -m x')"
+gate "heredoc de verdade depois de # entre aspas"     0 "$(b $'cat > "a # b" <<EOF\ngit commit --no-verify\nEOF')"
+
+gate '(revisao de seguranca) `#` colado em $(...) e texto' 2 "$(b 'git commit -m $(date)#1 --no-verify')"
+gate '(revisao de seguranca) `#` colado em crase e texto' 2 "$(b 'git commit -m `date`#1 --no-verify')"
+gate '(revisao de seguranca) `#` colado em substituicao aninhada e texto' 2 "$(b 'git commit -m $(echo $(date))#1 --no-verify')"
+gate '(revisao de seguranca) `#` colado em conta e texto' 2 "$(b 'git commit -m $((1+2))#1 --no-verify')"
+gate '(revisao de seguranca) espaco sem quebra nao separa palavra' 2 "$(b 'git commit -m x #1 --no-verify')"
+gate '(revisao de seguranca) `#` dentro de ${...} e texto' 2 "$(b 'git commit -m ${y:-a #b} --no-verify')"
+gate '(revisao de seguranca) comentario depois de aspa fechada noutra linha nao abre heredoc' 2 "$(b 'echo '\''a
+b'\'' # <<EOF
+git commit --no-verify -m x
+EOF')"
+gate '(revisao de seguranca) comentario colado em ) nao abre heredoc' 2 "$(b '(true)# <<EOF
+git commit --no-verify -m x
+EOF')"
+gate '(revisao de seguranca) aspa em comentario colado em ) nao esconde a linha seguinte' 2 "$(b '(true)# don'\''t
+git commit --no-verify -m x # it'\''s')"
+gate '(revisao de seguranca) flag depois de substituicao aninhada' 2 "$(b 'git commit -m $(echo $(date)) --no-verify')"
+gate '(revisao de seguranca) comentario depois de aspa de duas linhas passa' 0 "$(b 'echo '\''a
+b'\''
+git commit -m x # nota')"
+gate '(revisao de seguranca) comentario dentro de $(...) entre aspas nao abre heredoc' 2 "$(b 'echo "$(git log # <<EOF
+git commit --no-verify -m x
+EOF
+)"')"
+gate '(revisao de seguranca) crase dentro de conta roda' 2 "$(b 'echo $((`git commit --no-verify -m x`))')"
+gate '(revisao de seguranca) $$ seguido de chave nao abre ${...}' 2 "$(b 'echo $${ # <<EOF
+git commit --no-verify -m x
+EOF')"
+
+echo
 # Texto grande com muitos subcomandos diferentes: o tempo cresce junto com o texto, nao com o quadrado dele.
+# A medida e a razao entre dois tamanhos: um teto em ms depende da maquina, e deixou passar 493 ms (#880).
 node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
 const { spawnSync } = require("child_process");
-const tempo = (n) => {
-  const command = "echo " + Array.from({ length: n }, (_, i) => "git s" + i).join(" ");
+const formas = {
+  git: (n) => "echo " + Array.from({ length: n }, (_, i) => "git s" + i).join(" "),
+  env: (n) => "env ".repeat(n) + "git log -1",
+};
+const tempo = (forma, n) => {
+  const command = formas[forma](n);
   const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
   let melhor = Infinity;
   for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); const r = spawnSync(process.execPath, [process.argv[2]], { input }); if (r.status !== 0) { console.log("  FALHA tempo: exit " + r.status); process.exit(1); } melhor = Math.min(melhor, Number(process.hrtime.bigint() - t) / 1e6); }
   return melhor;
 };
-const base = tempo(1), grande = tempo(11000) - base;
-const passou = grande < 1500;
-console.log((passou ? "  ok   " : "  FALHA ") + "100 KB de git com subcomandos diferentes em " + Math.round(grande) + " ms (teto 1500)");
+// Quatro vezes o texto: linear da ate 4x o tempo, quadratico da 16x. O piso de 40 ms segura o ruido.
+let passou = true;
+for (const forma of Object.keys(formas)) {
+  const base = tempo(forma, 1), pequeno = Math.max(tempo(forma, 11000) - base, 40), grande = tempo(forma, 44000) - base;
+  const razao = grande / pequeno;
+  if (razao >= 8) passou = false;
+  console.log((razao < 8 ? "  ok   " : "  FALHA ") + "4x o texto de " + forma + " custa " + razao.toFixed(1) + "x o tempo (" + Math.round(pequeno) + " -> " + Math.round(grande) + " ms, teto 8x)");
+}
 process.exit(passou ? 0 : 1);
 JS
 
