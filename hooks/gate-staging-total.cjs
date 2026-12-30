@@ -57,7 +57,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
-const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, emLeituraAntiga } = require("./lib/cwd-efetivo.cjs");
+const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, emLeituraAntiga, normalizarMsys } = require("./lib/cwd-efetivo.cjs");
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require("./lib/tokens-comando.cjs");
@@ -123,13 +123,13 @@ function analisaGit(toksComAspas) {
   const resto = toksComAspas.slice(pos + 1).map((t) => t.v);
 
   let i = 0;
-  let dirC = null;
+  const dirs = []; // todos os `-C`, na ordem: cada um parte do anterior (#860)
   while (i < resto.length && resto[i].startsWith("-")) {
-    if (resto[i] === "-C" && resto[i + 1]) dirC = resto[i + 1];
+    if (resto[i] === "-C" && resto[i + 1]) dirs.push(normalizarMsys(resto[i + 1]));
     i += FLAG_COM_VALOR.has(resto[i]) && !resto[i].includes("=") ? 2 : 1;
   }
   if (i >= resto.length) return null;
-  return { sub: resto[i], args: resto.slice(i + 1), dirC };
+  return { sub: resto[i], args: resto.slice(i + 1), dirs };
 }
 
 /**
@@ -322,9 +322,12 @@ function analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "Powe
     const dInterno = dialetoDoWrapper(toks[pos].v, dialeto);
     const leituras = new Set([interno, dInterno === "bash" ? semChaveDeArgumento(interno) : interno]);
     for (const leitura of leituras) {
-      for (const sub of segmentosComAspas(leitura, dInterno === "powershell" && !emLeituraAntiga(), { dialeto: dInterno })) {
-        const r = analisaSegmentoGit(sub, ferramenta, dInterno);
-        if (r && (r.incerto || motivoDe(r))) return r;
+      const ps = dInterno === "powershell" && !emLeituraAntiga();
+      const segs = segmentosComAspas(leitura, ps, { dialeto: dInterno });
+      for (let idx = 0; idx < segs.length; idx += 1) {
+        const r = analisaSegmentoGit(segs[idx], ferramenta, dInterno);
+        // `dentro`: onde o git esta em cada string desempacotada, para o `cd` de la contar (#860).
+        if (r && (r.incerto || motivoDe(r))) return { ...r, dentro: [{ texto: leitura, idx, ps, dialeto: dInterno }, ...(r.dentro || [])] };
       }
     }
   }
@@ -506,26 +509,37 @@ function main() {
   // `git add -A && cd <worktree>` no principal fazia o `add` de verdade no
   // principal, mas o cwd FINAL (depois do `cd`) caia no worktree, e o gate
   // liberava lendo o lugar errado — o mesmo defeito do H1 no ramo de CLI do
-  // `gate-worktree.cjs`. `dirC` (git -C) vence o cwd do segmento; o relativo do
-  // primeiro alvo e lido da pasta em que o hook roda, mesmo com `cd` antes.
+  // `gate-worktree.cjs`. Os `-C` do git vencem o cwd do segmento, e o relativo
+  // parte dele (#860).
   // `incerto` (cd variavel, subshell, `~` no comeco, `popd` sem `pushd`) =
   // conservadorismo: usa o cwd inicial, evitando decidir por adivinhacao.
   // #746: na leitura antiga o segmentador e o do bash, mas no PowerShell o pipeline move.
   // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
   const cwds = new Map();
   const raizes = new Map();
-  function ondeBarra(texto, idx, dirC, pulou) {
-    let dir = dirC;
-    // Depois de um alvo pulado, o `-C` relativo tambem segue o `cd` da linha: `cd <worktree> && git add -A &&
-    // git -C . commit -am x` roda no worktree. O primeiro alvo continua julgado como sempre foi.
-    if (!dir || (pulou && !path.isAbsolute(dir))) {
-      if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
-      const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
-      // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
-      // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
-      if (pulou && doSegmento.incerto) return null;
-      dir = dirC ? path.resolve(doSegmento.cwdDoShell || doSegmento.cwd, dirC) : doSegmento.incerto ? cwdDoEvento : doSegmento.cwd;
+  function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou) {
+    // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
+    const uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
+    if (uteis.some((d) => /[$`]/.test(d))) return null;
+    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis));
+    if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
+    const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
+    // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
+    // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
+    if (pulou && doSegmento.incerto) return null;
+    const fora = doSegmento.incerto ? cwdDoEvento : doSegmento.cwdDoShell || doSegmento.cwd;
+    // O `cd` de dentro de `bash -c "..."`. null = la dentro a pasta nao se resolve.
+    let daqui = fora;
+    for (const { texto: interno, idx: i, ps, dialeto } of dentro) {
+      const la = daqui === null ? null : cwdPorSegmento(interno, daqui, ps, { dialeto })[i];
+      daqui = la && !la.incerto ? la.cwdDoShell || la.cwd : null;
     }
+    // Sem `-C`, a pasta de dentro da string e uma leitura a mais: a de fora continua valendo.
+    if (uteis.length === 0) return raizDe(fora) || (daqui !== null && daqui !== fora ? raizDe(daqui) : null);
+    // `cd <pasta que nao existe>; git -C . add -A` roda onde o shell ja estava.
+    return raizDe(path.resolve(daqui !== null && fs.existsSync(daqui) ? daqui : cwdDoEvento, ...uteis));
+  }
+  function raizDe(dir) {
     if (raizes.has(dir)) return raizes.get(dir);
     // Cada alvo novo chama o git. Com 50 `-C` que nao resolvem o hook passaria do prazo dele, e hook que estoura libera
     // tudo: depois do teto so o diretorio da sessao ainda e consultado, e o gate diz que parou.
@@ -546,7 +560,7 @@ function main() {
     // sumir so porque o segmento que efetivamente bloqueou (o `iex` ilegivel)
     // nao tem -C proprio. Guarda o ultimo -C visto em QUALQUER segmento git,
     // mesmo quando aquele segmento sozinho nao bloqueia (`motivoDe` null).
-    let ultimoDirC = null;
+    let ultimoComDir = null;
     let pulou = false;
     // `ferramentaPowerShell`: o mesmo corte que `cwdPorSegmento` faz abaixo (o `&` depois de `}`).
     const segs = segmentos(texto, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
@@ -554,9 +568,10 @@ function main() {
       if (ehPontoForaDePosicaoDeComando(texto, segs, idx)) continue;
       const g = analisaSegmentoGit(segs[idx], ev.tool_name);
       if (!g) continue;
-      if (g.dirC) ultimoDirC = g.dirC;
+      if (g.dirs && g.dirs.length > 0) ultimoComDir = { idx, dirs: g.dirs, dentro: g.dentro };
       if (g.incerto) {
-        const toplevel = ondeBarra(texto, idx, ultimoDirC, pulou);
+        // Cada `-C` parte da pasta do segmento em que foi escrito.
+        const toplevel = ultimoComDir ? ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou) : ondeBarra(texto, idx, {}, pulou);
         if (toplevel) return {
           motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
             "conteudo nao resolvivel — pode esconder git add -A/commit -a",
@@ -567,7 +582,7 @@ function main() {
       }
       const m = motivoDe(g);
       if (!m) continue;
-      const toplevel = ondeBarra(texto, idx, g.dirC, pulou);
+      const toplevel = ondeBarra(texto, idx, g, pulou);
       if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
       pulou = true;
     }

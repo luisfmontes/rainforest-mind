@@ -2721,5 +2721,11 @@ CITA867="$(for i in $(seq 1 60); do echo "echo passo$i >>\"log.txt\""; done)"
 T867=$SECONDS
 gate "(#867) sessenta redirecionamentos com destino entre aspas, no worktree, PASSA" 0 "$(b "$CITA867" "$WT")"
 [ $((SECONDS - T867)) -lt 8 ] && { ok=$((ok+1)); echo "ok   (#867) sessenta redirecionamentos em menos de 8 s"; } || { falhou=$((falhou+1)); echo "FALHA (#867) sessenta redirecionamentos levaram $((SECONDS - T867)) s"; }
+echo "-- #860: a pasta do git vem dos argumentos globais dele"
+gate "(#860) commit -C HEAD no worktree PASSA" 0 "$(b "git commit -C HEAD" "$WT")"
+gate "(#860) commit -C HEAD no principal BARRA" 2 "$(b "git commit -C HEAD" "$R")"
+gate "(#860) mensagem que cita -C <worktree>, no principal, BARRA" 2 "$(b "git commit -m 'x -C $WT y'" "$R")"
+gate "(#860) -C .. a partir de uma pasta do worktree PASSA" 0 "$(b "mkdir -p sub && cd sub && git -C .. commit -m x" "$WT")"
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
