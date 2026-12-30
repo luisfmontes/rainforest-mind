@@ -2532,6 +2532,35 @@ gate "(#877) cd <principal> && git log -1; { cd <worktree> && touch f; }, PASSA"
 gate "(#877) cd <principal> && git log -1; (cd <worktree> && ls); cd <worktree> && touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; (cd '"$WT"' && ls); cd '"$WT"' && touch f' "$WT")"
 gate "(#877) cd <principal>; { cd <worktree>; ls; } | cat; rm f, BARRA" 2 "$(b 'cd '"$R"'; { cd '"$WT"'; ls; } | cat; rm f' "$WT")"
 gate "(#877) cd <principal>; { cd <worktree>; ls; } & rm f, BARRA" 2 "$(b 'cd '"$R"'; { cd '"$WT"'; ls; } & rm f' "$WT")"
+gate "(#877) {cd <worktree> não é grupo, BARRA" 2 "$(b 'cd '"$R"'; ls x && cd '"$WT"'; {cd '"$WT"'; rm f' "$WT")"
+gate "(#877) grupo em várias linhas num pipe, BARRA" 2 "$(b 'cd '"$R"'; {
+cd '"$WT"'
+ls
+} | cat
+rm f' "$WT")"
+gate "(#877) grupo em várias linhas em segundo plano, BARRA" 2 "$(b 'cd '"$R"'; {
+cd '"$WT"'
+ls
+} & rm f' "$WT")"
+gate "(#877) grupo depois de then em segundo plano, BARRA" 2 "$(b 'cd '"$R"'; if true; then { cd '"$WT"'; ls; } & fi; rm f' "$WT")"
+gate "(#877) cd <principal>; pushd -n <worktree>; rm f, BARRA" 2 "$(b 'cd '"$R"'; pushd -n '"$WT"'; rm f' "$WT")"
+gate "(#877) cd <principal>; case que não casa com cd <worktree>; rm f, BARRA" 2 "$(b 'cd '"$R"'; case x in y) cd '"$WT"';; esac; rm f' "$WT")"
+gate "(#877) cd <principal>; if com cd <worktree>; rm f, BARRA" 2 "$(b 'cd '"$R"'; if false; then ls; cd '"$WT"'; fi; rm f' "$WT")"
+gate "(#877) parêntese em corpo de heredoc que é dado, BARRA" 2 "$(b 'cd '"$R"'; (cat <<'"'E'"'
+)
+E
+cd '"$WT"'); rm f' "$WT")"
+gate "(#877) cd <principal> && git log -1; grupo em várias linhas com cd <worktree>, PASSA" 0 "$(b 'cd '"$R"' && git log -1; {
+cd '"$WT"'
+touch f
+}' "$WT")"
+gate "(#877) if com cd sub dentro do worktree; touch f, PASSA" 0 "$(b 'if [ -d sub ]; then cd sub; fi; touch f' "$WT")"
+gate "(#877) if com cd <principal> num ramo e cd <worktree> no outro; rm f, BARRA" 2 "$(b 'if true; then ls; cd '"$R"'; else ls; cd '"$WT"'; fi; rm f' "$WT")"
+gate "(#877) case com cd <principal> num ramo e cd <worktree> no outro; rm f, BARRA" 2 "$(b 'case x in x) ls; cd '"$R"';; y) ls; cd '"$WT"';; esac; rm f' "$WT")"
+gate "(#877) pushd <principal>; pushd <worktree>; popd +2; popd; rm f, BARRA" 2 "$(b 'pushd '"$R"'; pushd '"$WT"'; popd +2; popd; rm f' "$WT")"
+gate "(#877) pushd <principal>; popd +1; rm f, BARRA" 2 "$(b 'pushd '"$R"'; popd +1; rm f' "$WT")"
+gate "(#877) pushd <principal>; popd -0; rm f, BARRA" 2 "$(b 'pushd '"$R"'; popd -0; rm f' "$WT")"
+gate "(#877) pushd <principal>; ls; popd +0; touch f, PASSA" 0 "$(b 'pushd '"$R"'; ls; popd +0; touch f' "$WT")"
 gate "(#877) cd <principal>; (cd <worktree>; ls) & rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"'; ls) & rm f' "$WT")"
 gate "(#877) cd <principal>; ls | { cd <worktree>; cat; }; rm f, BARRA" 2 "$(b 'cd '"$R"'; ls | { cd '"$WT"'; cat; }; rm f' "$WT")"
 gate "(#877) cd <principal>; (cd <worktree>) && rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"') && rm f' "$WT")"

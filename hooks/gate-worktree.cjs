@@ -1028,6 +1028,9 @@ function semRedirecionamento(seg, toks, posCmd, base, empurra) {
   return saida;
 }
 
+// Segmento so de sintaxe do shell (`{`, `then`, `fi`): nao roda comando nenhum.
+const SO_SINTAXE = /^\s*(?:(?:[{}()!]|then|do|else|fi|done|esac)\s*)+$/;
+
 /**
  * Comando PowerShell sem os comentarios de bloco (`<# nota #>`), para o `#>` nao ser lido como
  * redirecionamento. Na duvida devolve o texto como veio, e quem julga e a leitura de sempre:
@@ -2250,23 +2253,25 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
   const pipelineComEscritor = temForaDeAspas(comando, "|") && leitura.some((l) => !l);
   const estado = { atual: cwd, incerto: false, pilhaPushd: [], lerCasa: !semCasa };
   const rastro = rastreadorDePastas(segmentos, segmentos.fins, estado, ehPowerShell);
+  let corpoAntes = false;
   let fimDoSegmento = 0;
   for (let i = 0; i < segmentos.length; i += 1) {
-    if (i > 0) rastro.depois(i - 1);
+    if (i > 0 && !corpoAntes) rastro.depois(i - 1);
     const seg = segmentos[i];
     // O segmento e um trecho contiguo do comando; o mesmo trecho em `semHeredoc` tira o corpo de heredoc.
     const ini = comando.indexOf(seg, fimDoSegmento);
     if (ini >= 0) fimDoSegmento = ini + seg.length;
     const lido = ini >= 0 ? semHeredoc.slice(ini, ini + seg.length) : seg;
     const ehCorpo = lido.trim() === ""; // corpo de heredoc que e dado: nao roda nem muda de pasta
-    rastro.antes(i);
+    corpoAntes = ehCorpo;
+    if (!ehCorpo) rastro.antes(i);
     const mov = resolverMovedor(seg, estado, ehPowerShell);
     if (!ehCorpo) rastro.move(i);
     if (rastro.demais()) return alvo("A linha muda de diretorio vezes demais para o gate saber onde o shell esta.");
     const base = mov.cwd;
     const toks = tokensComAspas(seg);
     // `env -C` roda o comando noutra pasta: ali so vale a leitura de `resolverMovedor`.
-    if (!ehCorpo && !mov.soMovedor && mov.cwd === estado.atual) {
+    if (!ehCorpo && !SO_SINTAXE.test(seg) && !mov.soMovedor && mov.cwd === estado.atual) {
       const onde = pastaPossivelNoPrincipal(seg, toks, rastro.pastas(), Boolean(leitura[i]) && !pipelineComEscritor);
       if (onde) return alvo(`Se um \`cd\` da linha falhar ou nao sair do lugar, isto roda no checkout principal (${onde}): ${seg.trim()}\n` +
         "Saida: ligue o `cd` ao comando com `&&` e escreva o caminho literal do worktree.");
