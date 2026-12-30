@@ -1023,7 +1023,7 @@ function semRedirecionamento(seg, toks, posCmd, base, empurra) {
     if (!m || (tok.q && !/^([0-9]*|[&*])>/.test(seg.slice(tok.ini, tok.fim)))) { saida.push(tok); continue; }
     let alvo = m[2];
     if (!alvo && i + 1 < toks.length) alvo = toks[i += 1].v;
-    if ((m[1] === "*" || tok.q) && !alvo.startsWith("&") && !ehDescarteDeSaida(alvo, true)) empurra(base, alvo, ">");
+    if ((m[1] === "*" || tok.q) && !alvo.startsWith("&") && !ehDescarteDeSaida(alvo, true)) empurra(base, alvo, ">", false, true);
   }
   return saida;
 }
@@ -1301,11 +1301,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   // $ ou ` fica INCERTA e aponta para o proprio diretorio, que e o lado
   // seguro.
   // `alvo` null com `incerto` = so incerto, sem caminho (parametro desconhecido do cmdlet).
-  const empurra = (base, alvo, tipo, incerto = false) => {
+  // `novo` marca o alvo que a leitura antiga não via: ele não dispensa a busca de CLI em `main`.
+  const empurra = (base, alvo, tipo, incerto = false, novo = false) => {
     if (alvo === null) { if (incerto) alvos.push({ dir: base, tipo, incerto: true }); return; }
     if (!alvo) return;
-    if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo });
-    else alvos.push({ dir: path.resolve(base, ehPowerShell ? alvo : normalizarMsys(alvo)), tipo });
+    if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo, novo });
+    else alvos.push({ dir: path.resolve(base, ehPowerShell ? alvo : normalizarMsys(alvo)), tipo, novo });
   };
 
   // Comentario de bloco do PowerShell (`<#...#>`): o tokenizador nao o conhece, e ele
@@ -1351,6 +1352,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
       const m = toks[i].v.match(OPERADOR_REDIRECT);
       if (!m || (toks[i].q && /[$`]/.test(m[2]))) continue;
       const tipo = m[1] === ">>" ? ">>" : ">";
+      const novo = toks[i].q;
       let alvo = m[2];
       if (alvo.startsWith("&")) continue;
       if (!alvo) {
@@ -1360,7 +1362,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         i += 1;
       }
       if (ehDescarteDeSaida(alvo, ehPowerShell)) continue;
-      empurra(base, alvo, tipo);
+      empurra(base, alvo, tipo, false, novo);
     }
 
     // Posicao de comando do segmento: so ali um nome CITADO conta como comando
@@ -2236,12 +2238,14 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
       const nomes = destinosDeRedirecionamento(seg, ehPowerShell).filter((d) => !ehDescarteDeSaida(d, ehPowerShell));
       if (!ehLeitura && ehPowerShell) alvosDeCmdlet(toks, posicaoDeComando(toks), cwd, (_, nome) => { if (nome) nomes.push(nome); });
       else if (!ehLeitura) nomes.push(...alvosDeEscritor(toks).map((a) => a.alvo));
-      relativos = nomes.filter((n) => n && !/^~/.test(n) && !path.isAbsolute(normalizarMsys(n)));
+      relativos = [...new Set(nomes)].filter((n) => n && !/^~/.test(n) && !path.isAbsolute(normalizarMsys(n)));
       return relativos;
     };
     for (const [pasta, certa] of pastas) {
       if (certa && !ehLeitura && protegido(pasta, pasta)) return pasta;
-      if (escritos().some((n) => protegido(path.resolve(pasta, n), pasta))) return pasta;
+      // Dentro de um worktree, só `..` leva ao principal.
+      const nomes = repo.worktrees.some((w) => dentroDe(normalizaCaminho(pasta, pasta), w)) ? escritos().filter((n) => n.includes("..")) : escritos();
+      if (nomes.some((n) => protegido(path.resolve(pasta, n), pasta))) return pasta;
     }
     return null;
   };
@@ -2389,6 +2393,9 @@ function main() {
     const barrar = escritaLida.find((a) => a.tipo === "barrar");
     if (barrar) barraSemConferir(barrar.motivo);
     const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar").map((a) => ({ dir: a.dir, incerto: !!a.incerto }));
+    // A CLI e procurada mesmo com alvo de escrita na linha: `codex exec --yolo > <fora>/log` roda no principal.
+    // Ao lado de alvo que a leitura antiga ja via, so conta a CLI de pasta conhecida.
+    const soCliCerta = escritaLida.some((a) => a.tipo !== "barrar" && !a.novo);
     if (verbo) {
       // `incerto` viaja junto (nao so como alvo extra em cwdInicial) — ver o
       // comentario em `alvosBash`.
@@ -2401,55 +2408,55 @@ function main() {
       if (alvosEscrita.length > 0) {
         alvos = alvosEscrita;
         motivo = `Escrita via Bash (redirecionamento ou ferramenta)`;
-      } else {
-        // Procurar por CLI externa que escreve. H1 (rodada 5): cada CLI
-        // achada tem o cwd do PROPRIO segmento (`cwdPorSegmento`), nao o cwd
-        // FINAL da linha inteira (`resolverCwdEfetivo` antigo) — e o que
-        // fecha `codex exec --yolo && cd <worktree>` rodado no principal: o
-        // `codex` roda no principal, mas o cwd final (depois do `cd`) e o
-        // worktree, e o gate liberava lendo o lugar errado. Mais de uma CLI
-        // na mesma linha, cada uma com o seu proprio cwd — bloqueia na
-        // PRIMEIRA que estiver fora de worktree (bloqueia() sai o processo).
-        // #789 (D8): a busca da CLI e o mapa de cwd leem o MESMO texto, com o corpo de
-        // heredoc que e dado mascarado (#737). O casamento e por indice de segmento,
-        // entao nao ha reserva crua: um indice de um texto nao vale no outro.
-        const textoDoMapa = ehPS ? entrada.command : mascaraHeredocsBash(entrada.command);
-        const achadas = procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome);
-        if (achadas.length) {
-          const porSegmento = cwdPorSegmento(textoDoMapa, cwd, ehPS);
-          for (const achado of achadas) {
-            const doSegmento = porSegmento[achado.indiceSegmento] || { cwd, incerto: true };
-            const incerto = achado.incerto || doSegmento.incerto;
-            if (incerto) {
-              // `cd` que nao resolve (variavel, subshell, `cd -`), `popd`
-              // sem `pushd`, ou conteudo dinamico de `eval`/`bash -c` podem
-              // levar a QUALQUER diretorio ou rodar QUALQUER CLI, inclusive
-              // no principal: bloqueia direto, sem passar pela classificacao
-              // de worktree que dependeria do proprio cwd que nao da pra
-              // confiar.
-              if (!ehScratchpad(cwd)) {
-                const estadoAqui = estadoDoRepo(cwd);
-                if (estadoAqui) {
-                  bloqueia(
-                    achado.incerto
-                      ? `Comando dinamico (eval/bash -c) com conteudo nao resolvivel — pode rodar CLI que escreve`
-                      : `CLI que escreve (${achado.nome}) com cd nao resolvido — destino desconhecido`,
-                    estadoAqui.toplevel,
-                    `${ev.agent_type || "?"} (${ev.agent_id})`,
-                    // #583 (D4): com o cwd num worktree, a mensagem diz o worktree, nao "diretorio principal".
-                    null, estadoAqui.ehWorktree
-                  );
-                }
-              }
-            } else if (!ehScratchpad(doSegmento.cwd)) {
-              const estado = estadoDoRepo(dirDe(doSegmento.cwd));
-              if (estado && !estado.ehWorktree) {
+      }
+      // Procurar por CLI externa que escreve. H1 (rodada 5): cada CLI
+      // achada tem o cwd do PROPRIO segmento (`cwdPorSegmento`), nao o cwd
+      // FINAL da linha inteira (`resolverCwdEfetivo` antigo) — e o que
+      // fecha `codex exec --yolo && cd <worktree>` rodado no principal: o
+      // `codex` roda no principal, mas o cwd final (depois do `cd`) e o
+      // worktree, e o gate liberava lendo o lugar errado. Mais de uma CLI
+      // na mesma linha, cada uma com o seu proprio cwd — bloqueia na
+      // PRIMEIRA que estiver fora de worktree (bloqueia() sai o processo).
+      // #789 (D8): a busca da CLI e o mapa de cwd leem o MESMO texto, com o corpo de
+      // heredoc que e dado mascarado (#737). O casamento e por indice de segmento,
+      // entao nao ha reserva crua: um indice de um texto nao vale no outro.
+      const textoDoMapa = ehPS ? entrada.command : mascaraHeredocsBash(entrada.command);
+      const achadas = procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome);
+      if (achadas.length) {
+        const porSegmento = cwdPorSegmento(textoDoMapa, cwd, ehPS);
+        for (const achado of achadas) {
+          const doSegmento = porSegmento[achado.indiceSegmento] || { cwd, incerto: true };
+          const incerto = achado.incerto || doSegmento.incerto;
+          if (incerto && soCliCerta) continue;
+          if (incerto) {
+            // `cd` que nao resolve (variavel, subshell, `cd -`), `popd`
+            // sem `pushd`, ou conteudo dinamico de `eval`/`bash -c` podem
+            // levar a QUALQUER diretorio ou rodar QUALQUER CLI, inclusive
+            // no principal: bloqueia direto, sem passar pela classificacao
+            // de worktree que dependeria do proprio cwd que nao da pra
+            // confiar.
+            if (!ehScratchpad(cwd)) {
+              const estadoAqui = estadoDoRepo(cwd);
+              if (estadoAqui) {
                 bloqueia(
-                  `CLI que escreve (${achado.nome})`,
-                  estado.toplevel,
-                  `${ev.agent_type || "?"} (${ev.agent_id})`
+                  achado.incerto
+                    ? `Comando dinamico (eval/bash -c) com conteudo nao resolvivel — pode rodar CLI que escreve`
+                    : `CLI que escreve (${achado.nome}) com cd nao resolvido — destino desconhecido`,
+                  estadoAqui.toplevel,
+                  `${ev.agent_type || "?"} (${ev.agent_id})`,
+                  // #583 (D4): com o cwd num worktree, a mensagem diz o worktree, nao "diretorio principal".
+                  null, estadoAqui.ehWorktree
                 );
               }
+            }
+          } else if (!ehScratchpad(doSegmento.cwd)) {
+            const estado = estadoDoRepo(dirDe(doSegmento.cwd));
+            if (estado && !estado.ehWorktree) {
+              bloqueia(
+                `CLI que escreve (${achado.nome})`,
+                estado.toplevel,
+                `${ev.agent_type || "?"} (${ev.agent_id})`
+              );
             }
           }
         }
