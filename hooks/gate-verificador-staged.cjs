@@ -231,11 +231,13 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
         if (typeof interno !== "string") {
           // Wrapper que não se abre, com git na linha: pode levar qualquer arquivo de qualquer worktree.
           // O ignorado só entra na conta se houver cara de `--force`: listar todos passaria do teto.
-          const git = ilegivel ? /\bgit\b[\s\S]*?\b(?:(add|stage)|commit)\b/.exec(seg) : null;
-          if (!git) return;
-          const forca = !!git[1] && /(?:^|[\s"'`])(?:--f|-[A-Za-z]*f)/.test(seg.slice(git.index));
+          const doGit = ilegivel ? seg.slice(seg.search(/\bgit\b/) >>> 0) : "";
+          const add = doGit.search(/\b(?:add|stage)\b/);
+          const commit = /\bcommit\b/.test(doGit);
+          if (add < 0 && !commit) return;
+          const forca = add >= 0 && /[\s"'`](?:--f|-[A-Za-z]*f)/.test(doGit.slice(add));
           pendentes.push({ dir: null, caminhos: [], tudo: false, soRastreado: false, forca, incerto: true });
-          if (/\bgit\b[\s\S]*\bcommit\b/.test(seg)) { doCommit.push(...pendentes); pendentes = []; }
+          if (commit) { doCommit.push(...pendentes); pendentes = []; }
           return;
         }
         percorre(interno, ilegivel ? null : dir, dialetoDoWrapper(toks[pos].v, dialeto));

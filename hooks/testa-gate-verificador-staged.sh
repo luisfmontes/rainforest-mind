@@ -599,6 +599,7 @@ gate "l: -fA leva o arquivo ignorado" "$CASE_L" "git add -fA && git commit -m x"
 gate "l: -A deixa o arquivo ignorado de fora" "$CASE_L" "git add -A && git commit -m x" 0
 gate "l: --f abreviado leva o arquivo ignorado" "$CASE_L" "git add --f ignorado.log && git commit -m x" 2
 gate "l: bash com opção em variável e -f leva o ignorado" "$CASE_L" 'bash $F -c "git add -f ignorado.log && git commit -m x"' 2
+gate "l: bash com opção em variável, -f depois de um commit" "$CASE_L" 'bash $F -c "git commit -m a; git add -f ignorado.log; git commit -m x"' 2
 gate "l: bash com opção em variável, sem -f, deixa o ignorado" "$CASE_L" 'bash $F -c "git add -A && git commit -m x"' 0
 rm -f "$CASE_L_POSIX/ignorado.log"
 echo "SEGREDO" > "$CASE_L_POSIX/b.txt"
