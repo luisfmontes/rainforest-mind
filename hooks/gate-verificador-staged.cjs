@@ -165,13 +165,17 @@ function leCommit(args) {
   return r.tudo || r.incerto || r.caminhos.length > 0 ? r : null;
 }
 
-/** Tokens sem o operador de redirecionamento e o destino dele (`2>&1` não tem destino). */
-function semTokensDeRedirecionamento(toks) {
+/**
+ * Tokens sem o operador de redirecionamento e o destino dele (`2>&1` não tem destino). Olha o texto
+ * cru: em `-m \<wip\>` o sinal é escapado, e tirar a mensagem faria dela a opção seguinte.
+ */
+function semTokensDeRedirecionamento(toks, texto) {
   const saida = [];
   for (let i = 0; i < toks.length; i += 1) {
-    const m = toks[i].q ? null : /^(?:\d+|&)?(?:>\||>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(toks[i].v);
+    const cru = texto.slice(toks[i].ini, toks[i].fim);
+    const m = /^(?:\d+|&)?(?:>\||>>?|<<?<?)(?:&(?:\d+|-)?)?/.exec(cru);
     if (!m) saida.push(toks[i]);
-    else if (m[0] === toks[i].v && !/&(?:\d+|-)$/.test(m[0])) i += 1;
+    else if (m[0] === cru && !/&(?:\d+|-)$/.test(m[0])) i += 1;
   }
   return saida;
 }
@@ -215,7 +219,7 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       const textos = [semRedirecionamentos(seg)];
       if (!ehPowerShell && seg.includes("\\") && textos[0] !== seg) textos.push(seg);
       const lidos = textos.map((texto) => {
-        const toksGit = semTokensDeRedirecionamento(tokensComAspas(texto, { contrabarra: !ehPowerShell }));
+        const toksGit = semTokensDeRedirecionamento(tokensComAspas(texto, { contrabarra: !ehPowerShell }), texto);
         return analisaGit(toksGit, posicaoDeComando(toksGit));
       }).filter(Boolean);
       const g = lidos[0];
@@ -373,6 +377,7 @@ function materializa(gitTop, doDisco = null) {
 function leDoDisco(gitTop, nome) {
   const caminho = path.join(gitTop, nome);
   const info = fs.lstatSync(caminho, { throwIfNoEntry: false });
+  if (info && info.isSymbolicLink()) return fs.readlinkSync(caminho); // o git grava o destino do link
   return info && info.isFile() ? fs.readFileSync(caminho, "utf8").trim() : null;
 }
 

@@ -525,8 +525,14 @@ gate "l: caminho depois de mensagem com aspa escapada e seta" "$CASE_L" 'git com
 gate "l: aspa escapada e seta sem -a passa" "$CASE_L" 'git commit -m "x \"a -> b\""' 0
 gate "l: aspa escapada e > /dev/null sem -a passa" "$CASE_L" 'git commit -m "x \"y\"" > /dev/null 2>&1' 0
 gate "l: aspa escapada, > /dev/null e -a" "$CASE_L" 'git commit -m "x \"a -> b\"" > /dev/null 2>&1 -a' 2
+gate "l: sinal de menor escapado na mensagem não esconde o -a" "$CASE_L" 'git commit -m \<wip\> -a' 2
 gate "l: contrabarra e > /dev/null no add do limpo passa" "$CASE_L" 'git add limpo\.txt > /dev/null && git commit -m x' 0
 git -C "$CASE_L_POSIX" checkout -q -- rastreado.txt
+# O commit de um link leva o destino escrito nele. Sem permissão para criar link (Windows), não há caso.
+if node -e 'require("fs").symlinkSync("SEGREDO-destino", process.argv[1])' "$CASE_L/atalho" 2>/dev/null; then
+  gate "l: destino proibido de link simbólico" "$CASE_L" "git add atalho && git commit -m x" 2
+  rm -f "$CASE_L_POSIX/atalho"
+fi
 # O repositório pode ter uma pasta com qualquer nome, e um arquivo pode virar pasta
 mkdir -p "$CASE_L_POSIX/do-disco"
 echo "SEGREDO" > "$CASE_L_POSIX/do-disco/limpo.txt"
