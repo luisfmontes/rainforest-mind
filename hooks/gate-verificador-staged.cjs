@@ -23,7 +23,8 @@
  *   - #868: lê também o que a MESMA linha ainda vai pôr no índice — `git add <caminho> && git
  *     commit`, `git commit -a`, `git commit <caminho>` —, do disco, porque o gate roda antes do
  *     comando. Se o caminho não dá para resolver (variável, `xargs`, `cd` incerto), confere todo
- *     arquivo modificado ou novo, e a mensagem manda separar o `add` do `commit`.
+ *     arquivo modificado ou novo, e a mensagem manda separar o `add` do `commit`. Pasta que não dá
+ *     para resolver confere todos os worktrees do repositório.
  *
  * Contra quem protege: o descuido de quem commita na forma normal. Fica fora quem esconde o
  * comando: `git add` dentro de script, de `eval "$X"` ou de string de outra linguagem, arquivo
@@ -47,7 +48,9 @@ const path = require("node:path");
 const os = require("node:os");
 const { caminhoExecutavel, gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { temMarcadorNoConteudo } = require("./lib/marcador-dados.cjs");
-const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, normalizarMsys } = require("./lib/cwd-efetivo.cjs");
+const {
+  cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, normalizarMsys, semRedirecionamentos,
+} = require("./lib/cwd-efetivo.cjs");
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require("./lib/tokens-comando.cjs");
@@ -65,11 +68,13 @@ const LONGA_COM_VALOR = new Set([
 // Curtas do `git commit`: a que leva valor encerra o grupo (`-ma` é a mensagem "a").
 const CURTA_COM_VALOR = "mFCct";
 const CURTA_COM_VALOR_COLADO = "Su";
-// Texto que o shell ainda troca antes de o git ver.
-const NAO_RESOLVE = /[$`{]|^~/;
+// Texto que o shell ainda troca antes de o git ver (o par `\"` só sobra de dentro de aspas duplas).
+const NAO_RESOLVE = /[$`{]|^~|\\["\\]/;
 // Arquivos fora do índice conferidos numa chamada: acima disso o hook passaria do prazo dele,
 // e hook que estoura libera tudo.
-const MAX_FORA_DO_INDICE = 200;
+const MAX_FORA_DO_INDICE = 1000;
+// O Windows recusa linha de comando acima de 32 mil caracteres: o verificador roda em lotes.
+const MAX_ARGUMENTOS = 20000;
 
 function git(dir, args) {
   try {
@@ -113,7 +118,9 @@ function descobreVerificador(gitTop) {
   return null;
 }
 
-/** `git add`: os caminhos dele. `tudo` = a árvore inteira; `incerto` = não dá para saber. */
+/**
+ * `git add`: os caminhos dele. `tudo` = a árvore inteira; `incerto` = não dá para saber quais.
+ */
 function leAdd(args) {
   const r = { caminhos: [], tudo: false, soRastreado: false, forca: false, incerto: false };
   let total = false;
@@ -172,6 +179,7 @@ function analisaGit(toks, pos) {
  * `git add` depois do último commit não entra. `dir` null = a pasta não se resolve.
  */
 function leituraDaLinha(cmd, cwd, ferramenta) {
+  const mascarado = mascararCorposDeHeredoc(cmd);
   const doCommit = [];
   let pendentes = [];
   const percorre = (texto, base, dialeto) => {
@@ -185,7 +193,10 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       if (pos === null) return;
       const c = cwds[idx] || { incerto: true };
       let dir = base === null || c.incerto ? null : c.cwdDoShell || c.cwd;
-      const g = analisaGit(toks, pos);
+      // A leitura do git tira os redirecionamentos (`> /dev/null` não é caminho) e, no bash, a
+      // contrabarra (`meu\ arquivo`); o desempacotador de wrapper precisa do segmento cru.
+      const toksGit = tokensComAspas(semRedirecionamentos(seg), { contrabarra: !ehPowerShell });
+      const g = analisaGit(toksGit, posicaoDeComando(toksGit));
       if (!g) {
         const { interno, ilegivel } = desempacotarWrapperDeString(textoAPartir(toks, pos), { ferramenta });
         if (typeof interno !== "string") return;
@@ -204,7 +215,7 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       }
     });
   };
-  percorre(mascararCorposDeHeredoc(cmd), cwd, ferramenta === "PowerShell" ? "powershell" : "bash");
+  percorre(mascarado, cwd, ferramenta === "PowerShell" ? "powershell" : "bash");
   return doCommit;
 }
 
@@ -214,13 +225,22 @@ const pastaComum = (dir) => {
   return r === null ? null : semBarra(path.resolve(dir, r));
 };
 
+/** Topos de todos os worktrees do repositório, menos os que já sumiram do disco. */
+function toposDoRepo(gitTop) {
+  const saida = git(gitTop, ["worktree", "list", "--porcelain"]) || "";
+  const topos = saida.split(/\r?\n/).filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9));
+  return [gitTop, ...topos.filter((t) => semBarra(t) !== semBarra(gitTop) && fs.existsSync(t))];
+}
+
 /**
- * Agrupa a leitura por worktree: Map(topo -> Map(nome -> certo)). O topo da sessão está sempre
+ * Agrupa a leitura por worktree: Map(topo -> Set de nomes). O topo da sessão está sempre
  * lá; outro worktree do MESMO repositório entra com o verificador da sessão; repositório alheio
- * fica fora, porque conferi-lo seria rodar um script dele antes de alguém aprovar.
+ * fica fora, porque conferi-lo seria rodar um script dele antes de alguém aprovar. Pasta que não
+ * se resolve (`cd "$WT"`) põe todos os worktrees na conferência: o commit pode ser em qualquer um.
+ * null = o git não listou os arquivos de algum deles.
  */
 function agrupaPorWorktree(gitTop, itens) {
-  const porTopo = new Map([[gitTop, new Map()]]);
+  const porTopo = new Map([[gitTop, new Set()]]);
   const topos = new Map();
   const topoDe = (dir) => {
     if (!topos.has(dir)) {
@@ -231,33 +251,43 @@ function agrupaPorWorktree(gitTop, itens) {
     }
     return topos.get(dir);
   };
-  const lista = (dir, args) => (gitDeHook(dir, args) || "").split("\0").filter(Boolean);
-  for (const item of itens) {
-    const topo = item.dir === null ? gitTop : topoDe(item.dir);
-    if (topo === null) continue;
-    if (!porTopo.has(topo)) porTopo.set(topo, new Map());
-    if (item.soIndice) continue;
+  // null = o git falhou, que é diferente de "nenhum arquivo".
+  const lista = (dir, item, filtro) => {
+    const ignora = item.forca ? [] : ["--exclude-standard"];
+    const saidas = [gitDeHook(dir, ["diff", "--name-only", "--diff-filter=ACMRT", "--no-relative", "-z", ...filtro])];
+    if (!item.soRastreado) saidas.push(gitDeHook(dir, ["ls-files", "-o", "--full-name", "-z", ...ignora, ...filtro]));
+    return saidas.includes(null) ? null : saidas.join("").split("\0").filter(Boolean);
+  };
+  const trata = (topo, item) => {
+    if (!porTopo.has(topo)) porTopo.set(topo, new Set());
+    if (item.soIndice) return true;
     const certo = item.dir !== null && !item.incerto && !item.caminhos.some((c) => NAO_RESOLVE.test(c));
-    const dir = certo && !item.tudo ? item.dir : topo;
-    const filtro = certo && !item.tudo ? ["--", ...item.caminhos.map((c) => normalizarMsys(c))] : [];
-    const nomes = lista(dir, ["diff", "--name-only", "--diff-filter=ACMRT", "--no-relative", "-z", ...filtro]);
-    if (!item.soRastreado) {
-      const ignora = item.forca ? [] : ["--exclude-standard"];
-      nomes.push(...lista(dir, ["ls-files", "-o", "--full-name", "-z", ...ignora, ...filtro]));
+    let nomes = null;
+    if (certo) {
+      nomes = item.tudo ? lista(topo, item, [])
+        : lista(item.dir, item, ["--", ...item.caminhos.map((c) => normalizarMsys(c))]);
     }
-    const mapa = porTopo.get(topo);
-    for (const nome of nomes) mapa.set(nome, certo || mapa.get(nome) === true);
+    // Caminho que o git recusa (fora do repositório, por exemplo) derruba a lista: confere tudo.
+    if (nomes === null) nomes = lista(topo, item, []);
+    if (nomes === null) return false;
+    for (const nome of nomes) porTopo.get(topo).add(nome);
+    return true;
+  };
+  const unicos = new Map(itens.map((item) => [JSON.stringify(item), item]));
+  for (const item of unicos.values()) {
+    const topos = item.dir === null ? toposDoRepo(gitTop) : [topoDe(item.dir)].filter((t) => t !== null);
+    for (const topo of topos) if (!trata(topo, item)) return null;
   }
   return porTopo;
 }
 
 /**
  * Materializa conteúdo STAGED em pasta temporária preservando caminhos relativos.
- * `doDisco` (nome -> certo) são os arquivos que a linha ainda vai pôr no índice: o certo toma o
- * lugar da versão staged, e o incerto é conferido ao lado dela, em `do-disco/`.
+ * `doDisco` são os arquivos que a linha ainda vai pôr no índice. O staged é conferido sempre: se o
+ * arquivo está nos dois, a versão do disco vai ao lado, em `do-disco/`.
  * Retorna { pasta, arquivos } onde arquivos = ["rel/path1", "rel/path2", ...]
  */
-function materializaStaged(gitTop, doDisco = new Map()) {
+function materializaStaged(gitTop, doDisco = new Set()) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "rfm-staged-"));
   const arquivos = [];
 
@@ -274,16 +304,15 @@ function materializaStaged(gitTop, doDisco = new Map()) {
 
     const doIndice = (staged || "").split("\0").filter(Boolean);
     const nomes = [
-      ...doIndice.filter((nome) => doDisco.get(nome) !== true).map((nome) => ({ nome, relativo: nome })),
-      ...[...doDisco.keys()].map((nome) => ({
+      ...doIndice.map((nome) => ({ nome, relativo: nome })),
+      ...[...doDisco].map((nome) => ({
         nome, disco: true,
-        relativo: doDisco.get(nome) !== true && doIndice.includes(nome) ? `do-disco/${nome}` : nome,
+        relativo: doIndice.includes(nome) ? `do-disco/${nome}` : nome,
       })),
     ];
     for (const { nome, relativo, disco } of nomes) {
       const caminhoTemp = path.join(pasta, relativo);
 
-      // Copia conteúdo STAGED (não o disco) para a pasta temporária
       const conteudo = disco ? leDoDisco(gitTop, nome) : git(gitTop, ["show", `:${nome}`]);
       if (conteudo === null) continue;
 
@@ -331,6 +360,19 @@ function leDoDisco(gitTop, nome) {
  * Chama o verificador (tipo "config" ou "script") com caminhos materializados como argumentos.
  */
 function chamaVerificadorComArgumentos(verificador, pastaTemp, arquivos, gitTop) {
+  let resultado = { status: 0, stdout: "", stderr: "" };
+  for (let i = 0; i < arquivos.length && resultado.status === 0;) {
+    const lote = [];
+    for (let tamanho = 0; i < arquivos.length && (lote.length === 0 || tamanho + arquivos[i].length < MAX_ARGUMENTOS); i += 1) {
+      lote.push(arquivos[i]);
+      tamanho += arquivos[i].length + 3;
+    }
+    resultado = chamaVerificadorNoLote(verificador, pastaTemp, lote, gitTop);
+  }
+  return resultado;
+}
+
+function chamaVerificadorNoLote(verificador, pastaTemp, arquivos, gitTop) {
   const { spawnSync } = require("node:child_process");
   const args = arquivos.slice();
 
@@ -472,19 +514,21 @@ function main() {
   } catch {
     itens = [{ dir: null, caminhos: [], incerto: true }];
   }
-  const porTopo = agrupaPorWorktree(gitTop, itens);
+  let porTopo = null;
+  try { porTopo = agrupaPorWorktree(gitTop, itens); } catch { /* lista que não saiu barra, adiante */ }
 
+  const semLeitura = porTopo === null;
+  const doDisco = semLeitura ? 0 : [...porTopo.values()].reduce((soma, mapa) => soma + mapa.size, 0);
+  const naoRodou = semLeitura || doDisco > MAX_FORA_DO_INDICE;
   let resultado = { status: 0, stdout: "", stderr: "" };
-  let doDisco = 0;
-  for (const [topo, mapa] of porTopo) {
-    doDisco += mapa.size;
-    if (mapa.size > MAX_FORA_DO_INDICE) {
-      resultado = {
-        status: 1, stderr: "",
-        stdout: `${mapa.size} arquivos fora do índice na linha do commit; o gate confere até ${MAX_FORA_DO_INDICE}.`,
-      };
-      break;
-    }
+  if (semLeitura) resultado = { status: 1, stderr: "", stdout: "O git não listou os arquivos fora do índice." };
+  if (doDisco > MAX_FORA_DO_INDICE) {
+    resultado = {
+      status: 1, stderr: "",
+      stdout: `${doDisco} arquivos fora do índice na linha do commit; o gate confere até ${MAX_FORA_DO_INDICE}.`,
+    };
+  }
+  for (const [topo, mapa] of resultado.status === 0 ? porTopo : []) {
 
     // Materializa conteúdo STAGED
     let pastaTemp = null;
@@ -526,15 +570,21 @@ function main() {
 
     const msg =
       `BLOQUEADO pelo gate de verificador staged do rainforest-mind.\n\n` +
-      `Arquivo(s) staged contêm conteúdo rejeitado pelo verificador.\n\n` +
-      (doDisco > 0
+      (naoRodou
+        ? "O verificador não chegou a rodar: o gate não conseguiu ler tudo o que a linha leva para o commit.\n\n"
+        : "Arquivo(s) do commit contêm conteúdo rejeitado pelo verificador.\n\n") +
+      (doDisco > 0 || semLeitura
         ? "A linha põe arquivo no índice e commita de uma vez, então o gate leu também o disco. Se o " +
-          "arquivo apontado não faz parte deste commit, separe: `git add <caminho>` num comando e " +
-          "`git commit` no seguinte.\n\n"
+          "arquivo apontado não faz parte deste commit, ou já foi consertado no disco, separe: " +
+          "`git add <caminho>` num comando e `git commit` no seguinte.\n\n"
+        : "") +
+      (itens.some((i) => i.dir === null) || semLeitura
+        ? "A pasta do commit não está escrita por extenso, então o gate conferiu todos os worktrees do " +
+          "repositório. Escreva o caminho dela no lugar da variável.\n\n"
         : "") +
       `Verificador: ${verificador.caminho}\n` +
-      `Exit code: ${resultado.status}\n\n` +
-      `Saída do verificador:\n${resultado.stdout || resultado.stderr || "(sem saída)"}\n` +
+      (naoRodou ? "\n" : `Exit code: ${resultado.status}\n\nSaída do verificador:\n`) +
+      `${resultado.stdout || resultado.stderr || "(sem saída)"}\n` +
       escotilhas.join("\n");
 
     process.stderr.write(msg);

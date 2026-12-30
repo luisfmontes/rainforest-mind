@@ -5,5 +5,16 @@
   "leve": {
     "motivo": "Issue 868 fechada em critério: ler o que a linha do commit ainda vai pôr no índice; um gate e a bateria dele",
     "data": "2026-12-30"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a7692d2e58f32e96a",
+        "veredito": "reprovado",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-a7692d2e58f32e96a.jsonl"
+      }
+    ]
   }
 }

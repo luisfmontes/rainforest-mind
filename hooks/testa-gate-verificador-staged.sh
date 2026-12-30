@@ -487,13 +487,49 @@ gate "l: --all com rastreado proibido" "$CASE_L" "git commit --all -m 'x'" 2
 gate "l: commit com caminho leva o disco" "$CASE_L" "git commit rastreado.txt -m 'x'" 2
 gate "l: -ma é a mensagem 'a', não o -a" "$CASE_L" "git commit -ma" 0
 gate "l: valor de --author não é caminho" "$CASE_L" "git commit --author rastreado.txt -m x" 0
-# O staged reprova, o disco já foi consertado e a linha refaz o add: vale o disco
+# O staged é conferido sempre, mesmo com o disco já consertado: o que decide se o add grava antes
+# do commit é o shell, e o gate não adivinha
 echo "SEGREDO" > "$CASE_L_POSIX/limpo.txt"
-git -C "$CASE_L_POSIX" add limpo.txt
+echo "SEGREDO" > "$CASE_L_POSIX/sub/i.txt"
+git -C "$CASE_L_POSIX" add limpo.txt sub/i.txt
 echo "ok de novo" > "$CASE_L_POSIX/limpo.txt"
 gate "l: staged proibido sem o add barra" "$CASE_L" "git commit -m x" 2
-gate "l: add do arquivo consertado passa" "$CASE_L" "git add limpo.txt && git commit -m x" 0
+gate "l: staged proibido com o disco consertado manda separar" "$CASE_L" "git add limpo.txt && git commit -m x" 2
+echo "ok" > "$CASE_L_POSIX/sub/i.txt"
+git -C "$CASE_L_POSIX" add limpo.txt
+gate "l: add com curinga do shell não alcança a subpasta" "$CASE_L" "git add *.txt && git commit -m x" 2
+git -C "$CASE_L_POSIX" add sub/i.txt
+gate "l: depois do add separado, o commit passa" "$CASE_L" "git commit -m x" 0
+gate "l: add com redirecionamento do limpo passa" "$CASE_L" "git add limpo.txt >/dev/null 2>&1 && git commit -m x" 0
 git -C "$CASE_L_POSIX" reset -q
+# Redirecionamento, caminho fora do repositório e contrabarra não escondem o arquivo
+echo "SEGREDO" > "$CASE_L_POSIX/b c.txt"
+gate "l: add > /dev/null" "$CASE_L" "git add a.txt > /dev/null && git commit -m x" 2
+gate "l: add 2> arquivo" "$CASE_L" "git add a.txt 2> /tmp/l868 && git commit -m x" 2
+gate "l: add do limpo > /dev/null passa" "$CASE_L" "git add limpo.txt > /dev/null && git commit -m x" 0
+gate "l: caminho fora do repositório na lista" "$CASE_L" "git add a.txt /nao/existe; git commit -m x" 2
+gate "l: espaço escapado com contrabarra" "$CASE_L" "git add b\\ c.txt && git commit -m x" 2
+rm -f "$CASE_L_POSIX/b c.txt"
+# Pasta em variável: o proibido está só no outro worktree
+mv "$CASE_L_POSIX/a.txt" "$CASE_L_POSIX/sub/s.txt" "$SANDBOXES_POSIX/"
+git -C "$CASE_L_POSIX" checkout -q -- rastreado.txt
+gate "l: cd em variável confere os outros worktrees" "$CASE_L" 'cd "$WT" && git add rastreado.txt && git commit -m x' 2
+gate "l: -C em variável confere os outros worktrees" "$CASE_L" 'git -C "$WT" add rastreado.txt && git -C "$WT" commit -m x' 2
+gate "l: pasta por extenso não olha os outros worktrees" "$CASE_L" "git add limpo.txt && git commit -m x" 0
+git -C "$CASE_L_POSIX/wt" checkout -q -- rastreado.txt
+gate "l: cd em variável com tudo limpo passa" "$CASE_L" 'cd "$WT" && git add rastreado.txt && git commit -m x' 0
+# Linha de argumentos acima do que o Windows aceita: o verificador roda em lotes e acha o proibido
+node -e '
+const fs = require("fs"), d = process.argv[1] + "/muitos"; fs.mkdirSync(d);
+for (let i = 0; i < 300; i++) fs.writeFileSync(d + "/" + "n".repeat(110) + i + ".txt", i === 299 ? "SEGREDO" : "ok");' "$CASE_L"
+gate "l: mais de 32 mil caracteres de nomes" "$CASE_L" "git add muitos && git commit -m x" 2
+rm -f "$CASE_L_POSIX"/muitos/*299.txt
+gate "l: 299 arquivos limpos passam" "$CASE_L" "git add muitos && git commit -m x" 0
+node -e '
+const fs = require("fs"), d = process.argv[1] + "/muitos"; for (let i = 0; i < 1000; i++) fs.writeFileSync(d + "/m" + i, "ok");' "$CASE_L"
+gate "l: acima de 1000 arquivos manda separar" "$CASE_L" "git add muitos && git commit -m x" 2
+rm -rf "$CASE_L_POSIX/muitos"
+mv "$SANDBOXES_POSIX/a.txt" "$CASE_L_POSIX/"
 echo "SEGREDO" > "$CASE_L_POSIX/ação.txt"
 git -C "$CASE_L_POSIX" add ação.txt
 gate "l: staged com acento no nome" "$CASE_L" "git commit -m x" 2

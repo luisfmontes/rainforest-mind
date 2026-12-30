@@ -1390,6 +1390,7 @@ module.exports = {
   toplevelConfinado,
   normalizarMsys,
   segmentosComAspas,
+  semRedirecionamentos,
   definirLeituraAntiga,
   emLeituraAntiga,
   comLeituraAntiga,
