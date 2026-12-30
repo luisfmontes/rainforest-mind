@@ -10,6 +10,16 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.6 — 2026-12-30
+
+Seis bordas da condução e do território, e mais formas lidas no verificador do commit.
+
+- **Evidência do `tests_unit` passa sempre pelo filtro de credencial.** Com sufixo no nome, ou com caminho relativo à pasta do cliente, ela escapava.
+- **O `fechar` cobra gate apagado do `.gates.json`.** Sumir com a linha contava como gate cumprido. O `reabrir` esquece os que ele mesmo tira. Fluxo reaberto antes desta versão pode acusar gate apagado: outro `reabrir` resolve.
+- **Retomada em outra máquina não perde decisão.** O primeiro `design aprovado` descartava a decisão nova passada no `--json`.
+- **Pasta `.git` vazia não conta como repositório** na detecção do território, e o painel local sai do aviso de arquivo solto.
+- **Verificador do commit lê mais formas.** `git add -Af` e `-fA`, opção longa abreviada (`--f`, `--a`), vírgula entre caminhos no PowerShell e `git add` dentro de um wrapper que o gate não consegue abrir.
+
 ## 2.49.5 — 2026-12-30
 
 Dois gates leem o comando como o bash lê.

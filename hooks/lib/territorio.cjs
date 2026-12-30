@@ -145,6 +145,18 @@ function descobrirCandidatos() {
   return candidatos;
 }
 
+// `.git` de verdade é arquivo `gitdir:` (worktree, submódulo) ou pasta com HEAD. Numa pasta `.git`
+// vazia o git responde pelo repositório de cima.
+function temGitProprio(dir) {
+  const dotGit = path.join(dir, '.git');
+  try {
+    if (fs.statSync(dotGit).isDirectory()) return fs.existsSync(path.join(dotGit, 'HEAD'));
+    return fs.readFileSync(dotGit, 'utf8').startsWith('gitdir:');
+  } catch {
+    return false;
+  }
+}
+
 // O que o git ignora (cache de editor, anexo baixado) não diz que o repositório é do território.
 // Os versionados respondem quase sempre; os novos só são listados quando eles não bastam.
 // Submódulo e clone aninhado saem do `ls-files` só como pasta: a busca entra neles, cada um com o
@@ -153,7 +165,6 @@ function descobrirCandidatos() {
 // null: não é repositório git, ou a raiz é pasta que o repositório de cima ignora; quem chama varre
 // o disco.
 function temExtensaoNoGit(raiz, extensoes, nivel) {
-  const temGitProprio = (dir) => fs.existsSync(path.join(dir, '.git'));
   const alcanca = (pastas) => nivel + pastas.length <= PROFUNDIDADE_MAX && !pastas.some((p) => IGNORADAS.has(p));
   let vazio = true;
   for (const modo of [['--cached', '--stage'], ['--others', '--exclude-standard']]) {

@@ -132,10 +132,13 @@ function leAdd(args) {
   for (const a of args) {
     if (soCaminho || !a.startsWith("-")) r.caminhos.push(a);
     else if (a === "--") soCaminho = true;
-    else if (a === "--all" || /^-[A-Za-z]*A/.test(a)) total = true;
-    else if (a === "--update" || /^-[A-Za-z]*u/.test(a)) { total = true; r.soRastreado = true; }
-    else if (a === "--force" || /^-[A-Za-z]*f/.test(a)) r.forca = true;
     else if (a.startsWith("--pathspec-from-file")) r.incerto = true;
+    else {
+      // Cada letra do grupo vale sozinha: em `-Af` o arquivo ignorado também entra. O git aceita a opção longa abreviada.
+      if (/^--a|^-[A-Za-z]*A/.test(a)) total = true;
+      if (/^--u|^-[A-Za-z]*u/.test(a)) { total = true; r.soRastreado = true; }
+      if (/^--f|^-[A-Za-z]*f/.test(a)) r.forca = true;
+    }
   }
   if (r.caminhos.length === 0) {
     if (total) r.tudo = true;
@@ -225,17 +228,30 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       const g = lidos[0];
       if (!g) {
         const { interno, ilegivel } = desempacotarWrapperDeString(textoAPartir(toks, pos), { ferramenta });
-        if (typeof interno !== "string") return;
+        if (typeof interno !== "string") {
+          // Wrapper que não se abre, com git na linha: pode levar qualquer arquivo de qualquer worktree.
+          // O ignorado só entra na conta se houver cara de `--force`: listar todos passaria do teto.
+          const doGit = ilegivel ? seg.slice(seg.search(/\bgit\b/) >>> 0) : "";
+          const add = doGit.search(/\b(?:add|stage)\b/);
+          const commit = /\bcommit\b/.test(doGit);
+          if (add < 0 && !commit) return;
+          const forca = add >= 0 && /[\s"'`](?:--f|-[A-Za-z]*f)/.test(doGit.slice(add));
+          pendentes.push({ dir: null, caminhos: [], tudo: false, soRastreado: false, forca, incerto: true });
+          if (commit) { doCommit.push(...pendentes); pendentes = []; }
+          return;
+        }
         percorre(interno, ilegivel ? null : dir, dialetoDoWrapper(toks[pos].v, dialeto));
         return;
       }
       for (const d of g.dirs) {
         if (dir !== null) dir = NAO_RESOLVE.test(d) ? null : path.resolve(dir, normalizarMsys(d));
       }
+      // No PowerShell `a.txt,b.txt` chega ao git como dois caminhos.
+      const comVirgula = (r) => (r && ehPowerShell && r.caminhos.some((c) => c.includes(",")) ? { ...r, incerto: true } : r);
       for (const { sub, args } of lidos) {
-        if (sub === "add" || sub === "stage") pendentes.push({ dir, ...leAdd(args) });
+        if (sub === "add" || sub === "stage") pendentes.push({ dir, ...comVirgula(leAdd(args)) });
         if (sub === "commit") {
-          const direto = leCommit(args);
+          const direto = comVirgula(leCommit(args));
           // Sem `add` nem `-a`, fica só a pasta: diz de qual worktree é o índice que vai para o commit.
           doCommit.push(...pendentes, direto ? { dir, ...direto } : { dir, soIndice: true });
           pendentes = [];

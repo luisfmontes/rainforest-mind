@@ -637,20 +637,46 @@ function escanearEvidencias(raiz, pasta) {
   return prints;
 }
 
+// O que sobra depois do caminho: linha e coluna, ::teste, #L3, "(3 casos)" e pontuação da frase.
+const RE_SUFIXO = /(?:(?::\d+)+|::[\w.-]+|#[\w-]*|\s*\([^()]*\)|[\s"'`)\]>.,;:!?]+)$/;
+
+function semSufixo(t) {
+  let atual = t.replace(/^[\s"'`([<]+/, '');
+  while (RE_SUFIXO.test(atual)) atual = atual.replace(RE_SUFIXO, '');
+  return atual;
+}
+
 // Evidência do tests_unit que aponta para arquivo ou pasta do repositório é varrida como as da pasta
-// de qa_e2e. Frase que não é caminho passa; caminho que existe e sai do repositório (absoluto, link
-// ou ..) recusa, porque a evidência tem de estar onde o time a lê.
-function varrerApontada(raiz, valor) {
+// de qa_e2e, da raiz ou da pasta do cliente. Frase que não é caminho passa. O valor apontado que
+// existe e sai do repositório (absoluto, link ou ..) recusa, porque a evidência tem de estar onde o
+// time a lê; o caminho que só começa uma frase e é de fora se ignora.
+function varrerApontada(raiz, pasta, valor) {
+  const apontados = new Set([valor, semSufixo(valor)]);
+  // Começos da frase: o caminho (mesmo com espaço) seguido de texto. Só o que tem cara de caminho:
+  // "./" ou "/" sozinhos varreriam o repositório ou o disco.
+  const citados = [...valor.matchAll(/\S+/g)].slice(0, 200)
+    .map((m) => semSufixo(valor.slice(0, m.index + m[0].length)))
+    .filter((t) => /[\p{L}\p{N}]/u.test(t) && /[\\/]|\.\w+$/.test(t));
+  const vistos = new Set();
+  for (const t of new Set([...apontados, ...citados])) {
+    for (const base of pasta ? ['', pasta] : ['']) varrerCaminho(raiz, base, t, apontados.has(t), vistos);
+  }
+}
+
+function varrerCaminho(raiz, base, valor, apontado, vistos) {
   const nativo = process.platform === 'win32' ? valor.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : valor;
-  const bruto = path.resolve(raiz, nativo);
-  if (!fs.existsSync(bruto)) return;
+  if (base && path.isAbsolute(nativo)) return;
+  const bruto = path.resolve(raiz, base, nativo);
+  if (vistos.has(bruto) || !fs.existsSync(bruto)) return;
+  vistos.add(bruto);
   let abs;
   try {
     // Absoluto: compara os dois lados resolvidos, porque o temporário do CI vem em nome curto 8.3.
-    const relativo = path.isAbsolute(nativo) ? path.relative(fs.realpathSync.native(raiz), fs.realpathSync.native(bruto)) : nativo;
+    const relativo = path.isAbsolute(nativo) ? path.relative(fs.realpathSync.native(raiz), fs.realpathSync.native(bruto)) : path.join(base, nativo);
     if (path.isAbsolute(relativo)) throw new Falha(2, 'evidencia aponta para fora do repositorio: copie para a pasta de evidencias do slug');
     abs = destinoDentro(raiz, relativo);
   } catch (e) {
+    if (!apontado && (e.recusa || e instanceof Falha)) return;
     if (!e.recusa) throw e;
     throw new Falha(2, e.message);
   }
@@ -900,7 +926,7 @@ const GATES = new Map([
   }],
   ['tests_unit', {
     status: ['ok', 'pendente', 'reprovado', 'dispensado'], owner: 'maquina',
-    montar({ status, dados, raiz, dev }) {
+    montar({ status, dados, raiz, dev, conducao }) {
       if (status === 'dispensado') {
         chavesDe(dados, [], 'tests_unit');
         if (semProbat(raiz) !== 'sim') throw new Falha(2, 'tests_unit dispensado so vale com sem_probat sim');
@@ -919,7 +945,7 @@ const GATES = new Map([
       chavesDe(dados, ['evidencia'], 'tests_unit');
       if (status !== 'ok' && dados.evidencia === undefined) return { campos: {} };
       const evidencia = texto(dados, 'evidencia', 'tests_unit');
-      varrerApontada(raiz, evidencia);
+      varrerApontada(raiz, conducao.pasta || '', evidencia);
       return { campos: { evidencia } };
     },
   }],
@@ -980,7 +1006,8 @@ function camposDoTime(gate, anterior, campos) {
 function avisarSolto(raiz, slug, gate, alvoRel) {
   const doSlug = `${path.posix.dirname(alvoRel)}/${slug}`;
   const soltos = (git(raiz, ['status', '--porcelain', '-z', '--no-renames', '--untracked-files=all']) || '').split('\0')
-    .map((l) => l.slice(3)).filter((f) => f && !f.startsWith(doSlug));
+    // .rainforest/fluxos/: onde o painel do fluxo nasce quando não há pasta de dados.
+    .map((l) => l.slice(3)).filter((f) => f && !f.startsWith(doSlug) && !f.startsWith('.rainforest/fluxos/'));
   if (!soltos.length) return;
   const lista = soltos.slice(0, 5).join(', ') + (soltos.length > 5 ? ` e mais ${soltos.length - 5}` : '');
   console.error(`aviso: ${gate} gravado sobre o commit atual, com arquivo fora dele: ${lista}. Se for código da demanda, faça o commit e grave o gate de novo: o fechar compara com o commit.`);
@@ -1100,18 +1127,23 @@ const GATES_DO_CODIGO = ['verify', 'compile', 'lint', 'tests_unit', 'code_review
 const falaDoCodigo = (gates, g) => g in gates && !(g === 'tests_unit' && gates[g] && gates[g].status === 'dispensado');
 
 // Cada gate do código fechado no .gates.json e o commit sobre o qual foi gravado; `head` null
-// quando o registro, que é local, não diz (gravado em outra máquina).
+// quando o registro, que é local, não diz (gravado em outra máquina). `apagado`: o registro conhece
+// o gate e o arquivo não o tem mais, sem ter passado pelo `invalidar`.
 function commitsDosGates({ raiz, slug }) {
   const gates = lerGatesAtual(comRecusa(() => destinoDentro(raiz, caminhoDoc('gates', slug, { raiz }))));
-  const { commits } = lerRegistroConducao(raiz, slug);
-  return GATES_DO_CODIGO.filter((g) => falaDoCodigo(gates, g) && gates[g] && ['ok', 'aprovado'].includes(gates[g].status))
-    .map((gate) => ({ gate, head: commits && typeof commits[gate] === 'string' ? commits[gate] : null }));
+  const commits = lerRegistroConducao(raiz, slug).commits || {};
+  return GATES_DO_CODIGO.flatMap((gate) => {
+    if (!(gate in gates)) return gate in commits ? [{ gate, head: null, apagado: true }] : [];
+    if (!falaDoCodigo(gates, gate) || !gates[gate] || !['ok', 'aprovado'].includes(gates[gate].status)) return [];
+    return [{ gate, head: typeof commits[gate] === 'string' ? commits[gate] : null }];
+  });
 }
 
 // Tira os gates do código do .gates.json (a dispensa do tests_unit é decisão do dev e fica). Sem o
 // arquivo, ou sem gate a tirar, sai 0 calado e não toca em nada. O estado.cjs chama ao reabrir.
 function invalidar({ raiz, slug } = {}) {
   let tmp = null;
+  let registro = null;
   try {
     checarSlug(slug);
     const conducao = estadoConduzido(raiz, slug);
@@ -1119,19 +1151,31 @@ function invalidar({ raiz, slug } = {}) {
     const alvo = comRecusa(() => destinoDentro(raiz, alvoRel));
     const candidato = { ...lerGatesAtual(alvo) };
     const saem = GATES_DO_CODIGO.filter((g) => falaDoCodigo(candidato, g));
-    if (!saem.length) return { status: 0, mensagem: '' };
     for (const g of saem) delete candidato[g];
+    // O commit do gate que sai é esquecido junto: senão o fechar o daria por apagado à mão.
+    const reg = lerRegistroConducao(raiz, slug);
+    const esquecer = GATES_DO_CODIGO.filter((g) => !(g in candidato) && reg.commits && g in reg.commits);
+    for (const g of esquecer) delete reg.commits[g];
+    if (esquecer.length) registro = prepararRegistroConducao(raiz, slug, reg);
+    if (!saem.length) {
+      if (registro !== null) registro.efetivar();
+      registro = null;
+      return { status: 0, mensagem: '' };
+    }
     tmp = `${alvo}.${process.pid}.${Date.now()}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(candidato, null, 2) + '\n', 'utf8');
     const v = validar(conducao.escritor, [tmp], []);
     if (v.status !== 0) recusar({ ...v, mensagem: v.mensagem.split(tmp).join(alvoRel) });
     fs.renameSync(tmp, alvo);
     tmp = null;
+    if (registro !== null) registro.efetivar();
+    registro = null;
     return { status: 0, mensagem: `invalidado em ${alvoRel}: ${saem.join(', ')} (grave de novo sobre o codigo novo)` };
   } catch (e) {
     if (e instanceof Falha) return { status: e.status, mensagem: e.message };
     return { status: 3, mensagem: `nao foi possivel invalidar os gates: ${e.code || e.message}` };
   } finally {
+    if (registro !== null) registro.descartar();
     if (tmp !== null) fs.rmSync(tmp, { force: true });
   }
 }

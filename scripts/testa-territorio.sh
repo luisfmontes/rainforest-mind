@@ -253,6 +253,16 @@ out=$(GIT_TRACE2_EVENT="$TMP/trace.json" T estagio revisar --raiz "$RU" 2>&1); r
 chamadas=$(grep -c '"event":"start".*"ls-files"' "$TMP/trace.json")
 [ $montou = 0 ] && [ $rc = 0 ] && [ "$out" = "sem territorio" ] && [ "$chamadas" = 2 ]
 caso "submodulo nao inicializado nao casa nem repete a consulta ao git" $?
+# #871: pasta .git vazia nao e repositorio proprio; o git de dentro dela responde pelo de cima.
+RU2="$TMP/sem-init-vazio"; G clone -q "$RSUB" "$RU2" 2>/dev/null; mkdir -p "$RU2/src/.git"
+out=$(GIT_TRACE2_EVENT="$TMP/trace2.json" T estagio revisar --raiz "$RU2" 2>&1); rc=$?
+chamadas=$(grep -c '"event":"start".*"ls-files"' "$TMP/trace2.json")
+[ $rc = 0 ] && [ "$out" = "sem territorio" ] && [ "$chamadas" = 2 ]
+caso "submodulo com .git vazio nao repete a consulta ao git" $?
+RV="$TMP/de-cima"; mkdir -p "$RV/ignorada/.git"; git -C "$RV" init -q; echo 'ignorada/' > "$RV/.gitignore"; echo x > "$RV/ignorada/a.abc"
+out=$(T estagio revisar --raiz "$RV/ignorada" 2>&1); rc=$?
+[ $rc = 0 ] && echo "$out" | grep -qx 'territorio: sintetico'
+caso "raiz ignorada com .git vazio ainda casa pelo disco" $?
 RI="$TMP/ignora-tudo"; mkdir -p "$RI"; git -C "$RI" init -q; echo '*' > "$RI/.gitignore"; echo x > "$RI/solto.abc"
 out=$(T estagio revisar --raiz "$RI" 2>&1); rc=$?
 [ $rc = 0 ] && [ "$out" = "sem territorio" ]

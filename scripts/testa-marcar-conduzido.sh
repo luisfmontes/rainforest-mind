@@ -256,7 +256,7 @@ m "$A" $S fechar parcial
 caso "fechar parcial nao cobra o plano do time nem grava gate" $?
 # Reabrir ou reprovar: o codigo muda, entao saem os gates de maquina e o verify do dev. Ficam os que
 # nao falam do codigo. O -plan.md segue editado: reprovar nao cobra o plano do time.
-cp "$EST" "$SBP/est-inteiro"; cp "$GATES" "$SBP/gates-inteiro"
+cp "$EST" "$SBP/est-inteiro"; cp "$GATES" "$SBP/gates-inteiro"; cp "$A/docs/rainforest/conducao/$S.json" "$SBP/reg-inteiro"
 muda_json "$GATES" 'const g=(status)=>({status,at:"2027-01-05",by:"teste",owner:"maquina"});
   for (const k of ["compile","lint","code_review","deploy","qa_e2e"]) o[k]=g("ok");
   o.evidence={...g("ok"),url:"http://exemplo.invalid",prints:1,steps_without_print:0};
@@ -306,6 +306,7 @@ e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
 [ $rc = 0 ] && [ ! -e "$GATES" ]
 caso "gates.json ausente: reabrir passa e nao cria o arquivo" $?
 cp "$SBP/est-inteiro" "$EST"; cp "$SBP/gates-inteiro" "$GATES"  # os casos seguintes partem de antes
+cp "$SBP/reg-inteiro" "$A/docs/rainforest/conducao/$S.json"  # o reabrir esqueceu os commits dos gates que tirou
 cp "$SBP/plan" "$PLAN"
 commit "$A" "gates com verify"
 do_time; caso "controle: o commit antes do fechar traz gates, -plan.md e evidencias" $?
@@ -360,6 +361,26 @@ m "$A" $S fechar ok
 cp "$SBP/est-novo" "$EST"; cp "$SBP/reg" "$A/docs/rainforest/conducao/$S.json"
 m "$A" $S fechar ok
 [ $rc = 0 ]; caso "fechar ok com verify aprovado e commits so do time" $?
+# #871: gate apagado a mao do .gates.json e cobrado; o que o reabrir tirou, nao.
+cp "$SBP/est-novo" "$EST"; cp "$GATES" "$SBP/gates-bom"
+muda_json "$GATES" 'delete o.spec_review'; commit "$A" "apaga o spec_review"; cp "$GATES" "$SBP/gates"; cp "$EST" "$SBP/est"
+m "$A" $S fechar ok
+[ $rc = 2 ] && tem 'spec_review: apagado do .gates.json' && intacto
+caso "fechar com gate apagado do .gates.json sai 2" $?
+cp "$SBP/gates-bom" "$GATES"; commit "$A" "volta o spec_review"
+saida=$(node "$SRC/scripts/gates-time.cjs" gravar --slug $S --gate lint --status ok --json '{"comando":"true","exit":0}' --raiz "$A" 2>&1); rc=$?
+commit "$A" "lint"
+e "$A" reabrir --slug $S --estagio executar --motivo "codigo mudou"
+[ $rc = 0 ] && json "$A/docs/rainforest/conducao/$S.json" '!("lint" in o.commits) && !("verify" in o.commits)'
+caso "reabrir esquece o commit dos gates que tirou" $?
+commit "$A" "gates invalidados"
+e "$A" exigir --slug $S --estagio executar
+m "$A" $S executar ok --json "{$MUT,$AGENTES}"
+[ $rc = 0 ] && refaz
+saida=$(node "$SRC/scripts/gates-time.cjs" gravar --slug $S --gate verify --status aprovado --ok "conferi de novo" --raiz "$A" 2>&1); rc=$?
+commit "$A" "verify do ciclo novo"
+m "$A" $S fechar ok
+[ $rc = 0 ]; caso "gate tirado pelo reabrir nao e cobrado no fechar do ciclo novo" $?
 
 echo "== 6b. retomada: a aprovacao do design que vale e a do git =="
 conduzido r; RT="$RAIZ_SB/r-wt"
@@ -372,6 +393,25 @@ caso "retomada: design aprovado sem frase nova, gates.json byte a byte" $?
 m "$RT" $S design aprovado
 [ $rc = 2 ] && tem 'decisao.escolha' && cmp -s "$SBP/gates-colega" "$RT/$GATES_REL"
 caso "design aprovado de novo depois da retomada exige a frase do dev" $?
+# #871: decisao nova no primeiro aprovado da retomada vale; so o doc segue valendo a do git.
+retomado() { # nome
+  conduzido "$1"; RT="$RAIZ_SB/$1-wt"
+  mkdir -p "$RT/cliente-a/docs/plans"; cp "$SBP/gates-colega" "$RT/$GATES_REL"
+  commit "$RT" "design do colega"
+  e "$RT" iniciar --slug $S --pasta cliente-a
+}
+retomado r2
+m "$RT" $S design aprovado --json "$DESIGN"
+[ $rc = 0 ] && json "$RT/$GATES_REL" 'o.design.decisao.escolha==="consulta por lote"'
+caso "retomada com decisao nova no --json grava a decisao" $?
+retomado r3
+m "$RT" $S design aprovado --json '{"decisao":{"escolha":"outra"}}'
+[ $rc = 2 ] && tem 'decisao.motivo' && cmp -s "$SBP/gates-colega" "$RT/$GATES_REL"
+caso "retomada com decisao nova incompleta recusa, sem descartar calado" $?
+echo design > "$RT/cliente-a/docs/plans/d.md"
+m "$RT" $S design aprovado --json '{"doc":"cliente-a/docs/plans/d.md"}'
+tem 'aprovação que veio no git' && cmp -s "$SBP/gates-colega" "$RT/$GATES_REL"  # o exit e do checador do doc, que aqui e de mentira
+caso "retomada so com doc segue valendo a aprovacao do git" $?
 
 echo "== 7. demanda so com .py =="
 conduzido b; B="$RAIZ_SB/b-wt"

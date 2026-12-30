@@ -2246,7 +2246,11 @@ function exigirGatesDoCodigoAtual(slug, estado, alvo) {
   }
   const mudouDesde = new Map();
   const linhas = [];
-  for (const { gate, head } of gates) {
+  for (const { gate, head, apagado } of gates) {
+    if (apagado) {
+      linhas.push(`  ${gate}: apagado do .gates.json depois de gravado`);
+      continue;
+    }
     if (!head || gitNoTopo(RAIZ, ['cat-file', '-e', `${head}^{commit}`]).status !== 0) {
       linhas.push(`  ${gate}: sem commit gravado nesta máquina`);
       continue;
@@ -2279,8 +2283,10 @@ function pedidoDeGate(slug, estagio, estado, extra) {
     }
     return { gate: 'spec_review', status: 'ok', json: { agente: ultimo.agente } };
   }
-  // Retomada em outra máquina: a aprovação que vale é a que veio no git, com quem a deu.
-  if (estado.conducao.retomada && designAprovadoNoTime(caminhoDoc('gates', slug, { raiz: RAIZ }))) {
+  // Retomada em outra máquina: a aprovação que vale é a que veio no git, com quem a deu. Decisão ou
+  // frase nova no --json é aprovação nova, e segue o caminho de sempre.
+  const semNovidade = extra.decisao === undefined && extra.ok === undefined;
+  if (estado.conducao.retomada && semNovidade && designAprovadoNoTime(caminhoDoc('gates', slug, { raiz: RAIZ }))) {
     console.log('design: fica a aprovação que veio no git; o gate não foi regravado.');
     return null;
   }
@@ -4141,4 +4147,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { novo, proximo, faltando, estaFechado, EXECUCAO, PRE_REQUISITOS, DIR_ESTADO, caminhoComTil, calcularRetomada, modeloDoPainel };
+module.exports = { novo, proximo, faltando, estaFechado, EXECUCAO, PRE_REQUISITOS, DIR_ESTADO, caminhoComTil, calcularRetomada, modeloDoPainel, LINHA_EXCLUDE };

@@ -46,6 +46,7 @@ childProcess.execFileSync = function (arquivo, args, opcoes) {
   return execOriginal.apply(this, arguments);
 };
 const { resolver } = require('./lib/estagio-ativo.cjs');
+const { LINHA_EXCLUDE } = require('../scripts/estado.cjs');
 
 let ok = 0;
 let falhas = 0;
@@ -94,7 +95,7 @@ function repo({ ignorado = true } = {}) {
   git(r, ['config', 'user.email', 'teste']);
   git(r, ['config', 'user.name', 'teste']);
   git(r, ['config', 'commit.gpgsign', 'false']);
-  if (ignorado) escreve(r, '.git/info/exclude', 'docs/rainforest/\n');
+  if (ignorado) escreve(r, '.git/info/exclude', `${LINHA_EXCLUDE}\n`);
   escreve(r, 'README', 'test\n');
   git(r, ['add', '.']);
   git(r, ['commit', '-q', '-m', 'initial']);
@@ -141,6 +142,11 @@ function transcritoDoRevisor(slug, agente) {
 }
 
 function main() {
+  // #871: a fixture tem de exercer a forma que o iniciar grava de verdade.
+  const excluido = fs.readFileSync(path.join(repo(), '.git', 'info', 'exclude'), 'utf8').split(/\r?\n/);
+  caso('o exclude da bateria e a linha que o iniciar grava',
+    Boolean(LINHA_EXCLUDE) && excluido.includes(LINHA_EXCLUDE), `${LINHA_EXCLUDE} em ${JSON.stringify(excluido)}`);
+
   // --- Pronto quando: sessão com o estado, tarefa sem ele.
   const r1 = repo();
   const sessao = arvore(r1, 'sessao', 'fluxo/saldo-lote');
