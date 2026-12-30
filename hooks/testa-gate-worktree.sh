@@ -2558,6 +2558,26 @@ gate "(#877) if com cd sub dentro do worktree; touch f, PASSA" 0 "$(b 'if [ -d s
 gate "(#877) if com cd <principal> num ramo e cd <worktree> no outro; rm f, BARRA" 2 "$(b 'if true; then ls; cd '"$R"'; else ls; cd '"$WT"'; fi; rm f' "$WT")"
 gate "(#877) case com cd <principal> num ramo e cd <worktree> no outro; rm f, BARRA" 2 "$(b 'case x in x) ls; cd '"$R"';; y) ls; cd '"$WT"';; esac; rm f' "$WT")"
 gate "(#877) pushd <principal>; pushd <worktree>; popd +2; popd; rm f, BARRA" 2 "$(b 'pushd '"$R"'; pushd '"$WT"'; popd +2; popd; rm f' "$WT")"
+gate "(#877) cd <principal> && git log -1; time (cd <worktree> && npm test), PASSA" 0 "$(b 'cd '"$R"' && git log -1; time (cd '"$WT"' && npm test)' "$WT")"
+gate "(#877) cd <principal> && git log -1; if ! (cd <worktree> && npm test); then echo falhou; fi, PASSA" 0 "$(b 'cd '"$R"' && git log -1; if ! (cd '"$WT"' && npm test); then echo falhou; fi' "$WT")"
+gate "(#877) cd <principal> && git log -1; until (cd <worktree> && test -f a.txt); do sleep 1; done, PASSA" 0 "$(b 'cd '"$R"' && git log -1; until (cd '"$WT"' && test -f a.txt); do sleep 1; done' "$WT")"
+gate "(#877) cd <principal> && git log -1; f() { cd <worktree> && touch f; }; f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; f() { cd '"$WT"' && touch f; }; f' "$WT")"
+gate "(#877) cd <principal> && git log -1; t() { (cd <worktree> && npm test); }; t, PASSA" 0 "$(b 'cd '"$R"' && git log -1; t() { (cd '"$WT"' && npm test); }; t' "$WT")"
+gate "(#877) cd <principal> && git log -1; t() (cd <worktree> && npm test); t, PASSA" 0 "$(b 'cd '"$R"' && git log -1; t() (cd '"$WT"' && npm test); t' "$WT")"
+gate "(#877) cd <principal> && git log -1; case a in a) cd <worktree> && touch f ;; esac, PASSA" 0 "$(b 'cd '"$R"' && git log -1; case a in a) cd '"$WT"' && touch f ;; esac' "$WT")"
+gate "(#877) cd <principal> && git log -1; case a in (a) cd <worktree> && npm test ;; *) echo nao ;; esac, PASSA" 0 "$(b 'cd '"$R"' && git log -1; case a in (a) cd '"$WT"' && npm test ;; *) echo nao ;; esac' "$WT")"
+gate "(#877) cd <principal> && git log -1; f() { (linha) cd <worktree> (linha) } (linha) f (linha) touch g, PASSA" 0 "$(b 'cd '"$R"' && git log -1; f() {
+cd '"$WT"'
+}
+f
+touch g' "$WT")"
+gate "(#877) cd <principal>; f() { cd <worktree>; }; rm f, BARRA" 2 "$(b 'cd '"$R"'; f() { cd '"$WT"'; }; rm f' "$WT")"
+gate "(#877) cd <principal>; f() (cd <worktree>); f; rm f, BARRA" 2 "$(b 'cd '"$R"'; f() (cd '"$WT"'); f; rm f' "$WT")"
+gate "(#877) cd <principal>; time (cd <worktree>; ls); rm f, BARRA" 2 "$(b 'cd '"$R"'; time (cd '"$WT"'; ls); rm f' "$WT")"
+gate "(#877) cd <principal>; case x in a) cd <worktree>;; b) rm f;; esac, BARRA" 2 "$(b 'cd '"$R"'; case x in a) cd '"$WT"';; b) rm f;; esac' "$WT")"
+gate "(#877) case x in a|b) cd <principal>;; esac; rm f, BARRA" 2 "$(b 'case x in a|b) cd '"$R"';; esac; rm f' "$WT")"
+gate "(#877) (cd <principal>; case x in a) ls;; esac; rm f), BARRA" 2 "$(b '(cd '"$R"'; case x in a) ls;; esac; rm f)' "$WT")"
+gate "(#877) cd <principal>; pushd <worktree>; popd +0; rm f, BARRA" 2 "$(b 'cd '"$R"'; pushd '"$WT"'; popd +0; rm f' "$WT")"
 gate "(#877) pushd <principal>; popd +1; rm f, BARRA" 2 "$(b 'pushd '"$R"'; popd +1; rm f' "$WT")"
 gate "(#877) pushd <principal>; popd -0; rm f, BARRA" 2 "$(b 'pushd '"$R"'; popd -0; rm f' "$WT")"
 gate "(#877) cd <principal>; (cd <worktree>; ls) & rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"'; ls) & rm f' "$WT")"

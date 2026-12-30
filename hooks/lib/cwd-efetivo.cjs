@@ -1078,12 +1078,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // significa que o destino de verdade depende de um estado de shell que
   // este parser nao enxerga — INCERTO, nunca "supõe que nada mudou".
   if (POPD.test(segMovedor) || POP_LOCATION.test(segMovedor)) {
-    // `popd -n` só mexe na pilha: o shell fica onde está (#877). `popd +1` e `popd -0` tiram outra
-    // entrada da pilha, e o shell em geral também fica.
-    estado.movimento = {
-      tipo: "popd", soPilha: /^\s*popd\s+-n/.test(segMovedor),
-      outraEntrada: /^\s*popd\s+["']?(?:-\d|\+0*[1-9])/.test(segMovedor),
-    };
+    // `popd -n` só mexe na pilha: o shell fica onde está (#877).
+    estado.movimento = { tipo: "popd", soPilha: /^\s*popd\s+-n/.test(segMovedor) };
     if (estado.pilhaPushd.length) {
       estado.atual = estado.pilhaPushd.pop();
       if (estado.diarioPilha) estado.diarioPilha.push(estado.atual);
@@ -1395,10 +1391,10 @@ function toplevelConfinado(dir) {
 // Exports também as constantes para que alvosBash e alvosBashEscrita as importem,
 // evitando duplicação de regex.
 const MAX_PASTAS = 16;
-// `{` que abre grupo no bash, também sozinho na linha e depois de `then`, `do` ou `f()`.
-const ABRE_CHAVES = /^\s*(?:(?:(?:then|do|else|elif|if|while|until|!|time|function\s+[\w-]+)\s+)|[\w-]+\s*\(\s*\)\s*)*\{(?=\s|$)/;
-// Palavras que abrem o segmento antes do comando: `then`, `do if`, `{`, `(`.
-const PREFIXO_DE_BLOCO = /^\s*(?:(?:then|do|else|elif|if|while|until|for|case|select|!|time)(?=\s|$)|[({])/;
+// O que pode vir antes do comando no segmento do bash (#877): palavra de bloco, `f()`, `case x in`, `(` e `{ `.
+const ANTES_DO_COMANDO = /^\s*(?:(case)\s+\S.*?\sin(?=\s|$)|(then|do|else|elif|if|while|until|for|select|!|time(?:\s+-p)?)(?=\s|$)|(?:function\s+([\w-]+)(?:\s*\(\s*\))?|([\w-]+)\s*\(\s*\))|(\()|(\{)(?=\s|$))/s;
+const ROTULO_DE_CASE = /^\s*(?!esac\b)\(?[^()]*\)/;
+const POPD_COM_NUMERO = /^\s*popd\s+["']?([-+]\d+)["']?\s*$/;
 const VOLTA_AO_ANTERIOR = /^(?:-|\$OLDPWD|\$\{OLDPWD\})$/;
 const PASTA_ATUAL = /^(?:\$PWD|\$\{PWD\})(?=[\\/]|$)/;
 
@@ -1418,6 +1414,8 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
   const grupos = [];
   const chaves = [];
   const blocos = []; // `if`, `for`, `while`, `until`, `case` e `select` ainda abertos
+  const funcoes = new Map(); // onde cada função da linha deixa o shell
+  let comando = ""; // o segmento sem o que `ANTES_DO_COMANDO` tira
   let lista = null;
   const foto = () => ({ aqui, anterior, seFalhou, pilha });
   const volta = (f) => { ({ aqui, anterior, seFalhou, pilha } = f); };
@@ -1434,7 +1432,9 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
     for (let p = topo; p && p.resto; p = p.resto) niveis.push(une(p.pastas, p.resto.pastas));
     return niveis.reduceRight((resto, pastas) => ({ pastas, resto }), null);
   };
-  const emPipe = (k) => !ehPowerShell && (fins[k] === "|" || (k > 0 && fins[k - 1] === "|"));
+  const alternativas = new Set(); // segmentos cujo `|` separa rótulos do `case`: `a|b) cd X`
+  const pipe = (k) => k >= 0 && fins[k] === "|" && !alternativas.has(k);
+  const emPipe = (k) => !ehPowerShell && (pipe(k) || pipe(k - 1));
 
   const novasPastas = ({ destino, semAspas, literal }) => {
     if (!literal && VOLTA_AO_ANTERIOR.test(destino)) return anterior ? { vai: anterior, fica: null } : null;
@@ -1456,23 +1456,43 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
     antes(k) {
       if (!lista) lista = foto();
       if (ehPowerShell) return;
-      for (const c of parentesesDe(segmentos[k])) if (c === "(") grupos.push({ ...foto(), lista });
-      if (ABRE_CHAVES.test(segmentos[k])) chaves.push({ antes: foto(), lista, subshell: k > 0 && fins[k - 1] === "|" });
-      // O corpo de `if` ou de laço pode nem rodar: `cd A; if x; then cd B; fi; rm f` pode apagar em A.
+      const subshell = pipe(k - 1);
       let resto = segmentos[k];
-      for (let m = PREFIXO_DE_BLOCO.exec(resto); m; m = PREFIXO_DE_BLOCO.exec(resto)) {
-        const palavra = m[0].trim();
+      let funcao = null;
+      for (;;) {
         const bloco = blocos[blocos.length - 1];
-        if (/^(?:if|while|until|for|case|select)$/.test(palavra)) blocos.push({ palavra, saidas: null, antes: foto(), lista, subshell: k > 0 && fins[k - 1] === "|" });
-        else if (/^(?:else|elif)$/.test(palavra) && bloco) {
+        if (bloco && bloco.esperaRotulo) {
+          const rotulo = ROTULO_DE_CASE.exec(resto);
+          if (!rotulo) { if (fins[k] === "|") alternativas.add(k); break; }
+          // Cada ramo do `case` parte de onde o shell estava antes dele.
+          bloco.esperaRotulo = false;
+          aqui = une(aqui, incertas(bloco.antes.aqui));
+          resto = resto.slice(rotulo[0].length);
+        }
+        const m = ANTES_DO_COMANDO.exec(resto);
+        if (!m) break;
+        const [tudo, umCase, palavra, nome1, nome2, parentese, chave] = m;
+        if (parentese) {
+          if (funcao) funcoes.set(funcao, null); // `f() (...)` não muda a pasta de quem chama
+          funcao = null;
+          grupos.push({ ...foto(), lista });
+        }
+        else if (chave) { chaves.push({ antes: foto(), lista, subshell, funcao }); funcao = null; }
+        else if (nome1 || nome2) funcao = nome1 || nome2;
+        else if (umCase || /^(?:if|while|until|for|select)$/.test(palavra)) {
+          // O corpo pode nem rodar: `cd A; if x; then cd B; fi; rm f` pode apagar em A.
+          blocos.push({ ehCase: Boolean(umCase), esperaRotulo: Boolean(umCase), saidas: null, antes: foto(), lista, subshell });
+        } else if (/^(?:else|elif)$/.test(palavra) && bloco) {
           bloco.saidas = une(incertas(aqui), bloco.saidas); // onde o ramo que acaba aqui deixa o shell
           aqui = une(aqui, incertas(bloco.antes.aqui));
         }
-        resto = resto.slice(m[0].length);
+        resto = resto.slice(tudo.length);
       }
+      comando = resto;
+      for (const c of parentesesDe(resto)) if (c === "(") grupos.push({ ...foto(), lista });
     },
     move(k) {
-      const mov = estado.movimento || this.noGrupo(k);
+      const mov = estado.movimento || this.semResolver(k);
       if (!mov || emPipe(k)) return;
       const antesDele = aqui;
       this.segue(mov, k);
@@ -1481,19 +1501,31 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
       else if (k > 0 && fins[k - 1] === "ou") aqui = une(incertas(antesDele), aqui);
       // Os ramos do `case` não têm palavra que os separe: vale cada pasta por que ele passou.
       const bloco = blocos[blocos.length - 1];
-      if (bloco && bloco.palavra === "case") bloco.saidas = une(incertas(aqui), bloco.saidas);
+      if (bloco && bloco.ehCase) bloco.saidas = une(incertas(aqui), bloco.saidas);
     },
-    // `(cd X` e `{ cd X`: `resolverMovedor` só marca incerto, mas os comandos de dentro do grupo rodam em X.
-    noGrupo(k) {
-      // No bash `{` só abre grupo com espaço depois: `{cd X` é um comando que não existe.
-      const m = (ehPowerShell ? /^[\s({]*[({]\s*(?=\S)/ : /^\s*(?:\(\s*|\{\s+)+(?=\S)/).exec(segmentos[k]);
-      if (!m) return null;
-      const fim = segmentos[k].search(/[\s)]*$/);
+    // Movimento que `resolverMovedor` não segue: `(cd X`, `if ! (cd X`, `a) cd X`, `popd +0` e a chamada
+    // de uma função da linha.
+    semResolver(k) {
+      if (ehPowerShell) {
+        const m = /^[\s({]*[({]\s*(?=\S)/.exec(segmentos[k]);
+        comando = m ? segmentos[k].slice(m[0].length) : segmentos[k];
+      }
+      const limpo = comando.slice(0, Math.max(comando.search(/[\s)]*$/), 0));
+      if (!ehPowerShell) {
+        const popd = POPD_COM_NUMERO.exec(limpo);
+        if (popd) return { tipo: "popd", outraEntrada: !/^\+0+$/.test(popd[1]) };
+        const funcao = funcoes.size && funcoes.get((/^\s*([\w-]+)/.exec(limpo) || [])[1]);
+        if (funcao) return { tipo: "funcao", pastas: funcao };
+      }
+      if (comando.length === segmentos[k].length) return null;
+      // Sem aspa, escape nem expansão, o nome do movedor aparece inteiro.
+      if (!ehPowerShell && !/[\\'"$`{*?[]|cd|pushd|popd/.test(limpo)) return null;
       const so = { atual: estado.atual, incerto: false, pilhaPushd: [], lerCasa: estado.lerCasa };
-      resolverMovedor(segmentos[k].slice(m[0].length, Math.max(fim, m[0].length)), so, ehPowerShell);
+      resolverMovedor(limpo, so, ehPowerShell);
       return so.movimento;
     },
     segue(mov, k) {
+      if (mov.tipo === "funcao") { anterior = aqui; aqui = mov.pastas; return; }
       if (mov.tipo === "popd") {
         const topo = pilha;
         pilha = mov.outraEntrada ? semUma(topo) : topo ? topo.resto : null;
@@ -1520,9 +1552,14 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
       else aqui = une(aqui, falhou);
     },
     pastas: () => aqui,
+    comando: () => comando,
+    // O shell só pode estar onde `resolverMovedor` diz: a leitura de sempre já basta.
+    soAtual: () => aqui.size === 1 && !estado.incerto && aqui.get(estado.atual) === true,
+    // Chamada de função da linha: o corpo já foi julgado onde foi escrito.
+    ehFuncao: () => funcoes.size > 0 && funcoes.has((/^\s*([\w-]+)[\s)]*$/.exec(comando) || [])[1]),
     demais: () => aqui.size > MAX_PASTAS,
     depois(k) {
-      if (!ehPowerShell) for (const c of parentesesDe(segmentos[k])) if (c === ")" && grupos.length) {
+      if (!ehPowerShell) for (const c of parentesesDe(comando)) if (c === ")" && grupos.length) {
         const grupo = grupos.pop();
         volta(grupo);
         lista = grupo.lista; // a lista de que o grupo faz parte, não a última de dentro dele
@@ -1531,8 +1568,11 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
       if (!ehPowerShell && chaves.length && /^\s*\}/.test(segmentos[k])) {
         const chave = chaves.pop();
         lista = chave.lista;
-        if (chave.subshell || fins[k] === "|" || fins[k] === "&") volta(chave.antes);
+        // A função só muda a pasta quando é chamada.
+        if (chave.funcao) funcoes.set(chave.funcao, aqui);
+        if (chave.funcao || chave.subshell || fins[k] === "|" || fins[k] === "&") volta(chave.antes);
       }
+      if (fins.ramos && fins.ramos.has(k) && blocos.length) blocos[blocos.length - 1].esperaRotulo = blocos[blocos.length - 1].ehCase;
       if (!ehPowerShell && blocos.length && /^\s*(?:fi|done|esac)(?=[\s)]|$)/.test(segmentos[k])) {
         const bloco = blocos.pop();
         lista = bloco.lista;

@@ -1028,8 +1028,8 @@ function semRedirecionamento(seg, toks, posCmd, base, empurra) {
   return saida;
 }
 
-// Segmento so de sintaxe do shell (`{`, `then`, `fi`): nao roda comando nenhum.
-const SO_SINTAXE = /^\s*(?:(?:[{}()!]|then|do|else|fi|done|esac)\s*)+$/;
+// Segmento so de sintaxe do shell (`}`, `fi`) ou de comando que nao escreve em pasta nenhuma.
+const SEM_ESCRITA = /^\s*(?:(?:[{}()!]|then|do|else|fi|done|esac)\s*)*(?:(?:sleep|true|false|break|continue|exit|return|wait)(?:\s+[\w.]+)*[\s)]*)?$/;
 
 /**
  * Comando PowerShell sem os comentarios de bloco (`<# nota #>`), para o `#>` nao ser lido como
@@ -1641,6 +1641,7 @@ function segmentosDaRede(texto, ehPowerShell) {
   const segs = [];
   // O separador que fechou cada segmento (#877): `e` (`&&`), `ou` (`||`), `|`, `&` ou `;`.
   segs.fins = [];
+  segs.fins.ramos = new Set(); // segmentos seguidos de `;;`, que fecha o ramo do `case`
   let atual = "";
   let aspa = null;
   for (let i = 0; i < texto.length; i += 1) {
@@ -1660,7 +1661,7 @@ function segmentosDaRede(texto, ehPowerShell) {
         segs.push(atual);
         const dobrado = texto[i + 1] === c;
         segs.fins.push(c === "&" && dobrado ? "e" : c === "|" && dobrado ? "ou" : c === "\n" || c === "\r" ? ";" : c);
-      }
+      } else if (c === ";" && texto[i - 1] === ";") segs.fins.ramos.add(segs.length - 1);
       atual = "";
       continue;
     }
@@ -2226,11 +2227,12 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
 
   // A pasta do principal em que este segmento pode escrever (#877), ou null. Numa pasta incerta
   // (`false` no rastro) so conta escrita conhecida: `cd "$WT" && npm test` segue livre.
-  const pastaPossivelNoPrincipal = (seg, toks, pastas, ehLeitura) => {
-    if (pastas.size === 0) return null;
+  const pastaPossivelNoPrincipal = (seg, lerToks, pastas, ehLeitura) => {
+    if (pastas.size === 0 || (ehLeitura && !seg.includes(">"))) return null; // leitura sem redirecionamento
     let relativos = null;
     const escritos = () => {
       if (relativos) return relativos;
+      const toks = lerToks();
       const nomes = destinosDeRedirecionamento(seg, ehPowerShell).filter((d) => !ehDescarteDeSaida(d, ehPowerShell));
       if (!ehLeitura && ehPowerShell) alvosDeCmdlet(toks, posicaoDeComando(toks), cwd, (_, nome) => { if (nome) nomes.push(nome); });
       else if (!ehLeitura) nomes.push(...alvosDeEscritor(toks).map((a) => a.alvo));
@@ -2271,8 +2273,9 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
     const base = mov.cwd;
     const toks = tokensComAspas(seg);
     // `env -C` roda o comando noutra pasta: ali so vale a leitura de `resolverMovedor`.
-    if (!ehCorpo && !SO_SINTAXE.test(seg) && !mov.soMovedor && mov.cwd === estado.atual) {
-      const onde = pastaPossivelNoPrincipal(seg, toks, rastro.pastas(), Boolean(leitura[i]) && !pipelineComEscritor);
+    const nu = ehCorpo || ehPowerShell ? seg : rastro.comando(); // sem `then`, `a)`, `f() {`
+    if (!ehCorpo && !SEM_ESCRITA.test(nu) && !rastro.soAtual() && !rastro.ehFuncao() && !mov.soMovedor && mov.cwd === estado.atual) {
+      const onde = pastaPossivelNoPrincipal(nu, () => nu === seg ? toks : tokensComAspas(nu), rastro.pastas(), Boolean(leitura[i]) && !pipelineComEscritor);
       if (onde) return alvo(`Se um \`cd\` da linha falhar ou nao sair do lugar, isto roda no checkout principal (${onde}): ${seg.trim()}\n` +
         "Saida: ligue o `cd` ao comando com `&&` e escreva o caminho literal do worktree.");
     }
