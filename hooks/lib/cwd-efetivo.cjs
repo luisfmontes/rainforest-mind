@@ -740,9 +740,11 @@ function juntaDir(a, b) {
  * #860: a pasta em que o git deste segmento roda, pelos argumentos globais dele (os de antes do
  * subcomando), com os `-C` compostos. `git commit -C HEAD` reusa uma mensagem e `-m "x -C y"` é
  * texto: nenhum dos dois é pasta. null = a pasta do shell. Argumento que o shell ainda troca antes de
- * o git ler (`$X-C`, `''.x-C`) não se lê assim, e a procura por `-C` no texto responde.
+ * o git ler (`$X-C`, `''.x-C`) não se lê assim, e a procura por `-C` no texto responde. Com aspa ou
+ * espaço escapado também: os argumentos aqui saem cortados em outro lugar.
  */
 function dirDoGit(seg) {
+  if (/\\["'\s]/.test(seg)) return extrairUltimoDirGit(seg);
   const toks = tokensComAspas(seg);
   const pos = posicaoDeComando(toks);
   if (pos === null || !ehComando(toks[pos], "git", true)) return extrairUltimoDirGit(seg);

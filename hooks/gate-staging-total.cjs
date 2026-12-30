@@ -310,28 +310,37 @@ function semChaveDeArgumento(texto) {
   return saida.join("");
 }
 
-function analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "PowerShell" ? "powershell" : "bash") {
+/**
+ * Os git que podem barrar neste segmento, um de cada vez: `bash -c "cd <worktree> && git add -A; cd <principal>;
+ * git add -A"` leva dois, e cada um roda numa pasta (#860).
+ */
+function* analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "PowerShell" ? "powershell" : "bash") {
   const g = analisaGit(tokensComAspas(segTexto));
-  if (g) return g;
+  if (g) { yield g; return; }
   const toks = tokensComAspas(segTexto);
   const pos = posicaoDeComando(toks);
-  if (pos === null) return null;
+  if (pos === null) return;
   const { interno, ilegivel } = desempacotarWrapperDeString(textoAPartir(toks, pos), { ferramenta });
-  if (ilegivel) return { incerto: true };
+  if (ilegivel) { yield { incerto: true }; return; }
   if (interno !== null) {
     const dInterno = dialetoDoWrapper(toks[pos].v, dialeto);
     const leituras = new Set([interno, dInterno === "bash" ? semChaveDeArgumento(interno) : interno]);
     for (const leitura of leituras) {
       const ps = dInterno === "powershell" && !emLeituraAntiga();
       const segs = segmentosComAspas(leitura, ps, { dialeto: dInterno });
+      const cwds = new Map();
+      // `dentro`: onde o git esta em cada string desempacotada, para o `cd` de la contar (#860).
+      const cwdDe = (daqui, idx) => {
+        if (!cwds.has(daqui)) cwds.set(daqui, cwdPorSegmento(leitura, daqui, ps, { dialeto: dInterno }));
+        return cwds.get(daqui)[idx];
+      };
       for (let idx = 0; idx < segs.length; idx += 1) {
-        const r = analisaSegmentoGit(segs[idx], ferramenta, dInterno);
-        // `dentro`: onde o git esta em cada string desempacotada, para o `cd` de la contar (#860).
-        if (r && (r.incerto || motivoDe(r))) return { ...r, dentro: [{ texto: leitura, idx, ps, dialeto: dInterno }, ...(r.dentro || [])] };
+        for (const r of analisaSegmentoGit(segs[idx], ferramenta, dInterno)) {
+          if (r.incerto || motivoDe(r)) yield { ...r, dentro: [{ cwdDe, idx }, ...(r.dentro || [])] };
+        }
       }
     }
   }
-  return null;
 }
 
 /** `-am` contem a curta `a`; `--amend` nao e curta e nao conta. */
@@ -530,8 +539,8 @@ function main() {
     const fora = doSegmento.incerto ? cwdDoEvento : doSegmento.cwdDoShell || doSegmento.cwd;
     // O `cd` de dentro de `bash -c "..."`. null = la dentro a pasta nao se resolve.
     let daqui = fora;
-    for (const { texto: interno, idx: i, ps, dialeto } of dentro) {
-      const la = daqui === null ? null : cwdPorSegmento(interno, daqui, ps, { dialeto })[i];
+    for (const { cwdDe, idx: i } of dentro) {
+      const la = daqui === null ? null : cwdDe(daqui, i);
       daqui = la && !la.incerto ? la.cwdDoShell || la.cwd : null;
     }
     // Sem `-C`, a pasta de dentro da string e uma leitura a mais: a de fora continua valendo.
@@ -566,25 +575,25 @@ function main() {
     const segs = segmentos(texto, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
     for (let idx = 0; idx < segs.length; idx += 1) {
       if (ehPontoForaDePosicaoDeComando(texto, segs, idx)) continue;
-      const g = analisaSegmentoGit(segs[idx], ev.tool_name);
-      if (!g) continue;
-      if (g.dirs && g.dirs.length > 0) ultimoComDir = { idx, dirs: g.dirs, dentro: g.dentro };
-      if (g.incerto) {
-        // Cada `-C` parte da pasta do segmento em que foi escrito.
-        const toplevel = ultimoComDir ? ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou) : ondeBarra(texto, idx, {}, pulou);
-        if (toplevel) return {
-          motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
-            "conteudo nao resolvivel — pode esconder git add -A/commit -a",
-          toplevel, segmento: segs[idx],
-        };
+      for (const g of analisaSegmentoGit(segs[idx], ev.tool_name)) {
+        if (g.dirs && g.dirs.length > 0) ultimoComDir = { idx, dirs: g.dirs, dentro: g.dentro };
+        if (g.incerto) {
+          // Cada `-C` parte da pasta do segmento em que foi escrito.
+          const toplevel = ultimoComDir ? ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou) : ondeBarra(texto, idx, {}, pulou);
+          if (toplevel) return {
+            motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
+              "conteudo nao resolvivel — pode esconder git add -A/commit -a",
+            toplevel, segmento: segs[idx],
+          };
+          pulou = true;
+          continue;
+        }
+        const m = motivoDe(g);
+        if (!m) continue;
+        const toplevel = ondeBarra(texto, idx, g, pulou);
+        if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
         pulou = true;
-        continue;
       }
-      const m = motivoDe(g);
-      if (!m) continue;
-      const toplevel = ondeBarra(texto, idx, g, pulou);
-      if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
-      pulou = true;
     }
     return null;
   }

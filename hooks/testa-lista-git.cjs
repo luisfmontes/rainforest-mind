@@ -197,6 +197,9 @@ try {
   caso("860-a3 cd para o worktree e -C seguidos para o principal barra", 2, [`cd ${wt} && git -C ${principal} -C . add -A`], repo, dados);
   caso("860-a4 cd para o principal dentro de bash -c barra", 2, [`cd ${wt} && bash -c "cd ${principal} && git -C . add -A"`], repo, dados);
   caso("860-a5 cd para o principal dentro de bash -c, sem -C, barra", 2, [`cd ${wt} && bash -c "cd ${principal} && git add -A"`], repo, dados);
+  caso("860-a14 segundo git de bash -c roda no principal e barra", 2, [`bash -c "cd ${wt} && git -C . add -A; cd ${principal}; git add -A"`], repo, dados);
+  caso("860-a15 segundo git de bash -c, com a sessão no worktree, barra", 2, [`cd ${wt} && bash -c "git add -A; cd ${principal}; git add -A"`], repo, dados);
+  caso("860-ctl4 dois git de bash -c no worktree passam", 0, [`bash -c "cd ${wt} && git -C . add -A; git -C . commit -am x"`], repo, dados);
   caso("860-a6 -C com variável não deixa incerto o comando seguinte", 2, [`git -C "$X" add -A; git add -A`], repo, dados);
   caso("860-a7 cd para pasta que não existe e -C relativo barra", 2, [`cd /nao/existe; git -C . add -A`], repo, dados);
   caso("860-a8 -C seguidos que voltam ao principal barra", 2, [`git -C sub -C .. add -A`], repo, dados);
@@ -254,6 +257,10 @@ try {
   if (razaoLonga < 24) { ok++; console.log('ok   855-d2 custo de uma citacao longa cresce em linha reta'); }
   else { falha++; console.log(`FALHA 855-d2 custo de uma citacao longa: 8x mais texto levou ${razaoLonga.toFixed(0)}x mais tempo`); }
   custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
+  const barras = (n) => 'os.system("git add ' + '\\'.repeat(n) + 'x\\"")';
+  const razaoBarras = tempoDe(barras(8 * 12000), 1) / Math.max(tempoDe(barras(12000), 1), 1);
+  if (razaoBarras < 24) { ok++; console.log('ok   860-d1 custo de muitas contrabarras cresce em linha reta'); }
+  else { falha++; console.log(`FALHA 860-d1 custo de muitas contrabarras: 8x mais texto levou ${razaoBarras.toFixed(0)}x mais tempo`); }
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }
