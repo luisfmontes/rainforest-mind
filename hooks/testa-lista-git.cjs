@@ -219,6 +219,9 @@ try {
   caso("860-b13 git do principal depois de doze --work-tree barra", 2, [pastas.map((d) => `git --work-tree=${d} add -A`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
   caso("860-b14 cd para o principal num bash -c, depois de doze git em outro, barra", 2, [`bash -c "${Array.from({ length: 12 }, (_, i) => `git -C /n${i} add -A`).join("; ")}"; bash -c "cd ${principal} && git add -A"`], wt, dados);
   caso("860-b15 --work-tree do principal depois de doze git num bash -c barra", 2, [`bash -c "${Array.from({ length: 12 }, (_, i) => `git -C /n${i} add -A`).join("; ")}"; git --work-tree=${principal} add -A`], wt, dados);
+  caso("860-b16 cd para o principal num bash -c, depois de doze cd noutro, barra", 2, [`bash -c "git add -A; ${pastas.map((d) => `cd ${d} && git add -A`).join("; ")}"; bash -c "cd ${principal} && git add -A"`], wt, dados);
+  caso("860-b17 segundo git de um bash -c no principal, depois de doze --work-tree, barra", 2, [pastas.map((d) => `git --work-tree=${d} add -A`).join("; ") + `; bash -c "git add -A; cd ${principal} && git add -A"`], wt, dados);
+  caso("860-ctl8 doze pastas fora de repo e git no worktree passa", 0, [pastas.map((d) => `git -C ${d} add -A`).join("; ") + `; git -C ${wt} add -A`], wt, dados);
   caso("860-b5 eval depois de -C relativo e cd para o principal barra", 2, [`cd ${wt} && git -C . status && cd ${principal} && eval "$X"`], repo, dados);
   caso("860-b8 source dentro de bash -c depois do cd para o principal barra", 2, [`cd ${wt} && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
   caso("860-b9 source depois de -C relativo e de cd dentro de bash -c barra", 2, [`cd ${wt} && git -C . status && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
