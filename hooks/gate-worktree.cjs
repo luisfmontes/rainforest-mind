@@ -1010,18 +1010,20 @@ function alvosDeCmdlet(toks, posCmd, base, empurra) {
 
 /**
  * Os tokens sem operador e destino de redirecionamento depois do comando, para o log de
- * `cp a b > log` nao virar o destino da copia. `*>` o laco de redirecionamento nao le: o
- * destino dele e empurrado aqui.
+ * `cp a b > log` nao virar o destino da copia. `*>` e o operador colado num destino citado
+ * (`>"log"`) o laco de redirecionamento nao le: o destino deles e empurrado aqui.
  */
-function semRedirecionamentoPS(toks, posCmd, base, empurra) {
+function semRedirecionamento(seg, toks, posCmd, base, empurra) {
   if (posCmd === null || posCmd === undefined) return toks;
   const saida = toks.slice(0, posCmd + 1);
   for (let i = posCmd + 1; i < toks.length; i += 1) {
-    const m = toks[i].q ? null : /^([0-9]*|[&*])>>?(.*)$/.exec(toks[i].v);
-    if (!m) { saida.push(toks[i]); continue; }
+    const tok = toks[i];
+    const m = /^([0-9]*|[&*])>>?(.*)$/s.exec(tok.v);
+    // `">x"` e argumento; `>"x"` e redirecionamento: vale o texto cru do operador.
+    if (!m || (tok.q && !/^([0-9]*|[&*])>/.test(seg.slice(tok.ini, tok.fim)))) { saida.push(tok); continue; }
     let alvo = m[2];
     if (!alvo && i + 1 < toks.length) alvo = toks[i += 1].v;
-    if (m[1] === "*" && !alvo.startsWith("&") && !ehDescarteDeSaida(alvo, true)) empurra(base, alvo, ">");
+    if ((m[1] === "*" || tok.q) && !alvo.startsWith("&") && !ehDescarteDeSaida(alvo, true)) empurra(base, alvo, ">");
   }
   return saida;
 }
@@ -1363,7 +1365,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const posCmd = posicaoDeComando(toks);
     const ehCmd = (i, nome) => ehComando(toks[i], nome, i === posCmd);
     // D2 (#533): cmdlet de escrita do PowerShell, so na ferramenta PowerShell.
-    if (ehPowerShell) alvosDeCmdlet(semRedirecionamentoPS(toks, posCmd, base, empurra), posCmd, base, empurra);
+    if (ehPowerShell) alvosDeCmdlet(semRedirecionamento(seg, toks, posCmd, base, empurra), posCmd, base, empurra);
     // D5 (rodada 3): `iex`/`Invoke-Expression` com texto literal roda, de fato, o que
     // o texto diz — a mesma analise de cmdlet vale para o texto. Argumento nao literal: incerto.
     if (ehPowerShell && posCmd !== null && posCmd !== undefined) {
@@ -1406,12 +1408,22 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const tipo = ehCmd(i, "cp") ? "cp" : "mv";
         const pos = posicionaisApos(toks, i);
         if (pos.length >= 2) empurra(base, pos[pos.length - 1].v, tipo);
-        // Destino em opcao (`-t`). So na posicao de comando do Bash: no PowerShell `-Detailed` e
-        // parametro, e em `rg cp --type js` o `cp` e argumento.
-        if (!ehPowerShell && i === posCmd) {
-          for (const d of lerOpcoesDoEscritor(tipo, toks.slice(i + 1).map((t) => t.v)).destinos) empurra(base, d, tipo);
-        }
         break;
+      }
+    }
+
+    // Destino em opcao (`cp -t`). So com `cp`/`mv` na posicao de comando do Bash ou depois de
+    // `-exec`: no PowerShell `-Detailed` e parametro, e em `rg cp --type js` o `cp` e argumento.
+    if (!ehPowerShell) {
+      const limpos = semRedirecionamento(seg, toks, -1, base, () => {});
+      const inicio = posicaoDeComando(limpos);
+      for (let j = 0; j < limpos.length; j += 1) {
+        const tipo = ["cp", "mv"].find((nome) => ehComando(limpos[j], nome, j === inicio));
+        if (!tipo || (j !== inicio && !/^-(exec|execdir|ok|okdir)$/.test(j > 0 ? limpos[j - 1].v : ""))) continue;
+        // O `-exec` acaba em `;` ou `+`: dali em diante sao opcoes do `find` (`-not`, `-print`).
+        const args = [];
+        for (let k = j + 1; k < limpos.length && !/^(\\?;|\\|\+)$/.test(limpos[k].v); k += 1) args.push(limpos[k].v);
+        for (const d of lerOpcoesDoEscritor(tipo, args).exatos) empurra(base, d, tipo);
       }
     }
     } finally {
@@ -1982,7 +1994,8 @@ function alvosDeEscritor(toks) {
   const com = (alvo) => ({ comando: nome, alvo });
   if (nome === "dd") return args.filter((a) => a.startsWith("of=")).map((a) => com(a.slice(3)));
   if (nome === "sed" && !args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a))) return [];
-  const { posicionais, destinos, scriptPorOpcao } = lerOpcoesDoEscritor(nome, args);
+  const { posicionais, destinos: gulosos, exatos, scriptPorOpcao } = lerOpcoesDoEscritor(nome, args);
+  const destinos = gulosos.concat(exatos);
   let alvos;
   if (nome === "mv") alvos = destinos.concat(posicionais);
   else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = destinos.concat(posicionais.slice(-1));
@@ -1991,17 +2004,27 @@ function alvosDeEscritor(toks) {
   return alvos.map(com);
 }
 
-/** Posicionais e valores de `-t`/`--target-directory` dos argumentos de um escritor. */
+/**
+ * Posicionais e valores de `-t`/`--target-directory` dos argumentos de um escritor. `exatos` le como
+ * o getopt: o primeiro `t` abre o valor, e `S` (sufixo) consome o resto. `destinos` e a leitura
+ * folgada, que a rede mantem para nao soltar o que ja barrava.
+ */
 function lerOpcoesDoEscritor(nome, args) {
   const comValor = OPCOES_COM_VALOR_DO_ESCRITOR[nome] || [];
   const posicionais = [];
   const destinos = [];
+  const exatos = [];
   let scriptPorOpcao = false;
   let fimDasOpcoes = false;
   for (let k = 0; k < args.length; k += 1) {
     const a = args[k];
     if (fimDasOpcoes || !a.startsWith("-") || a === "-") { posicionais.push(a); continue; }
     if (a === "--") { fimDasOpcoes = true; continue; }
+    const exato = ESCRITORES_COM_DESTINO.has(nome) && /^(?:-[a-su-zA-RT-Z]*t(.*)|--t[a-z-]*(?:=(.*))?)$/s.exec(a);
+    if (exato) {
+      const valor = exato[2] ?? (exato[1] || args[k + 1]);
+      if (valor !== undefined) exatos.push(valor);
+    }
     const colado = /^--t[a-z-]*=(.*)$/s.exec(a);
     if (colado && ESCRITORES_COM_DESTINO.has(nome)) { destinos.push(colado[1]); continue; }
     const tColado = /^-[a-zA-Z]*t(.+)$/s.exec(a);
@@ -2014,7 +2037,7 @@ function lerOpcoesDoEscritor(nome, args) {
     if (/^(-e|-f|--expression=|--file=)/.test(a) && nome === "sed") scriptPorOpcao = true;
     if (comValor.includes(a)) k += 1;
   }
-  return { posicionais, destinos, scriptPorOpcao };
+  return { posicionais, destinos, exatos, scriptPorOpcao };
 }
 
 /**
