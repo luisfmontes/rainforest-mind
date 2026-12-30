@@ -340,7 +340,6 @@ function segmentos(cmd) {
   let segmento = "";
   const mapa = analisaAspas(cmd);
   let dentroDeAspa = false; // rastreia se ainda está dentro de aspa no final
-  let posRedirecionamento = -2; // ultimo `<` ou `>` fora de aspas e sem escape
 
   for (let i = 0; i < cmd.length; i++) {
     const char = cmd[i];
@@ -369,13 +368,10 @@ function segmentos(cmd) {
         if (segmento) resultado.push(segmento);
         segmento = "";
         i += 1;
-      } else if (char === "&" && posRedirecionamento === i - 1) {
-        segmento += char; // `2>&1` duplica descritor, nao separa comando
       } else if (/[;|\n&()]/.test(char)) {
         if (segmento) resultado.push(segmento);
         segmento = "";
       } else {
-        if (char === "<" || char === ">") posRedirecionamento = i;
         segmento += char;
       }
     } else {
@@ -784,8 +780,10 @@ function decodificaANSIC(inicio, texto) {
  * \uHHHH, \UHHHHHHHH são decodificadas pela função `decodificaANSIC()`, que
  * interpreta o mesmo conjunto que o bash. Usa `analisaAspas()` para ter
  * consistência com `segmentos()`, evitando divergência.
+ *
+ * Com `semRedirecionamento`, o operador, o descritor e o destino saem da lista, como no bash.
  */
-function tokens(seg) {
+function tokens(seg, semRedirecionamento = false) {
   const toks = [];
   const origins = []; // Rastreia a procedência de cada token
   let cur = "";
@@ -890,7 +888,7 @@ function tokens(seg) {
     } else {
       // O redirecionamento encerra a palavra (`-n>/dev/null`), e nem o número antes dele nem o
       // destino são argumento: `git --no-pager>log commit` roda `git --no-pager commit`.
-      if (c === ">" || c === "<") {
+      if (semRedirecionamento && (c === ">" || c === "<")) {
         fechaPalavra(ehDestino || /^\d+$/.test(cur));
         ehDestino = true;
         while (/[<>&|]/.test(seg[i + 1] || "") && mapa[i + 1] === 0) i += 1;
@@ -1156,9 +1154,15 @@ function analisaComando(cmd, profundidade) {
     return { motivo: `sintaxe ambígua (aspas não fechadas): ${cmd}`, dirC: null };
   }
 
+  // Leituras somadas: a que tira o redirecionamento erra o destino quando ele era uma substituicao
+  // (`> $(mktemp) --no-verify` chega aqui como `>   --no-verify`), e a outra o le como argumento.
+  const lidos = [];
   for (const seg of segs) {
-    const { tokens: toks, origins } = tokens(seg);
+    lidos.push(tokens(seg));
+    if (/[<>]/.test(seg)) lidos.push(tokens(seg, true));
+  }
 
+  for (const { tokens: toks, origins } of lidos) {
     const vistos = { posicoes: new Set(), subs: new Set() };
     for (const inicio of candidatosGit(toks)) {
       const g = analisaGit(toks, origins, inicio, vistos);
