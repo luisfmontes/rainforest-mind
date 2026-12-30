@@ -132,10 +132,13 @@ function leAdd(args) {
   for (const a of args) {
     if (soCaminho || !a.startsWith("-")) r.caminhos.push(a);
     else if (a === "--") soCaminho = true;
-    else if (a === "--all" || /^-[A-Za-z]*A/.test(a)) total = true;
-    else if (a === "--update" || /^-[A-Za-z]*u/.test(a)) { total = true; r.soRastreado = true; }
-    else if (a === "--force" || /^-[A-Za-z]*f/.test(a)) r.forca = true;
     else if (a.startsWith("--pathspec-from-file")) r.incerto = true;
+    else {
+      // Cada letra do grupo vale sozinha: em `-Af` o arquivo ignorado também entra.
+      if (/^--al|^-[A-Za-z]*A/.test(a)) total = true;
+      if (/^--up|^-[A-Za-z]*u/.test(a)) { total = true; r.soRastreado = true; }
+      if (/^--fo|^-[A-Za-z]*f/.test(a)) r.forca = true;
+    }
   }
   if (r.caminhos.length === 0) {
     if (total) r.tudo = true;
@@ -225,17 +228,26 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       const g = lidos[0];
       if (!g) {
         const { interno, ilegivel } = desempacotarWrapperDeString(textoAPartir(toks, pos), { ferramenta });
-        if (typeof interno !== "string") return;
+        if (typeof interno !== "string") {
+          // Wrapper que não se abre, com git na linha: pode levar qualquer arquivo de qualquer worktree.
+          if (ilegivel && /\bgit\b[\s\S]*\bcommit\b/.test(seg)) {
+            doCommit.push(...pendentes, { dir: null, caminhos: [], tudo: false, soRastreado: false, forca: false, incerto: true });
+            pendentes = [];
+          }
+          return;
+        }
         percorre(interno, ilegivel ? null : dir, dialetoDoWrapper(toks[pos].v, dialeto));
         return;
       }
       for (const d of g.dirs) {
         if (dir !== null) dir = NAO_RESOLVE.test(d) ? null : path.resolve(dir, normalizarMsys(d));
       }
+      // No PowerShell `a.txt,b.txt` chega ao git como dois caminhos.
+      const comVirgula = (r) => (r && ehPowerShell && r.caminhos.some((c) => c.includes(",")) ? { ...r, incerto: true } : r);
       for (const { sub, args } of lidos) {
-        if (sub === "add" || sub === "stage") pendentes.push({ dir, ...leAdd(args) });
+        if (sub === "add" || sub === "stage") pendentes.push({ dir, ...comVirgula(leAdd(args)) });
         if (sub === "commit") {
-          const direto = leCommit(args);
+          const direto = comVirgula(leCommit(args));
           // Sem `add` nem `-a`, fica só a pasta: diz de qual worktree é o índice que vai para o commit.
           doCommit.push(...pendentes, direto ? { dir, ...direto } : { dir, soIndice: true });
           pendentes = [];
