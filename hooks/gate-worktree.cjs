@@ -64,7 +64,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, rastreadorDePastas, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, rastreadorDePastas, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, semRedirecionamentos, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -1343,9 +1343,10 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     // Redirecionamento: `> arq`, `>>arq`, `2>arq`. `2>&1` e `>&2` duplicam
     // descritor e nao escrevem em arquivo nenhum — nao sao alvo.
     for (let i = 0; i < toks.length; i += 1) {
-      if (toks[i].q) continue;
+      // `">x"` é argumento; em `>"x"` só o destino está entre aspas, e o redirecionamento vale (#867).
+      if (toks[i].q && !OPERADOR_REDIRECT.test(seg.slice(toks[i].ini, toks[i].fim))) continue;
       const m = toks[i].v.match(OPERADOR_REDIRECT);
-      if (!m) continue;
+      if (!m || (toks[i].q && /[$`]/.test(m[2]))) continue;
       const tipo = m[1] === ">>" ? ">>" : ">";
       let alvo = m[2];
       if (alvo.startsWith("&")) continue;
@@ -1415,15 +1416,21 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     // Destino em opcao (`cp -t`). So com `cp`/`mv` na posicao de comando do Bash ou depois de
     // `-exec`: no PowerShell `-Detailed` e parametro, e em `rg cp --type js` o `cp` e argumento.
     if (!ehPowerShell) {
-      const limpos = semRedirecionamento(seg, toks, -1, base, () => {});
-      const inicio = posicaoDeComando(limpos);
+      const limpos = tokensComAspas(semRedirecionamentos(seg));
+      const leDestino = (lista) => {
+        const pos = posicaoDeComando(lista);
+        const tipo = pos === null ? undefined : ["cp", "mv"].find((nome) => ehComando(lista[pos], nome, true));
+        if (!tipo) return;
+        for (const d of lerOpcoesDoEscritor(tipo, lista.slice(pos + 1).map((t) => t.v)).exatos) empurra(base, d, tipo);
+      };
+      leDestino(limpos);
       for (let j = 0; j < limpos.length; j += 1) {
-        const tipo = ["cp", "mv"].find((nome) => ehComando(limpos[j], nome, j === inicio));
-        if (!tipo || (j !== inicio && !/^-(exec|execdir|ok|okdir)$/.test(j > 0 ? limpos[j - 1].v : ""))) continue;
-        // O `-exec` acaba em `;` ou `+`: dali em diante sao opcoes do `find` (`-not`, `-print`).
-        const args = [];
-        for (let k = j + 1; k < limpos.length && !/^(\\?;|\\|\+)$/.test(limpos[k].v); k += 1) args.push(limpos[k].v);
-        for (const d of lerOpcoesDoEscritor(tipo, args).exatos) empurra(base, d, tipo);
+        if (!/^-(exec|execdir|ok|okdir)$/.test(limpos[j].v)) continue;
+        // O `-exec` acaba em `;` ou em `{} +`: dali em diante sao opcoes do `find` (`-not`, `-print`).
+        const ini = j + 1;
+        const acaba = (k) => /^(\\?;|\\)$/.test(limpos[k].v) || (limpos[k].v === "+" && limpos[k - 1].v === "{}");
+        for (j = ini; j < limpos.length && !acaba(j);) j += 1;
+        leDestino(limpos.slice(ini, j));
       }
     }
     } finally {
@@ -2247,23 +2254,25 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
   for (let i = 0; i < segmentos.length; i += 1) {
     if (i > 0) rastro.depois(i - 1);
     const seg = segmentos[i];
+    // O segmento e um trecho contiguo do comando; o mesmo trecho em `semHeredoc` tira o corpo de heredoc.
+    const ini = comando.indexOf(seg, fimDoSegmento);
+    if (ini >= 0) fimDoSegmento = ini + seg.length;
+    const lido = ini >= 0 ? semHeredoc.slice(ini, ini + seg.length) : seg;
+    const ehCorpo = lido.trim() === ""; // corpo de heredoc que e dado: nao roda nem muda de pasta
     rastro.antes(i);
     const mov = resolverMovedor(seg, estado, ehPowerShell);
-    rastro.move(i);
+    if (!ehCorpo) rastro.move(i);
     if (rastro.demais()) return alvo("A linha muda de diretorio vezes demais para o gate saber onde o shell esta.");
     const base = mov.cwd;
     const toks = tokensComAspas(seg);
     // `env -C` roda o comando noutra pasta: ali so vale a leitura de `resolverMovedor`.
-    if (!mov.soMovedor && mov.cwd === estado.atual) {
+    if (!ehCorpo && !mov.soMovedor && mov.cwd === estado.atual) {
       const onde = pastaPossivelNoPrincipal(seg, toks, rastro.pastas(), Boolean(leitura[i]) && !pipelineComEscritor);
       if (onde) return alvo(`Se um \`cd\` da linha falhar ou nao sair do lugar, isto roda no checkout principal (${onde}): ${seg.trim()}\n` +
         "Saida: ligue o `cd` ao comando com `&&` e escreva o caminho literal do worktree.");
     }
-    // O segmento e um trecho contiguo do comando; o mesmo trecho em `semHeredoc` tira o corpo de heredoc.
-    const ini = comando.indexOf(seg, fimDoSegmento);
-    if (ini >= 0) fimDoSegmento = ini + seg.length;
     // #580 (D1): vale para o segmento de leitura, o de pipeline com escritor e o de fora de leitura.
-    const expansao = comExpansao(ini >= 0 ? semHeredoc.slice(ini, ini + seg.length) : seg);
+    const expansao = comExpansao(lido);
     if (expansao) return alvo(expansao);
     if (leitura[i] && !pipelineComEscritor) {
       // Leitura: conta o destino de redirecionamento e o que esta entre parenteses ou

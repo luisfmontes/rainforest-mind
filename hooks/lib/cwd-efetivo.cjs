@@ -1075,7 +1075,8 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // significa que o destino de verdade depende de um estado de shell que
   // este parser nao enxerga — INCERTO, nunca "supõe que nada mudou".
   if (POPD.test(segMovedor) || POP_LOCATION.test(segMovedor)) {
-    estado.movimento = { tipo: "popd" };
+    // `popd -n` só mexe na pilha: o shell fica onde está (#877).
+    estado.movimento = { tipo: "popd", soPilha: /^\s*popd\s+-n/.test(segMovedor) };
     if (estado.pilhaPushd.length) {
       estado.atual = estado.pilhaPushd.pop();
       if (estado.diarioPilha) estado.diarioPilha.push(estado.atual);
@@ -1404,6 +1405,7 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
   let seFalhou = null; // onde o shell está se o `cd` de uma lista `&&` falhou: vale no fim dela
   let pilha = null;
   const grupos = [];
+  const chaves = [];
   let lista = null;
   const foto = () => ({ aqui, anterior, seFalhou, pilha });
   const volta = (f) => { ({ aqui, anterior, seFalhou, pilha } = f); };
@@ -1413,6 +1415,7 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
     return u;
   };
   const existe = (pasta) => { try { return fs.statSync(pasta).isDirectory(); } catch { return false; } };
+  const incertas = (m) => new Map([...m.keys()].map((x) => [x, false]));
   const emPipe = (k) => !ehPowerShell && (fins[k] === "|" || (k > 0 && fins[k - 1] === "|"));
 
   const novasPastas = ({ destino, semAspas, literal }) => {
@@ -1435,23 +1438,41 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
     antes(k) {
       if (!lista) lista = foto();
       if (ehPowerShell) return;
-      for (const c of parentesesDe(segmentos[k])) if (c === "(") grupos.push(foto());
+      for (const c of parentesesDe(segmentos[k])) if (c === "(") grupos.push({ ...foto(), lista });
+      if (/^\s*\{\s/.test(segmentos[k])) chaves.push({ antes: foto(), lista, subshell: k > 0 && fins[k - 1] === "|" });
     },
     move(k) {
-      const mov = estado.movimento;
+      const mov = estado.movimento || this.noGrupo(k);
       if (!mov || emPipe(k)) return;
+      const antesDele = aqui;
+      this.segue(mov, k);
+      // Depois de `&&` ou `||` o `cd` pode nem rodar: `cd A; ls x && cd B; rm f` apaga em A se o `ls` falhar.
+      if (k > 0 && fins[k - 1] === "e") seFalhou = une(incertas(antesDele), seFalhou);
+      else if (k > 0 && fins[k - 1] === "ou") aqui = une(incertas(antesDele), aqui);
+    },
+    // `(cd X` e `{ cd X`: `resolverMovedor` só marca incerto, mas os comandos de dentro do grupo rodam em X.
+    noGrupo(k) {
+      const m = /^[\s({]*[({]\s*(?=\S)/.exec(segmentos[k]);
+      if (!m) return null;
+      const fim = segmentos[k].search(/[\s)]*$/);
+      const so = { atual: estado.atual, incerto: false, pilhaPushd: [], lerCasa: estado.lerCasa };
+      resolverMovedor(segmentos[k].slice(m[0].length, Math.max(fim, m[0].length)), so, ehPowerShell);
+      return so.movimento;
+    },
+    segue(mov, k) {
       if (mov.tipo === "popd") {
         const topo = pilha;
-        anterior = aqui;
-        aqui = topo ? topo.pastas : new Map([...aqui.keys()].map((x) => [x, false]));
         pilha = topo ? topo.resto : null;
+        if (mov.soPilha) return;
+        anterior = aqui;
+        aqui = topo ? topo.pastas : incertas(aqui);
         return;
       }
       const novas = novasPastas(mov);
       if (mov.tipo === "pushd") pilha = { pastas: aqui, resto: pilha };
       const saiuDe = aqui;
       if (!novas) {
-        aqui = new Map([...aqui.keys()].map((x) => [x, false]));
+        aqui = incertas(aqui);
         anterior = saiuDe;
         return;
       }
@@ -1465,7 +1486,17 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
     pastas: () => aqui,
     demais: () => aqui.size > MAX_PASTAS,
     depois(k) {
-      if (!ehPowerShell) for (const c of parentesesDe(segmentos[k])) if (c === ")" && grupos.length) volta(grupos.pop());
+      if (!ehPowerShell) for (const c of parentesesDe(segmentos[k])) if (c === ")" && grupos.length) {
+        const grupo = grupos.pop();
+        volta(grupo);
+        lista = grupo.lista; // a lista de que o grupo faz parte, não a última de dentro dele
+      }
+      // Em pipe ou em segundo plano, `{ ...; }` também é subshell: o `cd` de dentro não sai de lá.
+      if (!ehPowerShell && chaves.length && /^\s*\}/.test(segmentos[k])) {
+        const chave = chaves.pop();
+        lista = chave.lista;
+        if (chave.subshell || fins[k] === "|" || fins[k] === "&") volta(chave.antes);
+      }
       if (fins[k] === "e") return;
       if (seFalhou) { aqui = une(aqui, seFalhou); seFalhou = null; }
       if (fins[k] === "|" || fins[k] === "ou") return;
