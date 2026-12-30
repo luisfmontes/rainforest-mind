@@ -1130,7 +1130,7 @@ gate "846-ctl46 -C relativo num bloco do PowerShell depois do worktree passa (#8
 gate "846-a42 -C relativo do principal depois do worktree isolado barra (#846)" 2 "$(b 'git -C '"$WT"' add -A; git -C sub846 add -A')"
 gate "846-a43 -C do principal em grupo depois do worktree isolado barra (#846)" 2 "$(b 'cd '"$WT"' && git add -A; (git -C '"$R"' add -A)')"
 cd "$R" # o harness roda o hook na pasta da sessao
-gate "846-a44 primeiro alvo com -C relativo é julgado na pasta da sessão, como na 2.45.3 (#846)" 2 "$(b 'cd '"$WT"' && git -C . add -A')"
+gate "860-ctl1 primeiro alvo com -C relativo parte do cd para o worktree (#860)" 0 "$(b 'cd '"$WT"' && git -C . add -A')"
 cd "$SRC"
 gate "780-1 \\source t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' '\source t.sh')")"
 gate "780-2 S=source; \$S t.sh barra" 2 "$(b "$(hd 'cat > t.sh <<'"'"'EOF'"'"'' 'git add -A' 'EOF' 'S=source; $S t.sh')")"

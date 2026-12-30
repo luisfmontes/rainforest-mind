@@ -741,17 +741,17 @@ function juntaDir(a, b) {
  * subcomando), com os `-C` compostos. `git commit -C HEAD` reusa uma mensagem e `-m "x -C y"` é
  * texto: nenhum dos dois é pasta. null = a pasta do shell. Argumento que o shell ainda troca antes de
  * o git ler (`$X-C`, `''.x-C`) não se lê assim, e a procura por `-C` no texto responde. Com aspa ou
- * espaço escapado também: os argumentos aqui saem cortados em outro lugar.
+ * espaço escapado antes do subcomando também: os argumentos saem cortados em outro lugar.
  */
 function dirDoGit(seg) {
-  if (/\\["'\s]/.test(seg)) return extrairUltimoDirGit(seg);
-  const toks = tokensComAspas(seg);
+  const escape = seg.search(/\\["'\s]/);
+  const toks = tokensComAspas(escape < 0 ? seg : seg.slice(0, escape));
   const pos = posicaoDeComando(toks);
   if (pos === null || !ehComando(toks[pos], "git", true)) return extrairUltimoDirGit(seg);
   let dir = null;
   for (let i = pos + 1; i < toks.length; i += 1) {
     const v = toks[i].v;
-    if (/^[a-z][\w-]*$/i.test(v)) return dir;
+    if (/^[a-z][\w-]*$/i.test(v)) return escape >= 0 && i === toks.length - 1 ? extrairUltimoDirGit(seg) : dir;
     if (!/^-[\w-]*(?:=|$)/.test(v)) return extrairUltimoDirGit(seg);
     if (v === "-C" || v === "--work-tree") {
       i += 1;
@@ -760,7 +760,7 @@ function dirDoGit(seg) {
       if (v.length > 12) dir = juntaDir(dir, v.slice(12));
     } else if (GLOBAL_COM_VALOR.has(v)) i += 1;
   }
-  return dir;
+  return escape < 0 ? dir : extrairUltimoDirGit(seg);
 }
 
 /**
@@ -1358,7 +1358,7 @@ function cwdDeUmSegmento(seg, estado, ehPowerShell) {
       // `-C` com variável: não dá para resolver — ESTE segmento fica INCERTO. Os seguintes não: o
       // `-C` não move o shell (#860, `git -C "$X" add a; git add b`).
       if (/[$`]/.test(p)) {
-        return { seg, cwd: estado.atual, cwdDoShell: mov.cwd, incerto: true, estouro: estado.estouro };
+        return { seg, cwd: estado.atual, cwdDoShell: mov.cwd, incerto: true, incertoDoShell: estado.incerto, estouro: estado.estouro };
       }
       // O caminho de `-C` é o cwd efetivo DESTE segmento — NÃO persiste
       // em `estado.atual` para os segmentos seguintes (K2, item b):

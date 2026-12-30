@@ -528,35 +528,55 @@ function main() {
   const raizes = new Map();
   function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou) {
     // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
-    const uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
-    if (uteis.some((d) => /[$`]/.test(d))) return null;
-    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis));
+    let uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
+    const comVariavel = uteis.findLastIndex((d) => /[$`]/.test(d));
+    if (comVariavel >= 0) uteis = uteis.slice(comVariavel + 1);
+    // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.
+    if (comVariavel >= 0 && uteis.length === 0) return null;
+    const interno = dentro.length > 0;
+    if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis), interno);
     if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
     const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
     // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
     // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
-    if (pulou && doSegmento.incerto) return null;
-    const fora = doSegmento.incerto ? cwdDoEvento : doSegmento.cwdDoShell || doSegmento.cwd;
+    const incerto = comVariavel >= 0 ? doSegmento.incertoDoShell : doSegmento.incerto;
+    if (pulou && incerto) return null;
+    const fora = incerto ? cwdDoEvento : doSegmento.cwdDoShell || doSegmento.cwd;
     // O `cd` de dentro de `bash -c "..."`. null = la dentro a pasta nao se resolve.
     let daqui = fora;
+    // `--work-tree` nao muda a pasta do shell, mas e de la que o git tira os arquivos: `cwd` conta com ele.
+    let comWorkTree = incerto ? null : doSegmento.cwd;
     for (const { cwdDe, idx: i } of dentro) {
       const la = daqui === null ? null : cwdDe(daqui, i);
       daqui = la && !la.incerto ? la.cwdDoShell || la.cwd : null;
+      comWorkTree = la && !la.incerto ? la.cwd : null;
     }
-    // Sem `-C`, a pasta de dentro da string e uma leitura a mais: a de fora continua valendo.
-    if (uteis.length === 0) return raizDe(fora) || (daqui !== null && daqui !== fora ? raizDe(daqui) : null);
+    // Sem `-C`, a pasta de dentro da string e a do `--work-tree` sao leituras a mais: a de fora continua valendo.
+    if (uteis.length === 0) {
+      for (const dir of new Set([fora, daqui, comWorkTree])) {
+        const raiz = dir === null ? null : raizDe(dir, interno);
+        if (raiz) return raiz;
+      }
+      return null;
+    }
     // `cd <pasta que nao existe>; git -C . add -A` roda onde o shell ja estava.
-    return raizDe(path.resolve(daqui !== null && fs.existsSync(daqui) ? daqui : cwdDoEvento, ...uteis));
+    const ehPasta = daqui !== null && fs.statSync(daqui, { throwIfNoEntry: false })?.isDirectory();
+    return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis), interno) ||
+      (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis), interno) : null);
   }
-  function raizDe(dir) {
+  // Os alvos de dentro de `bash -c "..."` tem teto proprio, para nao gastar o dos git da linha.
+  const consultados = { interno: 0, linha: 0 };
+  function raizDe(dir, interno) {
     if (raizes.has(dir)) return raizes.get(dir);
     // Cada alvo novo chama o git. Com 50 `-C` que nao resolvem o hook passaria do prazo dele, e hook que estoura libera
     // tudo: depois do teto so o diretorio da sessao ainda e consultado, e o gate diz que parou.
-    if (raizes.size >= MAX_ALVOS && dir !== cwdDoEvento) {
+    const conta = interno ? "interno" : "linha";
+    if (consultados[conta] >= MAX_ALVOS && dir !== cwdDoEvento) {
       if (!avisouTeto) process.stderr.write(`[gate-staging-total] mais de ${MAX_ALVOS} alvos sem staging a barrar — os seguintes nao foram conferidos.\n`);
       avisouTeto = true;
       return null;
     }
+    consultados[conta] += 1;
     raizes.set(dir, raizQueBarra(dir));
     return raizes.get(dir);
   }
@@ -578,8 +598,11 @@ function main() {
       for (const g of analisaSegmentoGit(segs[idx], ev.tool_name)) {
         if (g.dirs && g.dirs.length > 0) ultimoComDir = { idx, dirs: g.dirs, dentro: g.dentro };
         if (g.incerto) {
-          // Cada `-C` parte da pasta do segmento em que foi escrito.
-          const toplevel = ultimoComDir ? ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou) : ondeBarra(texto, idx, {}, pulou);
+          // Cada `-C` parte da pasta do segmento em que foi escrito. O relativo nao diz onde este
+          // comando roda: `git -C . status && cd <principal> && eval "$X"`.
+          const relativo = ultimoComDir && !ultimoComDir.dirs.some((d) => path.isAbsolute(d)) && !/[$`]/.test(ultimoComDir.dirs.at(-1));
+          const toplevel = (ultimoComDir && ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou)) ||
+            (!ultimoComDir || relativo ? ondeBarra(texto, idx, { dentro: g.dentro }, pulou) : null);
           if (toplevel) return {
             motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
               "conteudo nao resolvivel — pode esconder git add -A/commit -a",

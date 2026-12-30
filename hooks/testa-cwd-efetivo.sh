@@ -1084,6 +1084,7 @@ console.log("== -C no meio de um nome nao e a opcao do git ==");
     eq(dir(`git -C '${path.dirname(testD)}' -C '${path.basename(testD)}' status`), testD, "-C relativo parte do anterior");
     eq(dir(`git -C "$X" -C '${testD}' status`), testD, "absoluto depois da variável");
     eq(dir(`git -c x=${String.fromCharCode(92)}"a -C ${testD} add -A`), testD, "aspa escapada antes do -C");
+    eq(dir(`git commit -m "x -C ${testD} ${String.fromCharCode(92)}"y"`), testA, "-C e aspa escapada dentro da mensagem");
   });
   test("#860: -C com variável só deixa incerto o próprio segmento", () => {
     const r = cwdPorSegmento('git -C "$X" status; git status; cd "$Y"; git status', testA);

@@ -5,5 +5,16 @@
   "leve": {
     "motivo": "issue 860: gates leem a pasta do git -C pelos argumentos",
     "data": "2026-12-30"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "af47f7f95011d861d",
+        "veredito": "reprovado",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-af47f7f95011d861d.jsonl"
+      }
+    ]
   }
 }
