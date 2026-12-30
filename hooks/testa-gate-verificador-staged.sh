@@ -597,11 +597,15 @@ echo "SEGREDO" > "$CASE_L_POSIX/ignorado.log"
 gate "l: -Af leva o arquivo ignorado" "$CASE_L" "git add -Af && git commit -m x" 2
 gate "l: -fA leva o arquivo ignorado" "$CASE_L" "git add -fA && git commit -m x" 2
 gate "l: -A deixa o arquivo ignorado de fora" "$CASE_L" "git add -A && git commit -m x" 0
+gate "l: --f abreviado leva o arquivo ignorado" "$CASE_L" "git add --f ignorado.log && git commit -m x" 2
+gate "l: bash com opção em variável e -f leva o ignorado" "$CASE_L" 'bash $F -c "git add -f ignorado.log && git commit -m x"' 2
+gate "l: bash com opção em variável, sem -f, deixa o ignorado" "$CASE_L" 'bash $F -c "git add -A && git commit -m x"' 0
 rm -f "$CASE_L_POSIX/ignorado.log"
 echo "SEGREDO" > "$CASE_L_POSIX/b.txt"
 gate "l: vírgula do PowerShell separa caminhos" "$CASE_L" "git add limpo.txt,b.txt; git commit -m x" 2 "$PS"
 gate "l: vírgula na mensagem do PowerShell não conta" "$CASE_L" "git add limpo.txt; git commit -m 'a,b'" 0 "$PS"
 gate "l: bash com opção em variável confere tudo" "$CASE_L" 'bash $F -c "git add b.txt && git commit -m x"' 2
+gate "l: bash com opção em variável só no add confere tudo" "$CASE_L" 'bash $F -c "git add b.txt" && git commit -m x' 2
 rm -f "$CASE_L_POSIX/b.txt"
 gate "l: bash com opção em variável, tudo limpo, passa" "$CASE_L" 'bash $F -c "git add limpo.txt && git commit -m x"' 0
 
