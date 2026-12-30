@@ -268,6 +268,8 @@ function semChaveDeArgumento(texto) {
   let lugarDeComando = true;
   let faltaONome = false;
   let aspa = null;
+  let emCrase = false;
+  let cifrao = -2; // posicao do `$` que ainda pode abrir `$'...'`: nem escapado, nem o segundo de `$$`
   const fecha = (separador) => {
     if (palavra !== "") {
       const agrupa = lugarDeComando && (palavra === "{" || palavra === "}");
@@ -289,12 +291,15 @@ function semChaveDeArgumento(texto) {
       continue;
     }
     if (c === "\\") { if (texto[i + 1] !== "\n") palavra += "\\"; i += 1; continue; }
+    if (c === "`") emCrase = !emCrase;
+    if (c === "$") cifrao = cifrao === i - 1 ? -2 : i;
     // Em comentario a aspa nao abre nada (`# don't`), e em `$'...'` a contrabarra escapa a aspa.
+    // Dentro de crase o comentario acaba na crase que fecha.
     if (c === "#" && palavra === "") {
-      while (i + 1 < texto.length && texto[i + 1] !== "\n") i += 1;
+      while (i + 1 < texto.length && texto[i + 1] !== "\n" && !(emCrase && texto[i + 1] === "`")) i += 1;
       continue;
     }
-    if (c === "'" || c === '"') { aspa = c === "'" && texto[i - 1] === "$" ? "$'" : c; palavra += c; continue; }
+    if (c === "'" || c === '"') { aspa = c === "'" && cifrao === i - 1 ? "$'" : c; palavra += c; continue; }
     if (/[;|&()\n]/.test(c)) { fecha(true); continue; }
     if (/\s/.test(c)) { fecha(false); continue; }
     if (c === "{" || c === "}") chaves.push(i);

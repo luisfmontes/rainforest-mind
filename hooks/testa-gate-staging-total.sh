@@ -1177,5 +1177,13 @@ gate '855-ctl7 mensagem com aspa escapada que cita -a passa' 0 "$(b "$(hd 'pytho
 gate '855-ctl8 chave em comentario passa' 0 "$(b "$(hd '# don'"'"'t {x} -A' 'git add a.txt')")"
 
 echo
+echo "== #855: crase com comentario e cifrao que nao abre aspa =="
+gate "#855 comentario dentro de crase nao esconde o add barra" 2 "$(b "echo \`true # x\`; git add {x} -A")"
+gate "#855 cifrao escapado antes de aspa barra"               2 "$(b "echo \\\$'a${BS}'; git add {x} -A")"
+gate "#855 PID colado em aspa barra"                          2 "$(b "echo \$\$'a${BS}'; git add {x} -A")"
+gate "#855 comentario com crase, fora de crase, passa"        0 "$(b "echo a # use \`x\` {y}")"
+gate "#855 comentario com crase e apostrofo nao esconde a linha de baixo" 2 "$(b "ls # \`x\` don't
+git add {x} -A")"
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
