@@ -511,6 +511,7 @@ function removeCorposDeHeredoc(cmd, leitura) {
 const LEITURA_CRUA = "crua";
 const LEITURA_PARENTESE_SEPARA = "separa";
 const LEITURA_PARENTESE_COLA = "cola";
+const CRLF_CONTINUA = process.platform === "win32";
 
 /**
  * Percorre `cmd` como o bash le aspas, contrabarra e comentario, e chama `emite(texto)` com o que
@@ -528,7 +529,8 @@ function percorreSemComentario(cmd, emite, estado, noComentario) {
       continue;
     }
     if (c === "\\") {
-      const quebra = cmd[i + 1] === "\r" && cmd[i + 2] === "\n" ? 2 : cmd[i + 1] === "\n" ? 1 : 0;
+      // CRLF so continua a linha no Git Bash; no Linux a contrabarra escapa o CR e a linha acaba.
+      const quebra = cmd[i + 1] === "\n" ? 1 : CRLF_CONTINUA && cmd[i + 1] === "\r" && cmd[i + 2] === "\n" ? 2 : 0;
       if (quebra > 0 && aspa !== "ansi") { i += quebra; continue; }
       emite(cmd.slice(i, i + 2));
       i += 1;
@@ -874,7 +876,16 @@ function tokens(seg) {
     } else if (c === "$" || c === "'" || c === '"') {
       // Aspas de abertura fora de aspas — não acumula, apenas transição
       // Não é preciso fazer nada aqui: o estado já marca a transição para aspas
+    } else if (c === "\\") {
+      // Contrabarra no fim do texto: o bash a descarta ao ler de arquivo (`-n\`).
     } else {
+      // O redirecionamento encerra a palavra (`-n>/dev/null`).
+      if ((c === ">" || c === "<") && cur.startsWith("-")) {
+        toks.push(cur);
+        origins.push(temOrigem || { nua: true });
+        cur = "";
+        temOrigem = null;
+      }
       if (!temOrigem) temOrigem = { nua: true };
       cur += c;
       tem = true;
@@ -907,6 +918,7 @@ function candidatosGit(toks) {
 const SUBS_JULGADOS = new Set(["commit", "push"]);
 // Subcomando que so le: o `git` depois dele e argumento (`git log --grep git commit -n 5`).
 const SUBS_DE_LEITURA = new Set(["log", "shortlog", "grep", "show", "diff", "blame", "rev-list"]);
+const MAX_PREFIXO = 50;
 
 /**
  * null se o segmento nao contem uma chamada de git a partir do token `inicio`;
@@ -1145,7 +1157,9 @@ function analisaComando(cmd, profundidade) {
       const g = analisaGit(toks, origins, inicio, vistos);
       if (!g) continue;
       // Na posicao de comando, contando `sudo`/`env` na frente: dali em diante e argumento da leitura.
-      if (SUBS_DE_LEITURA.has(g.sub) && inicio === posicaoDeComando(toks.map((v) => ({ v, q: false })))) break;
+      // Prefixo comprido nao ganha a excecao: `posicaoDeComando` relê o resto do texto a cada `env`.
+      if (SUBS_DE_LEITURA.has(g.sub) && inicio <= MAX_PREFIXO
+        && inicio === posicaoDeComando(toks.slice(0, inicio + 1).map((v) => ({ v, q: false })))) break;
       const m = motivoDe(g, origins);
       if (m) return { motivo: m, dirC: g.dirC };
     }

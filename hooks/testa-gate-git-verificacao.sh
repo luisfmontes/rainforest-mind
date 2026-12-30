@@ -228,6 +228,15 @@ gate "# no meio da palavra nao e comentario"          2 "$(b 'git commit -m a#b 
 gate "# escapado nao e comentario"                    2 "$(b 'git commit -m \\# --no-verify')"
 gate "continuacao normal sem flag passa"              0 "$(b $'git commit \\\n  -m x')"
 gate "--no-verify no comentario segue barrado"         2 "$(b 'git commit -m x # sem --no-verify')"
+gate "-n colado em redirecionamento"                  2 "$(b 'git commit -n>/dev/null -m x')"
+gate "--no-verify colado em redirecionamento"         2 "$(b 'git commit -m x --no-verify>log 2>&1')"
+gate "push --no-verify colado em redirecionamento"    2 "$(b 'git push --no-verify>log')"
+gate "-n com contrabarra no fim do texto"             2 "$(b 'git commit -m x -n\')"
+gate "mensagem com seta passa"                        0 "$(b 'git commit -m "a -n> b">log')"
+gate "prefixo comprido antes da leitura nao libera"   2 "$(b "$(printf 'env %.0s' {1..60})git log -1 git commit -n")"
+gate "sudo antes da leitura passa"                    0 "$(b 'sudo git log --grep git --grep commit -n 5')"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) crlf=0 ;; *) crlf=2 ;; esac
+gate "contrabarra + CRLF depois de sudo git log"      $crlf "$(b $'sudo git log -1 \\\r\ngit commit --no-verify -m x')"
 gate "heredoc de verdade depois de # entre aspas"     0 "$(b $'cat > "a # b" <<EOF\ngit commit --no-verify\nEOF')"
 
 gate '(revisao de seguranca) `#` colado em $(...) e texto' 2 "$(b 'git commit -m $(date)#1 --no-verify')"
@@ -263,18 +272,25 @@ echo
 # A medida e a razao entre dois tamanhos: um teto em ms depende da maquina, e deixou passar 493 ms (#880).
 node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
 const { spawnSync } = require("child_process");
-const tempo = (n) => {
-  const command = "echo " + Array.from({ length: n }, (_, i) => "git s" + i).join(" ");
+const formas = {
+  git: (n) => "echo " + Array.from({ length: n }, (_, i) => "git s" + i).join(" "),
+  env: (n) => "env ".repeat(n) + "git log -1",
+};
+const tempo = (forma, n) => {
+  const command = formas[forma](n);
   const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
   let melhor = Infinity;
   for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); const r = spawnSync(process.execPath, [process.argv[2]], { input }); if (r.status !== 0) { console.log("  FALHA tempo: exit " + r.status); process.exit(1); } melhor = Math.min(melhor, Number(process.hrtime.bigint() - t) / 1e6); }
   return melhor;
 };
 // Quatro vezes o texto: linear da ate 4x o tempo, quadratico da 16x. O piso de 40 ms segura o ruido.
-const base = tempo(1), pequeno = Math.max(tempo(11000) - base, 40), grande = tempo(44000) - base;
-const razao = grande / pequeno;
-const passou = razao < 8;
-console.log((passou ? "  ok   " : "  FALHA ") + "4x o texto de git custa " + razao.toFixed(1) + "x o tempo (" + Math.round(pequeno) + " -> " + Math.round(grande) + " ms, teto 8x)");
+let passou = true;
+for (const forma of Object.keys(formas)) {
+  const base = tempo(forma, 1), pequeno = Math.max(tempo(forma, 11000) - base, 40), grande = tempo(forma, 44000) - base;
+  const razao = grande / pequeno;
+  if (razao >= 8) passou = false;
+  console.log((razao < 8 ? "  ok   " : "  FALHA ") + "4x o texto de " + forma + " custa " + razao.toFixed(1) + "x o tempo (" + Math.round(pequeno) + " -> " + Math.round(grande) + " ms, teto 8x)");
+}
 process.exit(passou ? 0 : 1);
 JS
 
