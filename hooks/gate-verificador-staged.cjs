@@ -27,7 +27,8 @@
  *     para resolver confere todos os worktrees do repositório.
  *
  * Contra quem protege: o descuido de quem commita na forma normal. Fica fora quem esconde o
- * comando: `git add` dentro de script, de `eval "$X"` ou de string de outra linguagem, arquivo
+ * comando: `git add` dentro de script, de `eval "$X"` ou de string de outra linguagem, de
+ * `find -exec` ou de atribuição do PowerShell (`$x = git add a`), arquivo
  * escrito pela própria linha do commit, e índice mexido por outro subcomando (`git mv`,
  * `git checkout -- x`, `git stash pop --index`).
  *   - Para (i) e (ii): chama verificador via shell com caminhos materializados como argumentos
@@ -81,6 +82,7 @@ function git(dir, args) {
     return execFileSync(caminhoExecutavel("git"), ["-C", dir, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 256 * 1024 * 1024, // o padrão é 1 MB, e arquivo maior passava sem conferência
     }).trim();
   } catch {
     return null;
@@ -147,7 +149,7 @@ function leCommit(args) {
     const a = args[i];
     if (a === "--") { r.caminhos.push(...args.slice(i + 1)); break; }
     if (!a.startsWith("-") || a === "-") r.caminhos.push(a);
-    else if (a === "--all") r.tudo = true;
+    else if (/^--al?l?$/.test(a)) r.tudo = true; // o git aceita a opção longa abreviada
     else if (a.startsWith("--pathspec-from-file")) r.incerto = true;
     else if (LONGA_COM_VALOR.has(a)) i += 1;
     else if (!a.startsWith("--")) {
@@ -195,8 +197,15 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       let dir = base === null || c.incerto ? null : c.cwdDoShell || c.cwd;
       // A leitura do git tira os redirecionamentos (`> /dev/null` não é caminho) e, no bash, a
       // contrabarra (`meu\ arquivo`); o desempacotador de wrapper precisa do segmento cru.
-      const toksGit = tokensComAspas(semRedirecionamentos(seg), { contrabarra: !ehPowerShell });
-      const g = analisaGit(toksGit, posicaoDeComando(toksGit));
+      // Quem tira o redirecionamento não entende `\"` (`-m "x \"a -> b\"" -a`), então com contrabarra
+      // no segmento vale também o que se lê sem tirar nada.
+      const textos = [semRedirecionamentos(seg)];
+      if (!ehPowerShell && seg.includes("\\") && textos[0] !== seg) textos.push(seg);
+      const lidos = textos.map((texto) => {
+        const toksGit = tokensComAspas(texto, { contrabarra: !ehPowerShell });
+        return analisaGit(toksGit, posicaoDeComando(toksGit));
+      }).filter(Boolean);
+      const g = lidos[0];
       if (!g) {
         const { interno, ilegivel } = desempacotarWrapperDeString(textoAPartir(toks, pos), { ferramenta });
         if (typeof interno !== "string") return;
@@ -206,12 +215,14 @@ function leituraDaLinha(cmd, cwd, ferramenta) {
       for (const d of g.dirs) {
         if (dir !== null) dir = NAO_RESOLVE.test(d) ? null : path.resolve(dir, normalizarMsys(d));
       }
-      if (g.sub === "add" || g.sub === "stage") pendentes.push({ dir, ...leAdd(g.args) });
-      if (g.sub === "commit") {
-        const direto = leCommit(g.args);
-        // Sem `add` nem `-a`, fica só a pasta: diz de qual worktree é o índice que vai para o commit.
-        doCommit.push(...pendentes, direto ? { dir, ...direto } : { dir, soIndice: true });
-        pendentes = [];
+      for (const { sub, args } of lidos) {
+        if (sub === "add" || sub === "stage") pendentes.push({ dir, ...leAdd(args) });
+        if (sub === "commit") {
+          const direto = leCommit(args);
+          // Sem `add` nem `-a`, fica só a pasta: diz de qual worktree é o índice que vai para o commit.
+          doCommit.push(...pendentes, direto ? { dir, ...direto } : { dir, soIndice: true });
+          pendentes = [];
+        }
       }
     });
   };
@@ -225,9 +236,10 @@ const pastaComum = (dir) => {
   return r === null ? null : semBarra(path.resolve(dir, r));
 };
 
-/** Topos de todos os worktrees do repositório, menos os que já sumiram do disco. */
+/** Topos de todos os worktrees do repositório, menos os que já sumiram do disco. null = o git falhou. */
 function toposDoRepo(gitTop) {
-  const saida = git(gitTop, ["worktree", "list", "--porcelain"]) || "";
+  const saida = git(gitTop, ["worktree", "list", "--porcelain"]);
+  if (saida === null) return null;
   const topos = saida.split(/\r?\n/).filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9));
   return [gitTop, ...topos.filter((t) => semBarra(t) !== semBarra(gitTop) && fs.existsSync(t))];
 }
@@ -276,44 +288,37 @@ function agrupaPorWorktree(gitTop, itens) {
   const unicos = new Map(itens.map((item) => [JSON.stringify(item), item]));
   for (const item of unicos.values()) {
     const topos = item.dir === null ? toposDoRepo(gitTop) : [topoDe(item.dir)].filter((t) => t !== null);
+    if (topos === null) return null;
     for (const topo of topos) if (!trata(topo, item)) return null;
   }
   return porTopo;
 }
 
 /**
- * Materializa conteúdo STAGED em pasta temporária preservando caminhos relativos.
- * `doDisco` são os arquivos que a linha ainda vai pôr no índice. O staged é conferido sempre: se o
- * arquivo está nos dois, a versão do disco vai ao lado, em `do-disco/`.
+ * Materializa em pasta temporária, preservando caminhos relativos, o conteúdo STAGED; com `doDisco`,
+ * o conteúdo no disco desses arquivos, que a linha ainda vai pôr no índice.
  * Retorna { pasta, arquivos } onde arquivos = ["rel/path1", "rel/path2", ...]
  */
-function materializaStaged(gitTop, doDisco = new Set()) {
+function materializa(gitTop, doDisco = null) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "rfm-staged-"));
   const arquivos = [];
 
   try {
     // Lista arquivos staged. Com `-z` o nome com acento vem cru; citado, o `git show` não o acha
     // e o arquivo passava sem conferência.
-    const staged = git(gitTop, ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]);
-    if (!staged && doDisco.size === 0) return { pasta, arquivos };
+    const nomes = doDisco ? [...doDisco]
+      : (git(gitTop, ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]) || "").split("\0").filter(Boolean);
+    if (nomes.length === 0) return { pasta, arquivos };
 
     // Em merge, MERGE_HEAD resolve; usado para não reexaminar conteúdo que a
     // outra ponta do merge já publicou (Issue #275) — o gate media o texto
     // que passa por ele, não a mudança que o autor do commit fez.
     const emMerge = git(gitTop, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]) !== null;
 
-    const doIndice = (staged || "").split("\0").filter(Boolean);
-    const nomes = [
-      ...doIndice.map((nome) => ({ nome, relativo: nome })),
-      ...[...doDisco].map((nome) => ({
-        nome, disco: true,
-        relativo: doIndice.includes(nome) ? `do-disco/${nome}` : nome,
-      })),
-    ];
-    for (const { nome, relativo, disco } of nomes) {
-      const caminhoTemp = path.join(pasta, relativo);
+    for (const nome of nomes) {
+      const caminhoTemp = path.join(pasta, nome);
 
-      const conteudo = disco ? leDoDisco(gitTop, nome) : git(gitTop, ["show", `:${nome}`]);
+      const conteudo = doDisco ? leDoDisco(gitTop, nome) : git(gitTop, ["show", `:${nome}`]);
       if (conteudo === null) continue;
 
       // Já publicado (idêntico a HEAD ou, em merge, a MERGE_HEAD): não é
@@ -336,7 +341,7 @@ function materializaStaged(gitTop, doDisco = new Set()) {
       fs.mkdirSync(dir, { recursive: true });
 
       fs.writeFileSync(caminhoTemp, conteudo, "utf8");
-      arquivos.push(relativo);
+      arquivos.push(nome);
     }
   } catch (e) {
     try { fs.rmSync(pasta, { recursive: true }); } catch {}
@@ -519,7 +524,7 @@ function main() {
 
   const semLeitura = porTopo === null;
   const doDisco = semLeitura ? 0 : [...porTopo.values()].reduce((soma, mapa) => soma + mapa.size, 0);
-  const naoRodou = semLeitura || doDisco > MAX_FORA_DO_INDICE;
+  let naoRodou = semLeitura || doDisco > MAX_FORA_DO_INDICE;
   let resultado = { status: 0, stdout: "", stderr: "" };
   if (semLeitura) resultado = { status: 1, stderr: "", stdout: "O git não listou os arquivos fora do índice." };
   if (doDisco > MAX_FORA_DO_INDICE) {
@@ -528,27 +533,33 @@ function main() {
       stdout: `${doDisco} arquivos fora do índice na linha do commit; o gate confere até ${MAX_FORA_DO_INDICE}.`,
     };
   }
-  for (const [topo, mapa] of resultado.status === 0 ? porTopo : []) {
-
-    // Materializa conteúdo STAGED
+  // Índice e disco em pastas separadas: o mesmo arquivo pode estar nos dois, com o mesmo caminho.
+  const lotes = naoRodou ? [] : [...porTopo].flatMap(([topo, nomes]) => [[topo, null], [topo, nomes]]);
+  let origem = "";
+  for (const [topo, nomes] of lotes) {
     let pastaTemp = null;
     try {
-      const { pasta, arquivos } = materializaStaged(topo, mapa);
+      const { pasta, arquivos } = materializa(topo, nomes);
       pastaTemp = pasta;
 
-      // Sem blob staged nao ha o que verificar. Nao e process.exit aqui: ele nao
+      // Sem arquivo nao ha o que verificar. Nao e process.exit aqui: ele nao
       // roda o finally e a pasta rfm-staged-* ficaria orfa (achado do revisar,
       // 2026-09-12).
       if (arquivos.length === 0) continue;
       resultado = verificador.tipo === "conferir"
         ? chamaConferirPublicacao(verificador, pastaTemp, arquivos)
         : chamaVerificadorComArgumentos(verificador, pastaTemp, arquivos, gitTop);
+    } catch (e) {
+      // Exceção solta sairia 1, que o harness lê como liberado.
+      naoRodou = true;
+      resultado = { status: 1, stdout: "", stderr: `Não deu para copiar os arquivos: ${e.message}` };
     } finally {
       // Limpa pasta temporária
       if (pastaTemp) {
         try { fs.rmSync(pastaTemp, { recursive: true }); } catch {}
       }
     }
+    origem = `${nomes ? "disco" : "índice"} de ${topo}`;
     if (resultado.status !== 0) break;
   }
 
@@ -583,6 +594,7 @@ function main() {
           "repositório. Escreva o caminho dela no lugar da variável.\n\n"
         : "") +
       `Verificador: ${verificador.caminho}\n` +
+      (origem ? `Versão lida: ${origem}\n` : "") +
       (naoRodou ? "\n" : `Exit code: ${resultado.status}\n\nSaída do verificador:\n`) +
       `${resultado.stdout || resultado.stderr || "(sem saída)"}\n` +
       escotilhas.join("\n");

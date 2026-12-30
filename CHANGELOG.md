@@ -18,6 +18,7 @@ O verificador do commit lê o que a própria linha vai commitar.
 - **Pasta em variável confere todos os worktrees do repositório.** Em `cd "$WT" && git commit`, o gate não sabe onde o commit vai rodar.
 - **Linha longa de arquivos não desliga o verificador.** Acima de 32 mil caracteres o Windows recusava a chamada e o commit passava. Agora ele roda em lotes. Acima de 1000 arquivos fora do índice, o gate manda separar.
 - **Arquivo com acento no nome é conferido.** O git devolvia o nome entre aspas e o gate pulava o arquivo.
+- **Arquivo acima de 1 MB é conferido.** A leitura do git parava em 1 MB e o gate pulava o arquivo.
 
 ## 2.49.3 — 2026-12-29
 

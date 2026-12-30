@@ -484,19 +484,20 @@ echo "SEGREDO" >> "$CASE_L_POSIX/rastreado.txt"
 gate "l: -am com rastreado proibido" "$CASE_L" "git commit -am 'x'" 2
 gate "l: -a -m com rastreado proibido" "$CASE_L" "git commit -a -m 'x'" 2
 gate "l: --all com rastreado proibido" "$CASE_L" "git commit --all -m 'x'" 2
+gate "l: --al, abreviação de --all" "$CASE_L" "git commit --al -m x" 2
 gate "l: commit com caminho leva o disco" "$CASE_L" "git commit rastreado.txt -m 'x'" 2
 gate "l: -ma é a mensagem 'a', não o -a" "$CASE_L" "git commit -ma" 0
 gate "l: valor de --author não é caminho" "$CASE_L" "git commit --author rastreado.txt -m x" 0
 # O staged é conferido sempre, mesmo com o disco já consertado: o que decide se o add grava antes
 # do commit é o shell, e o gate não adivinha
 echo "SEGREDO" > "$CASE_L_POSIX/limpo.txt"
-echo "SEGREDO" > "$CASE_L_POSIX/sub/i.txt"
-git -C "$CASE_L_POSIX" add limpo.txt sub/i.txt
+git -C "$CASE_L_POSIX" add limpo.txt
 echo "ok de novo" > "$CASE_L_POSIX/limpo.txt"
 gate "l: staged proibido sem o add barra" "$CASE_L" "git commit -m x" 2
 gate "l: staged proibido com o disco consertado manda separar" "$CASE_L" "git add limpo.txt && git commit -m x" 2
+echo "SEGREDO" > "$CASE_L_POSIX/sub/i.txt"
+git -C "$CASE_L_POSIX" add limpo.txt sub/i.txt
 echo "ok" > "$CASE_L_POSIX/sub/i.txt"
-git -C "$CASE_L_POSIX" add limpo.txt
 gate "l: add com curinga do shell não alcança a subpasta" "$CASE_L" "git add *.txt && git commit -m x" 2
 git -C "$CASE_L_POSIX" add sub/i.txt
 gate "l: depois do add separado, o commit passa" "$CASE_L" "git commit -m x" 0
@@ -518,6 +519,31 @@ gate "l: -C em variável confere os outros worktrees" "$CASE_L" 'git -C "$WT" ad
 gate "l: pasta por extenso não olha os outros worktrees" "$CASE_L" "git add limpo.txt && git commit -m x" 0
 git -C "$CASE_L_POSIX/wt" checkout -q -- rastreado.txt
 gate "l: cd em variável com tudo limpo passa" "$CASE_L" 'cd "$WT" && git add rastreado.txt && git commit -m x' 0
+# Aspa escapada na mensagem não esconde o que vem depois dela
+echo "SEGREDO" >> "$CASE_L_POSIX/rastreado.txt"
+gate "l: -a depois de mensagem com aspa escapada e seta" "$CASE_L" 'git commit -m "x \"a -> b\"" -a' 2
+gate "l: caminho depois de mensagem com aspa escapada e seta" "$CASE_L" 'git commit -m "x \"a -> b\"" rastreado.txt' 2
+gate "l: aspa escapada e seta sem -a passa" "$CASE_L" 'git commit -m "x \"a -> b\""' 0
+git -C "$CASE_L_POSIX" checkout -q -- rastreado.txt
+# O repositório pode ter uma pasta com qualquer nome, e um arquivo pode virar pasta
+mkdir -p "$CASE_L_POSIX/do-disco"
+echo "SEGREDO" > "$CASE_L_POSIX/do-disco/limpo.txt"
+echo "ok, versão do índice" > "$CASE_L_POSIX/limpo.txt"
+git -C "$CASE_L_POSIX" add do-disco/limpo.txt limpo.txt
+echo "ok, versão do disco" > "$CASE_L_POSIX/limpo.txt"
+gate "l: pasta do-disco no repositório" "$CASE_L" "git add limpo.txt && git commit -m x" 2
+git -C "$CASE_L_POSIX" reset -q
+rm -rf "$CASE_L_POSIX/do-disco"
+git -C "$CASE_L_POSIX" add limpo.txt
+mv "$CASE_L_POSIX/limpo.txt" "$CASE_L_POSIX/guarda"; mkdir "$CASE_L_POSIX/limpo.txt"; echo "SEGREDO" > "$CASE_L_POSIX/limpo.txt/x"
+gate "l: arquivo do índice que virou pasta no disco" "$CASE_L" "git add limpo.txt/x && git commit -m x" 2
+rm -rf "$CASE_L_POSIX/limpo.txt"; mv "$CASE_L_POSIX/guarda" "$CASE_L_POSIX/limpo.txt"
+# Arquivo acima de 1 MB, que é o limite padrão da saída lida do git
+node -e 'require("fs").writeFileSync(process.argv[1], "ok\n".repeat(500000) + "SEGREDO\n")' "$CASE_L/grande.txt"
+git -C "$CASE_L_POSIX" add grande.txt
+gate "l: arquivo staged acima de 1 MB é conferido" "$CASE_L" "git commit -m x" 2
+git -C "$CASE_L_POSIX" reset -q
+rm -f "$CASE_L_POSIX/grande.txt"
 # Linha de argumentos acima do que o Windows aceita: o verificador roda em lotes e acha o proibido
 node -e '
 const fs = require("fs"), d = process.argv[1] + "/muitos"; fs.mkdirSync(d);
