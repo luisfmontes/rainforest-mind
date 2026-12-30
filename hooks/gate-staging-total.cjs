@@ -563,7 +563,9 @@ function main() {
     // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
     let uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
     // `-C 'repo$1'` entre aspas simples: se a pasta existe com esse nome, o `$` e texto.
-    const ehTexto = uteis.length > 0 && existePasta(path.resolve(cwdDoEvento, ...uteis));
+    // Com `..` nao da para saber: em `-C "$X" -C ..` ele apaga o `$X`, e a pasta que sobra existe sempre.
+    const temVolta = uteis.some((d) => /(^|[\\/])\.\.[. ]*([\\/]|$)/.test(d));
+    const ehTexto = uteis.length > 0 && !temVolta && existePasta(path.resolve(cwdDoEvento, ...uteis));
     const comVariavel = ehTexto ? -1 : uteis.findLastIndex((d) => /[$`]/.test(d));
     if (comVariavel >= 0) uteis = uteis.slice(comVariavel + 1);
     // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.

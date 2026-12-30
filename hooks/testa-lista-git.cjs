@@ -230,6 +230,13 @@ try {
   const comCifrao = path.join(principal, "p$x").split(path.sep).join("/");
   fs.mkdirSync(comCifrao);
   caso("860-b21 -C entre aspas simples em pasta com cifrão no nome barra", 2, [`git -C '${comCifrao}' add -A`], wt, dados);
+  const wtDentro = path.join(principal, ".claude", "worktrees", "dentro").split(path.sep).join("/");
+  git(repo, "worktree", "add", "-q", "--detach", wtDentro);
+  for (const [n, volta] of [["b22", ".."], ["b23", "../"], ["b24", "./.."]]) {
+    caso(`860-${n} -C com variável e depois -C ${volta} num worktree dentro do principal barra`, 2, [`X=${principal}/sub; git -C "$X" -C ${volta} add -A`], wtDentro, dados);
+  }
+  caso("860-ctl9 -C com variável que volta para o próprio worktree passa", 0, [`D=${wtDentro}/a/b; git -C "$D/../.." add -A`], wtDentro, dados);
+  git(repo, "worktree", "remove", "--force", wtDentro);
   fs.rmdirSync(comCifrao);
   caso("860-b5 eval depois de -C relativo e cd para o principal barra", 2, [`cd ${wt} && git -C . status && cd ${principal} && eval "$X"`], repo, dados);
   caso("860-b8 source dentro de bash -c depois do cd para o principal barra", 2, [`cd ${wt} && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
