@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.11 — 2026-12-31
+
+O gate de staging julga a pasta certa em mais quatro casos.
+
+- **Script `node - <<'JS'` com `cwd` no worktree passa.** Vale para um `execSync`, `execFileSync` ou `spawnSync` só, com o `cwd` escrito por extenso. Com variável, com mais de um git no script ou sem `cwd`, continua barrado.
+- **`--git-dir` e `--work-tree` do checkout principal são barrados mesmo depois de `git -C <worktree>`.** Repositório bare com outra pasta de trabalho continua passando.
+- **`eval` e `source` depois de um `cd` para o checkout principal são barrados**, ainda que a linha tenha antes um `git -C <worktree>`.
+- **`popd -n` deixa de contar como mudança de pasta.** No bash ele só mexe na pilha. Nas linhas com ele, o gate segue `pushd` e `popd` como o bash, inclusive com `--`, com número e quando o comando falha.
+
 ## 2.49.10 — 2026-12-31
 
 O gate de git vê a flag proibida depois de um redirecionamento.

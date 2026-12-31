@@ -1,0 +1,20 @@
+{
+  "slug": "2026-12-31-staging-cwd-e-popd",
+  "titulo": "fluxo/staging-cwd-e-popd",
+  "criado_em": "2026-12-31",
+  "leve": {
+    "motivo": "Issues #892 e #887: cwd do execSync, --git-dir com -C, eval depois de -C e popd -n no gate de staging",
+    "data": "2026-12-31"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a5ac17a657127f567",
+        "veredito": "ok",
+        "em": "2026-12-31",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-a5ac17a657127f567.jsonl"
+      }
+    ]
+  }
+}

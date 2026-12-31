@@ -61,7 +61,9 @@ const { cwdPorSegmento, segmentosComAspas, dialetoDoWrapper, emLeituraAntiga, no
 const {
   tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
 } = require("./lib/tokens-comando.cjs");
-const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
+const {
+  mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto, posicoesDeOperadorHeredoc, corpoDeHeredoc, classificarDestinoDoHeredoc,
+} = require("./lib/heredoc.cjs");
 
 // Flags globais do git que consomem o token seguinte (`git -C <dir> add`).
 const FLAG_COM_VALOR = new Set([
@@ -124,12 +126,63 @@ function analisaGit(toksComAspas) {
 
   let i = 0;
   const dirs = []; // todos os `-C`, na ordem: cada um parte do anterior (#860)
+  const opcoes = {}; // `--git-dir` e `--work-tree`: vale o último de cada
   while (i < resto.length && resto[i].startsWith("-")) {
     if (resto[i] === "-C" && resto[i + 1]) dirs.push(normalizarMsys(resto[i + 1]));
+    const m = /^(--git-dir|--work-tree)(?:=([\s\S]*))?$/.exec(resto[i]);
+    if (m) opcoes[m[1]] = normalizarMsys((m[2] === undefined ? resto[i + 1] : m[2]) || "");
     i += FLAG_COM_VALOR.has(resto[i]) && !resto[i].includes("=") ? 2 : 1;
   }
   if (i >= resto.length) return null;
-  return { sub: resto[i], args: resto.slice(i + 1), dirs };
+  return { sub: resto[i], args: resto.slice(i + 1), dirs, gitDir: opcoes["--git-dir"], workTree: opcoes["--work-tree"] };
+}
+
+/** `core.bare = true` no config da pasta do git. */
+function ehBare(pasta) {
+  try { return /^[ \t]*bare[ \t]*=[ \t]*true[ \t]*\r?$/im.test(fs.readFileSync(path.join(pasta, "config"), "utf8")); } catch { return false; }
+}
+
+/**
+ * #887: as outras pastas que `--git-dir` e `--work-tree` fazem o git usar, na forma de `dirs`. O relativo parte do
+ * último `-C`, venha a opção antes ou depois dele. `X/.git` se julga por X. Com variável, não se resolve.
+ */
+function dirsDeOpcao({ dirs = [], gitDir, workTree }) {
+  const resolve = (v) => v && !/[$`]/.test(v) && (path.isAbsolute(v) || !dirs.some((d) => /[$`]/.test(d)));
+  const outras = [];
+  if (resolve(workTree)) outras.push([...dirs, workTree]);
+  if (resolve(gitDir)) {
+    const pasta = path.normalize(gitDir).replace(/(?<=[^\\/:])[\\/]+$/, "");
+    if (/^\.git$/i.test(path.basename(pasta))) outras.push([...dirs, path.dirname(pasta)]);
+    // `<principal>/.git/worktrees/x` é o índice de um worktree linkado.
+    // Repo bare (`--git-dir=dots.git --work-tree=home`) não tem checkout principal.
+    else if (!fs.existsSync(path.resolve(...dirs, pasta, "commondir")) && !ehBare(path.resolve(...dirs, pasta))) outras.push([...dirs, pasta]);
+  }
+  return outras;
+}
+
+// #887: a linha em que a pilha do `pushd` se lê com certeza: começa por `cd`, `pushd`, `popd` e git simples, com
+// palavras literais, ligados por `;` ou quebra de linha. Depois de `&&` só cabe o `popd -n`, que não muda a pasta.
+const PALAVRA_LITERAL = "(?:\"[^\"$`\\\\\\n]*\"|'[^'\\n]*'|[\\w./:@=+,~-]+)";
+const GIT_SIMPLES = "git(?:[ \\t]+-C[ \\t]+" + PALAVRA_LITERAL + ")*[ \\t]+(?:add|commit|status)";
+const SEM_SAIDA = "(?:[ \\t]+(?:[12]?>[ \\t]*/dev/null|2>&1))*[ \\t]*";
+// `cd` sem pasta vai para o HOME, e não se resolve.
+const CD_COM_PASTA = "cd(?=(?:[ \\t]+-[\\w-]+)*[ \\t]+(?![-~])" + PALAVRA_LITERAL + "(?:[\\s;&]|$))";
+const MOVE_OU_GIT = "(?:" + CD_COM_PASTA + "|pushd|popd|" + GIT_SIMPLES + ")(?:[ \\t]+" + PALAVRA_LITERAL + ")*" + SEM_SAIDA;
+const PILHA_CERTA = new RegExp("^\\s*(?:" + MOVE_OU_GIT + "[;\\n]\\s*)*(?:" + MOVE_OU_GIT + "&&\\s*)?" +
+  "(?:popd[ \\t]+-n(?:[ \\t]+[-+]\\d+)?" + SEM_SAIDA + "(?:;|\\n|&&|$))?");
+// Comando a comando: uma regex só, que ande até o `-n`, fica quadrática em `popd popd popd…`.
+const temPopdSemMover = (texto) => texto.split(/[;|&\n]/).some((c) => {
+  const onde = c.search(/\bpopd[ \t]/);
+  return onde >= 0 && /-n\b/.test(c.slice(onde));
+});
+/**
+ * `cwdPorSegmento` com a pilha como o bash a trata. `popd -n` não muda a pasta, e a leitura de sempre o lê como
+ * mudança: na linha de `PILHA_CERTA`, sem outra mudança de pasta depois, vale só esta. Nas outras formas ela é uma
+ * leitura a mais (`exata`): com a pilha vazia o `popd -n` falha, e `popd -n && cd <worktree>` não sai do lugar.
+ */
+function pastasPorSegmento(texto, cwd, ehPowerShell, opcoes, exata) {
+  const certa = () => temPopdSemMover(texto) && !/pushd|popd|\bcd\b/.test(texto.slice(PILHA_CERTA.exec(texto)[0].length));
+  return cwdPorSegmento(texto, cwd, ehPowerShell, { ...opcoes, pilhaExata: exata || certa() });
 }
 
 /**
@@ -330,9 +383,10 @@ function* analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "Pow
       const segs = segmentosComAspas(leitura, ps, { dialeto: dInterno });
       const cwds = new Map();
       // `dentro`: onde o git esta em cada string desempacotada, para o `cd` de la contar (#860).
-      const cwdDe = (daqui, idx) => {
-        if (!cwds.has(daqui)) cwds.set(daqui, cwdPorSegmento(leitura, daqui, ps, { dialeto: dInterno }));
-        return cwds.get(daqui)[idx];
+      const cwdDe = (daqui, idx, exata = false) => {
+        const chave = `${exata}|${daqui}`;
+        if (!cwds.has(chave)) cwds.set(chave, pastasPorSegmento(leitura, daqui, ps, { dialeto: dInterno }, exata));
+        return cwds.get(chave)[idx];
       };
       for (let idx = 0; idx < segs.length; idx += 1) {
         for (const r of analisaSegmentoGit(segs[idx], ferramenta, dInterno)) {
@@ -512,6 +566,69 @@ function raizQueBarra(dir) {
   return git(dir, ["rev-parse", "--show-toplevel"]) || dir;
 }
 
+/** Prova positiva: `dir` existe e é worktree linkado. Pasta fora de repo não serve, porque o script pode criá-la. */
+function ehWorktreeLinkado(dir) {
+  if (Object.keys(process.env).some((k) => /^GIT_(?:DIR|WORK_TREE|COMMON_DIR|INDEX_FILE)$/i.test(k)) || !existePasta(dir)) return false;
+  const [gitDir, comum] = (git(dir, ["rev-parse", "--git-dir", "--git-common-dir"]) || "").split(/\r?\n/);
+  return Boolean(comum) && /[\\/]worktrees[\\/](?!\.git$)[^\\/]+$/.test(gitDir) && path.resolve(dir, gitDir) !== path.resolve(dir, comum);
+}
+
+// #892: a forma inteira de `node - <<'JS'` que se sabe onde grava. Antes do `node`, só `cd` e git simples: um
+// `GIT_DIR=`, um `export` ou uma função mudariam o que o script faz. O corpo é uma chamada só, com texto literal.
+const ANTES_DO_NODE = new RegExp("^\\s*(?:(?:cd|" + GIT_SIMPLES + ")(?:[ \\t]+" + PALAVRA_LITERAL + ")*[ \\t]*(?:&&|;|\\n)\\s*)*node(?:[ \\t]+-)?[ \\t]*$");
+// A saída do script só pode ir para a tela: `| tee t.sh; sh t.sh` executaria o que o git imprime.
+const LINHA_DO_HEREDOC = /^<<[ \t]*(['"])\w+\1[ \t]*(?:2>&1[ \t]*)?(?:\|[ \t]*(?:tail|head|cat)(?:[ \t]+-\w+)*[ \t]*)?(?:(?:&&|\|\||;)[^\\"'`]*)?$/;
+const TEXTO_JS = "(?:'[^'\\\\\\n]*'|\"[^\"\\\\\\n]*\")";
+const MODULO_JS = "require\\(\\s*(?:'(?:node:)?child_process'|\"(?:node:)?child_process\")\\s*\\)";
+const FUNCAO_JS = "(?:execSync|execFileSync|spawnSync)";
+const SCRIPT_DE_UM_GIT = new RegExp(
+  "^\\s*(?:(?:const|let|var)\\s+(?:\\{\\s*(?<fn>" + FUNCAO_JS + ")\\s*\\}|(?<mod>\\w+))\\s*=\\s*" + MODULO_JS + "\\s*;?\\s*)?" +
+  "(?<log>console\\.log\\(\\s*)?(?:(?<direto>" + MODULO_JS + "\\.)|(?<nome>\\w+)\\.)?(?<chama>" + FUNCAO_JS + ")" +
+  "\\(\\s*(?<texto>" + TEXTO_JS + ")\\s*,\\s*(?:\\[\\s*(?<lista>" + TEXTO_JS + "(?:\\s*,\\s*" + TEXTO_JS + ")*)\\s*\\]\\s*,\\s*)?" +
+  "\\{(?<opcoes>[^{}]*)\\}\\s*\\)(?:\\.toString\\(\\s*\\))?(?<fecha>\\s*\\))?\\s*;?\\s*$",
+);
+const OPCAO_JS = new RegExp("\\s*(?:cwd\\s*:\\s*(?<cwd>" + TEXTO_JS + ")|(?:stdio|encoding)\\s*:\\s*(?:" + TEXTO_JS + "|\\[\\s*" + TEXTO_JS +
+  "(?:\\s*,\\s*" + TEXTO_JS + ")*\\s*\\])|windowsHide\\s*:\\s*true)\\s*(?:,|$)\\s*", "y");
+const OUTRA_PASTA = /(?:^|[\s"'])-C|--git-dir|--work-tree/;
+const TEXTO_SEM_SHELL = /^[\p{L}\p{N}_ ./:@=+,"'-]*$/u;
+
+/** A pasta do `cwd` quando o corpo é uma chamada só de `git add` ou `git commit`, sem mais nada; senão null. */
+function pastaDoScriptDeUmGit(corpo) {
+  const m = corpo.length <= 2000 ? SCRIPT_DE_UM_GIT.exec(corpo) : null;
+  if (!m) return null;
+  const { fn, mod, log, direto, nome, chama, texto, lista, opcoes, fecha } = m.groups;
+  if (Boolean(log) !== Boolean(fecha) || !(direto || (nome ? nome === mod : fn === chama))) return null;
+  const comando = texto.slice(1, -1);
+  if (chama === "execSync") {
+    if (lista || !/^git (?:add|commit)(?: |$)/.test(comando) || !TEXTO_SEM_SHELL.test(comando) || OUTRA_PASTA.test(comando)) return null;
+  } else {
+    const args = (lista || "").match(new RegExp(TEXTO_JS, "g")) || [];
+    if (comando !== "git" || !/^.(?:add|commit).$/.test(args[0]) || args.some((a) => !TEXTO_SEM_SHELL.test(a) || OUTRA_PASTA.test(a))) return null;
+  }
+  const pastas = [];
+  OPCAO_JS.lastIndex = 0;
+  while (OPCAO_JS.lastIndex < opcoes.length) {
+    const o = OPCAO_JS.exec(opcoes);
+    if (!o) return null;
+    if (o.groups.cwd) pastas.push(o.groups.cwd.slice(1, -1));
+  }
+  if (pastas.length !== 1 || (corpo.split(pastas[0]).join("").match(/git/gi) || []).length !== 1) return null;
+  return (process.platform === "win32" ? /^[A-Za-z]:\// : /^\//).test(pastas[0]) ? pastas[0] : null;
+}
+
+/** #892: `cmd` com o corpo do `node - <<'JS'` em branco quando o único git dele roda, com certeza, num worktree isolado. */
+function semScriptNoWorktree(cmd) {
+  const [i, outro] = posicoesDeOperadorHeredoc(cmd);
+  if (i === undefined || outro !== undefined || cmd.split("<<").length !== 2) return cmd;
+  const h = corpoDeHeredoc(cmd, i);
+  const de = cmd.indexOf("\n", i) + 1;
+  if (!h || !h.fechado || !h.delimitadorQuotado || de === 0 || cmd.slice(de, de + h.corpo.length) !== h.corpo) return cmd;
+  if (!ANTES_DO_NODE.test(cmd.slice(0, i)) || !LINHA_DO_HEREDOC.test(cmd.slice(i, de - 1))) return cmd;
+  const pasta = pastaDoScriptDeUmGit(h.corpo);
+  if (!pasta || classificarDestinoDoHeredoc(cmd, i, h, h.fim).classe !== "naoshell" || !ehWorktreeLinkado(pasta)) return cmd;
+  return cmd.slice(0, de) + h.corpo.replace(/[^\n]/g, " ") + cmd.slice(de + h.corpo.length);
+}
+
 function main() {
   let ev;
   try {
@@ -533,7 +650,7 @@ function main() {
   // ferramenta `PowerShell` passava batido. O mesmo parser de segmentos/`git
   // -C`/movedores (cwd-efetivo.cjs) ja sabe ler texto PowerShell (R3 la).
   if (ev.tool_name !== "Bash" && ev.tool_name !== "PowerShell") process.exit(0);
-  const cmd = (ev.tool_input || {}).command;
+  let cmd = (ev.tool_input || {}).command;
   if (typeof cmd !== "string") process.exit(0);
   if (ev.tool_name === "Bash") {
     // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
@@ -542,6 +659,7 @@ function main() {
       process.stderr.write("BLOQUEADO pelo gate de staging total do rainforest-mind.\n\n" + mensagemDoTeto(tetoHeredoc));
       process.exit(2);
     }
+    cmd = semScriptNoWorktree(cmd);
   }
 
   // Na leitura antiga (D4), chama o segmentador sem o PowerShell, como a base.
@@ -557,28 +675,32 @@ function main() {
   // conservadorismo: usa o cwd inicial, evitando decidir por adivinhacao.
   // #746: na leitura antiga o segmentador e o do bash, mas no PowerShell o pipeline move.
   // Devolve a raiz do repositorio em que o segmento barra, ou null (fora de repo, worktree linkado).
-  const cwds = new Map();
+  const cwds = { false: new Map(), true: new Map() }; // por `exata`
   const raizes = new Map();
-  function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou) {
+  function pastasDo(texto, exata) {
+    const lidos = cwds[exata];
+    if (!lidos.has(texto)) lidos.set(texto, pastasPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }, exata));
+    return lidos.get(texto);
+  }
+  function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou, exata = false) {
     // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
     const uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
     const comVariavel = uteis.findLastIndex((d) => /[$`]/.test(d));
-    if (comVariavel < 0) return raizDosC(texto, idx, uteis, comVariavel, dentro, pulou);
+    if (comVariavel < 0) return raizDosC(texto, idx, uteis, comVariavel, dentro, pulou, exata);
     // Com `..`, `-C 'p$x/..'` (nome) e `-C "$X/.."` (variavel) dao a mesma pasta: valem as duas leituras.
     const temVolta = uteis.some((d) => /(^|[\\/:])\.\.[. ]*([\\/]|$)/.test(d));
     // `-C 'repo$1'` entre aspas simples: se a pasta existe com esse nome, o `$` e texto.
     if (temVolta || existePasta(path.resolve(cwdDoEvento, ...uteis))) {
-      const raiz = raizDosC(texto, idx, uteis, -1, dentro, pulou);
+      const raiz = raizDosC(texto, idx, uteis, -1, dentro, pulou, exata);
       if (raiz || !temVolta) return raiz;
     }
-    return raizDosC(texto, idx, uteis.slice(comVariavel + 1), comVariavel, dentro, pulou);
+    return raizDosC(texto, idx, uteis.slice(comVariavel + 1), comVariavel, dentro, pulou, exata);
   }
-  function raizDosC(texto, idx, uteis, comVariavel, dentro, pulou) {
+  function raizDosC(texto, idx, uteis, comVariavel, dentro, pulou, exata) {
     // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.
     if (comVariavel >= 0 && uteis.length === 0) return null;
     if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis));
-    if (!cwds.has(texto)) cwds.set(texto, cwdPorSegmento(texto, cwdDoEvento, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" }));
-    const doSegmento = cwds.get(texto)[idx] || { cwd: cwdDoEvento, incerto: true };
+    const doSegmento = pastasDo(texto, exata)[idx] || { cwd: cwdDoEvento, incerto: true };
     // Depois de um alvo pulado, "incerto" quase sempre e o proprio alvo: `cd <worktree> && git add -A &&
     // (git commit -am x)`. Julgar o grupo no diretorio da sessao barraria quem trabalha no worktree isolado.
     const incerto = comVariavel >= 0 ? doSegmento.incertoDoShell : doSegmento.incerto;
@@ -589,7 +711,7 @@ function main() {
     // `--work-tree` nao muda a pasta do shell, mas e de la que o git tira os arquivos: `cwd` conta com ele.
     let comWorkTree = incerto ? null : doSegmento.cwd;
     for (const { cwdDe, idx: i } of dentro) {
-      const la = daqui === null ? null : cwdDe(daqui, i);
+      const la = daqui === null ? null : cwdDe(daqui, i, exata);
       daqui = la && !la.incerto ? la.cwdDoShell || la.cwd : null;
       comWorkTree = la && !la.incerto ? la.cwd : null;
     }
@@ -605,6 +727,27 @@ function main() {
     const ehPasta = daqui !== null && existePasta(daqui);
     return raizDe(path.resolve(ehPasta ? daqui : cwdDoEvento, ...uteis)) ||
       (comVariavel >= 0 ? raizDe(path.resolve(cwdDoEvento, ...uteis)) : null);
+  }
+  /**
+   * #887: o `eval` ilegível depois de `git -C <absoluto>` roda na pasta do shell, não na do `-C`. Conta quando a linha
+   * mudou de pasta entre os dois ou quando a sessão já está isolada; `git -C <worktree> add f && eval "$X"` a partir do
+   * principal, sem `cd`, é uso legítimo.
+   */
+  function raizDoEval(texto, idx, dentro = [], ultimo) {
+    const pasta = (p) => p.cwdDoShell || p.cwd;
+    const la = pastasDo(texto, true)[idx];
+    const doC = pastasDo(texto, true)[ultimo.idx];
+    if (!la || !doC || la.incerto) return null;
+    let mudou = la.movimentos !== doC.movimentos || pasta(la) !== pasta(doC);
+    let daqui = pasta(la);
+    for (let k = 0; k < dentro.length; k += 1) {
+      const aqui = dentro[k].cwdDe(daqui, dentro[k].idx, true);
+      const antes = ultimo.idx === idx && (ultimo.dentro || [])[k];
+      if (!aqui || aqui.incerto) return null;
+      mudou = mudou || aqui.movimentos !== (antes ? antes.cwdDe(daqui, antes.idx, true).movimentos : 0);
+      daqui = pasta(aqui);
+    }
+    return mudou || raizDe(cwdDoEvento) === null ? raizDe(daqui) : null;
   }
   let consultados = 0;
   function raizDe(dir) {
@@ -627,6 +770,8 @@ function main() {
   // Um texto, uma passada: segmenta e procura o primeiro segmento que barra. O segmento cujo alvo nao
   // barra (`ondeBarra` nulo) nao encerra a busca (#846 D6): `git -C nao_existe add -A` escondia o
   // `git add -A` da linha seguinte.
+  // #887: leituras que só somam, conferidas depois que nenhuma das de baixo barrou, para não gastar a cota delas.
+  const aMais = [];
   function procurarMotivo(texto) {
     // Issue #261 (segundo sintoma da #258): o -C explicito de um segmento
     // ANTERIOR (ex.: `git -C <outro-repo> add f2.txt; iex "$cmd"`) nao pode
@@ -635,6 +780,7 @@ function main() {
     // mesmo quando aquele segmento sozinho nao bloqueia (`motivoDe` null).
     let ultimoComDir = null;
     let pulou = false;
+    const usaPilha = /pushd|popd/.test(texto);
     // `ferramentaPowerShell`: o mesmo corte que `cwdPorSegmento` faz abaixo (o `&` depois de `}`).
     const segs = segmentos(texto, ehPowerShell, { ferramentaPowerShell: ev.tool_name === "PowerShell" });
     for (let idx = 0; idx < segs.length; idx += 1) {
@@ -647,11 +793,12 @@ function main() {
           const relativo = ultimoComDir && !ultimoComDir.dirs.some((d) => path.isAbsolute(d)) && !/[$`]/.test(ultimoComDir.dirs.at(-1));
           const toplevel = (ultimoComDir && ondeBarra(texto, ultimoComDir.idx, ultimoComDir, pulou)) ||
             (!ultimoComDir || relativo ? ondeBarra(texto, idx, { dentro: g.dentro }, pulou) : null);
-          if (toplevel) return {
-            motivo: "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
-              "conteudo nao resolvivel — pode esconder git add -A/commit -a",
-            toplevel, segmento: segs[idx],
-          };
+          const motivo = "comando dinamico (eval/bash -c/Invoke-Expression/iex/pwsh -Command/cmd /c) com " +
+            "conteudo nao resolvivel — pode esconder git add -A/commit -a";
+          if (toplevel) return { motivo, toplevel, segmento: segs[idx] };
+          const [ultimo, antes] = [ultimoComDir, pulou];
+          const onde = ultimo ? () => raizDoEval(texto, idx, g.dentro, ultimo) : () => ondeBarra(texto, idx, { dentro: g.dentro }, antes, true);
+          if (ultimo || usaPilha) aMais.push({ motivo, segmento: segs[idx], onde });
           pulou = true;
           continue;
         }
@@ -659,6 +806,13 @@ function main() {
         if (!m) continue;
         const toplevel = ondeBarra(texto, idx, g, pulou);
         if (toplevel) return { motivo: m, toplevel, segmento: segs[idx] };
+        const antes = pulou;
+        const outras = dirsDeOpcao(g);
+        for (const exata of usaPilha ? [false, true] : [false]) {
+          for (const dirs of exata ? [g.dirs, ...outras] : outras) {
+            aMais.push({ motivo: m, segmento: segs[idx], onde: () => ondeBarra(texto, idx, { dirs, dentro: g.dentro }, antes, exata) });
+          }
+        }
         pulou = true;
       }
     }
@@ -685,6 +839,10 @@ function main() {
   if (ev.tool_name === "Bash") for (const texto of [cmdParaAnalise, cmdSoGit]) leituras.add(semChaveDeArgumento(texto));
   let achado = null;
   for (const texto of leituras) if ((achado = procurarMotivo(texto))) break;
+  for (const { onde, ...resto } of achado ? [] : aMais) {
+    const toplevel = onde();
+    if (toplevel) { achado = { ...resto, toplevel }; break; }
+  }
   if (!achado) process.exit(0);
 
   bloqueia(

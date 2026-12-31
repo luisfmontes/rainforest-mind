@@ -979,6 +979,93 @@ function semOpcoesDoMovedor(seg, ehPowerShell) {
   return { seg: m[1] + nome + " " + destino, incerto };
 }
 
+/** `pushd` com estas palavras falha com certeza: mais de uma pasta, ou uma que não é pasta. */
+function pushdFalha(palavras, estado) {
+  if (estado.incerto || palavras.some((p) => /[$`*?[{~]/.test(p) || p === "-")) return false;
+  if (palavras.length > 1) return true;
+  const caminho = normalizarMsys(palavras[0]);
+  // `/tmp` do Git Bash não se resolve daqui.
+  if (process.platform === "win32" && /^[\\/]/.test(caminho)) return false;
+  try { return !fs.statSync(path.resolve(estado.atual, caminho)).isDirectory(); } catch { return true; }
+}
+
+// Um argumento de `popd` ou `pushd`.
+const PALAVRA_DA_PILHA = /[ \t]+(?:"([^"]+)"|'([^']+)'|([^\s;&|#"'][^\s;&|]*))/y;
+/**
+ * A pilha de pastas como o bash 5.2 a trata (#887), só para quem pede (`estado.pilhaExata`). `-n` mexe na pilha e
+ * não na pasta; `popd +N` conta do alto (0 é a pasta atual) e `popd -N` do fundo; `pushd` sozinho troca a pasta
+ * com o alto e `pushd +N` gira a pilha, com ou sem pasta depois; com dois números vale o último. Depois de `--` nada
+ * é opção: o `popd` ignora o resto e o `pushd` o lê como pasta. Devolve false quando o segmento não é da
+ * pilha ou é `pushd X`, que `resolverMovedor` já segue.
+ */
+function mexeNaPilha(seg, estado) {
+  const m = /^\s*(?:(popd)|pushd)(?=[ \t]|$)/.exec(seg);
+  if (!m) return false;
+  const palavras = [];
+  let fim = m[0].length;
+  for (;;) {
+    PALAVRA_DA_PILHA.lastIndex = fim;
+    const p = PALAVRA_DA_PILHA.exec(seg);
+    if (!p) break;
+    palavras.push(p[1] || p[2] || p[3]);
+    fim = PALAVRA_DA_PILHA.lastIndex;
+  }
+  if (!/^[ \t]*(?:[ \t]#.*)?$/.test(seg.slice(fim))) return false;
+  let i = 0;
+  while (i < palavras.length && /^(?:-n|[-+]\d+)$/.test(palavras[i])) i += 1;
+  const opcoes = palavras.slice(0, i);
+  const separador = palavras[i] === "--";
+  const resto = palavras.slice(separador ? i + 1 : i);
+  const semMover = opcoes.includes("-n");
+  const numero = opcoes.filter((o) => o !== "-n").pop();
+  // Sem `--`, o `popd` falha com qualquer palavra e o `pushd` com opção que não conhece. O `pushd` falha também se
+  // um dos números, mesmo o que não vale, passa do fundo da pilha. Com número ele ignora a pasta; com `-n`, empilha
+  // a primeira sem conferir.
+  const passa = (o) => o !== "-n" && Number(o.slice(1)) > estado.pilhaPushd.length;
+  let falha = (!separador && resto.length > 0 && (Boolean(m[1]) || /^[-+]./.test(resto[0]))) || (!m[1] && opcoes.some(passa));
+  const destino = !m[1] && !numero && resto[0];
+  if (!falha && destino && !semMover) {
+    if (!pushdFalha(resto, estado)) return false;
+    falha = true;
+  }
+  if (falha) {
+    estado.movimento = { tipo: m[1] ? "popd" : "pushd", soPilha: true };
+    return true;
+  }
+  const pilha = estado.pilhaPushd;
+  const n = pilha.length;
+  const conta = numero ? Number(numero.slice(1)) : 0;
+  const doAlto = numero && numero[0] === "-" ? n - conta : conta;
+  // Cada mudança anota como se desfaz: ver `isoladorDeTrechos`.
+  const anota = (volta) => { if (estado.diarioPilha) estado.diarioPilha.push(volta); };
+  let vai = null;
+  if (m[1]) {
+    if (n > 0 && doAlto >= 0 && doAlto <= n) {
+      const onde = doAlto === 0 ? n - 1 : n - doAlto;
+      const [tirada] = pilha.splice(onde, 1);
+      anota(() => estado.pilhaPushd.splice(onde, 0, tirada));
+      if (doAlto === 0 && !semMover) vai = tirada;
+    }
+  } else if (destino) {
+    pilha.push(destino);
+    anota(null);
+  } else if (n > 0 && (numero || !semMover)) {
+    const giro = numero ? doAlto : 1;
+    // Sem número é troca: só a pasta atual e o alto da pilha giram.
+    const roda = numero ? [estado.atual, ...[...pilha].reverse()] : [estado.atual, pilha[n - 1]];
+    const nova = [...roda.slice(giro), ...roda.slice(0, giro)];
+    estado.pilhaPushd = [...(numero ? [] : pilha.slice(0, n - 1)), ...nova.slice(1).reverse()];
+    anota(() => { estado.pilhaPushd = pilha; });
+    if (!semMover) vai = nova[0];
+  }
+  estado.movimento = { tipo: m[1] ? "popd" : "pushd", soPilha: vai === null };
+  if (vai === null) return true;
+  if (/[$`]/.test(vai) || /^[~-]/.test(vai)) { estado.incerto = true; return true; }
+  estado.atual = path.resolve(estado.atual, normalizarMsys(vai));
+  if (!fs.existsSync(estado.atual)) estado.incerto = true;
+  return true;
+}
+
 /**
  * Reconhece `cd`, `pushd`, `popd` e `env -C`/`--chdir=` num ÚNICO segmento, e
  * aplica o efeito ao `estado` da travessia (mutado in-place).
@@ -1065,6 +1152,11 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
   // para os comandos dentro — a unica leitura segura e marcar INCERTO,
   // sem tentar decidir o resto deste segmento por ele.
   if (contemSubshellOuGrupo(segSemComentario)) estado.incerto = true;
+  if (estado.pilhaExata && !ehPowerShell && !brancoDoBash && mexeNaPilha(normalizado.seg, estado)) {
+    // Num ramo que pode não rodar, ou com o comentário que a leitura antiga corta no `;`, segue incerto.
+    if (/^\s*(?:then|else|elif|do)\s/.test(seg) || (leituraAntiga && seg.includes("#"))) estado.incerto = true;
+    return { cwd: estado.atual, incerto: estado.incerto, soMovedor: true };
+  }
   if (op.incerto) estado.incerto = true;
   const { CD, PUSHD, POPD, SET_LOCATION, PUSH_LOCATION, POP_LOCATION } = MOV;
   // #736 (zerar-issues-19, segunda volta do revisor do fluxo): a leitura antiga nao sabe
@@ -1232,7 +1324,10 @@ function resolverMovedor(segCru, estado, ehPowerShell = false) {
  *
  * @param {string} comando - Linha de comando shell, potencialmente com `;`, `&&`, etc.
  * @param {string} cwdInicial - Diretório inicial (antes do comando rodar).
- * @returns {Array<{seg: string, cwd: string, incerto: boolean, estouro: boolean}>} Um item por
+ * `opcoes.pilhaExata` (#887) segue a pilha do `pushd` como o bash (`mexeNaPilha`) e põe em cada item
+ * `movimentos`: quantas vezes a linha mudou de pasta até ali.
+ *
+ * @returns {Array<{seg: string, cwd: string, incerto: boolean, estouro: boolean, movimentos?: number}>} Um item por
  *   segmento, na ordem em que aparecem no comando.
  */
 function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
@@ -1249,11 +1344,17 @@ function cwdPorSegmento(comando, cwdInicial, ehPowerShellDado, opcoes = {}) {
   // destino não escapa nada.
   const daFerramentaPowerShell = ehPowerShell || opcoes.ferramentaPowerShell === true;
   const estado = { atual: cwdInicial, incerto: segmentos.incerto === true, pilhaPushd: [], estouro: false, daFerramentaPowerShell };
+  if (opcoes.pilhaExata) estado.pilhaExata = !daFerramentaPowerShell;
+  let movimentos = 0;
   const resultado = [];
   const iso = isoladorDeTrechos(segmentos, estado, daFerramentaPowerShell, dialetoConhecido);
   for (let k = 0; k < segmentos.length; k++) {
     iso.antes(k);
     resultado.push(cwdDeUmSegmento(segmentos[k], estado, ehPowerShell));
+    if (opcoes.pilhaExata) {
+      if (estado.movimento && !estado.movimento.soPilha) movimentos += 1;
+      resultado[k].movimentos = movimentos;
+    }
     iso.depois(k);
   }
   return resultado;
@@ -1284,6 +1385,7 @@ function isoladorDeTrechos(segmentos, estado, ehPowerShell, dialetoConhecido = t
     while (diario.length > g.marca) {
       const tirado = diario.pop();
       if (tirado === null) estado.pilhaPushd.pop();
+      else if (typeof tirado === "function") tirado();
       else estado.pilhaPushd.push(tirado);
     }
     estado.atual = g.atual;
