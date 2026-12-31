@@ -972,6 +972,19 @@ function caminhoComVariavelELiteral(str) {
   return semExpansao.length > 0 && !semExpansao.startsWith('-');
 }
 
+/**
+ * #898: o texto depois de `-File` sem as variáveis simples, que ali só escolhem a pasta do script ou preenchem um
+ * argumento dele (`-File $S/a.ps1 "$S/b.png"`): depois de `-File` o PowerShell não lê comando nenhum. O nome do
+ * arquivo tem de ser literal e terminar em `.ps1`; sem isso o texto volta como veio, e a variável barra.
+ */
+const VARIAVEL_SIMPLES = /\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})/g;
+function semVariaveisDoFile(texto) {
+  const palavra = /^\s*((?:"[^"]*"|'[^']*'|[^\s"'])+)/.exec(texto);
+  const script = palavra ? palavra[1].replace(/["']/g, "") : "";
+  const ehScript = /(?:^|[\\/])[\w.-]+\.ps1$/i.test(script) && /^[\w.\\/: ~][\w.\\/: ~-]*$/.test(script.replace(VARIAVEL_SIMPLES, ""));
+  return ehScript ? texto.replace(VARIAVEL_SIMPLES, "") : texto;
+}
+
 // Opcoes do shell que consomem o valor seguinte, depois do `-c`
 // (`bash -c -o pipefail 'x'`): mesma lista de `CURTAS_COM_VALOR`/`LONGAS_COM_VALOR`.
 const OPCOES_COM_VALOR_APOS_C = new Set(["-o", "+o", "-O", "+O", "--rcfile", "--init-file"]);
@@ -1102,7 +1115,14 @@ function temGhComoPalavra(texto) {
 const PWSH_PARAMS_COM_VALOR = [
   "-configurationname", "-configurationfile", "-custompipename", "-executionpolicy",
   "-inputformat", "-outputformat", "-settingsfile", "-windowstyle", "-workingdirectory",
-  "-version", "-psconsolefile",
+  "-version", "-psconsolefile", "-ep",
+];
+// As opções que o `powershell` e o `pwsh` conhecem os dois. Diante de outra, o `powershell` lê
+// dali em diante como comando, e o `-File` que vier depois não é mais opção (`-wd -File x.ps1 '; gh ...'`, #898).
+// Abreviação curta demais (`-n`) também é desconhecida: cada nome traz o menor prefixo aceito.
+const PWSH_OPCOES_DOS_DOIS = [
+  ["-nop", "-noprofile"], ["-nol", "-nologo"], ["-noni", "-noninteractive"], ["-sta", "-sta"], ["-mta", "-mta"],
+  ["-ex", "-executionpolicy"], ["-ep", "-ep"], ["-wi", "-windowstyle"],
 ];
 
 function desempacotarWrapperDeString(segmento, opcoes = {}) {
@@ -1196,10 +1216,16 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     // consome o valor seguinte. Sem -Command, falha fechada se houver `gh` como palavra.
     let atual = p2;
     let viuFile = false;
+    let depoisDoFile = null;
+    let soConhecidas = true;
     while (atual) {
       // `-ec` é apelido de -EncodedCommand e não prefixo dele (revisão 2).
       if (casaPrefixoDeFlag(atual.tok, "-encodedcommand") || /^[-/]ec$/i.test(atual.tok)) return { interno: null, ilegivel: true };
-      if (/^-f(i(l(e)?)?)?$/i.test(atual.tok)) viuFile = true;
+      if (!viuFile && /^-f(i(l(e)?)?)?$/i.test(atual.tok)) {
+        viuFile = true;
+        if (soConhecidas) depoisDoFile = atual.resto;
+      }
+      soConhecidas = soConhecidas && PWSH_OPCOES_DOS_DOIS.some(([menor, nome]) => atual.tok.length >= menor.length && casaPrefixoDeFlag(atual.tok, nome));
       if (casaPrefixoDeFlag(atual.tok, "-command")) {
         const interno = desempacota(atual.resto);
         return { interno, ilegivel: contemConstrucaoIlegivel(interno) };
@@ -1231,7 +1257,11 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     // o caminho for o texto inteiro (`powershell x.ps1 ';' gh ...` roda os dois).
     // No `pwsh` o posicional é -File e o resto são argumentos do script.
     const ehCaminhoPs1 = /^(["']?)[\w.\\\/:~-]+\.ps1\1$/i.test(atual.tok);
-    if (viuFile || (ehCaminhoPs1 && (exe === "pwsh" || atual.resto.trim() === ""))) return { interno: null, ilegivel: ghColado || contemConstrucaoIlegivel(posicional) };
+    if (viuFile) {
+      const texto = opcoes.scriptComVariavel === 'desconhecido' && depoisDoFile !== null ? semVariaveisDoFile(depoisDoFile) : posicional;
+      return { interno: null, ilegivel: ghColado || contemConstrucaoIlegivel(texto) };
+    }
+    if (ehCaminhoPs1 && (exe === "pwsh" || atual.resto.trim() === "")) return { interno: null, ilegivel: ghColado || contemConstrucaoIlegivel(posicional) };
     return { interno: desempacota(posicional), ilegivel: ghColado || contemConstrucaoIlegivel(posicional) };
   }
 

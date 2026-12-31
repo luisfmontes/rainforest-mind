@@ -168,9 +168,12 @@ const EXIT_COPIA_FALHOU = 69;
 // Marcas de caso vermelho na saida da bateria (Issue #378): as linhas que as
 // contem saem inteiras, mesmo quando o trecho geral e truncado.
 const MARCAS_FALHA = ['FALHA', '✖', '(fail)', 'not ok'];
+// O `flutter test` e o `dart test` marcam o caso vermelho com ` [E]` no fim da linha (Issue #898).
+const FALHA_DO_FLUTTER = /\s\[E\]\s*$/;
+const CORES_ANSI = /\x1b\[[0-9;]*m/g;
 
 function linhasVermelhas(texto) {
-  return String(texto || '').split(/\r?\n/).filter((l) => MARCAS_FALHA.some((m) => l.includes(m)));
+  return String(texto || '').split(/\r?\n/).filter((l) => MARCAS_FALHA.some((m) => l.includes(m)) || FALHA_DO_FLUTTER.test(l.replace(CORES_ANSI, '')));
 }
 
 function ultimasLinhas(texto, n) {

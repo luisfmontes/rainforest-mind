@@ -10,6 +10,18 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.12 — 2026-12-31
+
+Sete consertos, quatro deles do uso do fluxo num projeto Flutter.
+
+- **O `integrar-tarefa` só diz que a bateria ficou vermelha quando ela ficou.** Com `mutacao: n/a`, o corpo do commit traz o motivo escrito no plano. Com a mutação pulada, diz que ela não foi medida e por quê.
+- **Worktree preso por outro processo sai com aviso útil.** Depois de um build Android, o daemon do Gradle segura arquivos e a pasta sobrava. O aviso agora diz qual arquivo está preso, sugere o `gradlew --stop` do projeto e dá o comando que apaga a pasta. A branch do agente sai mesmo assim.
+- **Junção dentro do worktree do agente não apaga mais a pasta de destino.** No Windows, o `git worktree remove --force` entra na junção e apaga o que está do outro lado. O `integrar-tarefa` agora tira só a junção.
+- **`powershell -File "$S/captura.ps1" "$S/tela.png"` passa no gate de Issue.** O nome do script tem de ser literal e terminar em `.ps1`. `-Command` com variável continua barrado. E `powershell -ep Bypass -Command "git add -A"`, que passava no gate de staging, é barrado.
+- **O `conferir-mutacao` mostra o caso vermelho do `flutter test`**, que marca a falha com `[E]` no fim da linha.
+- **`popd ++0`, `popd -+1` e `pushd ++1` são lidos como o bash lê.** Com eles o gate de staging perdia a pasta e deixava passar um `git add -A` no checkout principal.
+- **O aviso de captura da memória parada deixa de aparecer com a captura funcionando.** Ele contava desde a sessão pendente mais antiga. Agora conta da última observação gravada até a última sessão vista depois dela, e cada intervalo sem uso conta no máximo um dia. Vale para a abertura e para o `/saude`.
+
 ## 2.49.11 — 2026-12-31
 
 O gate de staging julga a pasta certa em mais quatro casos.

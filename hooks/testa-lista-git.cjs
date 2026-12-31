@@ -338,6 +338,23 @@ try {
   ]) caso(`887-${n} e barra`, 2, [linha], repo, dados);
   caso("887-ctl6 popd -n -- +1 fica no worktree e passa", 0, [`pushd ${wt}; popd -n -- +1; git add -A`], repo, dados);
   caso("887-ctl7 popd -- -n que volta ao worktree passa", 0, [`cd ${wt}; pushd ${principal}; popd -- -n; popd -n; git add -A`], repo, dados);
+  // #897: o bash aceita outro sinal depois do primeiro. "++0" vale "+0", "-+1" vale "-1", e "+-1" falha.
+  for (const [n, linha] of [
+    ["c1 popd ++0 sai do worktree", "popd -n; pushd WT; popd ++0; git add -A"],
+    ["c2 popd +-0 sai do worktree", "popd -n; pushd WT; popd +-0; git add -A"],
+    ["c3 pushd ++1 gira ate o principal", "popd -n; pushd PR; pushd WT; pushd ++1; git add -A"],
+    ["c4 popd ++0 sem popd -n antes", "pushd WT; popd ++0; git add -A"],
+    ["c5 popd +0 sem popd -n antes", "pushd WT; popd +0; git add -A"],
+    ["c6 popd -+1 sai do worktree", "pushd WT; popd -+1; git add -A"],
+    ["c7 numero com espaco entre aspas", "pushd WT; popd '+ 0'; git add -A"],
+    ["c8 pushd +-1 falha e fica no principal", "popd -n; pushd WT; pushd PR; pushd +-1; git add -A"],
+    ["c9 pushd --0 vai para o fundo da pilha", "pushd WT; pushd --0; git add -A"],
+  ]) caso("897-" + n + " e barra", 2, [linha.split("WT").join(wt).split("PR").join(principal)], repo, dados);
+  for (const [n, linha] of [
+    ["ctl1 popd +-1 falha e fica no worktree", "popd -n; pushd WT; popd +-1; git add -A"],
+    ["ctl2 popd ++1 tira a de baixo e fica no worktree", "popd -n; pushd WT; popd ++1; git add -A"],
+    ["ctl3 popd -n ++1 fica no worktree", "pushd WT; popd -n ++1; git add -A"],
+  ]) caso("897-" + n + " e passa", 0, [linha.split("WT").join(wt)], repo, dados);
   caso("887-c20 cd sem pasta antes do popd -n barra", 2, [`cd ${wt}; cd; popd -n; git add -A`], repo, dados);
   const bare = path.join(tmp, "dots.git").split(path.sep).join("/");
   git(tmp, "init", "-q", "--bare", bare);

@@ -181,6 +181,7 @@ igual "integradas [1] no estado" "[1]" "$(estado_de 'j.executar.integradas')"
 igual "em_voo sem a tarefa 1" '["2 beta"]' "$(estado_de 'j.executar.em_voo.map(a=>a.tarefa)')"
 igual "worktree do agente removido" "nao" "$([ -e "$WT" ] && echo sim || echo nao)"
 igual "branch do agente apagada" "" "$(cd "$CX" && git branch --list "$BR")"
+igual "o corpo do commit conta a mutacao vermelha" "1" "$(cd "$CX" && git log -1 --format=%B | grep -c 'pela mutação da tarefa 1: a bateria ficou vermelha com o trecho invertido')"
 
 echo "== entrega fora do escopo recusa e nao commita =="
 caixa_nova
@@ -415,6 +416,123 @@ igual "integrar tarefa com bateria de flake sai 0" "0" "$RC_FLAKE"
 igual "JSON diz aceito" "aceito" "$(echo "$SAIDA_FLAKE" | J 'j.resultado')"
 igual "estado ganha executar.flakes com a tarefa 1" "1" "$(estado_de '(j.executar.flakes||[]).filter(f=>f.tarefa===1).length')"
 igual "gate do flake e a catraca" "1" "$(estado_de '(j.executar.flakes||[]).filter(f=>String(f.gate).startsWith("catraca: ")).length')"
+
+echo "== mutacao que nao rodou nao vira bateria vermelha no corpo do commit (#898) =="
+for caso in na sem; do
+  caixa_nova
+  if [ "$caso" = na ]; then
+    printf 'mutacao: n/a\n  motivo: so muda texto (rotulo da tela)\n' > "$AUX/bloco"
+    QUER='O plano dispensa a mutação da tarefa 1: so muda texto (rotulo da tela)'
+  else
+    : > "$AUX/bloco"
+    QUER='A mutação da tarefa 1 não foi medida: sem bloco mutacao'
+  fi
+  {
+    printf '# Plano: tarefa sem mutacao medida\n\n## Tarefas\n\n### 1. Alfa [tipo: implementar]\n'
+    printf 'arquivos: %ssrc/alfa.cjs%s\ndepende de: nenhuma\nprova: %snode scripts/prova-alfa.cjs%s\n' '@' '@' '@' '@' | tr '@' '\140'
+    cat "$AUX/bloco"
+  } > "$CX/docs/rainforest/planos/$SLUG.md"
+  git add -A && git commit -q -m "plano sem mutacao" || { echo "FALHA preparo: commit do plano"; exit 1; }
+  abrir_fluxo
+  despachar "$caso"
+  printf '// integrada\n' >> "$WT/src/alfa.cjs"
+  agente_commita "alfa: comentario"
+  integrar 1
+  CORPO="$(cd "$CX" && git log -1 --format=%B)"
+  igual "$caso: integra" "0" "$RC"
+  igual "$caso: o corpo diz o que houve com a mutacao" "1" "$(echo "$CORPO" | grep -cF "$QUER")"
+  igual "$caso: o corpo nao fala em bateria vermelha" "0" "$(echo "$CORPO" | grep -c vermelha)"
+  igual "$caso: o trailer continua" "1" "$(echo "$CORPO" | grep -cx "Rainforest-Tarefa: $SLUG#1")"
+done
+
+echo "== remocao do worktree do agente (#898) =="
+win() { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
+# Junção para fora: o git no Windows entra nela e apaga o que está do outro lado.
+caixa_nova
+abrir_fluxo
+despachar juncao
+printf '// integrada\n' >> "$WT/src/alfa.cjs"
+agente_commita "alfa: comentario"
+echo node_modules/ >> "$CX/.git/info/exclude"
+mkdir -p "$AUX/fora" "$WT/node_modules" && echo guarda > "$AUX/fora/guarda.txt"
+cat > "$AUX/juncao.cjs" <<'EOF'
+const f = require('fs'), p = require('path');
+const [fora, dentro] = process.argv.slice(2);
+f.symlinkSync(f.realpathSync.native(fora), p.join(dentro, 'pacote'), 'junction');
+let d = p.resolve(dentro);
+while (d.length < 300) d = p.join(d, 'pasta-comprida-de-build-do-gradle');
+const l = p.toNamespacedPath(d);
+f.mkdirSync(l, { recursive: true });
+f.writeFileSync(l + p.sep + 'a.class', 'x');
+EOF
+node "$(win "$AUX/juncao.cjs")" "$(win "$AUX/fora")" "$(win "$WT/node_modules")" || { echo "FALHA preparo: juncao"; exit 1; }
+integrar 1
+igual "juncao e caminho longo: worktree removido" "true" "$(echo "$SAIDA" | J 'j.worktree_removido')"
+igual "juncao: a pasta do outro lado fica inteira" "guarda" "$(cat "$AUX/fora/guarda.txt" 2>/dev/null)"
+
+# Worktree trancado: o git recusa, e nada dele se apaga.
+caixa_nova
+abrir_fluxo
+despachar tranca
+printf '// integrada\n' >> "$WT/src/alfa.cjs"
+agente_commita "alfa: comentario"
+git -C "$CX" worktree lock "$(win "$WT")"
+integrar 1
+igual "trancado: integra com worktree_removido false" "0 false" "$RC $(echo "$SAIDA" | J 'j.worktree_removido')"
+igual "trancado: os arquivos continuam" "sim" "$([ -f "$WT/src/alfa.cjs" ] && echo sim || echo nao)"
+igual "trancado: a branch continua" "1" "$(cd "$CX" && git branch --list "$BR" | wc -l | tr -d ' ')"
+
+# Retomada (o commit da tarefa já existe) com --worktree de outro repositório, ou numa cópia da pasta do agente: o
+# conferir-entrega não roda, e nada dali se apaga.
+for caso in clone copia; do
+  caixa_nova
+  abrir_fluxo
+  despachar "$caso"
+  printf '// integrada\n' >> "$WT/src/alfa.cjs"
+  agente_commita "alfa: comentario"
+  printf '// integrada\n' >> "$CX/src/alfa.cjs"
+  git -C "$CX" commit -q -m "alfa" --trailer "Rainforest-Tarefa: $SLUG#1" -- src/alfa.cjs
+  if [ "$caso" = clone ]; then
+    git clone -q "$(win "$CX")" "$AUX/clone" && git -C "$AUX/clone" worktree add -q "$(win "$AUX/alheio")" -b alheia
+  else
+    cp -r "$WT" "$AUX/alheio"
+  fi
+  [ -f "$AUX/alheio/src/alfa.cjs" ] || { echo "FALHA preparo: alheio"; exit 1; }
+  WT="$AUX/alheio"
+  integrar 1
+  igual "$caso: integra com worktree_removido false" "0 false" "$RC $(echo "$SAIDA" | J 'j.worktree_removido')"
+  igual "$caso: os arquivos continuam" "sim" "$([ -f "$AUX/alheio/src/alfa.cjs" ] && echo sim || echo nao)"
+done
+
+# Arquivo aberto por outro processo, como o do daemon do Gradle: só o Windows segura a pasta.
+if command -v cygpath >/dev/null 2>&1 && command -v powershell >/dev/null 2>&1; then
+  caixa_nova
+  # Como no Flutter: o settings.gradle é versionado, e o gradlew e o gradlew.bat não.
+  echo 'android/gradlew*' >> "$CX/.git/info/exclude"
+  mkdir -p "$CX/android" && echo x > "$CX/android/settings.gradle" && git add android/settings.gradle && git commit -q -m "gradle"
+  echo x > "$CX/android/gradlew" && printf '@echo PARADO %%1\r\n' > "$CX/android/gradlew.bat"
+  abrir_fluxo
+  despachar preso
+  printf '// integrada\n' >> "$WT/src/alfa.cjs"
+  agente_commita "alfa: comentario"
+  echo build/ >> "$CX/.git/info/exclude"
+  mkdir -p "$WT/build" && echo x > "$WT/build/preso.jar" && echo x > "$WT/build/solto.jar"
+  export ARQ_PRESO="$(cygpath -w "$WT/build/preso.jar")" SINAL="$(cygpath -w "$AUX/aberto")"
+  powershell -NoProfile -Command '$f=[IO.File]::Open($env:ARQ_PRESO,"Open","Read","Read"); [IO.File]::WriteAllText($env:SINAL,"x"); $n=0; while ((Test-Path $env:SINAL) -and $n -lt 300) { Start-Sleep -Milliseconds 200; $n++ }; $f.Close()' &
+  PS_PID=$!
+  for _ in $(seq 1 100); do [ -e "$AUX/aberto" ] && break; sleep 0.2; done
+  integrar 1
+  igual "preso: integra com worktree_removido false" "0 false" "$RC $(echo "$SAIDA" | J 'j.worktree_removido')"
+  igual "preso: o aviso diz o arquivo" "1" "$(echo "$ERR" | grep -c 'preso (E[A-Z]*): .*build.preso.jar')"
+  echo "$ERR" | sed -n 's/^Se for o Gradle: //p' > "$AUX/gradle.ps1"
+  igual "preso: o comando do gradlew no aviso roda" "PARADO --stop" "$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$AUX/gradle.ps1")" | tr -d '\r')"
+  igual "preso: o resto da pasta saiu" "nao" "$([ -e "$WT/build/solto.jar" ] && echo sim || echo nao)"
+  igual "preso: a branch do agente saiu" "" "$(cd "$CX" && git branch --list "$BR")"
+  rm -f "$AUX/aberto"; wait "$PS_PID"
+  echo "$ERR" | sed -n 's/^Depois, no PowerShell: //p' > "$AUX/apaga.ps1"
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$AUX/apaga.ps1")"
+  igual "preso: solto o arquivo, o comando do aviso apaga a pasta" "nao" "$([ -e "$WT" ] && echo sim || echo nao)"
+fi
 
 echo "== dois commits com o trailer da mesma tarefa recusam como duplicada =="
 caixa_nova

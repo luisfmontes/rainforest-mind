@@ -1454,6 +1454,8 @@ cat > "$CAIXA/bateria-longa.sh" <<'BAT'
 seq 1 300 | sed 's/^/ok caso-/'
 if grep -q 'process.exit(0);' fonte.cjs; then
   echo "FALHA caso-escondido-no-meio"
+  printf '00:05 +3 -1: \033[31msoma dois numeros [E]\033[0m  \n'
+  echo "ok caso com [E] no meio da linha"
   f=1
 else
   f=0
@@ -1471,6 +1473,11 @@ if [ "$GOTL" -eq 0 ] && printf '%s\n' "$CV" | grep -qx 'FALHA caso-escondido-no-
 else
   falhou=$((falhou+1)); printf '  FALHA falha no meio de saida longa aparece em casos vermelhos: exit=%s\n' "$GOTL"
   sed 's/^/        | /' "$SAIDA" | tail -12
+fi
+if [ "$(printf '%s\n' "$CV" | grep -c 'soma dois numeros \[E\]')" -eq 1 ] && ! printf '%s\n' "$CV" | grep -q 'no meio da linha'; then
+  ok=$((ok+1)); printf '  ok    a linha do flutter test, com [E] no fim, aparece em casos vermelhos (#898)\n'
+else
+  falhou=$((falhou+1)); printf '  FALHA a linha do flutter test, com [E] no fim, nao apareceu sozinha em casos vermelhos\n'
 fi
 tem "o trecho geral continua truncado (a falha so aparece pela secao nova)" "linha(s) acima omitida(s)"
 if [ "$(grep -c 'caso-escondido-no-meio' "$SAIDA")" -eq 1 ]; then

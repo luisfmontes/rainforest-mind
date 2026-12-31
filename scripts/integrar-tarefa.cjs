@@ -15,7 +15,8 @@
  *   3. conferir-fluxo mutacoes --tarefa N (a bateria precisa ficar vermelha);
  *   4. git commit com o trailer `Rainforest-Tarefa: <slug>#<N>`;
  *   5. estado marcar executar parcial, com integradas e em_voo sem a tarefa N;
- *   6. remoção do worktree do agente e da branch dele.
+ *   6. remoção do worktree do agente e da branch dele. Arquivo aberto por outro processo segura a pasta no Windows
+ *      (o daemon do Gradle, depois de um build Android): o aviso diz qual arquivo e o comando que resolve.
  *
  * RECUSA. Um passo que reprova desfaz o que trouxe (passos 2 e 3) e não commita. Nenhum
  * commit sai de uma entrega que o conferir-entrega recusou, nem de uma cuja mutação
@@ -103,6 +104,115 @@ function desfazer(trazidos, topo) {
   }
 }
 
+/**
+ * Apaga o que houver em `dir`, menos `dir/.git`, e devolve o que não saiu: [{ caminho, codigo }]. Não para no
+ * primeiro erro e não entra em junção nem em link: apaga só o link. O `git worktree remove` no Windows entra na junção
+ * e apaga o que está do outro lado (medido no git 2.49), por isso isto roda antes dele (#898).
+ */
+function esvaziar(dir, raiz = dir) {
+  const presos = [];
+  let nomes;
+  try { nomes = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return [{ caminho: dir, codigo: e.code }]; }
+  for (const d of nomes) {
+    if (dir === raiz && d.name === '.git') continue;
+    const alvo = dir + path.sep + d.name;
+    try {
+      if (d.isDirectory()) {
+        const dentro = esvaziar(alvo, raiz);
+        presos.push(...dentro);
+        if (dentro.length === 0) fs.rmdirSync(alvo);
+      } else {
+        fs.unlinkSync(alvo);
+      }
+    } catch (e) {
+      presos.push({ caminho: alvo, codigo: e.code });
+    }
+  }
+  return presos;
+}
+
+// O caminho como o disco o escreve, para comparar; null se não existe.
+function caminhoNoDisco(caminho) {
+  try { return fs.realpathSync.native(caminho); } catch { return null; }
+}
+
+// `worktree` é um worktree linkado do repositório de `topo`, e não o próprio `topo`? O `gitdir` do registro tem de
+// apontar de volta para ele: numa cópia da pasta, ele aponta para o original.
+function ehWorktreeDeAgente(worktree, gitDir, topo) {
+  const comum = (dir) => caminhoNoDisco(saidaGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], dir) || '');
+  if (!gitDir || !comum(topo) || comum(worktree) !== comum(topo)) return false;
+  if (caminhoNoDisco(gitDir) === caminhoNoDisco(saidaGit(['rev-parse', '--absolute-git-dir'], topo) || '')) return false;
+  let volta;
+  try { volta = path.resolve(gitDir, fs.readFileSync(path.join(gitDir, 'gitdir'), 'utf8').trim()); } catch { return false; }
+  const ponto = caminhoNoDisco(path.join(worktree, '.git'));
+  return ponto !== null && ponto === caminhoNoDisco(volta);
+}
+
+/**
+ * Remove o worktree do agente. Com um arquivo aberto por outro processo o git devolve "Invalid argument" depois de já
+ * ter tirado o registro e o `.git`: a pasta sobra, e a segunda tentativa diz "not a working tree". Devolve
+ * { pasta, registro, presos, erro }: se cada um saiu, e o que segurou a pasta.
+ */
+function removerWorktree(worktree, topo) {
+  const gitDir = saidaGit(['rev-parse', '--absolute-git-dir'], worktree);
+  // Só se esvazia o que o git também removeria. No checkout principal, numa subpasta dele, em outro repositório e no
+  // worktree trancado (`git worktree lock`) o git recusa, e nada pode ser apagado antes.
+  if (!ehWorktreeDeAgente(worktree, gitDir, topo)) return { pasta: false, registro: false, presos: [], erro: `${worktree} não é o worktree de um agente deste repositório\n` };
+  // `\\?\` no Windows: o Gradle cria caminho com mais de 260 caracteres.
+  const longo = path.toNamespacedPath(path.resolve(worktree));
+  if (!fs.existsSync(path.join(gitDir, 'locked'))) esvaziar(longo);
+  const rem = git(['worktree', 'remove', '--force', worktree], topo);
+  const registro = !fs.existsSync(gitDir);
+  let presos = [];
+  if (registro && fs.existsSync(longo)) {
+    presos = esvaziar(longo);
+    try { if (presos.length === 0) fs.rmdirSync(longo); } catch (e) { presos = [{ caminho: longo, codigo: e.code }]; }
+  }
+  return { pasta: !fs.existsSync(longo), registro, presos, erro: rem.stderr };
+}
+
+// Caminho entre aspas simples, para colar no terminal. O PowerShell aceita também as aspas curvas como aspa simples.
+function citar(caminho) {
+  return process.platform === 'win32'
+    ? `'${caminho.replace(/['\u2018-\u201b]/g, '$&$&')}'`
+    : `'${caminho.split("'").join("'\\''")}'`;
+}
+
+// Os `gradlew` do projeto que existem no disco. O Flutter não versiona o dele, então a pasta vem do `settings.gradle`, e
+// o arquivo se procura no worktree do fluxo e no checkout principal. No Windows é o `.bat`: o `gradlew` puro é script sh.
+function gradlesDoProjeto(topo) {
+  const nome = process.platform === 'win32' ? 'gradlew.bat' : 'gradlew';
+  const alvos = ['gradlew', 'settings.gradle', 'settings.gradle.kts'].flatMap((n) => [n, `*/${n}`]);
+  const pastas = new Set((saidaGit(['ls-files', '--', ...alvos], topo) || '').split('\n').filter(Boolean).map((a) => path.dirname(a)));
+  const principal = path.dirname(saidaGit(['rev-parse', '--path-format=absolute', '--git-common-dir'], topo) || topo);
+  return [...pastas].map((p) => [topo, principal].map((r) => path.join(r, p, nome)).find((a) => fs.existsSync(a))).filter(Boolean);
+}
+
+function avisarPastaPresa(worktree, topo, { registro, presos, erro }) {
+  if (!registro || presos.length === 0) {
+    process.stderr.write(erro);
+    console.error('remova por caminho');
+    return;
+  }
+  for (const p of presos.slice(0, 3)) console.error(`  preso (${p.codigo}): ${p.caminho.replace(/^\\\\\?\\/, '')}`);
+  if (presos.length > 3) console.error(`  e mais ${presos.length - 3}`);
+  console.error('Outro processo está com isso aberto. O git já tirou o registro do worktree; falta só a pasta.');
+  const chama = process.platform === 'win32' ? '& ' : '';
+  for (const g of gradlesDoProjeto(topo)) console.error(`Se for o Gradle: ${chama}${citar(g)} --stop`);
+  console.error(process.platform === 'win32'
+    ? `Depois, no PowerShell: Remove-Item -Recurse -Force -LiteralPath ${citar(path.resolve(worktree))}`
+    : `Depois: rm -rf ${citar(path.resolve(worktree))}`);
+}
+
+// O que o conferir-fluxo mediu na mutação desta tarefa, para o corpo do commit não afirmar o que não houve: ele sai 0
+// também quando pula a tarefa (`mutacao: n/a`, plano sem o bloco, campo que falta).
+function fraseDaMutacao(numero, saida) {
+  const pulada = new RegExp(`^tarefa ${numero}: pulada \\((.*)\\)`, 'm').exec(saida || '');
+  if (!pulada) return ` e pela mutação da tarefa ${numero}: a bateria ficou vermelha com o trecho invertido.`;
+  const na = /^n\/a — ([\s\S]*)$/.exec(pulada[1]);
+  return na ? `. O plano dispensa a mutação da tarefa ${numero}: ${na[1]}` : `. A mutação da tarefa ${numero} não foi medida: ${pulada[1]}`;
+}
+
 // Commit da branch do fluxo, feito DEPOIS da base do briefing, que já carrega o trailer
 // desta tarefa, em ordem do mais novo para o mais antigo (lista vazia quando nenhum casa).
 // Só depois da base: um redespacho da mesma tarefa no laço nasce do HEAD novo, e o commit da
@@ -130,7 +240,7 @@ function emVooDoEstado(slug) {
 function main() {
   const slug = arg('slug');
   const tarefaArg = arg('tarefa');
-  const worktree = arg('worktree');
+  const worktree = path.resolve(CWD, arg('worktree'));
   const base = arg('base');
   const headAntes = arg('head-antes');
   const sujoAntes = arg('sujo-antes');
@@ -259,8 +369,7 @@ function main() {
 
   // 4. Commit com o trailer da tarefa.
   const corpo = `Integra a tarefa ${numero} do fluxo ${slug}, trazida do worktree do agente.\n\n`
-    +'A entrega passou pelo conferir-entrega (escopo: arquivos: da tarefa) e pela mutação '
-    + `da tarefa ${numero}: a bateria ficou vermelha com o trecho invertido.`;
+    + `A entrega passou pelo conferir-entrega (escopo: arquivos: da tarefa)${fraseDaMutacao(numero, mut.stdout)}`;
   const commit = git(['commit', '-m', titulo, '-m', corpo, '--trailer', `Rainforest-Tarefa: ${slug}#${numero}`], topo);
   if (commit.status !== 0) return recusar('commit', commit, trazidos);
   return saidaGit(['rev-parse', 'HEAD'], topo);
@@ -285,12 +394,14 @@ function main() {
   }
   const branchAgente = saidaGit(['rev-parse', '--abbrev-ref', 'HEAD'], worktree);
   const branchFluxo = saidaGit(['rev-parse', '--abbrev-ref', 'HEAD'], topo);
-  const rem = git(['worktree', 'remove', '--force', worktree], topo);
-  const removido = rem.status === 0;
+  const saiu = removerWorktree(worktree, topo);
+  const removido = saiu.pasta && saiu.registro;
   if (!removido) {
-    process.stderr.write(rem.stderr);
-    console.error(`aviso: tarefa ${numero} integrada, mas o worktree ${worktree} não saiu; remova por caminho`);
-  } else if (branchAgente && branchAgente !== 'HEAD' && branchAgente !== branchFluxo && branchAgente !== 'main') {
+    console.error(`aviso: tarefa ${numero} integrada, mas a pasta do worktree ${worktree} não saiu`);
+    avisarPastaPresa(worktree, topo, saiu);
+  }
+  // Sem o registro, a branch está livre mesmo que a pasta tenha ficado.
+  if (saiu.registro && branchAgente && branchAgente !== 'HEAD' && branchAgente !== branchFluxo && branchAgente !== 'main') {
     git(['branch', '-D', branchAgente], topo);
   }
   console.log(JSON.stringify({ tarefa: numero, resultado: 'aceito', passo: 'integrada', commit: hash, worktree_removido: removido }));

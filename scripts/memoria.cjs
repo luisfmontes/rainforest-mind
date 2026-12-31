@@ -182,6 +182,39 @@ function abrirBancoSomenteLeitura(caminhoDb) {
   }
 }
 
+// Há quanto tempo a CAPTURA está parada: `{ horas, desde }`, ou null quando não está. Usada pela abertura
+// (hooks/memoria-session-start.cjs) e pelo /saude. Pendência é marca com texto visto e ainda não processado.
+// Toda sessão curta deixa uma para trás, e medir pela mais antiga acusava parada com a captura gravando
+// todo dia. O tempo vai da última observação capturada até a última sessão pendente vista depois dela, e cada
+// intervalo sem sessão nova conta no máximo um dia: na volta de uma folga a primeira sessão ainda não teve quem a
+// processasse, e não prova parada. Sem captura nenhuma no banco, vale a pendência mais antiga até agora.
+// Marca cujo transcrito sumiu (worktree removido) nunca avança o offset e não conta.
+const INTERVALO_MAXIMO_H = 24;
+function capturaParada(conexao) {
+  const pendentes = conexao.prepare(`
+    SELECT processada_em, arquivo
+    FROM marca_dagua
+    WHERE offset > COALESCE(offset_processado, 0)
+      AND processada_em IS NOT NULL AND processada_em <> ''
+    ORDER BY processada_em ASC
+  `).all().filter((m) => m.arquivo && fs.existsSync(m.arquivo));
+  if (!pendentes.length) return null;
+  const ultima = conexao.prepare("SELECT MAX(criada_em) AS em FROM observacoes WHERE origem LIKE 'sessao:%'").get().em;
+  const desde = ultima || pendentes[0].processada_em;
+  const emHoras = (ms) => ms / (1000 * 60 * 60);
+  let horas = 0;
+  if (ultima) {
+    let anterior = Date.parse(ultima);
+    for (const vista of pendentes.map((m) => Date.parse(m.processada_em)).filter((t) => t > anterior)) {
+      horas += Math.min(emHoras(vista - anterior), INTERVALO_MAXIMO_H);
+      anterior = vista;
+    }
+  } else {
+    horas = emHoras(Date.now() - Date.parse(desde));
+  }
+  return horas > 0 ? { horas, desde } : null;
+}
+
 // Verifica se o banco tem UNIQUE(projeto, origem) — constraint obrigatória.
 // Retorna: true se constraint existe, false caso contrário.
 // Não lança exceção, retorna false em qualquer erro de leitura.
@@ -2768,7 +2801,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  abrirBanco, abrirBancoSomenteLeitura, criarSchema, extrairSchema, popularFts5,
+  abrirBanco, abrirBancoSomenteLeitura, capturaParada, criarSchema, extrairSchema, popularFts5,
   resolverCaminhos, verificarConstraintUniqueProjetoOrigem, encontrarGit, fazerBackupDoBanco,
   K_CANDIDATAS, TETO_RECONCILIAR, LIMIAR_INVALIDA_RESUMO, construirQueryFts5, buscarCandidatas,
   interpretarDecisaoReconciliacao, aplicarDecisaoReconciliacao,
