@@ -322,6 +322,32 @@ try {
   caso("887-c11 popd com variável antes do popd -n barra", 2, [`pushd ${wt}; popd $N; popd -n; git add -A`], repo, dados);
   caso("887-c12 pushd que não roda antes do popd -n barra", 2, [`false && pushd ${wt}; popd -n; git add -A`], repo, dados);
   caso("887-c9 popd sem -n volta ao principal e barra", 2, [`pushd ${wt}; popd; git add -A`], repo, dados);
+  // Depois de `--` o bash nao le opcao: `popd -- -n` tira a pasta do alto e vai para ela.
+  for (const [n, linha] of [
+    ["c13 popd -- -n sai do worktree", `popd -n; pushd ${wt}; popd -- -n; git add -A`],
+    ["c14 popd -- -0 sai do worktree", `popd -n; pushd ${wt}; popd -- -0; git add -A`],
+    ["c15 popd -- -n vai para a pasta do pushd -n --", `cd ${wt}; pushd -n -- ${principal}; popd -- -n; git add -A`],
+    ["c16 popd -- -n depois do giro da pilha", `pushd -n ${wt}; pushd +1; popd -- -n; git add -A`],
+    ["c17 popd -- -n com saida descartada e commit", `popd -n 2>/dev/null; pushd ${wt}; popd -- -n; git commit -am x`],
+    ["c18 pushd -- +1 falha e fica no principal", `popd -n; pushd ${wt}; pushd ${principal}; pushd -- +1; git add -A`],
+    ["c19 pushd +1 ignora a pasta que vem depois", `popd -n; pushd ${wt}; pushd +1 ${wt}; git add -A`],
+    ["c21 pushd com duas pastas falha e nao empilha", `pushd -n ${wt}; pushd -- -- ${wt}; pushd -2 +1; popd -n; git add -A`],
+    ["c22 pushd para arquivo falha e nao empilha", `popd -n; pushd ${wt}; pushd ${principal}/f; popd; git add -A`],
+    ["c23 pushd com opcao desconhecida falha e nao empilha", `popd -n; pushd ${wt}; pushd -x ${wt}; popd; git add -A`],
+    ["c24 pushd com um dos numeros alem do fundo falha", `pushd ${wt}; pushd; pushd -3 -0; popd -n; git add -A`],
+  ]) caso(`887-${n} e barra`, 2, [linha], repo, dados);
+  caso("887-ctl6 popd -n -- +1 fica no worktree e passa", 0, [`pushd ${wt}; popd -n -- +1; git add -A`], repo, dados);
+  caso("887-ctl7 popd -- -n que volta ao worktree passa", 0, [`cd ${wt}; pushd ${principal}; popd -- -n; popd -n; git add -A`], repo, dados);
+  caso("887-c20 cd sem pasta antes do popd -n barra", 2, [`cd ${wt}; cd; popd -n; git add -A`], repo, dados);
+  const bare = path.join(tmp, "dots.git").split(path.sep).join("/");
+  git(tmp, "init", "-q", "--bare", bare);
+  caso("887-ctl8 --git-dir de repo bare com outra --work-tree passa", 0, [`git --git-dir=${bare} --work-tree=${tmp.split(path.sep).join("/")} commit -am x`], tmp, dados);
+  caso("887-a8 --git-dir de repo bare com --work-tree do principal barra", 2, [`git --git-dir=${bare} --work-tree=${principal} add -A`], tmp, dados);
+  const inicio = Date.now();
+  caso("887-d1 quarenta mil popd num argumento, e git do principal, barra", 2, [`cd ${wt}; echo ${"popd ".repeat(40000)}; cd ${principal}; git add -A`], repo, dados);
+  const levou = Date.now() - inicio;
+  if (levou < 4000) { ok++; console.log("ok   887-d2 custo de muitos popd cresce em linha reta"); }
+  else { falha++; console.log(`FALHA 887-d2 custo de muitos popd: ${levou} ms`); }
   caso("855-a1 chave no meio do add barra", 2, ["git add {x} -A"], repo, dados);
   caso("855-a2 chave solta colada no argumento barra", 2, ["git add x} -A"], repo, dados);
   caso("855-a3 chave no argumento dentro de bash -c barra", 2, ["bash -c \"git add {x} -A\""], repo, dados);

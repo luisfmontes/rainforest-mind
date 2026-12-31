@@ -979,22 +979,59 @@ function semOpcoesDoMovedor(seg, ehPowerShell) {
   return { seg: m[1] + nome + " " + destino, incerto };
 }
 
-// `popd` e `pushd` com `-n`, `+N`, `-N` ou sem argumento.
-const PILHA_BASH = /^\s*(?:(popd)|pushd)((?:[ \t]+["']?(?:-n|--|[-+]\d+)["']?(?=[ \t]|$))*)(?:[ \t]+(?:"([^"]+)"|'([^']+)'|([^\s;&|#"'][^\s;&|]*)))?[ \t]*(?:[ \t]#.*)?$/;
+/** `pushd` com estas palavras falha com certeza: mais de uma pasta, ou uma que não é pasta. */
+function pushdFalha(palavras, estado) {
+  if (estado.incerto || palavras.some((p) => /[$`*?[{~]/.test(p) || p === "-")) return false;
+  if (palavras.length > 1) return true;
+  const caminho = normalizarMsys(palavras[0]);
+  // `/tmp` do Git Bash não se resolve daqui.
+  if (process.platform === "win32" && /^[\\/]/.test(caminho)) return false;
+  try { return !fs.statSync(path.resolve(estado.atual, caminho)).isDirectory(); } catch { return true; }
+}
+
+// Um argumento de `popd` ou `pushd`.
+const PALAVRA_DA_PILHA = /[ \t]+(?:"([^"]+)"|'([^']+)'|([^\s;&|#"'][^\s;&|]*))/y;
 /**
  * A pilha de pastas como o bash 5.2 a trata (#887), só para quem pede (`estado.pilhaExata`). `-n` mexe na pilha e
  * não na pasta; `popd +N` conta do alto (0 é a pasta atual) e `popd -N` do fundo; `pushd` sozinho troca a pasta
- * com o alto e `pushd +N` gira a pilha; com dois números vale o último. Devolve false quando o segmento não é da
+ * com o alto e `pushd +N` gira a pilha, com ou sem pasta depois; com dois números vale o último. Depois de `--` nada
+ * é opção: o `popd` ignora o resto e o `pushd` o lê como pasta. Devolve false quando o segmento não é da
  * pilha ou é `pushd X`, que `resolverMovedor` já segue.
  */
 function mexeNaPilha(seg, estado) {
-  const m = PILHA_BASH.exec(seg);
+  const m = /^\s*(?:(popd)|pushd)(?=[ \t]|$)/.exec(seg);
   if (!m) return false;
-  const destino = m[3] || m[4] || m[5];
-  const opcoes = m[2].match(/-n|[-+]\d+/g) || [];
+  const palavras = [];
+  let fim = m[0].length;
+  for (;;) {
+    PALAVRA_DA_PILHA.lastIndex = fim;
+    const p = PALAVRA_DA_PILHA.exec(seg);
+    if (!p) break;
+    palavras.push(p[1] || p[2] || p[3]);
+    fim = PALAVRA_DA_PILHA.lastIndex;
+  }
+  if (!/^[ \t]*(?:[ \t]#.*)?$/.test(seg.slice(fim))) return false;
+  let i = 0;
+  while (i < palavras.length && /^(?:-n|[-+]\d+)$/.test(palavras[i])) i += 1;
+  const opcoes = palavras.slice(0, i);
+  const separador = palavras[i] === "--";
+  const resto = palavras.slice(separador ? i + 1 : i);
   const semMover = opcoes.includes("-n");
   const numero = opcoes.filter((o) => o !== "-n").pop();
-  if (!m[1] && destino && !semMover) return false;
+  // Sem `--`, o `popd` falha com qualquer palavra e o `pushd` com opção que não conhece. O `pushd` falha também se
+  // um dos números, mesmo o que não vale, passa do fundo da pilha. Com número ele ignora a pasta; com `-n`, empilha
+  // a primeira sem conferir.
+  const passa = (o) => o !== "-n" && Number(o.slice(1)) > estado.pilhaPushd.length;
+  let falha = (!separador && resto.length > 0 && (Boolean(m[1]) || /^[-+]./.test(resto[0]))) || (!m[1] && opcoes.some(passa));
+  const destino = !m[1] && !numero && resto[0];
+  if (!falha && destino && !semMover) {
+    if (!pushdFalha(resto, estado)) return false;
+    falha = true;
+  }
+  if (falha) {
+    estado.movimento = { tipo: m[1] ? "popd" : "pushd", soPilha: true };
+    return true;
+  }
   const pilha = estado.pilhaPushd;
   const n = pilha.length;
   const conta = numero ? Number(numero.slice(1)) : 0;
@@ -1003,7 +1040,7 @@ function mexeNaPilha(seg, estado) {
   const anota = (volta) => { if (estado.diarioPilha) estado.diarioPilha.push(volta); };
   let vai = null;
   if (m[1]) {
-    if (!destino && n > 0 && doAlto >= 0 && doAlto <= n) {
+    if (n > 0 && doAlto >= 0 && doAlto <= n) {
       const onde = doAlto === 0 ? n - 1 : n - doAlto;
       const [tirada] = pilha.splice(onde, 1);
       anota(() => estado.pilhaPushd.splice(onde, 0, tirada));
@@ -1012,7 +1049,7 @@ function mexeNaPilha(seg, estado) {
   } else if (destino) {
     pilha.push(destino);
     anota(null);
-  } else if (n > 0 && (numero ? doAlto >= 0 && doAlto <= n : !semMover)) {
+  } else if (n > 0 && (numero || !semMover)) {
     const giro = numero ? doAlto : 1;
     // Sem número é troca: só a pasta atual e o alto da pilha giram.
     const roda = numero ? [estado.atual, ...[...pilha].reverse()] : [estado.atual, pilha[n - 1]];

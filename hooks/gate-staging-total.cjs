@@ -137,6 +137,11 @@ function analisaGit(toksComAspas) {
   return { sub: resto[i], args: resto.slice(i + 1), dirs, gitDir: opcoes["--git-dir"], workTree: opcoes["--work-tree"] };
 }
 
+/** `core.bare = true` no config da pasta do git. */
+function ehBare(pasta) {
+  try { return /^[ \t]*bare[ \t]*=[ \t]*true[ \t]*\r?$/im.test(fs.readFileSync(path.join(pasta, "config"), "utf8")); } catch { return false; }
+}
+
 /**
  * #887: as outras pastas que `--git-dir` e `--work-tree` fazem o git usar, na forma de `dirs`. O relativo parte do
  * último `-C`, venha a opção antes ou depois dele. `X/.git` se julga por X. Com variável, não se resolve.
@@ -149,7 +154,8 @@ function dirsDeOpcao({ dirs = [], gitDir, workTree }) {
     const pasta = path.normalize(gitDir).replace(/(?<=[^\\/:])[\\/]+$/, "");
     if (/^\.git$/i.test(path.basename(pasta))) outras.push([...dirs, path.dirname(pasta)]);
     // `<principal>/.git/worktrees/x` é o índice de um worktree linkado.
-    else if (!fs.existsSync(path.resolve(...dirs, pasta, "commondir"))) outras.push([...dirs, pasta]);
+    // Repo bare (`--git-dir=dots.git --work-tree=home`) não tem checkout principal.
+    else if (!fs.existsSync(path.resolve(...dirs, pasta, "commondir")) && !ehBare(path.resolve(...dirs, pasta))) outras.push([...dirs, pasta]);
   }
   return outras;
 }
@@ -159,17 +165,23 @@ function dirsDeOpcao({ dirs = [], gitDir, workTree }) {
 const PALAVRA_LITERAL = "(?:\"[^\"$`\\\\\\n]*\"|'[^'\\n]*'|[\\w./:@=+,~-]+)";
 const GIT_SIMPLES = "git(?:[ \\t]+-C[ \\t]+" + PALAVRA_LITERAL + ")*[ \\t]+(?:add|commit|status)";
 const SEM_SAIDA = "(?:[ \\t]+(?:[12]?>[ \\t]*/dev/null|2>&1))*[ \\t]*";
-const MOVE_OU_GIT = "(?:cd|pushd|popd|" + GIT_SIMPLES + ")(?:[ \\t]+" + PALAVRA_LITERAL + ")*" + SEM_SAIDA;
+// `cd` sem pasta vai para o HOME, e não se resolve.
+const CD_COM_PASTA = "cd(?=(?:[ \\t]+-[\\w-]+)*[ \\t]+(?![-~])" + PALAVRA_LITERAL + "(?:[\\s;&]|$))";
+const MOVE_OU_GIT = "(?:" + CD_COM_PASTA + "|pushd|popd|" + GIT_SIMPLES + ")(?:[ \\t]+" + PALAVRA_LITERAL + ")*" + SEM_SAIDA;
 const PILHA_CERTA = new RegExp("^\\s*(?:" + MOVE_OU_GIT + "[;\\n]\\s*)*(?:" + MOVE_OU_GIT + "&&\\s*)?" +
   "(?:popd[ \\t]+-n(?:[ \\t]+[-+]\\d+)?" + SEM_SAIDA + "(?:;|\\n|&&|$))?");
-const POPD_SEM_MOVER = /\bpopd[ \t][^;|&\n]*-n\b/;
+// Comando a comando: uma regex só, que ande até o `-n`, fica quadrática em `popd popd popd…`.
+const temPopdSemMover = (texto) => texto.split(/[;|&\n]/).some((c) => {
+  const onde = c.search(/\bpopd[ \t]/);
+  return onde >= 0 && /-n\b/.test(c.slice(onde));
+});
 /**
  * `cwdPorSegmento` com a pilha como o bash a trata. `popd -n` não muda a pasta, e a leitura de sempre o lê como
  * mudança: na linha de `PILHA_CERTA`, sem outra mudança de pasta depois, vale só esta. Nas outras formas ela é uma
  * leitura a mais (`exata`): com a pilha vazia o `popd -n` falha, e `popd -n && cd <worktree>` não sai do lugar.
  */
 function pastasPorSegmento(texto, cwd, ehPowerShell, opcoes, exata) {
-  const certa = () => POPD_SEM_MOVER.test(texto) && !/pushd|popd|\bcd\b/.test(texto.slice(PILHA_CERTA.exec(texto)[0].length));
+  const certa = () => temPopdSemMover(texto) && !/pushd|popd|\bcd\b/.test(texto.slice(PILHA_CERTA.exec(texto)[0].length));
   return cwdPorSegmento(texto, cwd, ehPowerShell, { ...opcoes, pilhaExata: exata || certa() });
 }
 
