@@ -252,6 +252,73 @@ try {
   caso("860-b7 cd para um arquivo e -C relativo barra", 2, [`cd ${wt}/.git; git -C . add -A`], repo, dados);
   caso("860-ctl5 --work-tree do próprio worktree passa", 0, [`cd ${wt} && git --work-tree=${wt} add -A`], repo, dados);
   caso("860-ctl6 eval depois de -C relativo no worktree passa", 0, [`cd ${wt} && git -C . status && eval "$X"`], repo, dados);
+  // #892: o `cwd` literal do script só vale numa chamada só, sem mais nada no corpo.
+  const CP = "require('child_process')";
+  const no = (antes, ...corpo) => [`${antes}node - <<'JS'`, ...corpo, "JS"];
+  const addWt = `git -C ${wt} add -A && `;
+  caso("892-ctl1 execSync com cwd literal no worktree passa", 0, no(addWt, `${CP}.execSync('git commit -am x', {cwd: '${wt}'})`), repo, dados);
+  caso("892-ctl2 execSync importado, dentro de console.log, passa", 0, no(addWt, `const { execSync } = ${CP};`, `console.log(execSync('git add -A', { cwd: "${wt}" }).toString());`), repo, dados);
+  caso("892-ctl3 spawnSync com vetor e cwd no worktree passa", 0, no("", `const cp = require("node:child_process");`, `cp.spawnSync('git', ['add', '-A'], { cwd: '${wt}', stdio: 'inherit' });`), repo, dados);
+  caso("892-ctl4 execFileSync com vetor e cwd no worktree passa", 0, no(addWt, `${CP}.execFileSync('git', ['commit', '-am', 'um texto'], { encoding: 'utf8', cwd: '${wt}' })`), repo, dados);
+  for (const [n, nome, ...corpo] of [
+    ["a1", "cwd do principal", `${CP}.execSync('git commit -am x', {cwd: '${principal}'})`],
+    ["a2", "cwd em variável", `const d = '${wt}';`, `${CP}.execSync('git commit -am x', {cwd: d})`],
+    ["a3", "sem cwd", `${CP}.execSync('git commit -am x')`],
+    ["a4", "dois git no corpo", `const cp = ${CP};`, `cp.execSync('git add -A', {cwd: '${wt}'});`, "cp.execSync('git commit -am x')"],
+    ["a5", "cwd só no comentário", `${CP}.execSync('git add -A') // {cwd: '${wt}'}`],
+    ["a6", "cwd em template", `const d = '${wt}';`, `${CP}.execSync('git add -A', {cwd: \`\${d}\`})`],
+    ["a7", "cwd concatenado", `${CP}.execSync('git add -A', {cwd: '${wt}' + '/../repo'})`],
+    ["a8", "cwd repetido", `${CP}.execSync('git add -A', {cwd: '${wt}', cwd: '${principal}'})`],
+    ["a9", "cwd fora da chamada", `const o = {cwd: '${wt}'};`, `${CP}.execSync('git add -A')`],
+    ["a10", "process.chdir", `process.chdir('${principal}');`, `${CP}.execSync('git add -A', {cwd: '.'})`],
+    ["a11", "bash -c com cd no texto", `${CP}.execSync('bash -c "cd ${principal} && git add -A"', {cwd: '${wt}'})`],
+    ["a12", "-C do principal no texto", `${CP}.execSync('git -C ${principal} add -A', {cwd: '${wt}'})`],
+    ["a13", "--git-dir do principal no texto", `${CP}.execSync('git --git-dir=${principal}/.git --work-tree=${principal} add -A', {cwd: '${wt}'})`],
+    ["a14", "env na chamada", `${CP}.execSync('git add -A', {cwd: '${wt}', env: {GIT_DIR: '${principal}/.git'}})`],
+    ["a15", "função que descarta o cwd", `const cp = ${CP};`, "const execSync = (c, o) => cp.execSync(c);", `execSync('git add -A', {cwd: '${wt}'})`],
+    ["a16", "cwd numa pasta que não existe", `${CP}.execSync('git add -A', {cwd: '${wt}/nao'})`],
+    ["a17", "cwd que volta ao principal", `${CP}.execSync('git add -A', {cwd: '${wt}/../repo'})`],
+    ["a18", "-C no vetor", `${CP}.spawnSync('git', ['-C', '${principal}', 'add', '-A'], {cwd: '${wt}'})`],
+    ["a19", "shell na chamada", `${CP}.spawnSync('git', ['add', '-A'], {cwd: '${wt}', shell: true})`],
+  ]) caso(`892-${n} ${nome} barra`, 2, no(addWt, ...corpo), repo, dados);
+  const comCwd = `${CP}.execSync('git add -A', {cwd: '${wt}'})`;
+  caso("892-a20 GIT_DIR antes do node barra", 2, no(`GIT_DIR=${principal}/.git `, comCwd), repo, dados);
+  caso("892-a21 export GIT_DIR antes do node barra", 2, no(`export GIT_DIR=${principal}/.git; `, comCwd), repo, dados);
+  caso("892-a22 heredoc sem aspas no delimitador barra", 2, ["node - <<JS", comCwd, "JS"], repo, dados);
+  caso("892-a23 git do principal depois do script barra", 2, [...no("", comCwd), "git add -A"], repo, dados);
+  caso("892-a24 git do principal na linha do heredoc barra", 2, ["node - <<'JS' && git add -A", comCwd, "JS"], repo, dados);
+  // #887: --git-dir e --work-tree com -C, eval depois do cd, e a pilha do pushd.
+  const [gd, tr] = [`--git-dir=${principal}/.git`, `--work-tree=${principal}`];
+  for (const [n, sessao] of [["w", wt], ["p", repo]]) {
+    caso(`887-a1${n} -C no worktree com --git-dir e --work-tree do principal barra`, 2, [`git -C ${wt} ${gd} ${tr} add -A`], sessao, dados);
+    caso(`887-a2${n} as duas opções antes do -C barram`, 2, [`git ${gd} ${tr} -C ${wt} add -A`], sessao, dados);
+    caso(`887-a3${n} as duas opções com espaço barram`, 2, [`git -C ${wt} --git-dir ${principal}/.git --work-tree ${principal} add -A`], sessao, dados);
+    caso(`887-a4${n} --git-dir do principal sozinho barra`, 2, [`git -C ${wt} ${gd} commit -am x`], sessao, dados);
+    caso(`887-a5${n} opções relativas partem do -C e barram`, 2, [`git -C ${wt} --git-dir=../repo/.git --work-tree=../repo add -A`], sessao, dados);
+    caso(`887-a6${n} dentro de bash -c barra`, 2, [`bash -c "git -C ${wt} ${gd} ${tr} add -A"`], sessao, dados);
+    caso(`887-a7${n} vale o último --git-dir`, 2, [`git -C ${wt} --git-dir=${wt}/.git ${gd} add -A`], sessao, dados);
+    caso(`887-b1${n} eval depois do cd para o principal barra`, 2, [`git -C ${wt} status && cd ${principal} && eval "$X"`], sessao, dados);
+    caso(`887-b2${n} source depois do cd para o principal barra`, 2, [`git -C ${wt} status; cd ${principal}; source ./x.sh`], sessao, dados);
+    caso(`887-b3${n} ponto depois do pushd para o principal barra`, 2, [`git -C ${wt} status && pushd ${principal} && . ./x.sh`], sessao, dados);
+    caso(`887-b4${n} source em bash -c depois do cd para o principal barra`, 2, [`git -C ${wt} status && bash -c "cd ${principal} && source ./x.sh"`], sessao, dados);
+    caso(`887-c1${n} popd -n fica no worktree do pushd e passa`, 0, [`pushd ${wt}; popd -n; git add -A`], sessao, dados);
+    caso(`887-c2${n} popd -n fica no principal do pushd e barra`, 2, [`pushd ${principal}; popd -n; git add -A`], sessao, dados);
+    caso(`887-c3${n} popd -n +1 fica no principal e barra`, 2, [`cd ${wt}; pushd ${principal}; popd -n +1; git add -A`], sessao, dados);
+    caso(`887-c4${n} popd +1 fica no principal e barra`, 2, [`cd ${wt}; pushd ${principal}; popd +1; git add -A`], sessao, dados);
+    caso(`887-c5${n} popd -0 fica no principal e barra`, 2, [`cd ${wt}; pushd ${principal}; popd -0; git add -A`], sessao, dados);
+    caso(`887-c6${n} popd vai para a pasta do pushd -n e barra`, 2, [`cd ${wt}; pushd -n ${principal}; popd; git add -A`], sessao, dados);
+    caso(`887-c7${n} pushd sozinho volta ao principal e barra`, 2, [`cd ${principal}; pushd ${wt}; pushd; git add -A`], sessao, dados);
+  }
+  caso("887-ctl1 --git-dir e --work-tree do próprio worktree passam", 0, [`git -C ${wt} --git-dir=${wt}/.git --work-tree=${wt} add -A`], repo, dados);
+  caso("887-ctl2 --git-dir da pasta do worktree dentro do .git passa", 0, [`git -C ${wt} --git-dir=${principal}/.git/worktrees/wt add -A`], wt, dados);
+  caso("887-ctl3 eval depois de -C no worktree, sem cd, passa", 0, [`git -C ${wt} add f && eval "$X"`], repo, dados);
+  caso("887-ctl4 eval depois do cd para o worktree passa", 0, [`git -C ${wt} status && cd ${wt} && eval "$X"`], repo, dados);
+  caso("887-ctl5 eval depois de -C no worktree, com a sessão nele, passa", 0, [`git -C ${wt} add f && eval "$X"`], wt, dados);
+  caso("887-c8 popd depois de popd -n não tem para onde ir e passa", 0, [`pushd ${wt}; popd -n; popd; git add -A`], repo, dados);
+  caso("887-c10 popd -n com a pilha vazia falha, o cd não roda, e barra", 2, [`popd -n && cd ${wt}; git add -A`], repo, dados);
+  caso("887-c11 popd com variável antes do popd -n barra", 2, [`pushd ${wt}; popd $N; popd -n; git add -A`], repo, dados);
+  caso("887-c12 pushd que não roda antes do popd -n barra", 2, [`false && pushd ${wt}; popd -n; git add -A`], repo, dados);
+  caso("887-c9 popd sem -n volta ao principal e barra", 2, [`pushd ${wt}; popd; git add -A`], repo, dados);
   caso("855-a1 chave no meio do add barra", 2, ["git add {x} -A"], repo, dados);
   caso("855-a2 chave solta colada no argumento barra", 2, ["git add x} -A"], repo, dados);
   caso("855-a3 chave no argumento dentro de bash -c barra", 2, ["bash -c \"git add {x} -A\""], repo, dados);
