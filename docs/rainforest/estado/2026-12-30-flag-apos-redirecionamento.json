@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-30-flag-apos-redirecionamento",
+  "titulo": "fluxo/flag-apos-redirecionamento",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "Issue #887: flag proibida depois de redirecionamento passa no gate do git",
+    "data": "2026-12-30"
+  }
+}
