@@ -2622,7 +2622,12 @@ gate "(#877) worktree dentro do principal: mkdir -p d; cd d; echo x | tee ../t.t
 gate "(#877) worktree dentro do principal: mkdir -p d; cd d; sed -i s/x/y/ ../a.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; sed -i s/x/y/ ../a.txt' "$IN877")"
 gate "(#877) worktree dentro do principal: mkdir -p d; cd d; echo ok > ../../s.txt, segue BARRANDO" 2 "$(b 'mkdir -p d; cd d; echo ok > ../../s.txt' "$IN877")"
 gate "(#877) worktree dentro do principal: mkdir -p a/b; cd a/b; touch ../../../g, segue BARRANDO" 2 "$(b 'mkdir -p a/b; cd a/b; touch ../../../g' "$IN877")"
-gate "(#877) worktree dentro do principal: cd \$D; echo ok > ../../../../s.txt, segue BARRANDO" 2 "$(b 'cd "$D"; echo ok > ../../../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: cd \$D; echo ok > ../../../s.txt, segue BARRANDO" 2 "$(b 'cd "$D"; echo ok > ../../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p <wt>/build; cd <wt>/build; echo ok > ../b.log, PASSA" 0 "$(b 'mkdir -p '"$IN877"'/build; cd '"$IN877"'/build; echo ok > ../b.log' "$IN877")"
+gate "(#877) worktree dentro do principal: set -e; mkdir -p <wt>/build; cd <wt>/build; echo ok > ../b.log 2>&1, entre aspas, PASSA" 0 "$(b 'set -e; mkdir -p "'"$IN877"'/build"; cd "'"$IN877"'/build"; echo ok > ../b.log 2>&1' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p <wt>/build; cd <wt>/build; cd ..; touch y, PASSA" 0 "$(b 'mkdir -p '"$IN877"'/build; cd '"$IN877"'/build; cd ..; touch y' "$IN877")"
+gate "(#877) worktree dentro do principal: PowerShell: mkdir <wt>/n2; cd <wt>/n2; Set-Content ../s.txt ok, PASSA" 0 "$(bp 'mkdir '"$IN877"'/n2; cd '"$IN877"'/n2; Set-Content ../s.txt ok' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p <wt>/build; cd <wt>/build; echo ok > ../../b.log, segue BARRANDO" 2 "$(b 'mkdir -p '"$IN877"'/build; cd '"$IN877"'/build; echo ok > ../../b.log' "$IN877")"
 git -C "$R" worktree remove --force "$IN877" >/dev/null 2>&1; git -C "$R" branch -q -D a877y
 gate "(#877) cd <principal> && git log -1; cd <worktree> # volta (worktree) (linha) touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; cd '"$WT"' # volta (worktree)
 touch f' "$WT")"

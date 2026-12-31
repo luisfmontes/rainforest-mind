@@ -1470,7 +1470,7 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
       if (existe(alvo)) { vai.set(alvo, certa || vai.get(alvo) === true || absoluto); continue; }
       fica.set(pasta, certa);
       const falta = path.relative(pasta, alvo);
-      if (!absoluto && !/^\.\.(?:[\\/]|$)/.test(falta) && !path.isAbsolute(falta)) novoAdiante.set(pasta, falta.length > 1024 ? null : falta);
+      if (!/^\.\.(?:[\\/]|$)/.test(falta) && !path.isAbsolute(falta)) novoAdiante.set(pasta, falta.length > 1024 ? null : falta);
     }
     return { vai, fica, adiante: novoAdiante };
   };
