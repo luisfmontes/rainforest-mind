@@ -251,6 +251,65 @@ function parenteseDeProsa(texto, fim) {
   return abre === 0 || !/[$<>@!*+?=(]/.test(texto[abre - 1]);
 }
 
+// Palavras depois das quais o bash ainda espera um comando.
+const ANTES_DE_COMANDO = new Set(["{", "}", "then", "do", "else", "elif", "if", "while", "until", "!", "time"]);
+
+/**
+ * #855: no bash, `{` e `}` so agrupam quando sao uma palavra sozinha no lugar do comando. Em
+ * `git add {x} -A` e `git add x} -A` eles sao texto, e o segmentador partia o comando ali. Devolve
+ * `texto` com a chave de argumento trocada por `_` (mesmo comprimento). E uma leitura a mais: a
+ * original continua valendo.
+ */
+function semChaveDeArgumento(texto) {
+  if (!/[{}]/.test(texto)) return texto;
+  const saida = texto.split("");
+  let palavra = "";
+  let chaves = [];
+  let lugarDeComando = true;
+  let faltaONome = false;
+  let aspa = null;
+  let emCrase = false;
+  let cifrao = -2; // posicao do `$` que ainda pode abrir `$'...'`: nem escapado, nem o segundo de `$$`
+  const fecha = (separador) => {
+    if (palavra !== "") {
+      const agrupa = lugarDeComando && (palavra === "{" || palavra === "}");
+      if (!agrupa) for (const k of chaves) saida[k] = "_";
+      // `function f {` e `coproc f {`: o grupo vem depois do nome.
+      const nomeia = lugarDeComando && (palavra === "function" || palavra === "coproc");
+      lugarDeComando = nomeia || faltaONome || (lugarDeComando && ANTES_DE_COMANDO.has(palavra));
+      faltaONome = nomeia;
+    }
+    if (separador) { lugarDeComando = true; faltaONome = false; }
+    palavra = "";
+    chaves = [];
+  };
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto[i];
+    if (aspa) {
+      if (c === "\\" && aspa !== "'") i += 1;
+      else if (c === aspa[aspa.length - 1]) aspa = null;
+      continue;
+    }
+    if (c === "\\") { if (texto[i + 1] !== "\n") palavra += "\\"; i += 1; continue; }
+    if (c === "`") emCrase = !emCrase;
+    if (c === "$") cifrao = cifrao === i - 1 ? -2 : i;
+    // Em comentario a aspa nao abre nada (`# don't`), e em `$'...'` a contrabarra escapa a aspa.
+    // Dentro de crase o comentario acaba na crase que fecha.
+    if (c === "#" && palavra === "") {
+      while (i + 1 < texto.length && texto[i + 1] !== "\n" && !(emCrase && texto[i + 1] === "`")) i += 1;
+      continue;
+    }
+    if (c === "'" || c === '"') { aspa = c === "'" && cifrao === i - 1 ? "$'" : c; palavra += c; continue; }
+    if (/[;|&()\n]/.test(c)) { fecha(true); continue; }
+    if (/\s/.test(c)) { fecha(false); continue; }
+    if (c === "{" || c === "}") chaves.push(i);
+    // So importa se a palavra e uma das reservadas: guardar a palavra inteira nao serve para nada.
+    if (palavra.length < 9) palavra += c;
+  }
+  fecha(true);
+  return saida.join("");
+}
+
 function analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "PowerShell" ? "powershell" : "bash") {
   const g = analisaGit(tokensComAspas(segTexto));
   if (g) return g;
@@ -261,9 +320,12 @@ function analisaSegmentoGit(segTexto, ferramenta, dialeto = ferramenta === "Powe
   if (ilegivel) return { incerto: true };
   if (interno !== null) {
     const dInterno = dialetoDoWrapper(toks[pos].v, dialeto);
-    for (const sub of segmentosComAspas(interno, dInterno === "powershell" && !emLeituraAntiga(), { dialeto: dInterno })) {
-      const r = analisaSegmentoGit(sub, ferramenta, dInterno);
-      if (r && (r.incerto || motivoDe(r))) return r;
+    const leituras = new Set([interno, dInterno === "bash" ? semChaveDeArgumento(interno) : interno]);
+    for (const leitura of leituras) {
+      for (const sub of segmentosComAspas(leitura, dInterno === "powershell" && !emLeituraAntiga(), { dialeto: dInterno })) {
+        const r = analisaSegmentoGit(sub, ferramenta, dInterno);
+        if (r && (r.incerto || motivoDe(r))) return r;
+      }
     }
   }
   return null;
@@ -524,7 +586,12 @@ function main() {
   const leituras = new Set([
     cmdParaAnalise, cmdSoGit,
     mascararCorposDeHeredoc(cmd, intactas), mascararCorposDeHeredoc(cmd, { ...intactas, soGitNoAnalisado: true }),
+    // #855: a opcao depois de um argumento entre aspas, dentro de script.
+    mascararCorposDeHeredoc(cmd, { scriptNaoShell: true, restoDoComando: true }),
+    mascararCorposDeHeredoc(cmd, { scriptNaoShell: true, soGitNoAnalisado: true, restoDoComando: true }),
   ]);
+  // #855: a chave de argumento e texto no bash; no PowerShell ela e bloco e continua separando.
+  if (ev.tool_name === "Bash") for (const texto of [cmdParaAnalise, cmdSoGit]) leituras.add(semChaveDeArgumento(texto));
   let achado = null;
   for (const texto of leituras) if ((achado = procurarMotivo(texto))) break;
   if (!achado) process.exit(0);

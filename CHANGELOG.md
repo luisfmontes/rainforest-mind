@@ -10,6 +10,13 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.7 — 2026-12-30
+
+O gate de staging vê o `-A` depois de chave e de argumento entre aspas.
+
+- **`git add {x} -A` é barrado.** O gate partia o comando na chave e o `-A` ficava sozinho. No bash, chave no meio da linha é texto. `{ git add -A; }` e função seguem barrados como antes.
+- **`git commit -m "fix" -a` dentro de script é barrado.** Em Python, Ruby ou JS, o gate parava de ler na aspa. Mensagem que só cita `git add -A` continua passando.
+
 ## 2.49.6 — 2026-12-30
 
 Seis bordas da condução e do território, e mais formas lidas no verificador do commit.

@@ -851,16 +851,19 @@ function trechosDeListaGit(texto) {
  * espaco, `=`, `:`, `$`, `-m`, `-S` ou `-G`: colada na palavra, como em sh('git status'), ela fecha a string, e tambem
  * fecha a que e igual a de antes do `git` (`abre`), como em sh('git status ' + x). A citacao so decide onde vai o
  * `;`: o texto pulado continua lido, entao citacao mal pareada deixa a leitura como era antes da #846, sem
- * esconder comando.
+ * esconder comando. `citacoes`, se vier, recebe o [inicio, fim) de cada citacao pulada.
  */
-function fimDoComando(texto, p, fimDaString, abre) {
+function fimDoComando(texto, p, fimDaString, abre, citacoes) {
   // Aspa escapada fecha na proxima escapada. Aspa comum pula os escapes ("o \"x\"") e segue pela emenda do shell
   // que poe a propria aspa na palavra: 'don'\''t', 'don'"'"'t' (com barra a mais quando o comando esta numa string).
   const citacao = /(?<=[\s=:$]\\?|\s-(?:[a-zA-Z]*m|[SG])\\?)(?:(?<=\\)(["'`])(?:(?!\\\1)[^\n])*\\\1|(?<!\\)(["'`])(?:\\[^\n]|(?!\2)[^\\\n]|\2(?:\\{1,2}\2|\\{0,2}(?!\2)(["'])\2\\{0,2}\3)\2)*\2)[^'"`;|&)\n]*/y;
   while (/["'`]/.test(texto[p] || "")) {
     if (texto[p] === abre && texto[p - 1] !== "\\") return p;
     citacao.lastIndex = p;
-    if (!citacao.test(texto) || citacao.lastIndex > fimDaString) return p;
+    const m = citacao.exec(texto);
+    if (!m || citacao.lastIndex > fimDaString) return p;
+    // O que vem depois da citacao nao tem aspa: a ultima aspa do trecho e a que fecha.
+    if (citacoes) citacoes.push([p, p + 1 + Math.max(...["'", '"', "`"].map((aspa) => m[0].lastIndexOf(aspa)))]);
     p = citacao.lastIndex;
   }
   return p;
@@ -875,8 +878,12 @@ function fimDoComando(texto, p, fimDaString, abre) {
  * comando corrido (`fimDoComando`) viram `;`, para dois comandos da mesma linha nao virarem um (#846).
  * Comprimento preservado; as quebras de linha de
  * fora da lista tambem.
+ *
+ * `restoDoComando` (#855) e uma leitura A MAIS, nunca no lugar da outra: mostra tambem o que vem
+ * depois de um argumento entre aspas (`git commit -m "fix" -a`), com a citacao no papel de um
+ * argumento so. O `git` de dentro da citacao fica fora desta leitura; a outra continua a le-lo.
  */
-function mascaraSoGit(trecho, chavesIntactas) {
+function mascaraSoGit(trecho, chavesIntactas, restoDoComando) {
   const chars = trecho.replace(/[^\n]/g, " ").split("");
   const re = /\bgit\b[^'"`;|&)\n]*/g;
   // Strings na ordem do texto (so as de aspa tripla e crase atravessam linha): dizem onde fecha a string em
@@ -886,10 +893,12 @@ function mascaraSoGit(trecho, chavesIntactas) {
   let citado = 0;
   let m;
   while ((m = re.exec(trecho)) !== null) {
+    if (restoDoComando && m.index < citado) continue;
     // Interpolacao (#{dir}, ${dir}, {dir}) e argumento: as chaves saem como `_`, senao o segmentador partia o
     // comando no `}` e o "-A" que vinha depois se perdia. A troca esconde o "-A" colado nela (`-A{x}`) e junta os
     // blocos de `if (1) {git status} else {git add -A}`: o staging le tambem com `chavesIntactas` (#846 D6).
-    const visivel = chavesIntactas ? m[0] : m[0].replace(/\{[^{}]*\}/g, (g) => "_" + g.slice(1, -1) + "_");
+    const semChaves = (t) => chavesIntactas ? t : t.replace(/\{[^{}]*\}/g, (g) => "_" + g.slice(1, -1) + "_");
+    const visivel = semChaves(m[0]);
     for (let k = 0; k < visivel.length; k++) chars[m.index + k] = visivel[k];
     while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
     const aspa = volta && volta.index < m.index ? volta[1] || volta[2] : "";
@@ -898,7 +907,21 @@ function mascaraSoGit(trecho, chavesIntactas) {
     if (m.index < citado) continue;
     // Aspa dobrada antes do `git` e a tripla do Python, que admite a simples dentro.
     const abre = trecho[m.index - 2] === trecho[m.index - 1] ? "" : trecho[m.index - 1];
-    citado = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : Infinity, abre);
+    const citacoes = restoDoComando ? [] : null;
+    citado = fimDoComando(trecho, m.index + m[0].length, aspa ? strings.lastIndex - aspa.length : Infinity, abre, citacoes);
+    for (let c = 0; citacoes && c < citacoes.length; c++) {
+      const [a, z] = citacoes[c];
+      // Aspa escapada (`system("git add \\".\\"")`): a contrabarra faz parte do delimitador.
+      const escapada = trecho[a - 1] === "\\" && trecho[z - 2] === "\\" ? 1 : 0;
+      if (escapada) chars[a - 1] = " ";
+      const miolo = trecho.slice(a + 1, z - 1 - escapada);
+      // Palavra simples aparece como o shell a entrega (`git add '.'`); o resto vira `_`. A aspa de
+      // abertura vira espaco para nao colar na opcao: `-am'fix'` continua com o `-am` visivel.
+      const texto = /^[\w./:*-]+$/.test(miolo) ? " " + miolo + " ".repeat(1 + escapada) : " " + "_".repeat(z - a - 1);
+      const depois = semChaves(trecho.slice(z, c + 1 < citacoes.length ? citacoes[c + 1][0] : citado));
+      for (let k = 0; k < texto.length; k++) chars[a + k] = texto[k];
+      for (let k = 0; k < depois.length; k++) chars[z + k] = depois[k];
+    }
     if (citado < trecho.length && trecho[citado] !== "\n") chars[citado] = ";";
   }
   const listas = trechosDeListaGit(trecho);
@@ -1563,8 +1586,8 @@ function mascararCorposDeHeredoc(cmd, opcoes = {}) {
       const corpo = fora.slice(inicio, fimDoHeredoc);
       let mascarado = null;
       if (classe === "inerte") mascarado = corpo.replace(/[^\n]/g, " ");
-      else if (classe === "naoshell") mascarado = soGit ? mascaraSoGit(corpo, opcoes.chavesIntactas) : corpo.replace(/[^\n]/g, " ");
-      else if (soGit && opcoes.soGitNoAnalisado === true) mascarado = mascaraSoGit(corpo, opcoes.chavesIntactas);
+      else if (classe === "naoshell") mascarado = soGit ? mascaraSoGit(corpo, opcoes.chavesIntactas, opcoes.restoDoComando) : corpo.replace(/[^\n]/g, " ");
+      else if (soGit && opcoes.soGitNoAnalisado === true) mascarado = mascaraSoGit(corpo, opcoes.chavesIntactas, opcoes.restoDoComando);
       if (mascarado !== null) fora = fora.slice(0, inicio) + mascarado + fora.slice(fimDoHeredoc);
     }
     de = Math.max(fimDoHeredoc, i + 2);
