@@ -206,12 +206,13 @@ exige 4 "--espera igual recusa quando os dois lados divergem" \
 echo
 echo "== 5. FILHO SEM STDIN E COM TETO =="
 # 5a: comando que le stdin ate EOF nao pendura (fecha em ms, nao esgota o teto)
-INICIO_MS=$(( $(date +%s%3N 2>/dev/null || echo 0) ))
 exige 4 "comando que le stdin recebe EOF e nao pendura" \
   CHK --antes "$WT_ANTIGO" --depois "$WT_NOVO" \
       --comando "bash -c \"cat > /dev/null; echo li-stdin-ate-eof; exit 1\"" --timeout 8000
-FIM_MS=$(( $(date +%s%3N 2>/dev/null || echo 0) ))
-DURACAO_MS=$((FIM_MS - INICIO_MS))
+# A duracao vem do proprio script, que usa relogio monotonico. Com `date` antes e
+# depois, o acerto da hora da maquina no meio dava numero negativo e reprovava a
+# bateria no CI.
+DURACAO_MS=$(sed -n 's/^  duracao  : \([0-9][0-9]*\) ms.*/\1/p' "$SAIDA" | awk '{s+=$1;n++} END{print (n==2)?s:0}')
 tem "os dois lados leram o stdin ate o fim" "li-stdin-ate-eof"
 if [ "$DURACAO_MS" -lt 6000 ] && [ "$DURACAO_MS" -gt 0 ]; then
   ok=$((ok+1)); printf '  ok    nao pendurou: %s ms (bem abaixo do teto de 8000 ms)\n' "$DURACAO_MS"

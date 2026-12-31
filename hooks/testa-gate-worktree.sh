@@ -2499,5 +2499,227 @@ gate "colada: tar -xf x.tar -C<worktree>, do worktree, PASSA" 0 "$(b "tar -xf x.
 gate "colada: gcc -I/usr/include a.c -o a, do worktree, PASSA" 0 "$(b "gcc -I/usr/include a.c -o a" "$WT")"
 gate "colada: cp /etc/hosts ., do worktree, PASSA" 0 "$(b "cp /etc/hosts ." "$WT")"
 
+echo "== #877: o rastro das pastas por onde o shell passou =="
+gate "(#877) cd <principal>; cd /nao/existe; rm f, BARRA" 2 "$(b 'cd '"$R"'; cd /nao/existe; rm f' "$WT")"
+gate "(#877) cd <principal>; cd ~/nao-existe-877; rm f, BARRA" 2 "$(b 'cd '"$R"'; cd ~/nao-existe-877; rm f' "$WT")"
+gate "(#877) cd <principal>; cd \$SUB; rm f, BARRA" 2 "$(b 'cd '"$R"'; cd $SUB; rm f' "$WT")"
+gate "(#877) cd <principal> && cd \$SUB && rm f, BARRA" 2 "$(b 'cd '"$R"' && cd $SUB && rm f' "$WT")"
+gate "(#877) cd <principal> && cd \$PWD && touch f, BARRA" 2 "$(b 'cd '"$R"' && cd "$PWD" && touch f' "$WT")"
+gate "(#877) cd <principal> && cd - && cd - && touch f, BARRA" 2 "$(b 'cd '"$R"' && cd - && cd - && touch f' "$WT")"
+gate "(#877) cd <principal>; pushd \$X; popd; touch f, BARRA" 2 "$(b 'cd '"$R"'; pushd $X; popd; touch f' "$WT")"
+gate "(#877) cd <principal> (linha) cd /nao/existe (linha) rm f, BARRA" 2 "$(b 'cd '"$R"'
+cd /nao/existe
+rm f' "$WT")"
+gate "(#877) cd <principal>; cd /nao/existe && ls; rm f, BARRA" 2 "$(b 'cd '"$R"'; cd /nao/existe && ls; rm f' "$WT")"
+gate "(#877) cd <principal>; cd /nao/existe || rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; cd /nao/existe || rm f' "$WT")"
+gate "(#877) cd <principal>; cd /nao/existe; npm test, BARRA" 2 "$(b 'cd '"$R"'; cd /nao/existe; npm test' "$WT")"
+gate "(#877) cd <principal>; cd /nao/existe; echo x > f, BARRA" 2 "$(b 'cd '"$R"'; cd /nao/existe; echo x > f' "$WT")"
+gate "(#877) cd <principal>; cd <worktree> | cat; rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; cd '"$WT"' | cat; rm f' "$WT")"
+gate "(#877) cd <principal>; cd <worktree> & rm f, BARRA" 2 "$(b 'cd '"$R"'; cd '"$WT"' & rm f' "$WT")"
+gate "(#877) cd <principal>; (cd <worktree>; ls); rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"'; ls); rm f' "$WT")"
+gate "(#877) (cd <principal>; cd /nao; rm f), segue BARRANDO" 2 "$(b '(cd '"$R"'; cd /nao; rm f)' "$WT")"
+gate "(#877) cd <principal>; cd <worktree>; cd \$OLDPWD; rm f, BARRA" 2 "$(b 'cd '"$R"'; cd '"$WT"'; cd "$OLDPWD"; rm f' "$WT")"
+gate "(#877) cd <principal>; cd \$SUB; cp /x/a b, segue BARRANDO" 2 "$(b 'cd '"$R"'; cd $SUB; cp /x/a b' "$WT")"
+gate "(#877) cd <principal>; ls x && cd <worktree>; rm f, BARRA" 2 "$(b 'cd '"$R"'; ls x && cd '"$WT"'; rm f' "$WT")"
+gate "(#877) cd <principal>; ls x || cd <worktree>; rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; ls x || cd '"$WT"'; rm f' "$WT")"
+gate "(#877) cd <principal>; ls x && cd <worktree> || rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; ls x && cd '"$WT"' || rm f' "$WT")"
+gate "(#877) pushd <principal>; pushd <worktree>; popd; popd -n; rm f, BARRA" 2 "$(b 'pushd '"$R"'; pushd '"$WT"'; popd; popd -n; rm f' "$WT")"
+gate "(#877) cd <principal>; ls x && cd <worktree> && rm f, PASSA" 0 "$(b 'cd '"$R"'; ls x && cd '"$WT"' && rm f' "$WT")"
+gate "(#877) cd <principal>; ls x && cd <worktree>; npm test, PASSA" 0 "$(b 'cd '"$R"'; ls x && cd '"$WT"'; npm test' "$WT")"
+gate "(#877) ls x && cd sub; touch f, PASSA" 0 "$(b 'ls x && cd sub; touch f' "$WT")"
+gate "(#877) cd <principal> && git log -1; (cd <worktree> && npm test), PASSA" 0 "$(b 'cd '"$R"' && git log -1; (cd '"$WT"' && npm test)' "$WT")"
+gate "(#877) cd <principal> && git log -1; { cd <worktree> && touch f; }, PASSA" 0 "$(b 'cd '"$R"' && git log -1; { cd '"$WT"' && touch f; }' "$WT")"
+gate "(#877) cd <principal> && git log -1; (cd <worktree> && ls); cd <worktree> && touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; (cd '"$WT"' && ls); cd '"$WT"' && touch f' "$WT")"
+gate "(#877) cd <principal>; { cd <worktree>; ls; } | cat; rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; { cd '"$WT"'; ls; } | cat; rm f' "$WT")"
+gate "(#877) cd <principal>; { cd <worktree>; ls; } & rm f, BARRA" 2 "$(b 'cd '"$R"'; { cd '"$WT"'; ls; } & rm f' "$WT")"
+gate "(#877) {cd <worktree> não é grupo, BARRA" 2 "$(b 'cd '"$R"'; ls x && cd '"$WT"'; {cd '"$WT"'; rm f' "$WT")"
+gate "(#877) grupo em várias linhas num pipe, segue BARRANDO" 2 "$(b 'cd '"$R"'; {
+cd '"$WT"'
+ls
+} | cat
+rm f' "$WT")"
+gate "(#877) grupo em várias linhas em segundo plano, BARRA" 2 "$(b 'cd '"$R"'; {
+cd '"$WT"'
+ls
+} & rm f' "$WT")"
+gate "(#877) grupo depois de then em segundo plano, segue BARRANDO" 2 "$(b 'cd '"$R"'; if true; then { cd '"$WT"'; ls; } & fi; rm f' "$WT")"
+gate "(#877) cd <principal>; pushd -n <worktree>; rm f, BARRA" 2 "$(b 'cd '"$R"'; pushd -n '"$WT"'; rm f' "$WT")"
+gate "(#877) cd <principal>; case que não casa com cd <worktree>; rm f, BARRA" 2 "$(b 'cd '"$R"'; case x in y) cd '"$WT"';; esac; rm f' "$WT")"
+gate "(#877) cd <principal>; if com cd <worktree>; rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; if false; then ls; cd '"$WT"'; fi; rm f' "$WT")"
+gate "(#877) parêntese em corpo de heredoc que é dado, BARRA" 2 "$(b 'cd '"$R"'; (cat <<'"'E'"'
+)
+E
+cd '"$WT"'); rm f' "$WT")"
+gate "(#877) cd <principal> && git log -1; grupo em várias linhas com cd <worktree>, PASSA" 0 "$(b 'cd '"$R"' && git log -1; {
+cd '"$WT"'
+touch f
+}' "$WT")"
+gate "(#877) if com cd sub dentro do worktree; touch f, PASSA" 0 "$(b 'if [ -d sub ]; then cd sub; fi; touch f' "$WT")"
+gate "(#877) if com cd <principal> num ramo e cd <worktree> no outro; rm f, BARRA" 2 "$(b 'if true; then ls; cd '"$R"'; else ls; cd '"$WT"'; fi; rm f' "$WT")"
+gate "(#877) case com cd <principal> num ramo e cd <worktree> no outro; rm f, BARRA" 2 "$(b 'case x in x) ls; cd '"$R"';; y) ls; cd '"$WT"';; esac; rm f' "$WT")"
+gate "(#877) pushd <principal>; pushd <worktree>; popd +2; popd; rm f, segue BARRANDO" 2 "$(b 'pushd '"$R"'; pushd '"$WT"'; popd +2; popd; rm f' "$WT")"
+gate "(#877) cd <principal> && git log -1; time (cd <worktree> && npm test), PASSA" 0 "$(b 'cd '"$R"' && git log -1; time (cd '"$WT"' && npm test)' "$WT")"
+gate "(#877) cd <principal> && git log -1; if ! (cd <worktree> && npm test); then echo falhou; fi, PASSA" 0 "$(b 'cd '"$R"' && git log -1; if ! (cd '"$WT"' && npm test); then echo falhou; fi' "$WT")"
+gate "(#877) cd <principal> && git log -1; until (cd <worktree> && test -f a.txt); do sleep 1; done, PASSA" 0 "$(b 'cd '"$R"' && git log -1; until (cd '"$WT"' && test -f a.txt); do sleep 1; done' "$WT")"
+gate "(#877) cd <principal> && git log -1; f() { cd <worktree> && touch f; }; f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; f() { cd '"$WT"' && touch f; }; f' "$WT")"
+gate "(#877) cd <principal> && git log -1; t() { (cd <worktree> && npm test); }; t, PASSA" 0 "$(b 'cd '"$R"' && git log -1; t() { (cd '"$WT"' && npm test); }; t' "$WT")"
+gate "(#877) cd <principal> && git log -1; t() (cd <worktree> && npm test); t, PASSA" 0 "$(b 'cd '"$R"' && git log -1; t() (cd '"$WT"' && npm test); t' "$WT")"
+gate "(#877) cd <principal> && git log -1; case a in a) cd <worktree> && touch f ;; esac, PASSA" 0 "$(b 'cd '"$R"' && git log -1; case a in a) cd '"$WT"' && touch f ;; esac' "$WT")"
+gate "(#877) cd <principal> && git log -1; case a in (a) cd <worktree> && npm test ;; *) echo nao ;; esac, PASSA" 0 "$(b 'cd '"$R"' && git log -1; case a in (a) cd '"$WT"' && npm test ;; *) echo nao ;; esac' "$WT")"
+gate "(#877) cd <principal> && git log -1; f() { (linha) cd <worktree> (linha) } (linha) f (linha) touch g, PASSA" 0 "$(b 'cd '"$R"' && git log -1; f() {
+cd '"$WT"'
+}
+f
+touch g' "$WT")"
+gate "(#877) cd <principal>; f() { cd <worktree>; }; rm f, BARRA" 2 "$(b 'cd '"$R"'; f() { cd '"$WT"'; }; rm f' "$WT")"
+gate "(#877) cd <principal>; f() (cd <worktree>); f; rm f, BARRA" 2 "$(b 'cd '"$R"'; f() (cd '"$WT"'); f; rm f' "$WT")"
+gate "(#877) cd <principal>; time (cd <worktree>; ls); rm f, BARRA" 2 "$(b 'cd '"$R"'; time (cd '"$WT"'; ls); rm f' "$WT")"
+gate "(#877) cd <principal>; case x in a) cd <worktree>;; b) rm f;; esac, BARRA" 2 "$(b 'cd '"$R"'; case x in a) cd '"$WT"';; b) rm f;; esac' "$WT")"
+gate "(#877) case x in a|b) cd <principal>;; esac; rm f, segue BARRANDO" 2 "$(b 'case x in a|b) cd '"$R"';; esac; rm f' "$WT")"
+gate "(#877) (cd <principal>; case x in a) ls;; esac; rm f), segue BARRANDO" 2 "$(b '(cd '"$R"'; case x in a) ls;; esac; rm f)' "$WT")"
+gate "(#877) cd <principal>; pushd <worktree>; popd +0; rm f, BARRA" 2 "$(b 'cd '"$R"'; pushd '"$WT"'; popd +0; rm f' "$WT")"
+gate "(#877) pushd <principal>; popd +1; rm f, segue BARRANDO" 2 "$(b 'pushd '"$R"'; popd +1; rm f' "$WT")"
+gate "(#877) pushd <principal>; popd -0; rm f, segue BARRANDO" 2 "$(b 'pushd '"$R"'; popd -0; rm f' "$WT")"
+gate "(#877) cd <principal>; (cd <worktree>; ls) & rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"'; ls) & rm f' "$WT")"
+gate "(#877) cd <principal>; ls | { cd <worktree>; cat; }; rm f, segue BARRANDO" 2 "$(b 'cd '"$R"'; ls | { cd '"$WT"'; cat; }; rm f' "$WT")"
+gate "(#877) cd <principal>; (cd <worktree>) && rm f, BARRA" 2 "$(b 'cd '"$R"'; (cd '"$WT"') && rm f' "$WT")"
+gate "(#877) (cd <principal>; rm f), segue BARRANDO" 2 "$(b '(cd '"$R"'; rm f)' "$WT")"
+gate "(#877) cd - no corpo de heredoc que é dado, PASSA" 0 "$(b 'cd '"$R"' && git log -1; cd '"$WT"'; cat > n.md <<'"'EOF'"'
+cd -
+texto
+EOF
+touch g' "$WT")"
+gate "(#877) cd <principal>/.claude/worktrees/x; rm f, PASSA" 0 "$(b 'cd '"$R"'/.claude/worktrees/x; rm f' "$WT")"
+gate "(#877) cd <principal> && git log -1 && cd - && touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1 && cd - && touch f' "$WT")"
+gate "(#877) cd <principal> && git log -1; cd \$WT && npm test, PASSA" 0 "$(b 'cd '"$R"' && git log -1; cd "$WT" && npm test' "$WT")"
+gate "(#877) cd <principal> && git log -1; cd <worktree>; touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; cd '"$WT"'; touch f' "$WT")"
+gate "(#877) cd /nao/existe; touch f, PASSA" 0 "$(b 'cd /nao/existe; touch f' "$WT")"
+gate "(#877) cd \$SUB; touch f, PASSA" 0 "$(b 'cd $SUB; touch f' "$WT")"
+gate "(#877) mkdir -p novo && cd novo && touch f, PASSA" 0 "$(b 'mkdir -p novo && cd novo && touch f' "$WT")"
+gate "(#877) cd <principal>; cd \$SUB; ls, PASSA" 0 "$(b 'cd '"$R"'; cd $SUB; ls' "$WT")"
+gate "(#877) cd <principal>; cd /nao/existe; git log -1, PASSA" 0 "$(b 'cd '"$R"'; cd /nao/existe; git log -1' "$WT")"
+gate "(#877) pushd <principal>; git log -1; popd; touch f, PASSA" 0 "$(b 'pushd '"$R"'; git log -1; popd; touch f' "$WT")"
+gate "(#877) cd <principal> && git log -1 && cd \$OLDPWD && touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1 && cd "$OLDPWD" && touch f' "$WT")"
+gate "(#877) cd <principal>; cd \$SUB; echo x > <worktree>/f, PASSA" 0 "$(b 'cd '"$R"'; cd $SUB; echo x > '"$WT"'/f' "$WT")"
+IN877="$R/.claude/worktrees/y"; git -C "$R" worktree add -q -b a877y "$IN877" >/dev/null 2>&1; mkdir -p "$IN877/sub"
+gate "(#877) worktree dentro do principal: mkdir -p novo; cd novo; touch a; cd ..; touch b, PASSA" 0 "$(b 'mkdir -p novo; cd novo; touch a; cd ..; touch b' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p novo && cd novo && touch a; cd .. && touch b, PASSA" 0 "$(b 'mkdir -p novo && cd novo && touch a; cd .. && touch b' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p a/b; cd a/b; touch f; cd ../..; touch g, PASSA" 0 "$(b 'mkdir -p a/b; cd a/b; touch f; cd ../..; touch g' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p a; cd a; mkdir b; cd b; cd ../..; touch g, PASSA" 0 "$(b 'mkdir -p a; cd a; mkdir b; cd b; cd ../..; touch g' "$IN877")"
+gate "(#877) worktree dentro do principal: D=sub; cd \$D; touch a; cd ..; touch b, PASSA" 0 "$(b 'D=sub; cd "$D"; touch a; cd ..; touch b' "$IN877")"
+gate "(#877) worktree dentro do principal: cd sub # (x) (linha) touch a (linha) cd .. (linha) touch b, PASSA" 0 "$(b 'cd sub # (x)
+touch a
+cd ..
+touch b' "$IN877")"
+gate "(#877) worktree dentro do principal: cd ..; touch g, segue BARRANDO" 2 "$(b 'cd ..; touch g' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p build; cd build; node -e 1 > ../build.log 2>&1, PASSA" 0 "$(b 'mkdir -p build; cd build; node -e "1" > ../build.log 2>&1' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p out && cd out; echo ok > ../s.txt, PASSA" 0 "$(b 'mkdir -p out && cd out; echo ok > ../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p out; cd out || exit 1; echo ok >> ../s.txt, PASSA" 0 "$(b 'mkdir -p out; cd out || exit 1; echo ok >> "../s.txt"' "$IN877")"
+gate "(#877) worktree dentro do principal: set -e; mkdir -p a/b; cd a/b; echo ok > ../../s.txt, PASSA" 0 "$(b 'set -e; mkdir -p a/b; cd a/b; echo ok > ../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir novo; cd novo; touch ../b, PASSA" 0 "$(b 'mkdir novo; cd novo; touch ../b' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; rm -f ../a.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; rm -f ../a.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; echo x | tee ../t.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; echo x | tee ../t.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; sed -i s/x/y/ ../a.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; sed -i s/x/y/ ../a.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; echo ok > ../../s.txt, segue BARRANDO" 2 "$(b 'mkdir -p d; cd d; echo ok > ../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p a/b; cd a/b; touch ../../../g, segue BARRANDO" 2 "$(b 'mkdir -p a/b; cd a/b; touch ../../../g' "$IN877")"
+gate "(#877) worktree dentro do principal: cd \$D; echo ok > ../../../s.txt, segue BARRANDO" 2 "$(b 'cd "$D"; echo ok > ../../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p <wt>/build; cd <wt>/build; echo ok > ../b.log, PASSA" 0 "$(b 'mkdir -p '"$IN877"'/build; cd '"$IN877"'/build; echo ok > ../b.log' "$IN877")"
+gate "(#877) worktree dentro do principal: set -e; mkdir -p <wt>/build; cd <wt>/build; echo ok > ../b.log 2>&1, entre aspas, PASSA" 0 "$(b 'set -e; mkdir -p "'"$IN877"'/build"; cd "'"$IN877"'/build"; echo ok > ../b.log 2>&1' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p <wt>/build; cd <wt>/build; cd ..; touch y, PASSA" 0 "$(b 'mkdir -p '"$IN877"'/build; cd '"$IN877"'/build; cd ..; touch y' "$IN877")"
+gate "(#877) worktree dentro do principal: PowerShell: mkdir <wt>/n2; cd <wt>/n2; Set-Content ../s.txt ok, PASSA" 0 "$(bp 'mkdir '"$IN877"'/n2; cd '"$IN877"'/n2; Set-Content ../s.txt ok' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p <wt>/build; cd <wt>/build; echo ok > ../../b.log, segue BARRANDO" 2 "$(b 'mkdir -p '"$IN877"'/build; cd '"$IN877"'/build; echo ok > ../../b.log' "$IN877")"
+git -C "$R" worktree remove --force "$IN877" >/dev/null 2>&1; git -C "$R" branch -q -D a877y
+gate "(#877) cd <principal> && git log -1; cd <worktree> # volta (worktree) (linha) touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; cd '"$WT"' # volta (worktree)
+touch f' "$WT")"
+gate "(#877) cd <principal> && git log -1; if ! cd <worktree>; then exit 1; fi; touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; if ! cd '"$WT"'; then exit 1; fi; touch f' "$WT")"
+gate "(#877) cd <principal> && git log -1; if [ -d <worktree> ] && cd <worktree>; then touch f; fi, PASSA" 0 "$(b 'cd '"$R"' && git log -1; if [ -d '"$WT"' ] && cd '"$WT"'; then touch f; fi' "$WT")"
+gate "(#877) cd <principal> && git log -1; if ls nao && cd <worktree>; then :; fi; touch g, BARRA" 2 "$(b 'cd '"$R"' && git log -1; if ls nao && cd '"$WT"'; then :; fi; touch g' "$WT")"
+gate "(#877) cd <principal> && git log -1; if ls nao && cd <worktree>; then :; else touch g; fi, BARRA" 2 "$(b 'cd '"$R"' && git log -1; if ls nao && cd '"$WT"'; then :; else touch g; fi' "$WT")"
+gate "(#877) cd <principal> && git log -1; until ls nao && cd <worktree>; do touch g; done, BARRA" 2 "$(b 'cd '"$R"' && git log -1; until ls nao && cd '"$WT"'; do touch g; done' "$WT")"
+gate "(#877) cd <principal>; ls # ) (linha) touch g, BARRA" 2 "$(b 'cd '"$R"'; ls # )
+touch g' "$WT")"
+echo "== #867: cp -t, /c/, redirecionamento e comentario de bloco no PowerShell =="
+F867="$FORA/a.txt"
+gate "(#867) controle: cp <fora> <principal>/b.txt segue BARRANDO" 2 "$(b "cp $F867 $R/b.txt" "$R")"
+if [ "$NO_WINDOWS" = 1 ]; then
+  RU867="$(msys "$R")"; WU867="$(msys "$R/.claude/worktrees/x")"
+  git -C "$R" worktree add -q -b a867x "$R/.claude/worktrees/x" >/dev/null 2>&1
+  gate "(#867) cp /c/<principal>/a.txt /c/<principal>/b.txt BARRA" 2 "$(b "cp $RU867/a.txt $RU867/b.txt" "$R")"
+  gate "(#867) echo x > /c/<principal>/b.txt BARRA" 2 "$(b "echo x > $RU867/b.txt" "$R")"
+  gate "(#867) sed -i /c/<principal>/b.txt BARRA" 2 "$(b "sed -i s/x/y/ $RU867/b.txt" "$R")"
+  gate "(#867) echo x > /c/<proprio worktree>/f PASSA" 0 "$(b "echo x > $WU867/f" "$R/.claude/worktrees/x")"
+  git -C "$R" worktree remove --force "$R/.claude/worktrees/x" >/dev/null 2>&1; git -C "$R" branch -q -D a867x
+else
+  echo "  so-windows (#867) /c/: a forma MSYS so existe no Windows"
+fi
+for op867 in "-t " "-t" "-vt " "--target-directory=" "--target-directory " "--t=" "--targ "; do
+  gate "(#867) cp ${op867}<principal> <fora>/a.txt BARRA" 2 "$(b "cp $op867$R $F867" "$R")"
+done
+gate "(#867) mv -t <principal> <fora>/a.txt BARRA" 2 "$(b "mv -t $R $F867" "$R")"
+gate "(#867) find -exec cp -t <principal> {} + BARRA" 2 "$(b "find . -exec cp -t $R {} +" "$FORA")"
+gate "(#867) find -exec env A=1 cp -t <principal> {} + BARRA" 2 "$(b "find . -exec env A=1 cp -t $R {} +" "$FORA")"
+gate "(#867) cp + -t <principal>, com arquivo chamado +, segue BARRANDO" 2 "$(b "cp + -t $R" "$FORA")"
+gate "(#867) &> <fora>/log cp -t <principal> segue BARRANDO" 2 "$(b "cp $F867 &> $FORA/log -t $R" "$FORA")"
+gate "(#867) cp < <fora>/a.txt -t <principal> segue BARRANDO" 2 "$(b "cp $F867 < $F867 -t $R" "$FORA")"
+gate "(#867) echo x >\"<principal>/b.txt\" BARRA" 2 "$(b "echo x >\"$R/b.txt\"" "$FORA")"
+gate "(#867) echo \">x\", texto no principal, PASSA" 0 "$(b "echo \">x\"" "$R")"
+gate "(#867) find -exec cp {} <fora> ; -newer x -type f PASSA" 0 "$(b "find . -exec cp {} $FORA \\; -newer x -type f" "$FORA")"
+gate "(#867) cp -t <worktree> <fora>/a.txt PASSA" 0 "$(b "cp -t $WT $F867" "$WT")"
+gate "(#867) cp -t <fora> <principal>/a.txt, do principal, mantem o exit da base" 2 "$(b "cp -t $FORA $R/a.txt" "$R")"
+gate "(#867) rg cp --type js, leitura no principal, PASSA" 0 "$(b "rg cp --type js" "$R")"
+gate "(#867) PowerShell: cp a <principal>/b.txt > <fora>/log BARRA" 2 "$(bp "cp $F867 $R/b.txt > $FORA/log.txt" "$R")"
+for op867 in "2> " "*> " ">> "; do
+  gate "(#867) PowerShell: cp a <principal>/b.txt ${op867}<fora>/log BARRA" 2 "$(bp "cp $F867 $R/b.txt $op867$FORA/log.txt" "$R")"
+done
+for op867 in ">" "3>>"; do
+  gate "(#867) PowerShell: cp a <principal>/b.txt ${op867}<fora>/log segue BARRANDO" 2 "$(bp "cp $F867 $R/b.txt $op867$FORA/log.txt" "$R")"
+done
+gate "(#867) PowerShell: cp a <principal>/b.txt 2>&1 segue BARRANDO" 2 "$(bp "cp $F867 $R/b.txt 2>&1" "$R")"
+gate "(#867) PowerShell: cp a <fora>/b *> <principal>/log segue BARRANDO" 2 "$(bp "cp $F867 $FORA/b.txt *> $R/log.txt" "$R")"
+gate "(#867) PowerShell: cp <principal>/a <wt>/b > <wt>/log, do worktree, mantem o exit da base" 0 "$(bp "cp $R/a.txt $WT/b.txt > $WT/log.txt" "$WT")"
+gate "(#867) PowerShell: <# nota #> Get-Content, no principal, PASSA" 0 "$(bp "<# nota #> Get-Content $R/b.txt" "$R")"
+gate "(#867) PowerShell: <# nota #> Get-Content do principal, do worktree, PASSA" 0 "$(bp "<# nota #> Get-Content $R/b.txt" "$WT")"
+gate "(#867) PowerShell: Set-Content <##> <principal>/f segue BARRANDO" 2 "$(bp "Set-Content <##> $R/f x" "$R")"
+gate "(#867) PowerShell: <# em comentario de linha nao esconde a escrita" 2 "$(bp "# <#
+Set-Content $R/f x #>" "$R")"
+gate "(#867) PowerShell: <# entre aspas nao esconde a escrita" 2 "$(bp "Write-Output '<#'; Set-Content $R/f x; Write-Output '#>'" "$R")"
+gate "(#867) PowerShell: <# colado em palavra nao e comentario" 2 "$(bp "Write-Output a<#; Set-Content $R/f x #>" "$R")"
+gate "(#867) PowerShell: Get-Help cp -Detailed PASSA" 0 "$(bp "Get-Help cp -Detailed" "$R")"
+gate "(#867) PowerShell: Get-Alias cp -ErrorAction SilentlyContinue PASSA" 0 "$(bp "Get-Alias cp -ErrorAction SilentlyContinue" "$R")"
+
+echo "== #867, segunda volta: -t com t no valor, redirecionamento com destino entre aspas, -t fora do inicio =="
+gate "(#867) P1 cp -tout/sub <fora>/a.txt, do principal, BARRA" 2 "$(b "cp -tout/sub $FORA/a.txt" "$R")"
+gate "(#867) P1 mv -tdist/ <fora>/a.txt, do principal, BARRA" 2 "$(b "mv -tdist/ $FORA/a.txt" "$R")"
+gate "(#867) P1 cp -Stbak <fora>/a <fora>/b, sufixo, PASSA" 0 "$(b "cp -Stbak $FORA/a.txt $FORA/b.txt" "$R")"
+gate "(#867) P1 cp -tout/sub <fora>/a.txt, do worktree, PASSA" 0 "$(b "cp -tout/sub $FORA/a.txt" "$WT")"
+gate "(#867) P2 cp a <principal>/b >\"<fora>/log\" BARRA" 2 "$(bp "cp $FORA/a.txt $R/b.txt >\"$FORA/log.txt\"" "$FORA")"
+gate "(#867) P2 cp a <principal>/b 2>'<fora>/log' BARRA" 2 "$(bp "cp $FORA/a.txt $R/b.txt 2>'$FORA/log.txt'" "$FORA")"
+gate "(#867) P2 cp a <fora>/b >\"<principal>/log\" BARRA" 2 "$(bp "cp $FORA/a.txt $FORA/b.txt >\"$R/log.txt\"" "$FORA")"
+gate "(#867) P2 cp a <fora>/b *>'<principal>/log' BARRA" 2 "$(bp "cp $FORA/a.txt $FORA/b.txt *>'$R/log.txt'" "$FORA")"
+gate "(#867) P2 cp a <fora>/b >\"log\", do principal, segue BARRANDO" 2 "$(bp "cp $FORA/a.txt $FORA/b.txt >\"log.txt\"" "$R")"
+gate "(#867) P3 > log cp -t <principal> BARRA" 2 "$(b "> $FORA/log.txt cp -t $R $FORA/a.txt" "$FORA")"
+gate "(#867) P3 2> log mv -t <principal> BARRA" 2 "$(b "2> $FORA/log.txt mv -t $R $FORA/a.txt" "$FORA")"
+gate "(#867) P3 find -exec cp -t <principal> BARRA" 2 "$(b "find . -exec cp -t $R {} +" "$FORA")"
+gate "(#867) P3 find -execdir mv -t <principal> BARRA" 2 "$(b "find . -execdir mv -t $R {} +" "$FORA")"
+gate "(#867) P3 find -exec cp -t <worktree>, do worktree, PASSA" 0 "$(b "find . -exec cp -t $WT {} +" "$WT")"
+gate "(#867) P3 rg cp --type js, do principal, PASSA" 0 "$(b "rg cp --type js" "$R")"
+gate "(#867) codex exec --yolo > <fora>/log.txt, BARRA" 2 "$(b 'codex exec --yolo > '"$FORA"'/log.txt' "$R")"
+gate "(#867) PowerShell: codex exec --yolo > <fora>/log.txt, BARRA" 2 "$(bp 'codex exec --yolo > '"$FORA"'/log.txt' "$R")"
+gate "(#867) codex exec --yolo ><fora>/log.txt, destino entre aspas, segue BARRANDO" 2 "$(b 'codex exec --yolo >"'"$FORA"'/log.txt"' "$R")"
+gate "(#867) claude -p oi &><fora>/log.txt, destino entre aspas, segue BARRANDO" 2 "$(b 'claude -p oi &>"'"$FORA"'/log.txt"' "$R")"
+gate "(#867) PowerShell: codex exec --yolo *> <fora>/log.txt, segue BARRANDO" 2 "$(bp 'codex exec --yolo *> '"$FORA"'/log.txt' "$R")"
+gate "(#867) npm ci > <fora>/log.txt, PASSA" 0 "$(b 'npm ci > '"$FORA"'/log.txt' "$R")"
+gate "(#867) eval \$X > out.txt, PASSA" 0 "$(b 'eval "$X" > out.txt' "$WT")"
+gate "(#867) codex exec --yolo > out.txt, PASSA" 0 "$(b 'codex exec --yolo > out.txt' "$WT")"
+gate "(#867) cd \$X; codex exec --yolo ><fora>/log, segue BARRANDO" 2 "$(b 'cd "$X"; codex exec --yolo >"'"$FORA"'/log"' "$WT")"
+gate "(#867) cd \$(git rev-parse --git-common-dir)/..; codex exec --yolo ><fora>/log, segue BARRANDO" 2 "$(b 'cd "$(git rev-parse --git-common-dir)/.."; codex exec --yolo >"'"$FORA"'/log"' "$WT")"
+gate "(#867) cd \$X && claude -p oi &><fora>/log, segue BARRANDO" 2 "$(b 'cd "$X" && claude -p oi &>"'"$FORA"'/log"' "$WT")"
+gate "(#867) cd \$X; codex exec --yolo; find . -exec cp -t <fora> {} +, segue BARRANDO" 2 "$(b 'cd "$X"; codex exec --yolo; find . -exec cp -t '"$FORA"' {} +' "$WT")"
+gate "(#867) cd \$X; codex exec --yolo; mv --target-directory=<fora> a.txt, segue BARRANDO" 2 "$(b 'cd "$X"; codex exec --yolo; mv --target-directory='"$FORA"' a.txt' "$WT")"
+gate "(#867) PowerShell: cd \$X; codex exec --yolo *> <fora>/log, segue BARRANDO" 2 "$(bp 'cd $X; codex exec --yolo *> '"$FORA"'/log' "$WT")"
+CITA867="$(for i in $(seq 1 60); do echo "echo passo$i >>\"log.txt\""; done)"
+T867=$SECONDS
+gate "(#867) sessenta redirecionamentos com destino entre aspas, no worktree, PASSA" 0 "$(b "$CITA867" "$WT")"
+[ $((SECONDS - T867)) -lt 8 ] && { ok=$((ok+1)); echo "ok   (#867) sessenta redirecionamentos em menos de 8 s"; } || { falhou=$((falhou+1)); echo "FALHA (#867) sessenta redirecionamentos levaram $((SECONDS - T867)) s"; }
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

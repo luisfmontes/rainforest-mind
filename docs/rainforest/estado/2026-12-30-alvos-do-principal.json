@@ -1,0 +1,34 @@
+{
+  "slug": "2026-12-30-alvos-do-principal",
+  "titulo": "fluxo/alvos-do-principal",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "Issues #867 e #877: escrita no principal que o gate de worktree nao via",
+    "data": "2026-12-30"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aa91eb2424163b814",
+        "veredito": "reprovado",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-aa91eb2424163b814.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ab5bc1f5ab4d1f0cd",
+        "veredito": "reprovado",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-ab5bc1f5ab4d1f0cd.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "abdeb3b6c51f7fc24",
+        "veredito": "ok",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-abdeb3b6c51f7fc24.jsonl"
+      }
+    ]
+  }
+}

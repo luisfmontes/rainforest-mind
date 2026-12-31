@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.8 — 2026-12-30
+
+O gate de worktree acha mais escrita do subagente no checkout principal.
+
+- **`cd` que falha não esconde a escrita.** Em `cd <principal>; cd /nao/existe; rm f`, o shell fica no principal, e o gate julgava pela segunda pasta. Agora julga a escrita em todas as pastas em que a linha pode estar. `cd <worktree>; ...` continua passando.
+- **Caminho `/c/...` do Git Bash é lido como `C:/...`** em `cp`, `sed -i` e redirecionamento.
+- **`cp -t <pasta>` e `--target-directory=` contam a pasta como destino.** Antes o gate olhava só o último argumento, que ali é a origem.
+- **No PowerShell, redirecionamento no fim não toma o lugar do destino da cópia**, e o `#>` de comentário deixa de ser lido como redirecionamento.
+
 ## 2.49.7 — 2026-12-30
 
 O gate de staging vê o `-A` depois de chave e de argumento entre aspas.

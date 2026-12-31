@@ -64,7 +64,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, SEPARADORES } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, rastreadorDePastas, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, semRedirecionamentos, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -385,7 +385,13 @@ function estadoSemGit(dir) {
  * falhava num caminho `/tmp/...` e o gate liberava calado. Trava que muda de
  * comportamento em silencio e o mesmo defeito que ela existe pra consertar.
  */
+const estadosDeRepo = new Map();
 function estadoDoRepo(dir) {
+  if (!estadosDeRepo.has(dir)) estadosDeRepo.set(dir, lerEstadoDoRepo(dir));
+  return estadosDeRepo.get(dir);
+}
+
+function lerEstadoDoRepo(dir) {
   const saida = git(dir, ["rev-parse", "--git-dir", "--git-common-dir", "--is-inside-git-dir"]);
   if (saida === null) return estadoSemGit(dir);
   const [gitDir, comum, dentroDoGit] = saida.split(/\r?\n/);
@@ -1009,6 +1015,60 @@ function alvosDeCmdlet(toks, posCmd, base, empurra) {
 }
 
 /**
+ * Os tokens sem operador e destino de redirecionamento depois do comando, para o log de
+ * `cp a b > log` nao virar o destino da copia. `*>` e o operador colado num destino citado
+ * (`>"log"`) o laco de redirecionamento nao le: o destino deles e empurrado aqui.
+ */
+function semRedirecionamento(seg, toks, posCmd, base, empurra) {
+  if (posCmd === null || posCmd === undefined) return toks;
+  const saida = toks.slice(0, posCmd + 1);
+  for (let i = posCmd + 1; i < toks.length; i += 1) {
+    const tok = toks[i];
+    const m = /^([0-9]*|[&*])>>?(.*)$/s.exec(tok.v);
+    // `">x"` e argumento; `>"x"` e redirecionamento: vale o texto cru do operador.
+    if (!m || (tok.q && !/^([0-9]*|[&*])>/.test(seg.slice(tok.ini, tok.fim)))) { saida.push(tok); continue; }
+    let alvo = m[2];
+    if (!alvo && i + 1 < toks.length) alvo = toks[i += 1].v;
+    if ((m[1] === "*" || tok.q) && !alvo.startsWith("&") && !ehDescarteDeSaida(alvo, true)) empurra(base, alvo, ">", false, true);
+  }
+  return saida;
+}
+
+// Segmento so de sintaxe do shell (`}`, `fi`) ou de comando que nao escreve em pasta nenhuma.
+const SEM_ESCRITA = /^\s*(?:(?:[{}()!]|then|do|else|fi|done|esac)\s*)*(?:(?:sleep|true|false|break|continue|exit|return|wait)(?:\s+[\w.]+)*[\s)]*)?$/;
+
+/**
+ * Comando PowerShell sem os comentarios de bloco (`<# nota #>`), para o `#>` nao ser lido como
+ * redirecionamento. Na duvida devolve o texto como veio, e quem julga e a leitura de sempre:
+ * crase, here-string, `--%`, aspa tipografica, `$` entre aspas duplas ou `${` (desalinham as
+ * aspas), `#` que nao abre bloco, bloco sem fechar, com aspas dentro ou colado em palavra.
+ */
+function semComentarioDeBloco(texto) {
+  if (!texto.includes("<#") || /[`‘-„]|@['"]|--%|\$\{/.test(texto)) return texto;
+  let saida = "";
+  let copiado = 0;
+  let aspa = null;
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto[i];
+    if (aspa) {
+      if (c === aspa) aspa = null;
+      else if (c === "$" && aspa === '"') return texto;
+      continue;
+    }
+    if (c === "'" || c === '"') { aspa = c; continue; }
+    if (c === "#") return texto;
+    if (c !== "<" || texto[i + 1] !== "#") continue;
+    const fim = texto.indexOf("#>", i + 2);
+    if (fim < 0 || (i > 0 && !/[\s;|({]/.test(texto[i - 1])) || !/^(?:$|[\s;|)}])/.test(texto.charAt(fim + 2))) return texto;
+    if (/['"]/.test(texto.slice(i + 2, fim))) return texto;
+    saida += texto.slice(copiado, i) + " ";
+    copiado = fim + 2;
+    i = fim + 1;
+  }
+  return aspa ? texto : saida + texto.slice(copiado);
+}
+
+/**
  * Crase fora de aspas, `#` fora de aspas ou here-string (`@'`/`@"`) (D5, rodada 3): a
  * mascara de aspas nao acompanha a leitura do PowerShell nesses casos (a crase faz o
  * apostrofo seguinte literal, o comentario `# it's` abre uma aspa falsa, o here-string
@@ -1247,11 +1307,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   // $ ou ` fica INCERTA e aponta para o proprio diretorio, que e o lado
   // seguro.
   // `alvo` null com `incerto` = so incerto, sem caminho (parametro desconhecido do cmdlet).
-  const empurra = (base, alvo, tipo, incerto = false) => {
+  // `novo` marca o alvo que a leitura antiga não via: ele não dispensa a busca de CLI em `main`.
+  const empurra = (base, alvo, tipo, incerto = false, novo = false) => {
     if (alvo === null) { if (incerto) alvos.push({ dir: base, tipo, incerto: true }); return; }
     if (!alvo) return;
-    if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo });
-    else alvos.push({ dir: path.resolve(base, alvo), tipo });
+    if (/[$`]/.test(alvo)) alvos.push({ dir: base, tipo, novo });
+    else alvos.push({ dir: path.resolve(base, ehPowerShell ? alvo : normalizarMsys(alvo)), tipo, novo });
   };
 
   // Comentario de bloco do PowerShell (`<#...#>`): o tokenizador nao o conhece, e ele
@@ -1292,10 +1353,12 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     // Redirecionamento: `> arq`, `>>arq`, `2>arq`. `2>&1` e `>&2` duplicam
     // descritor e nao escrevem em arquivo nenhum — nao sao alvo.
     for (let i = 0; i < toks.length; i += 1) {
-      if (toks[i].q) continue;
+      // `">x"` é argumento; em `>"x"` só o destino está entre aspas, e o redirecionamento vale (#867).
+      if (toks[i].q && !OPERADOR_REDIRECT.test(seg.slice(toks[i].ini, toks[i].fim))) continue;
       const m = toks[i].v.match(OPERADOR_REDIRECT);
-      if (!m) continue;
+      if (!m || (toks[i].q && /[$`]/.test(m[2]))) continue;
       const tipo = m[1] === ">>" ? ">>" : ">";
+      const novo = toks[i].q;
       let alvo = m[2];
       if (alvo.startsWith("&")) continue;
       if (!alvo) {
@@ -1305,7 +1368,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         i += 1;
       }
       if (ehDescarteDeSaida(alvo, ehPowerShell)) continue;
-      empurra(base, alvo, tipo);
+      empurra(base, alvo, tipo, false, novo);
     }
 
     // Posicao de comando do segmento: so ali um nome CITADO conta como comando
@@ -1314,7 +1377,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     const posCmd = posicaoDeComando(toks);
     const ehCmd = (i, nome) => ehComando(toks[i], nome, i === posCmd);
     // D2 (#533): cmdlet de escrita do PowerShell, so na ferramenta PowerShell.
-    if (ehPowerShell) alvosDeCmdlet(toks, posCmd, base, empurra);
+    if (ehPowerShell) alvosDeCmdlet(semRedirecionamento(seg, toks, posCmd, base, empurra), posCmd, base, empurra);
     // D5 (rodada 3): `iex`/`Invoke-Expression` com texto literal roda, de fato, o que
     // o texto diz — a mesma analise de cmdlet vale para o texto. Argumento nao literal: incerto.
     if (ehPowerShell && posCmd !== null && posCmd !== undefined) {
@@ -1360,6 +1423,27 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         break;
       }
     }
+
+    // Destino em opcao (`cp -t`). So com `cp`/`mv` na posicao de comando do Bash ou depois de
+    // `-exec`: no PowerShell `-Detailed` e parametro, e em `rg cp --type js` o `cp` e argumento.
+    if (!ehPowerShell) {
+      const limpos = tokensComAspas(semRedirecionamentos(seg));
+      const leDestino = (lista) => {
+        const pos = posicaoDeComando(lista);
+        const tipo = pos === null ? undefined : ["cp", "mv"].find((nome) => ehComando(lista[pos], nome, true));
+        if (!tipo) return;
+        for (const d of lerOpcoesDoEscritor(tipo, lista.slice(pos + 1).map((t) => t.v)).exatos) empurra(base, d, tipo, false, true);
+      };
+      leDestino(limpos);
+      for (let j = 0; j < limpos.length; j += 1) {
+        if (!/^-(exec|execdir|ok|okdir)$/.test(limpos[j].v)) continue;
+        // O `-exec` acaba em `;` ou em `{} +`: dali em diante sao opcoes do `find` (`-not`, `-print`).
+        const ini = j + 1;
+        const acaba = (k) => /^(\\?;|\\)$/.test(limpos[k].v) || (limpos[k].v === "+" && limpos[k - 1].v === "{}");
+        for (j = ini; j < limpos.length && !acaba(j);) j += 1;
+        leDestino(limpos.slice(ini, j));
+      }
+    }
     } finally {
       isoEscrita.depois(k);
     }
@@ -1385,7 +1469,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   // Conservadorismo: se houver `cd`/`pushd`/`popd` nao-resolvivel, incluir
   // cwdInicial tambem.
   if (estado.incerto && alvos.length > 0) {
-    alvos.push({ dir: cwdInicial, tipo: "?" });
+    alvos.push({ dir: cwdInicial, tipo: "?", novo: alvos.every((a) => a.novo) });
   }
 
   return alvos;
@@ -1563,6 +1647,9 @@ function principalDoWorktree(cwd) {
  */
 function segmentosDaRede(texto, ehPowerShell) {
   const segs = [];
+  // O separador que fechou cada segmento (#877): `e` (`&&`), `ou` (`||`), `|`, `&` ou `;`.
+  segs.fins = [];
+  segs.fins.ramos = new Set(); // segmentos seguidos de `;;`, que fecha o ramo do `case`
   let atual = "";
   let aspa = null;
   for (let i = 0; i < texto.length; i += 1) {
@@ -1578,13 +1665,17 @@ function segmentosDaRede(texto, ehPowerShell) {
     if (c === ";" || c === "|" || c === "&" || c === "\n" || c === "\r") {
       // `2>&1`, `>&2`, `&>`: e redirecionamento, nao separador.
       if (c === "&" && (/[<>]$/.test(atual) || texto[i + 1] === ">")) { atual += c; continue; }
-      if (atual.trim()) segs.push(atual);
+      if (atual.trim()) {
+        segs.push(atual);
+        const dobrado = texto[i + 1] === c;
+        segs.fins.push(c === "&" && dobrado ? "e" : c === "|" && dobrado ? "ou" : c === "\n" || c === "\r" ? ";" : c);
+      } else if (c === ";" && texto[i - 1] === ";") segs.fins.ramos.add(segs.length - 1);
       atual = "";
       continue;
     }
     atual += c;
   }
-  if (atual.trim()) segs.push(atual);
+  if (atual.trim()) { segs.push(atual); segs.fins.push(";"); }
   return segs;
 }
 
@@ -1922,15 +2013,37 @@ function alvosDeEscritor(toks) {
   const com = (alvo) => ({ comando: nome, alvo });
   if (nome === "dd") return args.filter((a) => a.startsWith("of=")).map((a) => com(a.slice(3)));
   if (nome === "sed" && !args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a))) return [];
+  const { posicionais, destinos: gulosos, exatos, scriptPorOpcao } = lerOpcoesDoEscritor(nome, args);
+  const destinos = gulosos.concat(exatos);
+  let alvos;
+  if (nome === "mv") alvos = destinos.concat(posicionais);
+  else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = destinos.concat(posicionais.slice(-1));
+  else if (nome === "sed") alvos = scriptPorOpcao ? posicionais : posicionais.slice(1);
+  else alvos = posicionais;
+  return alvos.map(com);
+}
+
+/**
+ * Posicionais e valores de `-t`/`--target-directory` dos argumentos de um escritor. `exatos` le como
+ * o getopt: o primeiro `t` abre o valor, e `S` (sufixo) consome o resto. `destinos` e a leitura
+ * folgada, que a rede mantem para nao soltar o que ja barrava.
+ */
+function lerOpcoesDoEscritor(nome, args) {
   const comValor = OPCOES_COM_VALOR_DO_ESCRITOR[nome] || [];
   const posicionais = [];
   const destinos = [];
+  const exatos = [];
   let scriptPorOpcao = false;
   let fimDasOpcoes = false;
   for (let k = 0; k < args.length; k += 1) {
     const a = args[k];
     if (fimDasOpcoes || !a.startsWith("-") || a === "-") { posicionais.push(a); continue; }
     if (a === "--") { fimDasOpcoes = true; continue; }
+    const exato = ESCRITORES_COM_DESTINO.has(nome) && /^(?:-[a-su-zA-RT-Z]*t(.*)|--t[a-z-]*(?:=(.*))?)$/s.exec(a);
+    if (exato) {
+      const valor = exato[2] ?? (exato[1] || args[k + 1]);
+      if (valor !== undefined) exatos.push(valor);
+    }
     const colado = /^--t[a-z-]*=(.*)$/s.exec(a);
     if (colado && ESCRITORES_COM_DESTINO.has(nome)) { destinos.push(colado[1]); continue; }
     const tColado = /^-[a-zA-Z]*t(.+)$/s.exec(a);
@@ -1943,12 +2056,7 @@ function alvosDeEscritor(toks) {
     if (/^(-e|-f|--expression=|--file=)/.test(a) && nome === "sed") scriptPorOpcao = true;
     if (comValor.includes(a)) k += 1;
   }
-  let alvos;
-  if (nome === "mv") alvos = destinos.concat(posicionais);
-  else if (ESCRITORES_COM_DESTINO.has(nome)) alvos = destinos.concat(posicionais.slice(-1));
-  else if (nome === "sed") alvos = scriptPorOpcao ? posicionais : posicionais.slice(1);
-  else alvos = posicionais;
-  return alvos.map(com);
+  return { posicionais, destinos, exatos, scriptPorOpcao };
 }
 
 /**
@@ -2125,6 +2233,33 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
     return citado ? alvo(`A linha cita caminho que cai no checkout principal: ${citado}`) : [];
   }
 
+  // A pasta do principal em que este segmento pode escrever (#877), ou null. Numa pasta incerta
+  // (`false` no rastro) so conta escrita conhecida: `cd "$WT" && npm test` segue livre.
+  const pastaPossivelNoPrincipal = (seg, lerToks, pastas, ehLeitura) => {
+    if (pastas.size === 0 || (ehLeitura && !seg.includes(">"))) return null; // leitura sem redirecionamento
+    let relativos = null;
+    const escritos = () => {
+      if (relativos) return relativos;
+      const toks = lerToks();
+      const nomes = destinosDeRedirecionamento(seg, ehPowerShell).filter((d) => !ehDescarteDeSaida(d, ehPowerShell));
+      if (!ehLeitura && ehPowerShell) alvosDeCmdlet(toks, posicaoDeComando(toks), cwd, (_, nome) => { if (nome) nomes.push(nome); });
+      else if (!ehLeitura) nomes.push(...alvosDeEscritor(toks).map((a) => a.alvo));
+      relativos = [...new Set(nomes)].filter((n) => n && !/^~/.test(n) && !path.isAbsolute(normalizarMsys(n)));
+      return relativos;
+    };
+    for (const [pasta, certa] of pastas) {
+      if (certa && !ehLeitura && protegido(pasta, pasta)) return pasta;
+      // Em `mkdir novo; cd novo; echo x > ../log`, o `..` parte de `novo`.
+      const descida = rastro.descida(pasta);
+      const emWorktree = repo.worktrees.some((w) => dentroDe(normalizaCaminho(pasta, pasta), w));
+      if (emWorktree && descida === null) continue; // `cd "$D"; echo x > ../log`: não se sabe de onde o `..` parte
+      // Dentro de um worktree, só `..` leva ao principal.
+      const nomes = emWorktree ? escritos().filter((n) => n.includes("..")) : escritos();
+      if (nomes.some((n) => protegido(path.resolve(pasta, descida || "", n), pasta))) return pasta;
+    }
+    return null;
+  };
+
   const segmentos = segmentosDaRede(comando, ehPowerShell);
   // Config do git ou do pager mexida em qualquer segmento da linha (revisao de seguranca).
   const configGitNaLinha = /(^|[\s;&|(])(export\s+)?(GIT_\w*|\w*PAGER)=|\$env:(GIT_|\w*PAGER)|\bgit\b[^;&|]*\sconfig\b/i.test(comando);
@@ -2133,17 +2268,33 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
   // leitura alimenta quem escreve, entao os caminhos dele tambem contam.
   const pipelineComEscritor = temForaDeAspas(comando, "|") && leitura.some((l) => !l);
   const estado = { atual: cwd, incerto: false, pilhaPushd: [], lerCasa: !semCasa };
+  const rastro = rastreadorDePastas(segmentos, segmentos.fins, estado, ehPowerShell);
+  let corpoAntes = false;
   let fimDoSegmento = 0;
   for (let i = 0; i < segmentos.length; i += 1) {
+    if (i > 0 && !corpoAntes) rastro.depois(i - 1);
     const seg = segmentos[i];
-    const mov = resolverMovedor(seg, estado, ehPowerShell);
-    const base = mov.cwd;
-    const toks = tokensComAspas(seg);
     // O segmento e um trecho contiguo do comando; o mesmo trecho em `semHeredoc` tira o corpo de heredoc.
     const ini = comando.indexOf(seg, fimDoSegmento);
     if (ini >= 0) fimDoSegmento = ini + seg.length;
+    const lido = ini >= 0 ? semHeredoc.slice(ini, ini + seg.length) : seg;
+    const ehCorpo = lido.trim() === ""; // corpo de heredoc que e dado: nao roda nem muda de pasta
+    corpoAntes = ehCorpo;
+    if (!ehCorpo) rastro.antes(i);
+    const mov = resolverMovedor(seg, estado, ehPowerShell);
+    if (!ehCorpo) rastro.move(i);
+    if (rastro.demais()) return alvo("A linha muda de diretorio vezes demais para o gate saber onde o shell esta.");
+    const base = mov.cwd;
+    const toks = tokensComAspas(seg);
+    // `env -C` roda o comando noutra pasta: ali so vale a leitura de `resolverMovedor`.
+    const nu = ehCorpo || ehPowerShell ? seg : rastro.comando(); // sem `then`, `a)`, `f() {`
+    if (!ehCorpo && !SEM_ESCRITA.test(nu) && !rastro.soAtual() && !rastro.ehFuncao() && !mov.soMovedor && mov.cwd === estado.atual) {
+      const onde = pastaPossivelNoPrincipal(nu, () => nu === seg ? toks : tokensComAspas(nu), rastro.pastas(), Boolean(leitura[i]) && !pipelineComEscritor);
+      if (onde) return alvo(`Se um \`cd\` da linha falhar ou nao sair do lugar, isto roda no checkout principal (${onde}): ${seg.trim()}\n` +
+        "Saida: ligue o `cd` ao comando com `&&` e escreva o caminho literal do worktree.");
+    }
     // #580 (D1): vale para o segmento de leitura, o de pipeline com escritor e o de fora de leitura.
-    const expansao = comExpansao(ini >= 0 ? semHeredoc.slice(ini, ini + seg.length) : seg);
+    const expansao = comExpansao(lido);
     if (expansao) return alvo(expansao);
     if (leitura[i] && !pipelineComEscritor) {
       // Leitura: conta o destino de redirecionamento e o que esta entre parenteses ou
@@ -2226,6 +2377,7 @@ function main() {
     if (alvo) { alvos = [{ dir: alvo, incerto: false }]; motivo = `Escrita (${nome}) em ${alvo}`; }
   } else if ((nome === "Bash" || nome === "PowerShell") && typeof entrada.command === "string") {
     const ehPS = nome === "PowerShell";
+    if (ehPS) entrada.command = semComentarioDeBloco(entrada.command);
     if (!ehPS) {
       // D14: corpo de heredoc analisado acima do teto barra antes de qualquer segmentacao.
       const tetoHeredoc = tetoDoAnalisado(entrada.command);
@@ -2251,6 +2403,9 @@ function main() {
     const barrar = escritaLida.find((a) => a.tipo === "barrar");
     if (barrar) barraSemConferir(barrar.motivo);
     const alvosEscrita = escritaLida.filter((a) => a.tipo !== "barrar").map((a) => ({ dir: a.dir, incerto: !!a.incerto }));
+    // A CLI e procurada mesmo com alvo de escrita na linha: `codex exec --yolo > <fora>/log` roda no principal.
+    // Ao lado de alvo que a leitura antiga ja via, so conta a CLI de pasta conhecida.
+    const soCliCerta = escritaLida.some((a) => a.tipo !== "barrar" && !a.novo);
     if (verbo) {
       // `incerto` viaja junto (nao so como alvo extra em cwdInicial) — ver o
       // comentario em `alvosBash`.
@@ -2263,55 +2418,55 @@ function main() {
       if (alvosEscrita.length > 0) {
         alvos = alvosEscrita;
         motivo = `Escrita via Bash (redirecionamento ou ferramenta)`;
-      } else {
-        // Procurar por CLI externa que escreve. H1 (rodada 5): cada CLI
-        // achada tem o cwd do PROPRIO segmento (`cwdPorSegmento`), nao o cwd
-        // FINAL da linha inteira (`resolverCwdEfetivo` antigo) — e o que
-        // fecha `codex exec --yolo && cd <worktree>` rodado no principal: o
-        // `codex` roda no principal, mas o cwd final (depois do `cd`) e o
-        // worktree, e o gate liberava lendo o lugar errado. Mais de uma CLI
-        // na mesma linha, cada uma com o seu proprio cwd — bloqueia na
-        // PRIMEIRA que estiver fora de worktree (bloqueia() sai o processo).
-        // #789 (D8): a busca da CLI e o mapa de cwd leem o MESMO texto, com o corpo de
-        // heredoc que e dado mascarado (#737). O casamento e por indice de segmento,
-        // entao nao ha reserva crua: um indice de um texto nao vale no outro.
-        const textoDoMapa = ehPS ? entrada.command : mascaraHeredocsBash(entrada.command);
-        const achadas = procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome);
-        if (achadas.length) {
-          const porSegmento = cwdPorSegmento(textoDoMapa, cwd, ehPS);
-          for (const achado of achadas) {
-            const doSegmento = porSegmento[achado.indiceSegmento] || { cwd, incerto: true };
-            const incerto = achado.incerto || doSegmento.incerto;
-            if (incerto) {
-              // `cd` que nao resolve (variavel, subshell, `cd -`), `popd`
-              // sem `pushd`, ou conteudo dinamico de `eval`/`bash -c` podem
-              // levar a QUALQUER diretorio ou rodar QUALQUER CLI, inclusive
-              // no principal: bloqueia direto, sem passar pela classificacao
-              // de worktree que dependeria do proprio cwd que nao da pra
-              // confiar.
-              if (!ehScratchpad(cwd)) {
-                const estadoAqui = estadoDoRepo(cwd);
-                if (estadoAqui) {
-                  bloqueia(
-                    achado.incerto
-                      ? `Comando dinamico (eval/bash -c) com conteudo nao resolvivel — pode rodar CLI que escreve`
-                      : `CLI que escreve (${achado.nome}) com cd nao resolvido — destino desconhecido`,
-                    estadoAqui.toplevel,
-                    `${ev.agent_type || "?"} (${ev.agent_id})`,
-                    // #583 (D4): com o cwd num worktree, a mensagem diz o worktree, nao "diretorio principal".
-                    null, estadoAqui.ehWorktree
-                  );
-                }
-              }
-            } else if (!ehScratchpad(doSegmento.cwd)) {
-              const estado = estadoDoRepo(dirDe(doSegmento.cwd));
-              if (estado && !estado.ehWorktree) {
+      }
+      // Procurar por CLI externa que escreve. H1 (rodada 5): cada CLI
+      // achada tem o cwd do PROPRIO segmento (`cwdPorSegmento`), nao o cwd
+      // FINAL da linha inteira (`resolverCwdEfetivo` antigo) — e o que
+      // fecha `codex exec --yolo && cd <worktree>` rodado no principal: o
+      // `codex` roda no principal, mas o cwd final (depois do `cd`) e o
+      // worktree, e o gate liberava lendo o lugar errado. Mais de uma CLI
+      // na mesma linha, cada uma com o seu proprio cwd — bloqueia na
+      // PRIMEIRA que estiver fora de worktree (bloqueia() sai o processo).
+      // #789 (D8): a busca da CLI e o mapa de cwd leem o MESMO texto, com o corpo de
+      // heredoc que e dado mascarado (#737). O casamento e por indice de segmento,
+      // entao nao ha reserva crua: um indice de um texto nao vale no outro.
+      const textoDoMapa = ehPS ? entrada.command : mascaraHeredocsBash(entrada.command);
+      const achadas = procuraCLI(textoDoMapa, CLIS_QUE_ESCREVEM, nome);
+      if (achadas.length) {
+        const porSegmento = cwdPorSegmento(textoDoMapa, cwd, ehPS);
+        for (const achado of achadas) {
+          const doSegmento = porSegmento[achado.indiceSegmento] || { cwd, incerto: true };
+          const incerto = achado.incerto || doSegmento.incerto;
+          if (incerto && soCliCerta) continue;
+          if (incerto) {
+            // `cd` que nao resolve (variavel, subshell, `cd -`), `popd`
+            // sem `pushd`, ou conteudo dinamico de `eval`/`bash -c` podem
+            // levar a QUALQUER diretorio ou rodar QUALQUER CLI, inclusive
+            // no principal: bloqueia direto, sem passar pela classificacao
+            // de worktree que dependeria do proprio cwd que nao da pra
+            // confiar.
+            if (!ehScratchpad(cwd)) {
+              const estadoAqui = estadoDoRepo(cwd);
+              if (estadoAqui) {
                 bloqueia(
-                  `CLI que escreve (${achado.nome})`,
-                  estado.toplevel,
-                  `${ev.agent_type || "?"} (${ev.agent_id})`
+                  achado.incerto
+                    ? `Comando dinamico (eval/bash -c) com conteudo nao resolvivel — pode rodar CLI que escreve`
+                    : `CLI que escreve (${achado.nome}) com cd nao resolvido — destino desconhecido`,
+                  estadoAqui.toplevel,
+                  `${ev.agent_type || "?"} (${ev.agent_id})`,
+                  // #583 (D4): com o cwd num worktree, a mensagem diz o worktree, nao "diretorio principal".
+                  null, estadoAqui.ehWorktree
                 );
               }
+            }
+          } else if (!ehScratchpad(doSegmento.cwd)) {
+            const estado = estadoDoRepo(dirDe(doSegmento.cwd));
+            if (estado && !estado.ehWorktree) {
+              bloqueia(
+                `CLI que escreve (${achado.nome})`,
+                estado.toplevel,
+                `${ev.agent_type || "?"} (${ev.agent_id})`
+              );
             }
           }
         }
