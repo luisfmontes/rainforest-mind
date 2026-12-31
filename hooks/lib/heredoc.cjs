@@ -898,7 +898,11 @@ function mascaraSoGit(trecho, chavesIntactas, restoDoComando) {
     // comando no `}` e o "-A" que vinha depois se perdia. A troca esconde o "-A" colado nela (`-A{x}`) e junta os
     // blocos de `if (1) {git status} else {git add -A}`: o staging le tambem com `chavesIntactas` (#846 D6).
     const semChaves = (t) => chavesIntactas ? t : t.replace(/\{[^{}]*\}/g, (g) => "_" + g.slice(1, -1) + "_");
-    const visivel = semChaves(m[0]);
+    // #860: a contrabarra da aspa que fecha (`system("bash -c \\"git add -A\\"")`) nao e do argumento.
+    const fechaEscapada = /["'`]/.test(trecho[m.index + m[0].length] || "");
+    let fim = m[0].length;
+    if (fechaEscapada) while (fim > 0 && m[0][fim - 1] === "\\") fim -= 1;
+    const visivel = semChaves(m[0].slice(0, fim) + " ".repeat(m[0].length - fim));
     for (let k = 0; k < visivel.length; k++) chars[m.index + k] = visivel[k];
     while (volta && strings.lastIndex <= m.index) volta = strings.exec(trecho);
     const aspa = volta && volta.index < m.index ? volta[1] || volta[2] : "";

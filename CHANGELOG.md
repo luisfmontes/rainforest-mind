@@ -10,6 +10,18 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.9 — 2026-12-30
+
+Os gates leem a pasta do `git -C` pelos argumentos do git.
+
+- **`-C` relativo parte do `cd` da linha.** `cd <worktree> && git -C . add -A` passa, e `cd sub && git -C .. add -A` no checkout principal é barrado. Vários `-C` seguidos se compõem, como no git.
+- **`-C` com variável não contamina o resto da linha.** Em `git -C "$X" add -A; git add -A`, o segundo comando volta a ser barrado.
+- **`git commit -C <ref>` deixa de ser lido como pasta.** O mesmo vale para `-C` dentro do texto de `-m` e para nome de arquivo com `-C` no meio.
+- **`bash -c "git add -A"` com aspas escapadas dentro de script é barrado.**
+- **`git --work-tree` seguido de muitos espaços não trava o gate.**
+- **Muitas pastas na mesma linha não escondem mais a do checkout principal.** O gate descarta pelo disco a pasta que não existe, a de fora de repositório e o worktree, e só pergunta ao git nas outras. Antes ele parava de conferir depois de dez pastas.
+- **`-C` com variável e `..` é conferido das duas formas.** Em `git -C "$X/.." add -A`, o gate olha a pasta escrita e a pasta sem a variável, e barra se uma delas for o checkout principal.
+
 ## 2.49.8 — 2026-12-30
 
 O gate de worktree acha mais escrita do subagente no checkout principal.

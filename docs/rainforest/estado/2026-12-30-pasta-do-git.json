@@ -1,0 +1,34 @@
+{
+  "slug": "2026-12-30-pasta-do-git",
+  "titulo": "fluxo/pasta-do-git",
+  "criado_em": "2026-12-30",
+  "leve": {
+    "motivo": "issue 860: gates leem a pasta do git -C pelos argumentos",
+    "data": "2026-12-30"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "af47f7f95011d861d",
+        "veredito": "reprovado",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-af47f7f95011d861d.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "aa2d9aea723ed9efb",
+        "veredito": "reprovado",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-aa2d9aea723ed9efb.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a3913c8a3de9af1ce",
+        "veredito": "ok",
+        "em": "2026-12-30",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-a3913c8a3de9af1ce.jsonl"
+      }
+    ]
+  }
+}

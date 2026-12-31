@@ -64,7 +64,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitDeHook } = require(path.join(__dirname, "lib", "resolver-executavel.cjs"));
 const { caminhoReal, acharGitAcima } = require(path.join(__dirname, "lib", "caminho-real.cjs"));
-const { cwdPorSegmento, resolverMovedor, rastreadorDePastas, isoladorDeTrechos, toplevelConfinado, extrairUltimoDirGit, segmentosComAspas, semRedirecionamentos, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
+const { cwdPorSegmento, resolverMovedor, rastreadorDePastas, isoladorDeTrechos, toplevelConfinado, dirDoGit, segmentosComAspas, semRedirecionamentos, SEPARADORES, normalizarMsys } = require(path.join(__dirname, "lib", "cwd-efetivo.cjs"));
 const CLIS_QUE_ESCREVEM = require(path.join(__dirname, "lib", "clis-que-escrevem.cjs"));
 // #530 (D4, D6): a palavra de comando como o bash a le, e o corpo de cada
 // substituicao de comando (crase e `$(...)`), para o gate conferir o que roda la dentro.
@@ -617,14 +617,14 @@ function alvosBash(comando, cwdInicial, casa = (seg, _cwd, ferr) => {
     const s = subs.find((x) => VERBOS_QUE_MEXEM.has(x.verbo) || VERBOS_QUE_MOVEM.has(x.verbo)) || subs[0];
     const verbo = s ? s.verbo : "?";
 
-    // O ÚLTIMO `-C`/`--work-tree` do segmento vence — o git usa o ultimo
-    // quando ha varios (`git -C /a -C /b commit` roda em `/b`). O regex
+    // Os `-C`/`--work-tree` do segmento se compoem — cada um parte do anterior
+    // (`git -C /a -C /b commit` roda em `/b`; #860). O regex
     // antigo so achava a PRIMEIRA ocorrencia (`.match` unico e lazy), entao
     // `git -C <worktree> -C <principal> commit` classificava o alvo como
     // worktree e liberava, com o commit caindo no principal de verdade.
     // #530 (D4): sobre a palavra normalizada. No cru, `{git,-C,X,commit}` casaria
     // o `-C` e capturaria `X,commit,-m,x}` como diretorio.
-    const p = extrairUltimoDirGit(textoLido(seg, ferramenta).seg);
+    const p = dirDoGit(textoLido(seg, ferramenta).seg);
     if (p) {
       // `-C` com variavel: nao da para resolver — cai no conservador.
       if (/[$`]/.test(p)) { alvos.push({ dir: cwdInicial, verbo, incerto: true }); continue; }

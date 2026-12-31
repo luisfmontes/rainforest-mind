@@ -1075,6 +1075,27 @@ console.log("== -C no meio de um nome nao e a opcao do git ==");
     for (const p of ["${X}", "${X:-}", "$()", "$(true)", "$1", "$a[0]", "${env:X}", "(1).x", "@{}.x"]) eq(extrairUltimoDirGit(`git ${p}-C /d status`), "/d", `leitura crua, antes do -C: ${p}`);
     eq(dir(`git --work-tree='${testD}' status`), testD, "--work-tree");
   });
+  test("#860: só os argumentos globais do git dizem a pasta, e os -C se compõem", () => {
+    eq(dir("git commit -C HEAD~1"), testA, "commit -C reusa mensagem");
+    eq(dir(`git commit -m "x -C ${testD} y"`), testA, "-C dentro da mensagem");
+    eq(dir('git commit -F ".x-Cab/m.txt"'), testA, "-C no nome do arquivo, com aspa");
+    eq(dir(`git '-C' '${testD}' status`), testD, "-C entre aspas");
+    eq(dir(`git -c a.b=c --no-pager -C '${testD}' status`), testD, "outras opções globais antes");
+    eq(dir(`git -C '${path.dirname(testD)}' -C '${path.basename(testD)}' status`), testD, "-C relativo parte do anterior");
+    eq(dir(`git -C "$X" -C '${testD}' status`), testD, "absoluto depois da variável");
+    eq(dir(`git -c x=${String.fromCharCode(92)}"a -C ${testD} add -A`), testD, "aspa escapada antes do -C");
+    eq(dir(`git commit -m "x -C ${testD} ${String.fromCharCode(92)}"y"`), testA, "-C e aspa escapada dentro da mensagem");
+  });
+  test("#860: -C com variável só deixa incerto o próprio segmento", () => {
+    const r = cwdPorSegmento('git -C "$X" status; git status; cd "$Y"; git status', testA);
+    eq(JSON.stringify(r.map((e) => e.incerto)), "[true,false,true,true]");
+    eq(r[1].cwd, testA);
+  });
+  test("#860: --work-tree seguido de 100 mil espaços não trava", () => {
+    const t = Date.now();
+    extrairUltimoDirGit("git --work-tree" + " ".repeat(100000));
+    if (Date.now() - t > 1000) throw new Error((Date.now() - t) + " ms");
+  });
 }
 
 console.log();

@@ -189,7 +189,69 @@ try {
   caso('846-ctl45 -C relativo em script depois do cd para o worktree passa', 0, [`cd ${wt} && python - <<'PY'`, 'import subprocess', "subprocess.run(['git','add','-A'])", "subprocess.run(['git','-C','.','commit','-am','x'])", 'PY'], repo, dados);
   caso('846-a42 -C relativo do principal depois do worktree isolado barra', 2, [`git -C ${wt} add -A; git -C sub add -A`], repo, dados);
   caso('846-a43 -C do principal em grupo depois do worktree isolado barra', 2, [`cd ${wt} && git add -A; (git -C ${principal} add -A)`], repo, dados);
-  caso('846-a44 primeiro alvo com -C relativo é julgado na pasta da sessão, como na 2.45.3', 2, [`cd ${wt} && git -C . add -A`], repo, dados);
+  caso("860-ctl1 -C relativo depois do cd para o worktree passa", 0, [`cd ${wt} && git -C . add -A`], repo, dados);
+  caso("860-ctl2 -C absoluto e outro relativo no worktree passa", 0, [`cd ${principal} && git -C ${wt} -C . add -A`], repo, dados);
+  caso("860-ctl3 -C relativo em bash -c no worktree passa", 0, [`cd ${wt} && bash -c "git -C . add -A"`], repo, dados);
+  caso("860-a1 -C .. da subpasta do principal barra", 2, [`cd sub && git -C .. add -A`], repo, dados);
+  caso("860-a2 -C seguidos partem um do outro depois do worktree", 2, [`git -C ${wt} add -A; git -C ${principal} -C . add -A`], repo, dados);
+  caso("860-a3 cd para o worktree e -C seguidos para o principal barra", 2, [`cd ${wt} && git -C ${principal} -C . add -A`], repo, dados);
+  caso("860-a4 cd para o principal dentro de bash -c barra", 2, [`cd ${wt} && bash -c "cd ${principal} && git -C . add -A"`], repo, dados);
+  caso("860-a5 cd para o principal dentro de bash -c, sem -C, barra", 2, [`cd ${wt} && bash -c "cd ${principal} && git add -A"`], repo, dados);
+  caso("860-a14 segundo git de bash -c roda no principal e barra", 2, [`bash -c "cd ${wt} && git -C . add -A; cd ${principal}; git add -A"`], repo, dados);
+  caso("860-a15 segundo git de bash -c, com a sessão no worktree, barra", 2, [`cd ${wt} && bash -c "git add -A; cd ${principal}; git add -A"`], repo, dados);
+  caso("860-ctl4 dois git de bash -c no worktree passam", 0, [`bash -c "cd ${wt} && git -C . add -A; git -C . commit -am x"`], repo, dados);
+  caso("860-a6 -C com variável não deixa incerto o comando seguinte", 2, [`git -C "$X" add -A; git add -A`], repo, dados);
+  caso("860-a7 cd para pasta que não existe e -C relativo barra", 2, [`cd /nao/existe; git -C . add -A`], repo, dados);
+  caso("860-a8 -C seguidos que voltam ao principal barra", 2, [`git -C sub -C .. add -A`], repo, dados);
+  caso("860-a9 -C vazio é o próprio principal", 2, [`git -C "" add -A`], repo, dados);
+  caso("860-a10 commit -C reusa a mensagem, não é pasta", 2, [`git commit -C HEAD -a`], repo, dados);
+  caso("860-a11 -C dentro da mensagem não é pasta", 2, [`git commit -am "x -C ${wt} y"`], repo, dados);
+  if (process.platform === 'win32') caso("860-a12 -C em /c/ do Git Bash barra", 2, [`git -C ${principal.replace(/^([A-Za-z]):/, (_, d) => '/' + d.toLowerCase())} add -A`], repo, dados);
+  caso("860-a13 bash -c com aspa escapada em script barra", 2, py('import os', 'os.system("bash -c \\"git add -A\\"")'), repo, dados);
+  caso("860-b1 --work-tree e --git-dir do principal, com a sessão no worktree, barram", 2, [`cd ${wt} && git --git-dir=${principal}/.git --work-tree=${principal} add -A`], repo, dados);
+  caso("860-b2 --work-tree do principal separado por espaço barra", 2, [`cd ${wt} && git --work-tree ${principal} add -A`], repo, dados);
+  caso("860-b3 --work-tree do principal dentro de bash -c barra", 2, [`cd ${wt} && bash -c "git --git-dir=${principal}/.git --work-tree=${principal} add -A"`], repo, dados);
+  caso("860-b4 -C com variável seguido de -C relativo barra", 2, [`X=${principal}; git -C "$X" -C . add -A`], repo, dados);
+  caso("860-b10 cd para o worktree e -C com variável seguido de -C relativo barra", 2, [`X=${principal}; cd ${wt} && git -C "$X" -C . add -A`], repo, dados);
+  caso("860-b11 git do principal num segundo bash -c, depois de dez alvos no primeiro, barra", 2, [`bash -c "${Array.from({ length: 10 }, (_, i) => `git -C /n${i} add -A`).join("; ")}"; bash -c "git -C ${principal} add -A"`], wt, dados);
+  const pastas = Array.from({ length: 12 }, (_, i) => { const d = path.join(tmp, "p" + i); fs.mkdirSync(d); return d.split(path.sep).join("/"); });
+  caso("860-b12 git do principal depois de doze bash -c com cd barra", 2, [pastas.map((d) => `bash -c "cd ${d} && git add -A"`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
+  caso("860-b13 git do principal depois de doze --work-tree barra", 2, [pastas.map((d) => `git --work-tree=${d} add -A`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
+  caso("860-b14 cd para o principal num bash -c, depois de doze git em outro, barra", 2, [`bash -c "${Array.from({ length: 12 }, (_, i) => `git -C /n${i} add -A`).join("; ")}"; bash -c "cd ${principal} && git add -A"`], wt, dados);
+  caso("860-b15 --work-tree do principal depois de doze git num bash -c barra", 2, [`bash -c "${Array.from({ length: 12 }, (_, i) => `git -C /n${i} add -A`).join("; ")}"; git --work-tree=${principal} add -A`], wt, dados);
+  caso("860-b16 cd para o principal num bash -c, depois de doze cd noutro, barra", 2, [`bash -c "git add -A; ${pastas.map((d) => `cd ${d} && git add -A`).join("; ")}"; bash -c "cd ${principal} && git add -A"`], wt, dados);
+  caso("860-b17 segundo git de um bash -c no principal, depois de doze --work-tree, barra", 2, [pastas.map((d) => `git --work-tree=${d} add -A`).join("; ") + `; bash -c "git add -A; cd ${principal} && git add -A"`], wt, dados);
+  caso("860-ctl8 doze pastas fora de repo e git no worktree passa", 0, [pastas.map((d) => `git -C ${d} add -A`).join("; ") + `; git -C ${wt} add -A`], wt, dados);
+  if (process.platform === "win32") for (const fim of [".", " ", "..."]) caso(`860-b18 -C do principal com "${fim}" no fim do nome barra`, 2, [`git -C "${principal}${fim}" add -A`], wt, dados);
+  if (process.platform === "win32") {
+    caso("860-b19 -C do principal com ::$INDEX_ALLOCATION barra", 2, [`git -C '${principal}::$INDEX_ALLOCATION' add -A`], wt, dados);
+    caso("860-b20 -C do principal depois de doze pastas inexistentes com ponto no fim barra", 2, [Array.from({ length: 12 }, (_, i) => `git -C C:/n${i}. add -A`).join("; ") + `; git -C ${principal} add -A`], wt, dados);
+  }
+  const comCifrao = path.join(principal, "p$x").split(path.sep).join("/");
+  fs.mkdirSync(comCifrao);
+  caso("860-b21 -C entre aspas simples em pasta com cifrão no nome barra", 2, [`git -C '${comCifrao}' add -A`], wt, dados);
+  const wtDentro = path.join(principal, ".claude", "worktrees", "dentro").split(path.sep).join("/");
+  git(repo, "worktree", "add", "-q", "--detach", wtDentro);
+  for (const [n, volta] of [["b22", ".."], ["b23", "../"], ["b24", "./.."]]) {
+    caso(`860-${n} -C com variável e depois -C ${volta} num worktree dentro do principal barra`, 2, [`X=${principal}/sub; git -C "$X" -C ${volta} add -A`], wtDentro, dados);
+  }
+  caso("860-ctl9 -C com variável e .. que fica no próprio worktree passa", 0, [`D=a; git -C "$D/.." add -A`], wtDentro, dados);
+  caso("860-ctl10 -C com variável e .. num worktree de fora passa", 0, [`D=a/b; git -C "$D/../.." add -A`], wt, dados);
+  caso("860-b25 -C em pasta com cifrão no nome e .. no fim barra", 2, [`git -C '${comCifrao}/..' add -A`], wt, dados);
+  caso("860-b26 -C com .. antes da pasta com cifrão no nome barra", 2, [`git -C '${principal}/sub/../p$x' add -A`], wt, dados);
+  caso("860-b27 -C relativo em pasta com cifrão no nome e .. barra", 2, [`git -C 'p$x' -C .. add -A`], repo, dados);
+  caso("860-b28 -C com variável e .. no mesmo argumento, do principal, barra", 2, [`X=${principal}/sub; git -C "$X/.." add -A`], repo, dados);
+  caso("860-b29 cd para o principal e -C em pasta com cifrão e .. barra", 2, [`cd ${principal} && git -C 'p$x/..' add -A`], repo, dados);
+  git(repo, "worktree", "remove", "--force", wtDentro);
+  fs.rmdirSync(comCifrao);
+  caso("860-b5 eval depois de -C relativo e cd para o principal barra", 2, [`cd ${wt} && git -C . status && cd ${principal} && eval "$X"`], repo, dados);
+  caso("860-b8 source dentro de bash -c depois do cd para o principal barra", 2, [`cd ${wt} && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
+  caso("860-b9 source depois de -C relativo e de cd dentro de bash -c barra", 2, [`cd ${wt} && git -C . status && bash -c "cd ${principal} && source ./x.sh"`], repo, dados);
+  caso("860-ctl7 source dentro de bash -c no worktree passa", 0, [`cd ${principal} && git -C ${wt} status && cd ${wt} && bash -c "source ./x.sh"`], repo, dados);
+  caso("860-b6 dez git dentro de bash -c não escondem o do principal", 2, [`bash -c "${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `git -C /n${n} add -A`).join("; ")}"; git -C ${principal} add -A`], wt, dados);
+  caso("860-b7 cd para um arquivo e -C relativo barra", 2, [`cd ${wt}/.git; git -C . add -A`], repo, dados);
+  caso("860-ctl5 --work-tree do próprio worktree passa", 0, [`cd ${wt} && git --work-tree=${wt} add -A`], repo, dados);
+  caso("860-ctl6 eval depois de -C relativo no worktree passa", 0, [`cd ${wt} && git -C . status && eval "$X"`], repo, dados);
   caso("855-a1 chave no meio do add barra", 2, ["git add {x} -A"], repo, dados);
   caso("855-a2 chave solta colada no argumento barra", 2, ["git add x} -A"], repo, dados);
   caso("855-a3 chave no argumento dentro de bash -c barra", 2, ["bash -c \"git add {x} -A\""], repo, dados);
@@ -239,6 +301,10 @@ try {
   if (razaoLonga < 24) { ok++; console.log('ok   855-d2 custo de uma citacao longa cresce em linha reta'); }
   else { falha++; console.log(`FALHA 855-d2 custo de uma citacao longa: 8x mais texto levou ${razaoLonga.toFixed(0)}x mais tempo`); }
   custo('846-d5 custo de comentarios abertos na mesma linha cresce em linha reta', "'git' /* ", 2000);
+  const barras = (n) => 'os.system("git add ' + '\\'.repeat(n) + 'x\\"")';
+  const razaoBarras = tempoDe(barras(8 * 12000), 1) / Math.max(tempoDe(barras(12000), 1), 1);
+  if (razaoBarras < 24) { ok++; console.log('ok   860-d1 custo de muitas contrabarras cresce em linha reta'); }
+  else { falha++; console.log(`FALHA 860-d1 custo de muitas contrabarras: 8x mais texto levou ${razaoBarras.toFixed(0)}x mais tempo`); }
 } finally {
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* melhor esforco */ }
 }

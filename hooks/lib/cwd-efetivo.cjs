@@ -715,7 +715,7 @@ function extrairUltimoDirGit(seg) {
   // tipográfica do PowerShell, escape, `${X}-C`, `$(x)-C`, `<##>-C`). Nome de variável
   // também conta (`git $X-C dir`), e membro de literal no PowerShell (`git ''.x-C dir`).
   // O `(?=` vem antes para o `(?<=` só andar para trás onde há `-C`, não a cada letra.
-  const regex = /(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+)|(?<=["'\u2018-\u201E)}]\.[\w.]+))(?:-C|--work-tree(?:=|\s+))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
+  const regex = /(?=-C|--work-tree)(?:(?<![\w./\-\u00C0-\u024F])|(?<=\$[^\s/\\$-]+)|(?<=["'\u2018-\u201E)}]\.[\w.]+))(?:-C|--work-tree(?:=|(?=\s)))\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g;
   let ultima = null;
   let match;
 
@@ -724,6 +724,43 @@ function extrairUltimoDirGit(seg) {
   }
 
   return ultima;
+}
+
+// Argumentos globais do git que levam o valor no token seguinte.
+const GLOBAL_COM_VALOR = new Set(["-c", "--git-dir", "--namespace", "--exec-path", "--super-prefix", "--config-env", "--attr-source"]);
+
+/** `b` a partir de `a`, como os `-C` seguidos do git: cada um parte do anterior. */
+function juntaDir(a, b) {
+  const dir = normalizarMsys(b);
+  if (a === null || path.isAbsolute(dir) || /[$`]/.test(dir)) return dir;
+  return /[$`]/.test(a) ? a : path.join(a, dir);
+}
+
+/**
+ * #860: a pasta em que o git deste segmento roda, pelos argumentos globais dele (os de antes do
+ * subcomando), com os `-C` compostos. `git commit -C HEAD` reusa uma mensagem e `-m "x -C y"` é
+ * texto: nenhum dos dois é pasta. null = a pasta do shell. Argumento que o shell ainda troca antes de
+ * o git ler (`$X-C`, `''.x-C`) não se lê assim, e a procura por `-C` no texto responde. Com aspa ou
+ * espaço escapado antes do subcomando também: os argumentos saem cortados em outro lugar.
+ */
+function dirDoGit(seg) {
+  const escape = seg.search(/\\["'\s]/);
+  const toks = tokensComAspas(escape < 0 ? seg : seg.slice(0, escape));
+  const pos = posicaoDeComando(toks);
+  if (pos === null || !ehComando(toks[pos], "git", true)) return extrairUltimoDirGit(seg);
+  let dir = null;
+  for (let i = pos + 1; i < toks.length; i += 1) {
+    const v = toks[i].v;
+    if (/^[a-z][\w-]*$/i.test(v)) return escape >= 0 && i === toks.length - 1 ? extrairUltimoDirGit(seg) : dir;
+    if (!/^-[\w-]*(?:=|$)/.test(v)) return extrairUltimoDirGit(seg);
+    if (v === "-C" || v === "--work-tree") {
+      i += 1;
+      if (toks[i] && toks[i].v) dir = juntaDir(dir, toks[i].v);
+    } else if (v.startsWith("--work-tree=")) {
+      if (v.length > 12) dir = juntaDir(dir, v.slice(12));
+    } else if (GLOBAL_COM_VALOR.has(v)) i += 1;
+  }
+  return escape < 0 ? dir : extrairUltimoDirGit(seg);
 }
 
 /**
@@ -1308,7 +1345,7 @@ function cwdDeUmSegmento(seg, estado, ehPowerShell) {
 
   // `git -C <dir>` — o argumento de `-C` vence o cwd do shell (o de `env -C`
   // incluso, se houver: `mov.cwd` já é o alvo do `env -C` deste segmento).
-  // Usa o ÚLTIMO se houver múltiplos. `comandoEhGit` (K2): só lê o `-C`
+  // Vários se compõem (`dirDoGit`). `comandoEhGit` (K2): só lê o `-C`
   // quando o COMANDO do segmento é `git` de verdade, nunca por substring.
   // #530 (D4): `{git,-C,X,commit}` expande para `git -C X commit`; o git e o
   // -C saem da palavra normalizada. Um git de caminho Windows sem aspas
@@ -1316,12 +1353,12 @@ function cwdDeUmSegmento(seg, estado, ehPowerShell) {
   // o git deixa de ser reconhecido e o `-C` se perde (rodada 3, achado 3).
   const segGit = comandoEhGit(seg) ? seg : normalizarComando(seg).seg;
   if (comandoEhGit(segGit)) {
-    const p = extrairUltimoDirGit(segGit);
+    const p = dirDoGit(segGit);
     if (p) {
-      // `-C` com variável: não dá para resolver — fica INCERTO.
+      // `-C` com variável: não dá para resolver — ESTE segmento fica INCERTO. Os seguintes não: o
+      // `-C` não move o shell (#860, `git -C "$X" add a; git add b`).
       if (/[$`]/.test(p)) {
-        estado.incerto = true;
-        return { seg, cwd: estado.atual, incerto: estado.incerto, estouro: estado.estouro };
+        return { seg, cwd: estado.atual, cwdDoShell: mov.cwd, incerto: true, incertoDoShell: estado.incerto, estouro: estado.estouro };
       }
       // O caminho de `-C` é o cwd efetivo DESTE segmento — NÃO persiste
       // em `estado.atual` para os segmentos seguintes (K2, item b):
@@ -1684,6 +1721,7 @@ module.exports = {
   comLeituraAntiga,
   dialetoDoWrapper,
   extrairUltimoDirGit,
+  dirDoGit,
   contemSubshellOuGrupo,
   CD,
   PUSHD,
