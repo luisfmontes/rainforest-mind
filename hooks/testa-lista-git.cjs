@@ -235,7 +235,13 @@ try {
   for (const [n, volta] of [["b22", ".."], ["b23", "../"], ["b24", "./.."]]) {
     caso(`860-${n} -C com variável e depois -C ${volta} num worktree dentro do principal barra`, 2, [`X=${principal}/sub; git -C "$X" -C ${volta} add -A`], wtDentro, dados);
   }
-  caso("860-ctl9 -C com variável que volta para o próprio worktree passa", 0, [`D=${wtDentro}/a/b; git -C "$D/../.." add -A`], wtDentro, dados);
+  caso("860-ctl9 -C com variável e .. que fica no próprio worktree passa", 0, [`D=a; git -C "$D/.." add -A`], wtDentro, dados);
+  caso("860-ctl10 -C com variável e .. num worktree de fora passa", 0, [`D=a/b; git -C "$D/../.." add -A`], wt, dados);
+  caso("860-b25 -C em pasta com cifrão no nome e .. no fim barra", 2, [`git -C '${comCifrao}/..' add -A`], wt, dados);
+  caso("860-b26 -C com .. antes da pasta com cifrão no nome barra", 2, [`git -C '${principal}/sub/../p$x' add -A`], wt, dados);
+  caso("860-b27 -C relativo em pasta com cifrão no nome e .. barra", 2, [`git -C 'p$x' -C .. add -A`], repo, dados);
+  caso("860-b28 -C com variável e .. no mesmo argumento, do principal, barra", 2, [`X=${principal}/sub; git -C "$X/.." add -A`], repo, dados);
+  caso("860-b29 cd para o principal e -C em pasta com cifrão e .. barra", 2, [`cd ${principal} && git -C 'p$x/..' add -A`], repo, dados);
   git(repo, "worktree", "remove", "--force", wtDentro);
   fs.rmdirSync(comCifrao);
   caso("860-b5 eval depois de -C relativo e cd para o principal barra", 2, [`cd ${wt} && git -C . status && cd ${principal} && eval "$X"`], repo, dados);

@@ -561,13 +561,19 @@ function main() {
   const raizes = new Map();
   function ondeBarra(texto, idx, { dirs = [], dentro = [] }, pulou) {
     // So conta do ultimo `-C` absoluto em diante; dali, variavel nao se resolve e nao ha o que consultar.
-    let uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
+    const uteis = dirs.slice(Math.max(0, dirs.findLastIndex((d) => path.isAbsolute(d))));
+    const comVariavel = uteis.findLastIndex((d) => /[$`]/.test(d));
+    if (comVariavel < 0) return raizDosC(texto, idx, uteis, comVariavel, dentro, pulou);
+    // Com `..`, `-C 'p$x/..'` (nome) e `-C "$X/.."` (variavel) dao a mesma pasta: valem as duas leituras.
+    const temVolta = uteis.some((d) => /(^|[\\/:])\.\.[. ]*([\\/]|$)/.test(d));
     // `-C 'repo$1'` entre aspas simples: se a pasta existe com esse nome, o `$` e texto.
-    // Com `..` nao da para saber: em `-C "$X" -C ..` ele apaga o `$X`, e a pasta que sobra existe sempre.
-    const temVolta = uteis.some((d) => /(^|[\\/])\.\.[. ]*([\\/]|$)/.test(d));
-    const ehTexto = uteis.length > 0 && !temVolta && existePasta(path.resolve(cwdDoEvento, ...uteis));
-    const comVariavel = ehTexto ? -1 : uteis.findLastIndex((d) => /[$`]/.test(d));
-    if (comVariavel >= 0) uteis = uteis.slice(comVariavel + 1);
+    if (temVolta || existePasta(path.resolve(cwdDoEvento, ...uteis))) {
+      const raiz = raizDosC(texto, idx, uteis, -1, dentro, pulou);
+      if (raiz || !temVolta) return raiz;
+    }
+    return raizDosC(texto, idx, uteis.slice(comVariavel + 1), comVariavel, dentro, pulou);
+  }
+  function raizDosC(texto, idx, uteis, comVariavel, dentro, pulou) {
     // `-C "$X" -C .`: o que vem depois da variavel se le da pasta do shell e da sessao, as que se conhecem.
     if (comVariavel >= 0 && uteis.length === 0) return null;
     if (uteis.length > 0 && path.isAbsolute(uteis[0])) return raizDe(path.resolve(...uteis));
