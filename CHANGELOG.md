@@ -10,6 +10,15 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.10 — 2026-12-31
+
+O gate de git vê a flag proibida depois de um redirecionamento.
+
+- **`git commit -m x 2>&1 --no-verify` é barrado.** O bash tira o redirecionamento e entrega a flag ao git. O mesmo vale para `&>log`, `>& log`, `>|log`, `<&0`, `{fd}>&1` e destino vindo de `$(...)`.
+- **`bash <<< 'git commit --no-verify'` é barrado.** O texto do `<<<` é o script que o shell roda.
+- **`git commit -m x 2>&1 | tail -3`, comentário com a flag e `echo git commit 2>&1 --no-verify` continuam passando.**
+- **`bash -c` aninhado com 200 KB sai em menos de 1 segundo.** Antes levava perto de 10.
+
 ## 2.49.9 — 2026-12-30
 
 Os gates leem a pasta do `git -C` pelos argumentos do git.
