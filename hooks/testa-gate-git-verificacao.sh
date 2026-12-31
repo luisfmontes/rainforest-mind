@@ -278,6 +278,118 @@ git commit --no-verify -m x
 EOF')"
 
 echo
+echo "== #887: a flag depois do redirecionamento chega ao git =="
+gate '(#887) 2>&1 antes da flag'                      2 "$(b 'git commit -m x 2>&1 --no-verify')"
+gate '(#887) &> colado antes da flag'                 2 "$(b 'git commit -m x &>log --no-verify')"
+gate '(#887) >& com espaco antes da flag'             2 "$(b 'git commit -m x >& log --no-verify')"
+gate '(#887) >| antes da flag'                        2 "$(b 'git commit -m x >|log --no-verify')"
+gate '(#887) destino por substituicao antes do subcomando' 2 "$(b 'git -p > $(echo log) commit -n -m x')"
+gate '(#887) destino por substituicao antes do -c'    2 "$(b 'bash -l > $(echo log) -c "git commit --no-verify"')"
+gate '(#887) <<< para o bash'                         2 "$(b "bash <<< 'git commit --no-verify'")"
+gate '(#887) pipe depois de 2>&1 passa'               0 "$(b 'git commit -m x 2>&1 | tail -3')"
+gate '(#887) git log para arquivo passa'              0 "$(b 'git log > saida.txt 2>&1')"
+gate '(#887) flag no comando depois do ; passa'       0 "$(b 'git commit -m x &> log; echo --no-verify')"
+gate '(#887) flag no comando depois do & passa'       0 "$(b 'git commit -m x & echo --no-verify')"
+gate '(#887) flag no comando depois do | passa'       0 "$(b 'git commit -m x | grep --no-verify')"
+gate '(#887) redirecionamento e flag na mensagem passam' 0 "$(b 'git commit -m "a 2>&1 --no-verify"')"
+gate '(#887) -n do ls passa'                          0 "$(b 'git commit -m x 2>&1; ls -n')"
+gate '(#887) -n do git log passa'                     0 "$(b 'git log 2>&1 -n 3')"
+gate '(#887) push com 2>&1 passa'                     0 "$(b 'git push 2>&1 && echo ok')"
+gate '(#887) 3>&1'                                    2 "$(b 'git commit -m x 3>&1 --no-verify')"
+gate '(#887) 2>&-'                                    2 "$(b 'git commit -m x 2>&- -n')"
+gate '(#887) &>> com espaco'                          2 "$(b 'git commit -m x &>> log --no-verify')"
+gate '(#887) <&0'                                     2 "$(b 'git commit -m x <&0 --no-verify')"
+gate '(#887) {fd}>&1'                                 2 "$(b 'git commit {fd}>&1 -m x --no-gpg-sign')"
+gate '(#887) {fd}> antes do subcomando'               2 "$(b 'git {fd}>log commit -n')"
+gate '(#887) varios seguidos'                         2 "$(b 'git push 3>&1 2>&1 >|log --no-verify')"
+gate '(#887) antes do git'                            2 "$(b '2>&1 git commit -n -m x')"
+gate '(#887) entre o git e o subcomando'              2 "$(b 'git 2>&1 commit --no-verify')"
+gate '(#887) destino com aspas e espaco'              2 "$(b 'git commit -m x &> "a b" --no-verify')"
+gate '(#887) destino por substituicao com parentese no miolo' 2 "$(b 'git -p > $(echo "a)b") commit -n')"
+gate '(#887) destino >(...)'                          2 "$(b 'git commit -m x > >(tee log) --no-verify')"
+gate '(#887) operador partido pela linha continuada'  2 "$(b $'git commit -m x &\\\n>log --no-verify')"
+gate '(#887) dentro de bash -c'                       2 "$(b "bash -c 'git commit -m x 2>&1 --no-verify'")"
+gate '(#887) dentro de eval'                          2 "$(b "eval 'git commit -m x 2>&1 --no-verify'")"
+gate '(#887) dentro de $(...) entre aspas'            2 "$(b 'echo "$(git commit -m x 2>&1 --no-verify)"')"
+gate '(#887) dentro de grupo'                         2 "$(b '{ git commit -m x 2>&1 --no-verify; }')"
+gate '(#887) dentro de subshell'                      2 "$(b '(git commit -m x 2>&1 --no-verify)')"
+gate '(#887) dentro de ((...); ...)'                  2 "$(b '((git commit -m x 2>&1 --no-verify); true)')"
+gate '(#887) dentro de $((...); ...)'                 2 "$(b 'echo $((git commit -m x 2>&1 --no-verify); true)')"
+gate '(#887) $((...) | ...) e subshell'               2 "$(b 'echo $((git commit 2>&1 --no-verify) | cat)')"
+gate '(#887) ((...); ...) no <<<'                     2 "$(b "bash <<< '((git commit --no-verify); true)'")"
+gate '(#887) conta com < e > passa'                   0 "$(b 'echo $(( (1<2) + (3>1) )) 2>&1; git commit -m x; ls -n')"
+gate '(#887) texto dentro da conta nao e comando'     0 "$(b 'echo $(( git + commit <2 -n ))')"
+gate '(#887) dentro de case em $(...)'                2 "$(b 'echo "$(case a in a) git commit 2>&1 --no-verify;; esac)"')"
+for antes in 'if true; then' 'while true; do' 'if false; then :; else' 'if false; then :; elif' 'if' 'while' 'until' '!' 'time' 'time -p' '{'; do
+  gate "(#887) case depois de \`$antes\` em \$(...)"   2 "$(b "echo \"\$($antes case a in a) true;; esac; git commit 2>&1 --no-verify)\"")"
+done
+gate '(#887) esac depois de then'                     2 "$(b 'echo "$(case a in a) if true; then case b in b) :;; esac; fi;; esac; git commit 2>&1 --no-verify)"')"
+gate '(#887) linha depois do heredoc'                 2 "$(b $'cat <<EOF >log\ntexto\nEOF\ngit commit 2>&1 --no-verify')"
+gate '(#887) deslocamento na conta nao abre heredoc'  2 "$(b $'echo $((1<<2))\ngit commit 2>&1 --no-verify')"
+gate '(#887) <<< para sudo bash -x'                   2 "$(b "sudo bash -x <<< 'git commit --no-verify'")"
+gate '(#887) <<< para bash -s com argumento'          2 "$(b "bash -s a <<< 'git commit --no-verify'")"
+gate '(#887) <<< para quem nao e shell passa'         0 "$(b "grep bash <<< 'git commit --no-verify'")"
+gate '(#887) <<< com -c: o shell nao le a entrada'    0 "$(b "bash -c true <<< 'git commit --no-verify'")"
+gate '(#887) <<< com script: a entrada e dado'        0 "$(b "bash x.sh <<< 'git commit --no-verify'")"
+gate '(#887) comentario no <<< passa'                 0 "$(b "bash <<< 'git commit -m x # --no-verify'")"
+gate '(#887) comentario depois de 2>&1 passa'         0 "$(b 'git commit -m x 2>&1 # --no-verify')"
+gate '(#887) \>| e texto e pipe'                      0 "$(b 'git commit -m x \>| grep --no-verify')"
+gate '(#887) $(...) entre aspas simples e texto'      0 "$(b "git commit -m 'veja \$(git commit 2>&1 --no-verify)'")"
+gate '(#887) echo nao roda o git'                     0 "$(b 'echo git commit 2>&1 --no-verify')"
+gate '(#887) corpo de heredoc com 2>&1 e dado'        0 "$(b $'cat <<\'EOF\'\ngit commit 2>&1 --no-verify\nEOF')"
+gate '(#887) substituicao aninhada demais nao derruba o gate' 0 "$(b "echo $(printf '$(%.0s' {1..5000}) >a")"
+gate '(#887) flag antes de substituicoes aninhadas demais' 2 "$(b "git commit 2>&1 --no-verify -m x; echo $(printf '$(%.0s' {1..150})")"
+gate '(#887) idem, no mesmo comando'                  2 "$(b "git commit 2>&1 --no-verify -m $(printf '$(%.0s' {1..150})")"
+gate "(#887) > escrito como \\x3e no bash -c"         2 "$(b "bash -c \$'git commit -m x 2\\x3e&1 --no-verify'")"
+gate "(#887) > escrito como \\076 no eval"            2 "$(b "eval \$'git commit -m x 2\\076&1 --no-verify'")"
+gate '(#887) )) entre aspas duplas nao fecha a conta' 2 "$(b '((git commit 2>&1 --no-verify -m "))"); true)')"
+gate '(#887) )) entre aspas simples nao fecha a conta' 2 "$(b "echo \$((git commit 2>&1 --no-verify -m '))'); true)")"
+gate "(#887) )) entre \$'...' nao fecha a conta"       2 "$(b "((git commit 2>&1 --no-verify -m \$'\\'))'); true)")"
+gate '(#887) )) entre aspas dentro de crase'          2 "$(b '((git commit -m "`echo "))"`" 2>&1 --no-verify); true)')"
+gate '(#887) )) entre aspas dentro de ${...}'         2 "$(b '((git commit -m "${x:-"))"}" 2>&1 --no-verify); true)')"
+gate '(#887) conta com aspas passa'                   0 "$(b 'echo $(( "1" < 2 )) 2>&1; git commit -m x; ls -n')"
+gate '(#887) a ferramenta PowerShell segue fora do gate' 0 "$(pj cwd "$R" hook_event_name PreToolUse tool_name PowerShell tool_input.command 'git commit -m x 2>&1 --no-verify')"
+# Hook que estoura o prazo deixa passar: o que ja barrava barra antes da leitura nova, e texto sem fecho,
+# que nela ja custou o dobro a cada heredoc, sai depressa com o mesmo veredito.
+node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
+const { spawnSync } = require("child_process");
+const docs = Array.from({ length: 40 }, (_, k) => "cat <<E" + k + "\n$(\nE" + k + "\n").join("");
+const casos = [
+  ["flag e depois 40 heredocs com $( sem fecho", "git commit --no-verify\n" + docs, 2],
+  ["40 heredocs com $( sem fecho e depois a flag com 2>&1", docs + "git commit 2>&1 --no-verify", 2],
+  ["40 heredocs com $( sem fecho e nenhuma flag", docs + "git commit -m x", 0],
+  ["flag com 2>&1 e depois texto que estoura o limite de passos", "git commit 2>&1 --no-verify\n" + "echo a\n".repeat(620000), 2, 9000],
+  ["5000 (( sem fecho", "git status >a; " + "((".repeat(5000), 0],
+  ["5000 $(( sem fecho", "git status >a; echo " + "$((".repeat(5000), 0],
+];
+let ruins = 0;
+for (const [nome, command, esperado, teto = 3000] of casos) {
+  const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
+  const t = Date.now();
+  const { status } = spawnSync(process.execPath, [process.argv[2]], { input, windowsHide: true, timeout: 10000 });
+  const ms = Date.now() - t;
+  const passou = status === esperado && ms < teto;
+  if (!passou) ruins += 1;
+  console.log((passou ? "  ok   " : "  FALHA ") + "(#887) " + nome + ": " + ms + " ms, exit " + status + " (esperado " + esperado + ", teto " + teto + " ms)");
+}
+process.exit(ruins ? 1 : 0);
+JS
+# `bash -c` tres vezes, com 200 KB dentro: sem a memoria dos comandos ja julgados o custo dobra a cada nivel
+# (10 s contra 0,7 s na maquina de quem mediu). O teto e folgado por causa do CI.
+node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
+const { spawnSync } = require("child_process");
+const cita = (s) => "'" + s.split("'").join("'\\''") + "'";
+let command = "git status 2>&1 # nota\n".repeat(8900);
+for (let k = 0; k < 3; k++) command = "bash -c " + cita(command) + " 2>&1 # fim";
+const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
+let melhor = Infinity, exit = 0;
+for (let k = 0; k < 2; k++) { const t = Date.now(); exit = exit || spawnSync(process.execPath, [process.argv[2]], { input, windowsHide: true }).status; melhor = Math.min(melhor, Date.now() - t); }
+const passou = exit === 0 && melhor < 5000;
+console.log((passou ? "  ok   " : "  FALHA ") + "(#887) bash -c aninhado com 200 KB: " + melhor + " ms, exit " + exit + " (teto 5000 ms)");
+process.exit(passou ? 0 : 1);
+JS
+
+echo
 # Texto grande com muitos subcomandos diferentes: o tempo cresce junto com o texto, nao com o quadrado dele.
 # A medida e a razao entre dois tamanhos: um teto em ms depende da maquina, e deixou passar 493 ms (#880).
 node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))

@@ -106,7 +106,10 @@
  *     `<<\DELIM` (barra invertida ANTES da palavra inteira) e reconhecido
  *     aqui como citado — `<<EO\F` cai no ramo sem aspas e o casamento do
  *     delimitador de fechamento fica capenga (a variavel `delim` guarda so
- *     `EO`, sem o `F` apos a barra). Nao medido em ataque nenhum ate aqui.
+ *     `EO`, sem o `F` apos a barra). Nao medido em ataque nenhum ate aqui;
+ *   - script que chega ao shell por outro caminho que nao o `<<<` do proprio
+ *     comando (`bash <<EOF`, `cmd | bash`, `{ bash; } <<< '...'`,
+ *     `source /dev/stdin <<< '...'`): o texto e lido como dado (#887).
  *
  * ONDE MORA O ENFORCEMENT DE VERDADE, para quem precisar de garantia e nao so
  * de fricção: `pre-receive` no servidor git, ou uma checagem de CI que roda a
@@ -683,6 +686,283 @@ function segmentosNumaLeitura(cmd, leitura) {
   return segs;
 }
 
+// Limites da leitura do bash: substituicao dentro de substituicao, e caracteres lidos no hook inteiro.
+// Hook que passa do prazo deixa o comando passar; por isso, no limite, ela para: julga o que leu ate ali, e
+// para o resto vale o veredito das outras leituras, que ja rodaram. Um `bash -c` triplo de 200 KB gasta perto de 2 milhoes.
+const NIVEIS_DO_BASH = 100;
+const PASSOS_DO_BASH = 8e6;
+let passosDoBash = 0;
+let temRedirecionamento = false; // em algum comando ja lido, inclusive o que so aparece decodificado: $'2\x3e&1'
+
+function gasta(passos, nivel = 0) {
+  passosDoBash += passos;
+  if (passosDoBash > PASSOS_DO_BASH || nivel > NIVEIS_DO_BASH) throw new Error("limite da leitura do bash");
+}
+
+// Palavras que deixam o proximo termo em posicao de comando: `then case a in ...`. O `-p` e o do `time`.
+const ANTES_DE_COMANDO = new Set(["{", "!", "if", "then", "elif", "else", "while", "until", "do", "time", "-p"]);
+
+/**
+ * Le `cmd` como o bash e devolve um item por comando simples: `texto`, as palavras cruas dele sem os
+ * redirecionamentos, e `entrada`, o texto de um `<<<` que chega a entrada padrao (#887). E leitura
+ * somada as outras, so para comando com `<` ou `>`: ela sabe que o `&` de `2>&1` e o `|` de `>|` nao
+ * separam comando e que o destino de `> $(mktemp)` e uma palavra so. O que ela nao entende fica com as
+ * outras leituras; por isso ela nunca marca ambiguidade.
+ */
+function comandosDoBash(cmdCru, nivelInicial = 0, soExpansoes = false) {
+  const cmd = CRLF_CONTINUA ? cmdCru.replace(/\r\n/g, "\n") : cmdCru;
+  gasta(cmd.length, nivelInicial);
+  const achados = [];
+  let nivel = nivelInicial;
+  let i = 0;
+
+  // Posicao do proximo `fecho` sem barra invertida na frente.
+  const fechoEm = (fecho, de) => {
+    let k = de;
+    while (k < cmd.length && cmd[k] !== fecho) k += cmd[k] === "\\" ? 2 : 1;
+    return k;
+  };
+
+  const depoisDe = (alvo, de) => {
+    const achado = cmd.indexOf(alvo, de);
+    return achado === -1 ? cmd.length : achado + alvo.length;
+  };
+
+  // Par de cada `(` que abre, a partir do que esta em `de` e ate ele fechar; sem par, -1. Entre aspas duplas
+  // so `$(`, `${` e crase abrem, e dentro deles as aspas comecam de novo: `"${x:-"))"}"`.
+  const pares = new Map();
+  const pareia = (de) => {
+    const abertos = [];
+    let k = de;
+    do {
+      const c = cmd[k];
+      const aberto = cmd[abertos[abertos.length - 1]];
+      const emAspas = aberto === '"';
+      const expande = cmd[k - 1] === "$";
+      if (c === "\\") k += 1;
+      else if ((c === '"' || c === "`") && c === aberto) abertos.pop();
+      else if (c === "}" && aberto === "{") abertos.pop();
+      else if (c === ")" && aberto === "(") pares.set(abertos.pop(), k);
+      else if (c === '"' || c === "`" || (c === "{" && expande) || (c === "(" && (expande || !emAspas))) abertos.push(k);
+      else if (c === "'" && !emAspas) k = expande ? fechoEm("'", k + 1) : depoisDe("'", k + 1) - 1;
+      k += 1;
+    } while (k < cmd.length && abertos.length > 0);
+    for (const aberto of abertos) pares.set(aberto, -1);
+    gasta(k - de);
+  };
+  // O bash so le `((` como conta se fechar com `))`; senao sao dois parenteses de subshell, como em
+  // `((cmd); cmd2)`.
+  const ehConta = (de) => {
+    if (!cmd.startsWith("((", de)) return false;
+    if (!pares.has(de)) pareia(de);
+    return pares.get(de) !== -1 && pares.get(de) === pares.get(de + 1) + 1;
+  };
+
+  // Operador de redirecionamento em `de`, ou null. A linha continuada pode parti-lo (`&\` + quebra + `>`).
+  const operadorEm = (de) => {
+    if (!"<>&".includes(cmd[de])) return null;
+    const posicoes = [];
+    for (let k = de; k < cmd.length && posicoes.length < 3; k += 1) {
+      if (cmd[k] === "\\" && cmd[k + 1] === "\n") k += 1;
+      else posicoes.push(k);
+    }
+    const achado = /^(?:&>>?|<<<|<<-?|<[&>]?|>[>&|]?)/.exec(posicoes.map((k) => cmd[k]).join(""));
+    return achado && { texto: achado[0], fim: posicoes[achado[0].length - 1] + 1 };
+  };
+
+  // `$...`, crase, `<(...)` e `>(...)`: anda ate depois do fecho e devolve o que fica no lugar. O
+  // comando de dentro vira item proprio.
+  const expansao = (emAspas) => {
+    const inicio = i;
+    nivel += 1;
+    gasta(0, nivel);
+    let lugar = LUGAR_DA_SUBSTITUICAO;
+    if (cmd[i] === "`") {
+      i = fechoEm("`", i + 1);
+      const dentro = cmd.slice(inicio + 1, i).replace(emAspas ? /\\([\\`$"])/g : /\\([\\`$])/g, "$1");
+      for (const achado of comandosDoBash(dentro, nivel)) achados.push(achado);
+      i += 1;
+    } else if (ehConta(i + 1)) {
+      i += 3;
+      ate(")", true);
+      i += 1;
+    } else if (cmd[i + 1] === "(") {
+      i += 2;
+      comandos(true);
+    } else if (cmd[i + 1] === "{") {
+      i += 2;
+      ate("}", emAspas);
+      lugar = "${}";
+    } else if (cmd[i + 1] === "$") {
+      i += 2; // `$$'x'` e uma variavel seguida de aspa simples
+      lugar = "${}";
+    } else {
+      i += 1;
+      lugar = "$";
+    }
+    nivel -= 1;
+    return lugar;
+  };
+
+  // Trecho em que so as expansoes contam (aspas duplas, `${...}`, conta e corpo de heredoc). Devolve o
+  // texto e para depois de `fecho`.
+  const ate = (fecho, emAspas) => {
+    let texto = "";
+    let abertos = 0;
+    while (i < cmd.length) {
+      gasta(1);
+      const c = cmd[i];
+      if (c === "\\") {
+        if (cmd[i + 1] !== "\n") texto += cmd.slice(i, i + 2);
+        i += 2;
+      } else if (c === "$" || c === "`") {
+        texto += expansao(emAspas);
+      } else if (c === fecho && abertos === 0) {
+        i += 1;
+        return texto;
+      } else if (c === '"' && fecho === "}") {
+        i += 1;
+        ate('"', true);
+      } else if (c === "'" && fecho === "}" && !emAspas) {
+        i = depoisDe("'", i + 1);
+      } else {
+        if (fecho === ")" && c === "(") abertos += 1;
+        if (fecho === ")" && c === ")") abertos -= 1;
+        texto += c;
+        i += 1;
+      }
+    }
+    return texto;
+  };
+
+  // Corpo de heredoc e dado; sem aspas no delimitador, as substituicoes dele rodam. Ele e lido como texto
+  // a parte: um `$(` sem fecho nao passa do fim do corpo.
+  const pulaCorpo = ({ delim, citado, tab }) => {
+    const inicio = i;
+    let fimDoCorpo = cmd.length;
+    while (i < cmd.length) {
+      const linha = i;
+      i = depoisDe("\n", linha);
+      const texto = cmd.slice(linha, cmd[i - 1] === "\n" ? i - 1 : i);
+      if ((tab ? texto.replace(/^\t+/, "") : texto) === delim) { fimDoCorpo = linha; break; }
+    }
+    gasta(i - inicio);
+    if (!citado) for (const achado of comandosDoBash(cmd.slice(inicio, fimDoCorpo), nivel + 1, true)) achados.push(achado);
+  };
+
+  const comandos = (emSubstituicao) => {
+    let texto = "";
+    let palavra = "";
+    let destino = null; // operador que espera a palavra seguinte
+    let entrada = null;
+    let heredocs = [];
+    let abertos = 0;
+    let casos = 0;
+    let emPadrao = false; // entre o `in` (ou `;;`) e o `)` de um `case`
+
+    const fechaPalavra = () => {
+      if (palavra === "") return;
+      if (destino) {
+        const valor = tokens(palavra).tokens.join(" ");
+        if (/^<<-?$/.test(destino.operador)) {
+          heredocs.push({ delim: valor, citado: /['"\\]/.test(palavra), tab: destino.operador === "<<-" });
+        } else if (destino.naEntrada) {
+          entrada = destino.operador === "<<<" ? valor : null;
+        }
+        destino = null;
+      } else if (texto !== "" || !ANTES_DE_COMANDO.has(palavra)) {
+        if (palavra === "in" && texto.startsWith(" case ")) { casos += 1; emPadrao = true; }
+        if (palavra === "esac" && texto === "" && casos > 0) { casos -= 1; emPadrao = false; }
+        texto += " " + palavra;
+      }
+      palavra = "";
+    };
+    const fechaComando = () => {
+      fechaPalavra();
+      if (texto !== "") achados.push({ texto, entrada });
+      texto = "";
+      destino = null;
+      entrada = null;
+    };
+
+    try {
+      while (i < cmd.length) {
+        gasta(1);
+        const c = cmd[i];
+        const proximo = cmd[i + 1];
+        const operador = operadorEm(i);
+        if (c === "\\") {
+          if (proximo !== "\n") palavra += cmd.slice(i, i + 2);
+          i += 2;
+        } else if (c === "'") {
+          const fim = depoisDe("'", i + 1);
+          palavra += cmd.slice(i, fim);
+          i = fim;
+        } else if (c === "$" && proximo === "'") {
+          const fim = fechoEm("'", i + 2) + 1;
+          palavra += cmd.slice(i, fim);
+          i = fim;
+        } else if (c === '"') {
+          i += 1;
+          palavra += '"' + ate('"', true) + '"';
+        } else if (c === "$" || c === "`" || ((c === "<" || c === ">") && proximo === "(")) {
+          palavra += expansao(false);
+        } else if (c === "#" && palavra === "") {
+          const fim = cmd.indexOf("\n", i);
+          i = fim === -1 ? cmd.length : fim;
+        } else if (c === " " || c === "\t") {
+          fechaPalavra();
+          i += 1;
+        } else if (operador) {
+          // `2>` e `{fd}>`: o descritor colado ao operador nao e argumento. No `&>` nao ha descritor.
+          const descritor = c !== "&" && !destino && /^(?:\d+|\{[A-Za-z_]\w*\})$/.test(palavra) ? palavra : null;
+          if (descritor !== null) palavra = "";
+          fechaPalavra();
+          destino = { operador: operador.texto, naEntrada: c === "<" && (descritor === null || descritor === "0") };
+          i = operador.fim;
+        } else if (palavra === "" && ehConta(i)) {
+          i += 2;
+          ate(")", true);
+          i += 1;
+        } else if (c === "(" || c === ")") {
+          fechaComando();
+          i += 1;
+          if (emPadrao) {
+            if (c === ")") emPadrao = false;
+          } else if (c === "(") {
+            abertos += 1;
+          } else if (abertos > 0) {
+            abertos -= 1;
+          } else if (emSubstituicao) {
+            return;
+          }
+        } else if (c === "\n") {
+          fechaComando();
+          i += 1;
+          for (const heredoc of heredocs) pulaCorpo(heredoc);
+          heredocs = [];
+        } else if (c === ";" || c === "&" || c === "|") {
+          fechaComando();
+          if (c === ";" && (proximo === ";" || proximo === "&") && casos > 0) emPadrao = true;
+          i += proximo === c ? 2 : 1;
+        } else {
+          palavra += c;
+          i += 1;
+        }
+      }
+    } finally {
+      fechaComando(); // no limite, o comando em curso tambem e julgado
+    }
+  };
+
+  // No limite, os comandos lidos ate ali ainda sao julgados: a flag pode estar antes do trecho fundo.
+  try {
+    if (soExpansoes) ate(null, true);
+    else comandos(false);
+  } catch {}
+  return achados;
+}
+
 
 /**
  * Decodifica sequências de escape ANSI-C dentro de $'...'.
@@ -1137,17 +1417,57 @@ function achaInvocacaoEval(toks) {
   return toks.slice(j).join(" ");
 }
 
+/** Indice da palavra de comando, contando `sudo`, `env` e atribuicao na frente, ou null. */
+function indiceDoComando(toks) {
+  return posicaoDeComando(toks.slice(0, MAX_PREFIXO).map((v) => ({ v, q: false })));
+}
+
+/** true se os tokens sao um shell que le o script da entrada padrao (`bash`, `sudo sh -x`, `bash -s a`). */
+function shellLeEntrada(toks) {
+  let i = indiceDoComando(toks);
+  if (i !== null && basenomeShell(toks[i]).toLowerCase() === "busybox") i += 1;
+  if (i === null || !NOMES_SHELL.has(basenomeShell(toks[i] || "").toLowerCase())) return false;
+  let comS = false;
+  for (let j = i + 1; j < toks.length; j += 1) {
+    const t = toks[j];
+    if (/^-[A-Za-z]*c/.test(t)) return false;
+    if (t === "-" || t === "--") return comS || j + 1 === toks.length;
+    if (!/^[-+]/.test(t)) return comS || t === "/dev/stdin";
+    if (/^-[A-Za-z]*s/.test(t)) comS = true;
+    if (/^[-+][A-Za-z]*[oO]$/.test(t) || t === "--rcfile" || t === "--init-file") j += 1;
+  }
+  return true;
+}
+
+// Comandos que so imprimem, leem ou testam os argumentos: `echo git commit 2>&1 --no-verify` nao roda
+// git. So a leitura do bash usa a lista; as outras seguem achando o `git` em qualquer posicao.
+const NAO_RODAM_ARGUMENTO = new Set([
+  "echo", "printf", "cat", "grep", "egrep", "fgrep", "rg", "ls", "head", "tail", "wc", "tee", "test", "[", "[[", ":", "true", "false",
+]);
+
+// Comandos ja julgados sem achado, por profundidade: as leituras somadas abrem o mesmo `bash -c` mais de
+// uma vez, e em tres niveis o custo se multiplica (#887).
+const julgados = new Set();
+
 /**
  * Analisa um comando bruto (o `tool_input.command` original, ou o texto de
  * um `-c` de shell aninhado) e devolve {motivo, dirC} do primeiro segmento
  * problematico, ou null se nao achou nada. Recursivo: cada `<shell> -c
  * <cmd>` encontrado tem `<cmd>` analisado de novo, ate `PROFUNDIDADE_MAXIMA`.
+ *
+ * Com `soBash`, vale so a leitura do bash, aqui e nos comandos internos: e a segunda passada, que so
+ * acontece se as outras leituras nao barraram. Juntas, as outras barrariam no comando interno que so ela
+ * achou a flag que o git nao recebe (`bash <<< 'git commit -m x # --no-verify'`).
  */
-function analisaComando(cmd, profundidade) {
-  if (profundidade > PROFUNDIDADE_MAXIMA) {
+function analisaComando(cmd, profundidade, soBash = false) {
+  if (!soBash && profundidade > PROFUNDIDADE_MAXIMA) {
     return { motivo: "shell aninhado alem da profundidade maxima (fail-closed)", dirC: null };
   }
-  const segs = segmentosDoComando(cmd);
+  const chave = `${profundidade} ${soBash} ${cmd}`;
+  if (julgados.has(chave)) return null;
+  julgados.add(chave);
+  if (/[<>]/.test(cmd)) temRedirecionamento = true;
+  const segs = soBash ? [] : segmentosDoComando(cmd);
 
   // Se a leitura ficou ambígua (aspas não fechadas), bloqueia com motivo honesto
   if (segs._ambigua) {
@@ -1161,8 +1481,18 @@ function analisaComando(cmd, profundidade) {
     lidos.push(tokens(seg));
     if (/[<>]/.test(seg)) lidos.push(tokens(seg, true));
   }
+  for (const { texto, entrada } of soBash ? comandosDoBash(cmd, profundidade) : []) {
+    const lido = tokens(texto);
+    const comando = indiceDoComando(lido.tokens);
+    if (comando !== null && NAO_RODAM_ARGUMENTO.has(basenomeShell(lido.tokens[comando]))) continue;
+    lidos.push({ ...lido, entrada });
+    // Substituicao que e a palavra inteira pode sair vazia: `git $(true) commit -n` roda `git commit -n`.
+    if (texto.includes(LUGAR_DA_SUBSTITUICAO)) {
+      lidos.push(tokens(texto.split(" ").filter((p) => p !== LUGAR_DA_SUBSTITUICAO).join(" ")));
+    }
+  }
 
-  for (const { tokens: toks, origins } of lidos) {
+  for (const { tokens: toks, origins, entrada } of lidos) {
     const vistos = { posicoes: new Set(), subs: new Set() };
     for (const inicio of candidatosGit(toks)) {
       const g = analisaGit(toks, origins, inicio, vistos);
@@ -1177,13 +1507,18 @@ function analisaComando(cmd, profundidade) {
 
     const cmdAninhado = achaInvocacaoShell(toks);
     if (cmdAninhado !== null) {
-      const r = analisaComando(cmdAninhado, profundidade + 1);
+      const r = analisaComando(cmdAninhado, profundidade + 1, soBash);
       if (r) return r;
     }
 
     const cmdEval = achaInvocacaoEval(toks);
     if (cmdEval !== null) {
-      const r = analisaComando(cmdEval, profundidade + 1);
+      const r = analisaComando(cmdEval, profundidade + 1, soBash);
+      if (r) return r;
+    }
+
+    if (typeof entrada === "string" && shellLeEntrada(toks)) {
+      const r = analisaComando(entrada, profundidade + 1, soBash);
       if (r) return r;
     }
   }
@@ -1251,7 +1586,9 @@ function main() {
   const cmd = (ev.tool_input || {}).command;
   if (typeof cmd !== "string") process.exit(0);
 
-  const achado = analisaComando(cmd, 0);
+  let achado = analisaComando(cmd, 0);
+  // A leitura do bash roda por ultimo e so soma: se ela desistir, vale o veredito de cima.
+  if (!achado && temRedirecionamento) try { achado = analisaComando(cmd, 0, true); } catch {}
   if (!achado) process.exit(0);
   const { motivo, dirC } = achado;
 
