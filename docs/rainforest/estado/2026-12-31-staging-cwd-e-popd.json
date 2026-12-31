@@ -1,0 +1,9 @@
+{
+  "slug": "2026-12-31-staging-cwd-e-popd",
+  "titulo": "fluxo/staging-cwd-e-popd",
+  "criado_em": "2026-12-31",
+  "leve": {
+    "motivo": "Issues #892 e #887: cwd do execSync, --git-dir com -C, eval depois de -C e popd -n no gate de staging",
+    "data": "2026-12-31"
+  }
+}
