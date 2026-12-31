@@ -287,6 +287,9 @@ try {
   caso("892-a22 heredoc sem aspas no delimitador barra", 2, ["node - <<JS", comCwd, "JS"], repo, dados);
   caso("892-a23 git do principal depois do script barra", 2, [...no("", comCwd), "git add -A"], repo, dados);
   caso("892-a24 git do principal na linha do heredoc barra", 2, ["node - <<'JS' && git add -A", comCwd, "JS"], repo, dados);
+  caso("892-ctl5 saída do script para o tail passa", 0, ["node - <<'JS' 2>&1 | tail -3", comCwd, "JS"], repo, dados);
+  caso("892-a25 saída do script gravada e executada depois barra", 2, ["node - <<'JS' | tee t.sh; sh t.sh", comCwd, "JS"], repo, dados);
+  caso("892-a26 comando de shell na mensagem do vetor barra", 2, no("", `${CP}.execFileSync('git', ['commit', '-am', 'x; cd /'], {cwd: '${wt}'})`), repo, dados);
   // #887: --git-dir e --work-tree com -C, eval depois do cd, e a pilha do pushd.
   const [gd, tr] = [`--git-dir=${principal}/.git`, `--work-tree=${principal}`];
   for (const [n, sessao] of [["w", wt], ["p", repo]]) {

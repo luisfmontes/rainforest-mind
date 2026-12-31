@@ -564,7 +564,8 @@ function ehWorktreeLinkado(dir) {
 // #892: a forma inteira de `node - <<'JS'` que se sabe onde grava. Antes do `node`, só `cd` e git simples: um
 // `GIT_DIR=`, um `export` ou uma função mudariam o que o script faz. O corpo é uma chamada só, com texto literal.
 const ANTES_DO_NODE = new RegExp("^\\s*(?:(?:cd|" + GIT_SIMPLES + ")(?:[ \\t]+" + PALAVRA_LITERAL + ")*[ \\t]*(?:&&|;|\\n)\\s*)*node(?:[ \\t]+-)?[ \\t]*$");
-const LINHA_DO_HEREDOC = /^<<[ \t]*(['"])\w+\1[ \t]*(?:2>&1[ \t]*)?(?:(?:&&|\|\|?|;)[^\\"'`]*)?$/;
+// A saída do script só pode ir para a tela: `| tee t.sh; sh t.sh` executaria o que o git imprime.
+const LINHA_DO_HEREDOC = /^<<[ \t]*(['"])\w+\1[ \t]*(?:2>&1[ \t]*)?(?:\|[ \t]*(?:tail|head|cat)(?:[ \t]+-\w+)*[ \t]*)?(?:(?:&&|\|\||;)[^\\"'`]*)?$/;
 const TEXTO_JS = "(?:'[^'\\\\\\n]*'|\"[^\"\\\\\\n]*\")";
 const MODULO_JS = "require\\(\\s*(?:'(?:node:)?child_process'|\"(?:node:)?child_process\")\\s*\\)";
 const FUNCAO_JS = "(?:execSync|execFileSync|spawnSync)";
@@ -577,6 +578,7 @@ const SCRIPT_DE_UM_GIT = new RegExp(
 const OPCAO_JS = new RegExp("\\s*(?:cwd\\s*:\\s*(?<cwd>" + TEXTO_JS + ")|(?:stdio|encoding)\\s*:\\s*(?:" + TEXTO_JS + "|\\[\\s*" + TEXTO_JS +
   "(?:\\s*,\\s*" + TEXTO_JS + ")*\\s*\\])|windowsHide\\s*:\\s*true)\\s*(?:,|$)\\s*", "y");
 const OUTRA_PASTA = /(?:^|[\s"'])-C|--git-dir|--work-tree/;
+const TEXTO_SEM_SHELL = /^[\p{L}\p{N}_ ./:@=+,"'-]*$/u;
 
 /** A pasta do `cwd` quando o corpo é uma chamada só de `git add` ou `git commit`, sem mais nada; senão null. */
 function pastaDoScriptDeUmGit(corpo) {
@@ -586,10 +588,10 @@ function pastaDoScriptDeUmGit(corpo) {
   if (Boolean(log) !== Boolean(fecha) || !(direto || (nome ? nome === mod : fn === chama))) return null;
   const comando = texto.slice(1, -1);
   if (chama === "execSync") {
-    if (lista || !/^git (?:add|commit)(?: [\p{L}\p{N}_ ./:@=+,"'-]*)?$/u.test(comando) || OUTRA_PASTA.test(comando)) return null;
+    if (lista || !/^git (?:add|commit)(?: |$)/.test(comando) || !TEXTO_SEM_SHELL.test(comando) || OUTRA_PASTA.test(comando)) return null;
   } else {
     const args = (lista || "").match(new RegExp(TEXTO_JS, "g")) || [];
-    if (comando !== "git" || !/^.(?:add|commit).$/.test(args[0]) || args.some((a) => OUTRA_PASTA.test(a))) return null;
+    if (comando !== "git" || !/^.(?:add|commit).$/.test(args[0]) || args.some((a) => !TEXTO_SEM_SHELL.test(a) || OUTRA_PASTA.test(a))) return null;
   }
   const pastas = [];
   OPCAO_JS.lastIndex = 0;
