@@ -338,6 +338,14 @@ gate '(#887) $(...) entre aspas simples e texto'      0 "$(b "git commit -m 'vej
 gate '(#887) echo nao roda o git'                     0 "$(b 'echo git commit 2>&1 --no-verify')"
 gate '(#887) corpo de heredoc com 2>&1 e dado'        0 "$(b $'cat <<\'EOF\'\ngit commit 2>&1 --no-verify\nEOF')"
 gate '(#887) substituicao aninhada demais nao derruba o gate' 0 "$(b "echo $(printf '$(%.0s' {1..5000}) >a")"
+gate '(#887) flag antes de substituicoes aninhadas demais' 2 "$(b "git commit 2>&1 --no-verify -m x; echo $(printf '$(%.0s' {1..150})")"
+gate '(#887) idem, no mesmo comando'                  2 "$(b "git commit 2>&1 --no-verify -m $(printf '$(%.0s' {1..150})")"
+gate "(#887) > escrito como \\x3e no bash -c"         2 "$(b "bash -c \$'git commit -m x 2\\x3e&1 --no-verify'")"
+gate "(#887) > escrito como \\076 no eval"            2 "$(b "eval \$'git commit -m x 2\\076&1 --no-verify'")"
+gate '(#887) )) entre aspas duplas nao fecha a conta' 2 "$(b '((git commit 2>&1 --no-verify -m "))"); true)')"
+gate '(#887) )) entre aspas simples nao fecha a conta' 2 "$(b "echo \$((git commit 2>&1 --no-verify -m '))'); true)")"
+gate "(#887) )) entre \$'...' nao fecha a conta"       2 "$(b "((git commit 2>&1 --no-verify -m \$'\\'))'); true)")"
+gate '(#887) conta com aspas passa'                   0 "$(b 'echo $(( "1" < 2 )) 2>&1; git commit -m x; ls -n')"
 gate '(#887) a ferramenta PowerShell segue fora do gate' 0 "$(pj cwd "$R" hook_event_name PreToolUse tool_name PowerShell tool_input.command 'git commit -m x 2>&1 --no-verify')"
 # Hook que estoura o prazo deixa passar: o que ja barrava barra antes da leitura nova, e texto sem fecho,
 # que nela ja custou o dobro a cada heredoc, sai depressa com o mesmo veredito.
