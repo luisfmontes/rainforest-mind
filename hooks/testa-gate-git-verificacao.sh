@@ -313,7 +313,17 @@ gate '(#887) dentro de eval'                          2 "$(b "eval 'git commit -
 gate '(#887) dentro de $(...) entre aspas'            2 "$(b 'echo "$(git commit -m x 2>&1 --no-verify)"')"
 gate '(#887) dentro de grupo'                         2 "$(b '{ git commit -m x 2>&1 --no-verify; }')"
 gate '(#887) dentro de subshell'                      2 "$(b '(git commit -m x 2>&1 --no-verify)')"
+gate '(#887) dentro de ((...); ...)'                  2 "$(b '((git commit -m x 2>&1 --no-verify); true)')"
+gate '(#887) dentro de $((...); ...)'                 2 "$(b 'echo $((git commit -m x 2>&1 --no-verify); true)')"
+gate '(#887) $((...) | ...) e subshell'               2 "$(b 'echo $((git commit 2>&1 --no-verify) | cat)')"
+gate '(#887) ((...); ...) no <<<'                     2 "$(b "bash <<< '((git commit --no-verify); true)'")"
+gate '(#887) conta com < e > passa'                   0 "$(b 'echo $(( (1<2) + (3>1) )) 2>&1; git commit -m x; ls -n')"
+gate '(#887) texto dentro da conta nao e comando'     0 "$(b 'echo $(( git + commit <2 -n ))')"
 gate '(#887) dentro de case em $(...)'                2 "$(b 'echo "$(case a in a) git commit 2>&1 --no-verify;; esac)"')"
+for antes in 'if true; then' 'while true; do' 'if false; then :; else' 'if false; then :; elif' 'if' 'while' 'until' '!' 'time' 'time -p' '{'; do
+  gate "(#887) case depois de \`$antes\` em \$(...)"   2 "$(b "echo \"\$($antes case a in a) true;; esac; git commit 2>&1 --no-verify)\"")"
+done
+gate '(#887) esac depois de then'                     2 "$(b 'echo "$(case a in a) if true; then case b in b) :;; esac; fi;; esac; git commit 2>&1 --no-verify)"')"
 gate '(#887) linha depois do heredoc'                 2 "$(b $'cat <<EOF >log\ntexto\nEOF\ngit commit 2>&1 --no-verify')"
 gate '(#887) deslocamento na conta nao abre heredoc'  2 "$(b $'echo $((1<<2))\ngit commit 2>&1 --no-verify')"
 gate '(#887) <<< para sudo bash -x'                   2 "$(b "sudo bash -x <<< 'git commit --no-verify'")"
@@ -329,6 +339,30 @@ gate '(#887) echo nao roda o git'                     0 "$(b 'echo git commit 2>
 gate '(#887) corpo de heredoc com 2>&1 e dado'        0 "$(b $'cat <<\'EOF\'\ngit commit 2>&1 --no-verify\nEOF')"
 gate '(#887) substituicao aninhada demais nao derruba o gate' 0 "$(b "echo $(printf '$(%.0s' {1..5000}) >a")"
 gate '(#887) a ferramenta PowerShell segue fora do gate' 0 "$(pj cwd "$R" hook_event_name PreToolUse tool_name PowerShell tool_input.command 'git commit -m x 2>&1 --no-verify')"
+# Hook que estoura o prazo deixa passar: o que ja barrava barra antes da leitura nova, e texto sem fecho,
+# que nela ja custou o dobro a cada heredoc, sai depressa com o mesmo veredito.
+node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
+const { spawnSync } = require("child_process");
+const docs = Array.from({ length: 40 }, (_, k) => "cat <<E" + k + "\n$(\nE" + k + "\n").join("");
+const casos = [
+  ["flag e depois 40 heredocs com $( sem fecho", "git commit --no-verify\n" + docs, 2],
+  ["40 heredocs com $( sem fecho e depois a flag com 2>&1", docs + "git commit 2>&1 --no-verify", 2],
+  ["40 heredocs com $( sem fecho e nenhuma flag", docs + "git commit -m x", 0],
+  ["5000 (( sem fecho", "git status >a; " + "((".repeat(5000), 0],
+  ["5000 $(( sem fecho", "git status >a; echo " + "$((".repeat(5000), 0],
+];
+let ruins = 0;
+for (const [nome, command, esperado] of casos) {
+  const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
+  const t = Date.now();
+  const { status } = spawnSync(process.execPath, [process.argv[2]], { input, windowsHide: true, timeout: 10000 });
+  const ms = Date.now() - t;
+  const passou = status === esperado && ms < 3000;
+  if (!passou) ruins += 1;
+  console.log((passou ? "  ok   " : "  FALHA ") + "(#887) " + nome + ": " + ms + " ms, exit " + status + " (esperado " + esperado + ", teto 3000 ms)");
+}
+process.exit(ruins ? 1 : 0);
+JS
 # `bash -c` tres vezes, com 200 KB dentro: sem a memoria dos comandos ja julgados o custo dobra a cada nivel
 # (10 s contra 0,7 s na maquina de quem mediu). O teto e folgado por causa do CI.
 node - "$GATE" <<'JS' && ok=$((ok+1)) || falhou=$((falhou+1))
