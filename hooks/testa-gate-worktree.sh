@@ -2612,6 +2612,17 @@ touch a
 cd ..
 touch b' "$IN877")"
 gate "(#877) worktree dentro do principal: cd ..; touch g, segue BARRANDO" 2 "$(b 'cd ..; touch g' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p build; cd build; node -e 1 > ../build.log 2>&1, PASSA" 0 "$(b 'mkdir -p build; cd build; node -e "1" > ../build.log 2>&1' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p out && cd out; echo ok > ../s.txt, PASSA" 0 "$(b 'mkdir -p out && cd out; echo ok > ../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p out; cd out || exit 1; echo ok >> ../s.txt, PASSA" 0 "$(b 'mkdir -p out; cd out || exit 1; echo ok >> "../s.txt"' "$IN877")"
+gate "(#877) worktree dentro do principal: set -e; mkdir -p a/b; cd a/b; echo ok > ../../s.txt, PASSA" 0 "$(b 'set -e; mkdir -p a/b; cd a/b; echo ok > ../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir novo; cd novo; touch ../b, PASSA" 0 "$(b 'mkdir novo; cd novo; touch ../b' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; rm -f ../a.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; rm -f ../a.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; echo x | tee ../t.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; echo x | tee ../t.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; sed -i s/x/y/ ../a.txt, PASSA" 0 "$(b 'mkdir -p d; cd d; sed -i s/x/y/ ../a.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p d; cd d; echo ok > ../../s.txt, segue BARRANDO" 2 "$(b 'mkdir -p d; cd d; echo ok > ../../s.txt' "$IN877")"
+gate "(#877) worktree dentro do principal: mkdir -p a/b; cd a/b; touch ../../../g, segue BARRANDO" 2 "$(b 'mkdir -p a/b; cd a/b; touch ../../../g' "$IN877")"
+gate "(#877) worktree dentro do principal: cd \$D; echo ok > ../../../../s.txt, segue BARRANDO" 2 "$(b 'cd "$D"; echo ok > ../../../../s.txt' "$IN877")"
 git -C "$R" worktree remove --force "$IN877" >/dev/null 2>&1; git -C "$R" branch -q -D a877y
 gate "(#877) cd <principal> && git log -1; cd <worktree> # volta (worktree) (linha) touch f, PASSA" 0 "$(b 'cd '"$R"' && git log -1; cd '"$WT"' # volta (worktree)
 touch f' "$WT")"
@@ -2695,5 +2706,15 @@ gate "(#867) PowerShell: codex exec --yolo *> <fora>/log.txt, segue BARRANDO" 2 
 gate "(#867) npm ci > <fora>/log.txt, PASSA" 0 "$(b 'npm ci > '"$FORA"'/log.txt' "$R")"
 gate "(#867) eval \$X > out.txt, PASSA" 0 "$(b 'eval "$X" > out.txt' "$WT")"
 gate "(#867) codex exec --yolo > out.txt, PASSA" 0 "$(b 'codex exec --yolo > out.txt' "$WT")"
+gate "(#867) cd \$X; codex exec --yolo ><fora>/log, segue BARRANDO" 2 "$(b 'cd "$X"; codex exec --yolo >"'"$FORA"'/log"' "$WT")"
+gate "(#867) cd \$(git rev-parse --git-common-dir)/..; codex exec --yolo ><fora>/log, segue BARRANDO" 2 "$(b 'cd "$(git rev-parse --git-common-dir)/.."; codex exec --yolo >"'"$FORA"'/log"' "$WT")"
+gate "(#867) cd \$X && claude -p oi &><fora>/log, segue BARRANDO" 2 "$(b 'cd "$X" && claude -p oi &>"'"$FORA"'/log"' "$WT")"
+gate "(#867) cd \$X; codex exec --yolo; find . -exec cp -t <fora> {} +, segue BARRANDO" 2 "$(b 'cd "$X"; codex exec --yolo; find . -exec cp -t '"$FORA"' {} +' "$WT")"
+gate "(#867) cd \$X; codex exec --yolo; mv --target-directory=<fora> a.txt, segue BARRANDO" 2 "$(b 'cd "$X"; codex exec --yolo; mv --target-directory='"$FORA"' a.txt' "$WT")"
+gate "(#867) PowerShell: cd \$X; codex exec --yolo *> <fora>/log, segue BARRANDO" 2 "$(bp 'cd $X; codex exec --yolo *> '"$FORA"'/log' "$WT")"
+CITA867="$(for i in $(seq 1 60); do echo "echo passo$i >>\"log.txt\""; done)"
+T867=$SECONDS
+gate "(#867) sessenta redirecionamentos com destino entre aspas, no worktree, PASSA" 0 "$(b "$CITA867" "$WT")"
+[ $((SECONDS - T867)) -lt 8 ] && { ok=$((ok+1)); echo "ok   (#867) sessenta redirecionamentos em menos de 8 s"; } || { falhou=$((falhou+1)); echo "FALHA (#867) sessenta redirecionamentos levaram $((SECONDS - T867)) s"; }
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

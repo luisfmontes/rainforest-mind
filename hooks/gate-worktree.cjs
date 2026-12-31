@@ -385,7 +385,13 @@ function estadoSemGit(dir) {
  * falhava num caminho `/tmp/...` e o gate liberava calado. Trava que muda de
  * comportamento em silencio e o mesmo defeito que ela existe pra consertar.
  */
+const estadosDeRepo = new Map();
 function estadoDoRepo(dir) {
+  if (!estadosDeRepo.has(dir)) estadosDeRepo.set(dir, lerEstadoDoRepo(dir));
+  return estadosDeRepo.get(dir);
+}
+
+function lerEstadoDoRepo(dir) {
   const saida = git(dir, ["rev-parse", "--git-dir", "--git-common-dir", "--is-inside-git-dir"]);
   if (saida === null) return estadoSemGit(dir);
   const [gitDir, comum, dentroDoGit] = saida.split(/\r?\n/);
@@ -1426,7 +1432,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
         const pos = posicaoDeComando(lista);
         const tipo = pos === null ? undefined : ["cp", "mv"].find((nome) => ehComando(lista[pos], nome, true));
         if (!tipo) return;
-        for (const d of lerOpcoesDoEscritor(tipo, lista.slice(pos + 1).map((t) => t.v)).exatos) empurra(base, d, tipo);
+        for (const d of lerOpcoesDoEscritor(tipo, lista.slice(pos + 1).map((t) => t.v)).exatos) empurra(base, d, tipo, false, true);
       };
       leDestino(limpos);
       for (let j = 0; j < limpos.length; j += 1) {
@@ -1463,7 +1469,7 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
   // Conservadorismo: se houver `cd`/`pushd`/`popd` nao-resolvivel, incluir
   // cwdInicial tambem.
   if (estado.incerto && alvos.length > 0) {
-    alvos.push({ dir: cwdInicial, tipo: "?" });
+    alvos.push({ dir: cwdInicial, tipo: "?", novo: alvos.every((a) => a.novo) });
   }
 
   return alvos;
@@ -2243,9 +2249,13 @@ function alvosDaRede(comando, cwd, ehPowerShell, soVeredito = false, semCasa = f
     };
     for (const [pasta, certa] of pastas) {
       if (certa && !ehLeitura && protegido(pasta, pasta)) return pasta;
+      // Em `mkdir novo; cd novo; echo x > ../log`, o `..` parte de `novo`.
+      const descida = rastro.descida(pasta);
+      const emWorktree = repo.worktrees.some((w) => dentroDe(normalizaCaminho(pasta, pasta), w));
+      if (emWorktree && descida === null) continue; // `cd "$D"; echo x > ../log`: não se sabe de onde o `..` parte
       // Dentro de um worktree, só `..` leva ao principal.
-      const nomes = repo.worktrees.some((w) => dentroDe(normalizaCaminho(pasta, pasta), w)) ? escritos().filter((n) => n.includes("..")) : escritos();
-      if (nomes.some((n) => protegido(path.resolve(pasta, n), pasta))) return pasta;
+      const nomes = emWorktree ? escritos().filter((n) => n.includes("..")) : escritos();
+      if (nomes.some((n) => protegido(path.resolve(pasta, descida || "", n), pasta))) return pasta;
     }
     return null;
   };

@@ -1476,6 +1476,8 @@ function rastreadorDePastas(segmentos, fins, estado, ehPowerShell) {
   };
 
   return {
+    /** Caminho que o último `cd` desceu a partir de `pasta` sem o disco confirmar; null se não se sabe. */
+    descida: (pasta) => adiante.get(pasta),
     antes(k) {
       if (!lista) lista = foto();
       if (ehPowerShell) return;
