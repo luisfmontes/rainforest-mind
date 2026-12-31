@@ -728,18 +728,23 @@ function comandosDoBash(cmdCru, nivelInicial = 0, soExpansoes = false) {
     return achado === -1 ? cmd.length : achado + alvo.length;
   };
 
-  // Par de cada `(` fora de aspas, a partir do que esta em `de` e ate ele fechar; sem par, -1.
+  // Par de cada `(` que abre, a partir do que esta em `de` e ate ele fechar; sem par, -1. Entre aspas duplas
+  // so `$(`, `${` e crase abrem, e dentro deles as aspas comecam de novo: `"${x:-"))"}"`.
   const pares = new Map();
   const pareia = (de) => {
     const abertos = [];
     let k = de;
     do {
       const c = cmd[k];
+      const aberto = cmd[abertos[abertos.length - 1]];
+      const emAspas = aberto === '"';
+      const expande = cmd[k - 1] === "$";
       if (c === "\\") k += 1;
-      else if (c === "'") k = cmd[k - 1] === "$" ? fechoEm("'", k + 1) : depoisDe("'", k + 1) - 1;
-      else if (c === '"') k = fechoEm('"', k + 1);
-      else if (c === "(") abertos.push(k);
-      else if (c === ")") pares.set(abertos.pop(), k);
+      else if ((c === '"' || c === "`") && c === aberto) abertos.pop();
+      else if (c === "}" && aberto === "{") abertos.pop();
+      else if (c === ")" && aberto === "(") pares.set(abertos.pop(), k);
+      else if (c === '"' || c === "`" || (c === "{" && expande) || (c === "(" && (expande || !emAspas))) abertos.push(k);
+      else if (c === "'" && !emAspas) k = expande ? fechoEm("'", k + 1) : depoisDe("'", k + 1) - 1;
       k += 1;
     } while (k < cmd.length && abertos.length > 0);
     for (const aberto of abertos) pares.set(aberto, -1);
@@ -1477,7 +1482,6 @@ function analisaComando(cmd, profundidade, soBash = false) {
     if (/[<>]/.test(seg)) lidos.push(tokens(seg, true));
   }
   for (const { texto, entrada } of soBash ? comandosDoBash(cmd, profundidade) : []) {
-    gasta(texto.length);
     const lido = tokens(texto);
     const comando = indiceDoComando(lido.tokens);
     if (comando !== null && NAO_RODAM_ARGUMENTO.has(basenomeShell(lido.tokens[comando]))) continue;

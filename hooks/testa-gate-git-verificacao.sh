@@ -345,6 +345,8 @@ gate "(#887) > escrito como \\076 no eval"            2 "$(b "eval \$'git commit
 gate '(#887) )) entre aspas duplas nao fecha a conta' 2 "$(b '((git commit 2>&1 --no-verify -m "))"); true)')"
 gate '(#887) )) entre aspas simples nao fecha a conta' 2 "$(b "echo \$((git commit 2>&1 --no-verify -m '))'); true)")"
 gate "(#887) )) entre \$'...' nao fecha a conta"       2 "$(b "((git commit 2>&1 --no-verify -m \$'\\'))'); true)")"
+gate '(#887) )) entre aspas dentro de crase'          2 "$(b '((git commit -m "`echo "))"`" 2>&1 --no-verify); true)')"
+gate '(#887) )) entre aspas dentro de ${...}'         2 "$(b '((git commit -m "${x:-"))"}" 2>&1 --no-verify); true)')"
 gate '(#887) conta com aspas passa'                   0 "$(b 'echo $(( "1" < 2 )) 2>&1; git commit -m x; ls -n')"
 gate '(#887) a ferramenta PowerShell segue fora do gate' 0 "$(pj cwd "$R" hook_event_name PreToolUse tool_name PowerShell tool_input.command 'git commit -m x 2>&1 --no-verify')"
 # Hook que estoura o prazo deixa passar: o que ja barrava barra antes da leitura nova, e texto sem fecho,
@@ -356,18 +358,19 @@ const casos = [
   ["flag e depois 40 heredocs com $( sem fecho", "git commit --no-verify\n" + docs, 2],
   ["40 heredocs com $( sem fecho e depois a flag com 2>&1", docs + "git commit 2>&1 --no-verify", 2],
   ["40 heredocs com $( sem fecho e nenhuma flag", docs + "git commit -m x", 0],
+  ["flag com 2>&1 e depois texto que estoura o limite de passos", "git commit 2>&1 --no-verify\n" + "echo a\n".repeat(620000), 2, 9000],
   ["5000 (( sem fecho", "git status >a; " + "((".repeat(5000), 0],
   ["5000 $(( sem fecho", "git status >a; echo " + "$((".repeat(5000), 0],
 ];
 let ruins = 0;
-for (const [nome, command, esperado] of casos) {
+for (const [nome, command, esperado, teto = 3000] of casos) {
   const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: ".", tool_input: { command } });
   const t = Date.now();
   const { status } = spawnSync(process.execPath, [process.argv[2]], { input, windowsHide: true, timeout: 10000 });
   const ms = Date.now() - t;
-  const passou = status === esperado && ms < 3000;
+  const passou = status === esperado && ms < teto;
   if (!passou) ruins += 1;
-  console.log((passou ? "  ok   " : "  FALHA ") + "(#887) " + nome + ": " + ms + " ms, exit " + status + " (esperado " + esperado + ", teto 3000 ms)");
+  console.log((passou ? "  ok   " : "  FALHA ") + "(#887) " + nome + ": " + ms + " ms, exit " + status + " (esperado " + esperado + ", teto " + teto + " ms)");
 }
 process.exit(ruins ? 1 : 0);
 JS
