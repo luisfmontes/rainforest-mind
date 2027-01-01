@@ -172,6 +172,12 @@ gate "#736 git commit pelado depois de <<\\; -> exit 2" 2 "$(payload "$R1" Bash 
 gate "#736 git commit pelado depois de CR antes do # -> exit 2" 2 "$(payload "$R1" Bash $'echo a\r# x; git commit')"
 
 echo
+echo "== #900: contrabarra no valor da opcao do pwsh nao esconde o git commit =="
+gate "pwsh -WorkingDirectory C:/it\'s -> exit 2" 2 "$(payload "$R4" Bash "pwsh -WorkingDirectory C:/it\\'s -Command \"git commit -m 'Assunto valido'\"")"
+gate "pwsh -WorkingDirectory com contrabarra final escapada -> exit 2" 2 "$(payload "$R4" Bash 'pwsh -WorkingDirectory "C:\\a\\" -Command "git commit -m x"')"
+gate "pwsh -WorkingDirectory com contrabarra final no PowerShell -> exit 2" 2 "$(payload "$R4" PowerShell 'pwsh -WorkingDirectory C:\a\ -Command "git commit -m x"')"
+gate "pwsh -WorkingDirectory C:/it\'s, 3 arquivos -> exit 0" 0 "$(payload "$R3" Bash "pwsh -WorkingDirectory C:/it\\'s -Command \"git commit -m 'Assunto valido'\"")"
+
 echo "== extra: mesma forma via ferramenta PowerShell (o hook vale para as duas) =="
 gate "PowerShell, 4 arquivos, so assunto -> exit 2" 2 "$(payload "$R4" PowerShell 'git commit -m "Assunto valido"')"
 gate "PowerShell, 3 arquivos/20 linhas, so assunto -> exit 0" 0 "$(payload "$R3" PowerShell 'git commit -m "Assunto valido"')"

@@ -115,6 +115,11 @@ const CONTORNOS = [
   // wrappers de PowerShell
   ['pwsh -NoProfile -Command "Stop-Process -Name node"', BASH],
   ['powershell -Command "Get-Process node | Stop-Process"', BASH],
+  // #900: opção do pwsh que não se lê não esconde o comando deste gate, que não barra por ilegibilidade.
+  ['pwsh -WorkingDirectory "C:\\a\\" -comm "Stop-Process -Name node"', BASH],
+  ['pwsh -WorkingDirectory a\\"b -comm "Stop-Process -Name node"', BASH],
+  ['pwsh -NoProfile$X -comm "Stop-Process -Name node"', BASH],
+  ['powershell -wd "x; Stop-Process -Name node"', BASH],
   // barra dupla do Git Bash (`//IM`), e cmd /c com ela
   ["taskkill //IM python.exe //F", BASH],
   ["taskkill //F //IM node.exe", BASH],

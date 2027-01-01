@@ -460,6 +460,8 @@ const CONTORNOS_R2 = [
   ["PowerShell", "& npm install"], ["PowerShell", "& pip install x"], ["PowerShell", '& "npm" install'],
   ["PowerShell", ". npm install"], ["PowerShell", "& Install-Module Foo"], ["PowerShell", "& cmd /c npm install"],
   ["Bash", 'pwsh -NoProfile -Command "npm install x"'],
+  ["Bash", 'pwsh -WorkingDirectory "C:\\a\\" -comm "npm install x"'], ["Bash", 'pwsh -NoProfile$X -comm "npm install x"'],
+  ["Bash", 'pwsh -WorkingDirectory a\\"b -comm "npm install x"'], ["Bash", 'powershell -wd "x; npm install x"'],
   ["Bash", 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "pip install x"'],
   ["Bash", "pwsh -NoProfile -Command npm install x"], ["Bash", "python3.11 -m pip install y"],
   ["Bash", "pip3.11 install x"], ["Bash", 'FOO="a b" npm install'],

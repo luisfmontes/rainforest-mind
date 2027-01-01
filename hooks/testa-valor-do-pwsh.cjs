@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // #900: nenhuma grafia do valor de uma opção do pwsh pode esconder o `-Command` que vem depois. Em vez de casos
 // escolhidos à mão, combina pedaços (aspas, contrabarra, variável) de 1 a 3, nos dois modos do tokenizador.
-const { tokensComAspas, textoAPartir, desempacotarWrapperDeString } = require("./lib/tokens-comando.cjs");
+const { tokensComAspas, textoAPartir, desempacotarWrapperDeString, internosDoWrapper } = require("./lib/tokens-comando.cjs");
 
 const CB = String.fromCharCode(92);
 const PEDACOS = ["a", "/s", CB + " ", CB + "'", CB + '"', CB + CB, '"b c"', "'d e'", '"$D"', "$X", '""', `"x'y"`, `'x"y'`,
@@ -43,6 +43,38 @@ for (const contrabarra of [false, true]) for (const opcao of ["-WorkingDirectory
     }
     confere(`grafia do nome da opcao, contrabarra=${contrabarra}`, perdidos.length === 0, `${perdidos.length} perdidas, ex.: ${perdidos.slice(0, 3).join(" | ")}`);
   }
+}
+
+// Quem não barra por ilegibilidade (matar por nome, instalar) recebe o comando mesmo quando a opção não se lê.
+for (const contrabarra of [false, true]) {
+  const perdidos = [];
+  for (const v of valores) for (const cmd of ['-Command "git add -A"', "-comm 'git add -A'"]) {
+    const linha = `pwsh -wd ${v} ${cmd}`;
+    const toks = tokensComAspas(linha, { contrabarra });
+    if (!internosDoWrapper(toks, 0, linha).some((t) => /^git add -A/.test(t.trim()))) perdidos.push(linha);
+  }
+  confere(`internosDoWrapper sempre traz o comando, contrabarra=${contrabarra}`, perdidos.length === 0, `${perdidos.length} perdidas, ex.: ${perdidos.slice(0, 3).join(" | ")}`);
+}
+
+// Valor com separador é lido também como comando: o `powershell` que não conhece a opção o executa.
+for (const exe of ["powershell", "pwsh"]) for (const v of ["'x; gh issue close 5'", '"x;gh issue close 5"', "'x | gh issue close 5'", "'(gh issue close 5)'"]) {
+  for (const fim of ["", ' -Command "ls"']) {
+    const r = le(`${exe} -wd ${v}${fim}`, false);
+    confere(`${exe} -wd ${v}${fim} traz o valor`, r.ilegivel || (r.interno || "").includes("gh issue close 5"), JSON.stringify(r));
+  }
+}
+// O valor não altera a leitura do comando de verdade: ele sai inteiro e em primeiro lugar.
+for (const v of ['"x;#"', "'x;('", "'(#'", "'x;<<E'", "'x|'", "'x&&'", "'x;{'", "'x; echo `'"]) {
+  const r = le(`pwsh -WorkingDirectory ${v} -Command "git add -A"`, false);
+  confere(`valor ${v} nao esconde o comando`, r.ilegivel || (r.interno || "").split("\n")[0].trim() === "git add -A", JSON.stringify(r));
+}
+for (const v of ['"C:/Program Files (x86)/a"', "'C:/Program Files (x86)'"]) {
+  const r = le(`powershell -WorkingDirectory ${v} -Command "ls"`, false, "PowerShell");
+  confere(`(x86) no caminho nao e separador: ${v}`, !r.ilegivel && r.interno.trim() === "ls", JSON.stringify(r));
+}
+{
+  const r = le('powershell -WorkingDirectory "C:/R&D" -File ./a.ps1', false, "PowerShell");
+  confere("pasta R&D com -File continua legivel", !r.ilegivel && r.interno === null, JSON.stringify(r));
 }
 
 // Depois do -Command, o que parece opção do pwsh é do comando interno e sai como veio.

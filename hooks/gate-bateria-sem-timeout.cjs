@@ -25,7 +25,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { colapsaContinuacaoDeLinha, tokensComAspas, posicaoDeComando, textoAPartir, desempacotarWrapperDeString, pularFlagsDoWrapper } = require("./lib/tokens-comando.cjs");
+const { colapsaContinuacaoDeLinha, tokensComAspas, posicaoDeComando, textoAPartir, internosDoWrapper, pularFlagsDoWrapper } = require("./lib/tokens-comando.cjs");
 const { segmentosComAspas } = require("./lib/cwd-efetivo.cjs");
 const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
@@ -225,10 +225,9 @@ function analisaSegmento(segmento) {
   let scriptIndex = posCmd;
 
   // Tenta desempacotador de string (bash -c "...", eval, etc)
-  const wrapper = desempacotarWrapperDeString(textoAPartir(toks, posCmd));
-  if (wrapper.interno && !wrapper.ilegivel) {
+  for (const interno of internosDoWrapper(toks, posCmd, segmento, { soLegivel: true })) {
     // String desempacotada e legível: analisa recursivamente
-    const subAnalise = analisaSegmento(wrapper.interno);
+    const subAnalise = analisaSegmento(interno);
     if (subAnalise.ehBateria) return subAnalise;
     // Senão, continua com o resto
   }

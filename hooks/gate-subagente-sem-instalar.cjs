@@ -31,7 +31,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  tokensComAspas, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
+  tokensComAspas, posicaoDeComando, internosDoWrapper,
 } = require("./lib/tokens-comando.cjs");
 const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
@@ -255,11 +255,11 @@ function processarSegmento(segmento, profundidade) {
     }
   }
 
-  const { interno } = desempacotarWrapperDeString(textoAPartir(toks, pos));
-  if (interno !== null) {
+  const internos = internosDoWrapper(toks, pos, segmento);
+  for (const interno of internos) {
     for (const sub of segmentosParaGate(interno)) processarSegmento(sub, profundidade + 1);
-    return;
   }
+  if (internos.length) return;
 
   const args = toks.slice(pos + 1).map((t) => t.v);
   if (instalacaoNoComando(exe, args)) bloqueia(RAZAO_INSTALAR, segmento);

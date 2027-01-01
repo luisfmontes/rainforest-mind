@@ -252,6 +252,12 @@ caso("echo \"$(bash hooks/testa-x.sh)\" sem timeout → 2", r.status, 2);
 r = rodar("echo '$(bash hooks/testa-x.sh)'");
 caso("echo '$(bash hooks/testa-x.sh)' → 0", r.status, 0);
 
+// #900: pasta com contrabarra antes do -Command não esconde a bateria deste gate, que não barra por ilegibilidade.
+for (const v of ["C:/it\\'s", '"C:\\\\a\\\\"', "C:\\\\a\\\\"]) {
+  r = rodar(`pwsh -WorkingDirectory ${v} -Command "bash hooks/testa-x.sh"`);
+  caso(`pwsh -WorkingDirectory ${v} -Command "bash hooks/testa-x.sh" sem timeout → 2`, r.status, 2);
+}
+
 // Caso 6p: bash -c "bash hooks/testa-x.sh" com timeout 600000 → 0 (string desempacotada legível)
 r = rodar("bash -c \"bash hooks/testa-x.sh\"", { timeout: 600000 });
 caso("bash -c \"bash hooks/testa-x.sh\" com timeout 600000 → 0", r.status, 0);
