@@ -926,6 +926,7 @@ RT702="$RAIZ/termo702-pub"; mk702 "$RT702" "https://github.com/dono/outro.git"
 RT702P="$RAIZ/termo702-dir/priv"; mkdir -p "$RAIZ/termo702-dir"; mk702 "$RT702P" "https://github.com/dono/priv.git"
 confere702 "termo so no caminho do cd para repo publico barra (falso positivo aceito)" 2 "" Bash "$R702P" "cd $(esc "$RT702") && gh issue create --title ok --body limpo"
 confere702 "termo so no caminho do cd para repo privado passa" 0 "" Bash "$R702" "cd $(esc "$RT702P") && gh issue create --title ok --body limpo"
+confere702 "pwsh -Command com gh e opção ilegível antes barra" 2 "$PUB" Bash "$R702" 'pwsh -wd a$X -Command "gh issue create --title t --body termo702"'
 confere702 "cd dentro de bash -c para repo publico barra" 2 "" Bash "$R702P" "bash -c \"cd $R702E && gh issue create --title termo702 --body x\""
 confere702 "cd antes de bash -c para repo publico barra" 2 "" Bash "$R702P" "cd $R702E && bash -c \"gh issue create --title termo702 --body x\""
 confere702 "cd dentro de bash -c para repo privado passa" 0 "" Bash "$R702" "bash -c \"cd $R702PE && gh issue create --title termo702 --body x\""

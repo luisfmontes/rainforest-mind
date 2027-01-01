@@ -31,7 +31,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  tokensComAspas, posicaoDeComando, internosDoWrapper,
+  tokensComAspas, posicaoDeComando, internosDoWrapper, textosDoCommand,
 } = require("./lib/tokens-comando.cjs");
 const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
@@ -247,10 +247,9 @@ function processarSegmento(segmento, profundidade) {
   // o desempacotador compartilhado só reconhece o `-Command` logo depois do
   // nome. O texto depois do `-Command`/`-c` é o comando.
   if (exe === "pwsh" || exe === "powershell") {
-    const i = toks.findIndex((t, k) => k > pos && !t.q && /^-(c|command)$/i.test(t.v));
-    if (i !== -1) {
-      const texto = toks.slice(i + 1).map((t) => t.v).join(" ");
-      for (const sub of segmentosParaGate(texto)) processarSegmento(sub, profundidade + 1);
+    const textos = textosDoCommand(toks, pos);
+    if (textos) {
+      for (const texto of textos) for (const sub of segmentosParaGate(texto)) processarSegmento(sub, profundidade + 1);
       return;
     }
   }

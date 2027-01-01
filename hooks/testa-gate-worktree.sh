@@ -80,6 +80,7 @@ gate "subagente escreve no repo principal"        2 "$(j Write file_path "$R/nov
 gate "subagente edita arquivo do repo principal"  2 "$(j Edit file_path "$R/a.txt")"
 gate "subagente usa MultiEdit no principal"       2 "$(j MultiEdit file_path "$R/a.txt")"
 gate "subagente roda git stash no principal (N1)" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "git stash push -u")"
+gate "subagente roda git stash; no principal" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "git stash;")"
 gate "subagente roda git checkout no principal"   2 "$(pj agent_id ag-1 tool_name Bash cwd "$R" tool_input.command "git checkout main")"
 
 echo

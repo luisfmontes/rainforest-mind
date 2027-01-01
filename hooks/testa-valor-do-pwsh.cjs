@@ -56,9 +56,20 @@ for (const contrabarra of [false, true]) {
   confere(`internosDoWrapper sempre traz o comando, contrabarra=${contrabarra}`, perdidos.length === 0, `${perdidos.length} perdidas, ex.: ${perdidos.slice(0, 3).join(" | ")}`);
 }
 
+// Aninhado, o número de leituras tem teto: sem ele, 200 níveis levavam 12 s e o hook estourava o tempo.
+{
+  let chamadas = 0;
+  const desce = (texto, nivel) => {
+    chamadas += 1;
+    if (nivel < 60) for (const t of internosDoWrapper(tokensComAspas(texto), 0, texto)) desce(t, nivel + 1);
+  };
+  desce(`pwsh -wd a${CB}'b -com `.repeat(60) + "ls", 0);
+  confere("aninhado: leituras com teto", chamadas < 20000, `${chamadas} chamadas`);
+}
+
 // Valor com separador é lido também como comando: o `powershell` que não conhece a opção o executa.
 for (const exe of ["powershell", "pwsh"]) for (const v of ["'x; gh issue close 5'", '"x;gh issue close 5"', "'x | gh issue close 5'", "'(gh issue close 5)'"]) {
-  for (const fim of ["", ' -Command "ls"']) {
+  for (const fim of ["", ' -Command "ls"', " -File a.ps1"]) {
     const r = le(`${exe} -wd ${v}${fim}`, false);
     confere(`${exe} -wd ${v}${fim} traz o valor`, r.ilegivel || (r.interno || "").includes("gh issue close 5"), JSON.stringify(r));
   }
@@ -74,7 +85,7 @@ for (const v of ['"C:/Program Files (x86)/a"', "'C:/Program Files (x86)'"]) {
 }
 {
   const r = le('powershell -WorkingDirectory "C:/R&D" -File ./a.ps1', false, "PowerShell");
-  confere("pasta R&D com -File continua legivel", !r.ilegivel && r.interno === null, JSON.stringify(r));
+  confere("pasta R&D com -File continua legivel, e o script segue", !r.ilegivel && r.interno === 'powershell -File "./a.ps1"\nC:/R&D', JSON.stringify(r));
 }
 
 // Depois do -Command, o que parece opção do pwsh é do comando interno e sai como veio.

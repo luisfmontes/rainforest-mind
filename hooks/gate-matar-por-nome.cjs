@@ -58,7 +58,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  tokensComAspas, posicaoDeComando, internosDoWrapper,
+  tokensComAspas, posicaoDeComando, internosDoWrapper, textosDoCommand,
 } = require("./lib/tokens-comando.cjs");
 const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
@@ -285,8 +285,8 @@ function formaDoComando(trecho, profundidade) {
   if (exe === "pwsh" || exe === "powershell") {
     // Flags ANTES do -Command (`-NoProfile -Command "..."`): o desempacotador
     // compartilhado só reconhece o -Command logo depois do nome.
-    const i = toks.findIndex((t, k) => k > pos && !t.q && /^-(c|command)$/i.test(t.v));
-    if (i !== -1) return formaPorNome(toks.slice(i + 1).map((t) => t.v).join(" "), profundidade + 1);
+    const textos = textosDoCommand(toks, pos);
+    if (textos) return textos.map((t) => formaPorNome(t, profundidade + 1)).find(Boolean) || null;
   }
   if (exe === "cmd") {
     // `cmd.exe //c "taskkill …"`: o helper compartilhado só lê `/c` e `/k`, não a barra dupla.

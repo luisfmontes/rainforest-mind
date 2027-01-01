@@ -1172,6 +1172,8 @@ const PWSH_OPCOES_DOS_DOIS = [
 // contrabarra (`a\'b`, `"C:\\a\\"`) pode ter escondido o `-Command` de quem tokeniza sem ela. O segmento é lido também com os
 // pares de contrabarra trocados por `_`, como o bash os junta, e cru, sem aspa nenhuma.
 // `soLegivel`: o interno ilegível por ele mesmo (`-Command "$X"`) não volta.
+// Com mais de 40 `-c` no segmento seguem só os pedaços entre eles, que não voltam a se dividir: `pwsh` dentro de `pwsh`,
+// cada um com a opção ilegível, multiplicaria os textos até o hook estourar o tempo e deixar passar.
 function internosDoWrapper(toks, pos, segmento, { ferramenta, soLegivel = false } = {}) {
   const le = (palavras, i) => (i === null ? {} : desempacotarWrapperDeString(textoAPartir(palavras, i), { ferramenta }));
   const { interno, ilegivel, tentativa } = le(toks, pos);
@@ -1179,8 +1181,17 @@ function internosDoWrapper(toks, pos, segmento, { ferramenta, soLegivel = false 
   if (tentativa === undefined) return [];
   const comPares = tokensComAspas(segmento.replace(/\\["'\\]/g, "_"));
   const doBash = le(comPares, posicaoDeComando(comPares));
-  const cru = segmento.replace(/["'\\]+/g, " ").split(/\s-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?(?=\s)/i).slice(1);
-  return [tentativa, doBash.interno ?? doBash.tentativa, ...cru].map((t) => (t || "").trim()).filter(Boolean);
+  const cru = segmento.replace(/["'\\]+/g, " ").split(/\s-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?(?=\s)/i);
+  if (cru.length > 41) return [...new Set(cru.map((t) => t.trim()).filter(Boolean))];
+  return [...new Set([tentativa, doBash.interno ?? doBash.tentativa, ...cru.slice(1)].map((t) => (t || "").trim()).filter(Boolean))];
+}
+
+// O texto do `-Command`/`-c` sem aspas de um `pwsh`, mais os valores de opção que podem ser comando; `null` sem ele.
+function textosDoCommand(toks, pos) {
+  const i = toks.findIndex((t, k) => k > pos && !t.q && /^-(c|command)$/i.test(t.v));
+  if (i === -1) return null;
+  const valores = toks.slice(pos + 1, i).map((t) => t.v).filter((v) => SEPARADOR_NO_VALOR.test(semX86(v)));
+  return [toks.slice(i + 1).map((t) => t.v).join(" "), ...valores];
 }
 
 function desempacotarWrapperDeString(segmento, opcoes = {}) {
@@ -1282,12 +1293,19 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     const valoresLidos = [];
     const fim = (interno, ilegivel) => {
       // O comando vem primeiro e cada valor na sua linha: `'x;#'` ou `'x;('` antes dele o comentaria ou o deixaria dentro do grupo.
-      if (valoresLidos.length && interno !== null) interno = [interno, ...valoresLidos].join("\n");
+      // Com `-File` o interno é nulo para o gate ler o script do disco. Havendo valor a conferir, vai a chamada do script
+      // sem as opções, que o gate lê do mesmo jeito.
+      if (valoresLidos.length && interno === null) interno = `${exe} -File "${atual.tok}"${atual.resto}`;
+      // Aspa sem par no comando (`Write-Output it's`) engoliria as linhas de baixo: aí os valores vêm antes.
+      const aspaAberta = /["']/.test((interno || "").replace(/"[^"]*"|'[^']*'/g, ""));
+      if (valoresLidos.length && interno !== null) interno = (aspaAberta ? [...valoresLidos, interno] : [interno, ...valoresLidos]).join("\n");
       return opcaoIlegivel ? { interno: null, ilegivel: true, tentativa: interno } : { interno, ilegivel };
     };
     while (atual) {
       // `-ec` é apelido de -EncodedCommand e não prefixo dele (revisão 2).
-      if (casaPrefixoDeFlag(atual.tok, "-encodedcommand") || /^[-/]ec$/i.test(atual.tok)) return { interno: null, ilegivel: true };
+      if (casaPrefixoDeFlag(atual.tok, "-encodedcommand") || /^[-/]ec$/i.test(atual.tok)) {
+        return { interno: null, ilegivel: true, ...(valoresLidos.length ? { tentativa: valoresLidos.join("\n") } : {}) };
+      }
       if (!viuFile && /^-f(i(l(e)?)?)?$/i.test(atual.tok)) {
         viuFile = true;
         if (soConhecidas) depoisDoFile = atual.resto;
@@ -1306,7 +1324,8 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
         const soLiteral = !PWSH_OPCAO_DE_CAMINHO.test(atual.tok);
         // `$` no fim é o começo de `${X}`, que o segmentador do gate de Issue parte na chave.
         if (/\$$/.test(bruto) || contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) opcaoIlegivel = true;
-        if (SEPARADOR_NO_VALOR.test(semX86(bruto))) valoresLidos.push(bruto.replace(/["'\\]/g, "").trim());
+        // `<#` e `<<` sairiam do valor e esconderiam a linha seguinte.
+        if (SEPARADOR_NO_VALOR.test(semX86(bruto))) valoresLidos.push(bruto.replace(/["'\\`]|<[#<]/g, "").trim());
         // Avança pela palavra inteira: em `'./a'/sub -Command x` o `/sub` era lido como posicional (#900).
         const depoisDoValor = atual.resto.slice(bruto.length);
         // `a\ b` chega partido de quem tokeniza sem contrabarra: o resto da palavra não é o próximo argumento.
@@ -1473,6 +1492,7 @@ module.exports = {
   WRAPPERS_DE_COMANDO,
   desempacotarWrapperDeString,
   internosDoWrapper,
+  textosDoCommand,
   reduzEscapeAspasDuplas,
   contemConstrucaoIlegivel,
   colapsaContinuacaoDeLinha,
