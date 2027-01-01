@@ -2727,5 +2727,22 @@ gate "(#860) commit -C HEAD no principal BARRA" 2 "$(b "git commit -C HEAD" "$R"
 gate "(#860) mensagem que cita -C <worktree>, no principal, BARRA" 2 "$(b "git commit -m 'x -C $WT y'" "$R")"
 gate "(#860) -C .. a partir de uma pasta do worktree PASSA" 0 "$(b "mkdir -p sub && cd sub && git -C .. commit -m x" "$WT")"
 
+echo "-- #902: o fim de http:// nao e unidade do Windows"
+gate "(#902) heredoc com http://localhost e cifrao, no worktree, PASSA" 0 "$(b "$(printf '%s\n' "cat > a.ts <<'EOF'" "const u = 'http://localhost\$'" EOF)" "$WT")"
+gate "(#902) node -e com http:// e expansao, no worktree, PASSA" 0 "$(b "$(cat <<'EOC'
+node -e 'console.log(/^[.\x27]+$/.test(1), "http://"+1)'
+EOC
+)" "$WT")"
+gate "(#902) curl -d com https://host e variavel, no worktree, PASSA" 0 "$(b 'curl -d @a https://cliente.x.test/$ID > out.json' "$WT")"
+case "$R" in [A-Za-z]:/*)
+  R902="$(printf '%s' "$R" | sed 's,:/,://,')"
+  gate "(#902) touch com barra dobrada na unidade do principal BARRA" 2 "$(b "touch $R902/f" "$WT")"
+  gate "(#902) opcao colada com barra dobrada no principal BARRA" 2 "$(b "tar -xf x.tar -C$R902" "$WT")"
+  gate "(#902) opcao colada de varias letras BARRA" 2 "$(b "tar -xfC$R902" "$WT")"
+  gate "(#902) dd of= com barra dobrada no principal BARRA" 2 "$(b "dd if=a of=$R902/f" "$WT")"
+  gate "(#902) caminho do principal depois de uma URL BARRA" 2 "$(b "foo http://x $R/f" "$WT")"
+  gate "(#902) caminho do principal dentro de file:/// BARRA" 2 "$(b "foo file:///$R/f" "$WT")";;
+esac
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

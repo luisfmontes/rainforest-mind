@@ -4901,6 +4901,17 @@ caso_ferr i898-29 2 Bash 'pwsh -WorkingDirectory "$@"'
 caso_ferr i898-30 2 Bash 'pwsh -WorkingDirectory "${A[@]}" -File ./a.ps1'
 caso_ferr i898-31 0 Bash 'pwsh -WorkingDirectory "${D}/x y" -File ./a.ps1'
 caso_ferr i898-32 2 Bash 'pwsh -OutputFormat "Text"$X'
+# #900: aspas e variavel na mesma palavra. O bash divide o que ficou fora das aspas.
+caso_ferr i900-1 2 Bash 'pwsh -WorkingDirectory "."$X -File ./a.ps1'
+caso_ferr i900-2 2 Bash 'pwsh -WorkingDirectory $X"" -File ./a.ps1'
+caso_ferr i900-3 2 Bash 'pwsh -wo "$D"$X -File ./a.ps1'
+caso_ferr i900-4 2 Bash 'timeout 5 pwsh -SettingsFile "a"$X -File ./a.ps1'
+caso_ferr i900-5 0 Bash 'pwsh -WorkingDirectory "$D"/sub -File ./a.ps1'
+caso_ferr i900-6 0 Bash "pwsh -WorkingDirectory './a b'/c -File ./a.ps1"
+caso_ferr i900-7 2 Bash 'pwsh -wd "."$X -File ./a.ps1'
+caso_ferr i900-8 2 Bash "bash -c 'pwsh -WorkingDirectory \".\"\$X -File ./a.ps1'"
+caso_ferr i900-9 2 Bash 'pwsh -NoProfile$X -File ./a.ps1'
+caso_ferr i900-10 2 Bash 'pwsh -WorkingDirectory"."$X -File ./a.ps1'
 caso_ferr i898-20 0 Bash 'powershell -nop -noni -ep Bypass -wi Hidden -File $S/a.ps1 "$T"'
 caso_ferr r14v4-10 2 Bash $'echo a;(#x\\\ngh issue close 12)'
 caso_ferr r14v4-11 0 Bash 'powershell x.ps1'

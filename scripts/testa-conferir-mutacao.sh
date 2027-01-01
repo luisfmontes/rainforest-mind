@@ -1416,6 +1416,38 @@ else
 fi
 
 echo
+echo "== 26b. executavel de node_modules/.bin por link simbolico (Issue #901) =="
+# O link virava arquivo comum na copia, e o require('./lib.js') dele apontava para .bin/.
+# Criar link para arquivo no Windows exige privilegio: sem ele o caso nao se mede.
+RB="$S/raizb"; WRB="$W/raizb"
+mkdir -p "$RB/node_modules/.bin" "$RB/node_modules/ferramenta" "$RB/src"
+echo 'module.exports = 1' > "$RB/node_modules/ferramenta/lib.js"
+echo 'const n = require("./lib.js"); const v = require(process.cwd() + "/src/alvo.js"); process.exit(v === n ? 0 : 1)' > "$RB/node_modules/ferramenta/cli.js"
+echo 'module.exports = 1' > "$RB/src/alvo.js"
+if node -e "require('fs').symlinkSync('../ferramenta/cli.js', process.argv[1], 'file')" "$WRB/node_modules/.bin/ferramenta" 2>/dev/null; then
+  node "$SCRIPT" --raiz "$WRB" --arquivo src/alvo.js --de 'exports = 1' --para 'exports = 2' \
+    --bateria 'node node_modules/.bin/ferramenta' > "$SAIDA" 2>&1
+  GOTB=$?
+  if [ "$GOTB" -eq 0 ]; then
+    ok=$((ok+1)); printf '  ok    executavel por link em .bin mede e sai 0\n'
+  else
+    falhou=$((falhou+1)); printf '  FALHA executavel por link em .bin mede e sai 0: veio exit=%s\n' "$GOTB"
+    sed 's/^/        | /' "$SAIDA" | tail -8
+  fi
+  # A mutacao de um fonte citado por link atinge a copia, nunca o original.
+  node -e "require('fs').symlinkSync('alvo.js', process.argv[1], 'file')" "$WRB/src/atalho.js"
+  node "$SCRIPT" --raiz "$WRB" --arquivo src/atalho.js --de 'exports = 1' --para 'exports = 2' \
+    --bateria 'node node_modules/.bin/ferramenta' > "$SAIDA" 2>&1
+  if [ "$(cat "$RB/src/alvo.js")" = 'module.exports = 1' ]; then
+    ok=$((ok+1)); printf '  ok    mutar por link nao toca o arquivo original\n'
+  else
+    falhou=$((falhou+1)); printf '  FALHA mutar por link mudou o arquivo original\n'
+  fi
+else
+  printf '  --    sem privilegio para criar link para arquivo: caso nao medido aqui\n'
+fi
+
+echo
 echo "== 27. junction quebrada na raiz: bloqueio de ambiente, nao stack trace (Issue #378) =="
 RQ="$S/raizq"; WRQ="$W/raizq"
 ALVOQ="$S/alvo-apagado"; WALVOQ="$W/alvo-apagado"

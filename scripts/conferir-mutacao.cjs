@@ -1000,6 +1000,21 @@ function toplevelDe(dir) {
   return res.stdout.trim();
 }
 
+// Link para arquivo de dentro da origem (#901) continua link na cópia: o executável de
+// `node_modules/.bin` acha os módulos vizinhos pela pasta do alvo, e virar arquivo comum quebrava o
+// `require('./...')` dele. Aponta para o alvo DA CÓPIA, nunca para o original. `false` quando o alvo está
+// fora, não foi copiado ou o sistema não deixa criar o link (Windows sem privilégio): quem chama copia.
+function religarNaCopia(origemReal, copia, real, destino) {
+  const rel = path.relative(origemReal, fs.realpathSync.native(real));
+  if (rel === '' || rel.split(path.sep)[0] === '..' || path.isAbsolute(rel)) return false;
+  const alvo = path.join(copia, rel);
+  if (!fs.existsSync(alvo)) return false;
+  try {
+    fs.symlinkSync(path.relative(path.dirname(destino), alvo), destino, 'file');
+    return true;
+  } catch { return false; }
+}
+
 function copiarRaiz(raiz) {
   // D7 (#609): com `raiz` dentro de um repositório git, copia o TOPO inteiro e a
   // bateria roda na pasta de `raiz` dentro dessa cópia — o app que importa uma
@@ -1036,7 +1051,7 @@ function copiarRaiz(raiz) {
       const destino = path.join(copia, path.relative(origemReal, p));
       const real = fs.realpathSync(p);
       if (fs.statSync(real).isDirectory()) fs.symlinkSync(real, destino, 'junction');
-      else fs.copyFileSync(real, destino);
+      else if (!religarNaCopia(origemReal, copia, real, destino)) fs.copyFileSync(real, destino);
     }
   } catch (e) {
     // Ambiente, nao conteudo (regra 14): nao ha bateria para medir, entao sai

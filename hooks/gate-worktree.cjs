@@ -1612,7 +1612,9 @@ const GIT_DE_LEITURA = new Set(["log", "show", "diff", "status", "rev-parse", "l
 // Opcoes cujo valor e texto de mensagem em `git`/`gh` (D4).
 const OPCOES_DE_TEXTO = new Set(["-m", "--message", "--body", "--title", "-t"]);
 // Caminho absoluto no texto: `C:\...`, `C:/...`, e no Bash a forma MSYS `/c/...`.
-const CAMINHO_WINDOWS = /[A-Za-z]:[\\/][^\s'"`;|&<>(){},]*/g;
+// #902: a letra que fecha o esquema de um endereco ("http://x") nao e unidade; em "C://x", "of=C://x" e na
+// opcao colada ("-IC://x", "/FoC://x") e. O teto de letras do esquema evita leitura quadratica.
+const CAMINHO_WINDOWS = /(?:[A-Za-z]:(?!\/\/)[\\/]|(?<!(?:^|[^-\w\\/.+])[A-Za-z][A-Za-z0-9.+]{0,15})[A-Za-z]:\/\/)[^\s'"`;|&<>(){},]*/g;
 const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]{1,8}))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
 // Componente `..` (D5): o token inteiro que o contem, tambem colado na opcao curta (`-C../x`).
 // O limite de letras na opcao evita leitura quadratica em texto longo sem espaco.

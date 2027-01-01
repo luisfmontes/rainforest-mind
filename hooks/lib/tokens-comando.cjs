@@ -55,6 +55,7 @@ function tokensComAspas(cmd, opcoes = {}) {
     Object.defineProperty(t, "fim", { value: fim });
     if (modos.size > 1) {
       t.mista = true;
+      Object.defineProperty(t, "cru", { value: cmd.slice(inicioTok, fim) });
       // Também a palavra mista com contrabarra: sem a opção `contrabarra`, `"gh"\`
       // e `"eval \"gh` eram remontadas como `"gh\"` e `"eval \gh"`, e o `eval` ou
       // o `bash -c` liam outro texto (revisão 5 da zerar-issues-14).
@@ -367,7 +368,11 @@ function textoAPartir(toks, i) {
   // (`'/tmp/$'"'"/bash`; revisão de segurança do a0e4336a).
   const nomeFinal = (v) => v.split(/[\\/]/).pop();
   const exeComAspa = (t) => t.q && /["']/.test(t.v) && nomeFinal(t.v) !== "" && !/["'\\\s$\x60]/.test(nomeFinal(t.v));
-  return toks.slice(i).map((t, k) => (k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
+  // #900: o valor de uma opção de caminho do pwsh sai como foi escrito. Remontado, `"."$X` virava `".$X"`, e a
+  // variável que o bash divide parecia estar entre aspas.
+  const ehPwsh = i < toks.length && /^(?:pwsh|powershell)$/.test(normalizarNomeExecutavel(toks[i].v));
+  const valorDeCaminho = (t, k) => ehPwsh && k > 1 && t.cru !== undefined && PWSH_OPCAO_DE_CAMINHO.test(toks[i + k - 1].v);
+  return toks.slice(i).map((t, k) => (valorDeCaminho(t, k) ? t.cru : k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
 }
 
 // --- Wrapper de STRING (T2, rodada 11, lote 3, 2026-09-04) -----------------
@@ -1117,6 +1122,8 @@ const PWSH_PARAMS_COM_VALOR = [
   "-inputformat", "-outputformat", "-settingsfile", "-windowstyle", "-workingdirectory",
   "-version", "-psconsolefile", "-ep",
 ];
+// As que recebem um caminho: o valor pode ter variável simples entre aspas (`-WorkingDirectory "$D"`).
+const PWSH_OPCAO_DE_CAMINHO = /^-(?:wo|wd|se|configurationf|cu|ps)/i;
 // As opções que o `powershell` e o `pwsh` conhecem os dois. Diante de outra, o `powershell` lê
 // dali em diante como comando, e o `-File` que vier depois não é mais opção (`-wd -File x.ps1 '; gh ...'`, #898).
 // Abreviação curta demais (`-n`) também é desconhecida: cada nome traz o menor prefixo aceito.
@@ -1236,12 +1243,14 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
         // valor é um caminho: quem chama pode ter posto entre aspas a palavra mista (`By"pass"$X`). E só a variável
         // simples: `"$@"` e `"${A[@]}"` viram várias palavras mesmo entre aspas.
         const [bruto] = /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/.exec(atual.resto);
-        const soLiteral = !/^-(?:wo|wd|se|configurationf|cu|ps)/i.test(atual.tok);
+        const soLiteral = !PWSH_OPCAO_DE_CAMINHO.test(atual.tok);
         if (contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) return { interno: null, ilegivel: true };
         atual = valor ? extrairPrimeiroToken(valor.resto) : null;
         continue;
       }
       if (!atual.tok.startsWith("-")) break;
+      // Variável colada no nome da opção (`-NoProfile$X`): o bash a divide, e ela pode trazer um `-Command` (#900).
+      if (contemConstrucaoIlegivel(atual.tok)) return { interno: null, ilegivel: true };
       atual = extrairPrimeiroToken(atual.resto);
     }
     // Sem -Command o `powershell.exe` roda o texto posicional como comando. Falha

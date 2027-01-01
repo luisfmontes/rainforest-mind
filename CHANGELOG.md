@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.13 — 2027-01-01
+
+- **Endereço com `http://` ou `https://` não barra mais o agente no worktree.** O gate lia o `p://` do fim como unidade do Windows e, com variável ou regex por perto, concluía que o "caminho" podia cair no checkout principal. `C://x` e a opção colada `-IC:/x` continuam lidos como caminho.
+- **O `conferir-mutacao` mede bateria que roda por `node_modules/.bin`.** Na cópia temporária o link virava arquivo comum e o `require('./...')` dele quebrava, com `baseline NAO-VERDE` numa bateria que passa. Link para arquivo de dentro do projeto agora continua link.
+- **`pwsh -WorkingDirectory "."$X` e `pwsh -NoProfile$X` são barrados no gate de Issue.** A variável fora das aspas é dividida pelo bash e pode trazer um `-Command`. `-WorkingDirectory "$D"` e `"$D"/sub` continuam passando.
+
 ## 2.49.12 — 2026-12-31
 
 Sete consertos, quatro deles do uso do fluxo num projeto Flutter.
