@@ -122,6 +122,7 @@ const CONTORNOS = [
   ['powershell -wd "x; Stop-Process -Name node"', BASH],
   ['powershell -wd "x; Stop-Process -Name node" -Command "ls"', BASH],
   ['powershell -wd "x; Stop-Process -Name node;" -File a.ps1', BASH],
+  ["powershell Stop-Process -Name node -c y", BASH],
   ['powershell -wd "x; Stop-Process -Name node" -EncodedCommand ZQBjAGgAbwA=', BASH],
   // barra dupla do Git Bash (`//IM`), e cmd /c com ela
   ["taskkill //IM python.exe //F", BASH],

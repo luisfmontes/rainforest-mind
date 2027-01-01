@@ -463,6 +463,7 @@ const CONTORNOS_R2 = [
   ["Bash", 'pwsh -WorkingDirectory "C:\\a\\" -comm "npm install x"'], ["Bash", 'pwsh -NoProfile$X -comm "npm install x"'],
   ["Bash", 'pwsh -WorkingDirectory a\\"b -comm "npm install x"'], ["Bash", 'powershell -wd "x; npm install x"'],
   ["Bash", 'powershell -wd "x; npm install x" -Command "ls"'], ["Bash", 'powershell -wd "x; npm install x;" -File a.ps1'],
+  ["Bash", "powershell pip install -r r.txt -c c.txt"], ["Bash", `pwsh -wd a\\'b -Command "pip -c c.txt install x ${"-c ".repeat(42)}"`],
   ["Bash", 'powershell -wd "x; npm install x" -EncodedCommand ZQBjAGgAbwA='], ["Bash", `powershell -wd "x; npm install x" -Command "Write-Output it's"`],
   ["Bash", 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "pip install x"'],
   ["Bash", "pwsh -NoProfile -Command npm install x"], ["Bash", "python3.11 -m pip install y"],

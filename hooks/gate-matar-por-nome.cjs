@@ -286,7 +286,8 @@ function formaDoComando(trecho, profundidade) {
     // Flags ANTES do -Command (`-NoProfile -Command "..."`): o desempacotador
     // compartilhado só reconhece o -Command logo depois do nome.
     const textos = textosDoCommand(toks, pos);
-    if (textos) return textos.map((t) => formaPorNome(t, profundidade + 1)).find(Boolean) || null;
+    const forma = textos && textos.map((t) => formaPorNome(t, profundidade + 1)).find(Boolean);
+    if (forma) return forma;
   }
   if (exe === "cmd") {
     // `cmd.exe //c "taskkill …"`: o helper compartilhado só lê `/c` e `/k`, não a barra dupla.

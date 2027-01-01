@@ -64,14 +64,14 @@ for (const contrabarra of [false, true]) {
     if (nivel < 60) for (const t of internosDoWrapper(tokensComAspas(texto), 0, texto)) desce(t, nivel + 1);
   };
   desce(`pwsh -wd a${CB}'b -com `.repeat(60) + "ls", 0);
-  confere("aninhado: leituras com teto", chamadas < 20000, `${chamadas} chamadas`);
+  confere("aninhado: leituras com teto", chamadas < 500, `${chamadas} chamadas`);
 }
 
 // Valor com separador é lido também como comando: o `powershell` que não conhece a opção o executa.
-for (const exe of ["powershell", "pwsh"]) for (const v of ["'x; gh issue close 5'", '"x;gh issue close 5"', "'x | gh issue close 5'", "'(gh issue close 5)'"]) {
-  for (const fim of ["", ' -Command "ls"', " -File a.ps1"]) {
+for (const exe of ["powershell", "pwsh"]) for (const v of ["'x; git add -A'", '"x;git add -A"', "'x | git add -A'", "'(git add -A)'"]) {
+  for (const fim of ["", ' -Command "ls"', " -Command \"echo it's\"", " -File a.ps1", " -ec ZQBjAGgAbwA="]) {
     const r = le(`${exe} -wd ${v}${fim}`, false);
-    confere(`${exe} -wd ${v}${fim} traz o valor`, r.ilegivel || (r.interno || "").includes("gh issue close 5"), JSON.stringify(r));
+    confere(`${exe} -wd ${v}${fim} traz o valor`, (r.interno || "").includes("git add -A"), JSON.stringify(r));
   }
 }
 // O valor não altera a leitura do comando de verdade: ele sai inteiro e em primeiro lugar.

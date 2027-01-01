@@ -250,7 +250,6 @@ function processarSegmento(segmento, profundidade) {
     const textos = textosDoCommand(toks, pos);
     if (textos) {
       for (const texto of textos) for (const sub of segmentosParaGate(texto)) processarSegmento(sub, profundidade + 1);
-      return;
     }
   }
 

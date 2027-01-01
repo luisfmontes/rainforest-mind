@@ -167,8 +167,9 @@ function subcomandoGit(cmd, ferramenta, profundidade = 0) {
     if (k === 1 && textos[1] === textos[0]) return;
     const r = subcomandoNasPalavras(w);
     if (r.achou) { if (r.sub) achados.push(r.sub); return; }
-    const { interno, ilegivel } = desempacotarWrapperDeString(textos[k], { ferramenta });
-    if (interno === null || ilegivel) return;
+    const lido = desempacotarWrapperDeString(textos[k], { ferramenta });
+    const interno = lido.ilegivel ? lido.tentativa : lido.interno;
+    if (!interno) return;
     const ferr = ferramentaDoInterno(textos[k], ferramenta);
     const chave = interno + "\0" + ferr;
     if (internosVistos.has(chave)) return;
@@ -1340,8 +1341,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     // Recursao de wrapper e de substituicao so no Bash (rodada 2): no PowerShell, a base.
     const lido = textoLido(seg, ferramenta);
     if (lido.ehBash) {
-      const { interno, ilegivel } = desempacotarWrapperDeString(lido.seg, { ferramenta });
-      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, semCasa));
+      const w = desempacotarWrapperDeString(lido.seg, { ferramenta });
+      const interno = w.ilegivel ? w.tentativa : w.interno;
+      if (interno) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, semCasa));
       // #530 (D6): cada corpo de crase ou `$(...)` roda como comando, a partir do cwd deste segmento.
       for (const corpo of corposDeSubstituicao(seg)) {
         alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1, semCasa));
