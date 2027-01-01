@@ -2741,6 +2741,7 @@ case "$R" in [A-Za-z]:/*)
   gate "(#902) opcao colada de varias letras BARRA" 2 "$(b "tar -xfC$R902" "$WT")"
   gate "(#902) dd of= com barra dobrada no principal BARRA" 2 "$(b "dd if=a of=$R902/f" "$WT")"
   gate "(#902) comando w do sed com barra dobrada BARRA" 2 "$(b "sed -n 'w$R902/f' a" "$WT")"
+  gate "(#902) opcoes do s antes do w do sed BARRA" 2 "$(b "sed 's|a|b|gw$R902/f' a" "$WT")"
   gate "(#902) caminho do principal depois de uma URL BARRA" 2 "$(b "foo http://x $R/f" "$WT")"
   gate "(#902) caminho do principal dentro de file:/// BARRA" 2 "$(b "foo file:///$R/f" "$WT")";;
 esac

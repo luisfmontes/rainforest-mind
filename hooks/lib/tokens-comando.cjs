@@ -56,6 +56,7 @@ function tokensComAspas(cmd, opcoes = {}) {
     Object.defineProperty(t, "fim", { value: fim });
     // Tem variável ou crase fora das aspas (#900): o bash divide o que ela traz.
     Object.defineProperty(t, "solta", { value: expansaoSolta });
+    Object.defineProperty(t, "comEscape", { value: Boolean(opcoes.contrabarra) });
     if (modos.size > 1) {
       t.mista = true;
       // Também a palavra mista com contrabarra: sem a opção `contrabarra`, `"gh"\`
@@ -371,11 +372,23 @@ function textoAPartir(toks, i) {
   // (`'/tmp/$'"'"/bash`; revisão de segurança do a0e4336a).
   const nomeFinal = (v) => v.split(/[\\/]/).pop();
   const exeComAspa = (t) => t.q && /["']/.test(t.v) && nomeFinal(t.v) !== "" && !/["'\\\s$\x60]/.test(nomeFinal(t.v));
-  // #900: o valor de uma opção de caminho do pwsh com variável fora das aspas sai como palavra nua, sem aspa nem
-  // espaço. Remontado entre aspas, `"."$X` e `a\ b$X` pareciam ter a variável protegida.
+  // #900: o valor de uma opção do pwsh sai numa forma só, sem aspa, espaço nem contrabarra dentro: ela não interessa
+  // ao gate, e remontada como as outras palavras fazia `"."$X` parecer protegida ou engolia o `-Command` seguinte
+  // (`a\'b`). Com variável fora das aspas sai nua, e o desempacotador a recusa.
   const ehPwsh = i < toks.length && /^(?:pwsh|powershell)$/.test(normalizarNomeExecutavel(toks[i].v));
-  const caminhoSolto = (t, k) => ehPwsh && k > 1 && t.solta && PWSH_OPCAO_DE_CAMINHO.test(toks[i + k - 1].v);
-  return toks.slice(i).map((t, k) => (caminhoSolto(t, k) ? t.v.replace(/[\s"'\\]/g, "_") : k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
+  const { valores, nomes } = ehPwsh ? opcoesDoPwsh(toks, i) : { valores: new Set(), nomes: new Set() };
+  // Nome de opção com aspas no meio (`-'w'd`) sai limpo, para o desempacotador o reconhecer.
+  const nomeDoPwsh = (t, k) => nomes.has(k) && t.q && !/["'\s\\]/.test(t.v);
+  const remontaValor = (t) => {
+    if (!t.q && /^[\w.\\/:~-]*[\w./:~-]$/.test(t.v)) return t.v;
+    // Lido sem a opção `contrabarra`, `\'` virou aspa que abre e o token já engoliu o que vem depois.
+    if (!t.comEscape && t.raw !== undefined && /\\["']/.test(t.raw)) return "$_";
+    // A contrabarra final fica: no PowerShell é fim de pasta, no bash junta com o que vem depois. Decide quem sabe a ferramenta.
+    const v = t.v.replace(/[\s"'\\]/g, "_").replace(/_$/, (u) => (!t.comEscape && t.v.endsWith("\\") ? "\\" : u));
+    const aspa = t.solta || (!t.q && v.endsWith("\\")) ? "" : t.aspa === "'" && !t.mista ? "'" : '"';
+    return aspa + v + aspa;
+  };
+  return toks.slice(i).map((t, k) => (valores.has(k) ? remontaValor(t) : nomeDoPwsh(t, k) ? t.v : k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
 }
 
 // --- Wrapper de STRING (T2, rodada 11, lote 3, 2026-09-04) -----------------
@@ -1123,10 +1136,23 @@ function temGhComoPalavra(texto) {
 const PWSH_PARAMS_COM_VALOR = [
   "-configurationname", "-configurationfile", "-custompipename", "-executionpolicy",
   "-inputformat", "-outputformat", "-settingsfile", "-windowstyle", "-workingdirectory",
-  "-version", "-psconsolefile", "-ep",
+  "-version", "-psconsolefile", "-ep", "-wd", "-if", "-of",
 ];
 // As que recebem um caminho: o valor pode ter variável simples entre aspas (`-WorkingDirectory "$D"`).
 const PWSH_OPCAO_DE_CAMINHO = /^-(?:wo|wd|se|configurationf|cu|ps)/i;
+
+// Anda pelas opções do pwsh na ordem, como `desempacotarWrapperDeString`, e para na que traz o comando ou o arquivo: dali em
+// diante `-S "git add -A"` é argumento do comando interno, não opção do pwsh. Devolve as posições relativas a `i`.
+function opcoesDoPwsh(toks, i) {
+  const valores = new Set(), nomes = new Set();
+  for (let j = i + 1; j < toks.length && toks[j].v.startsWith("-"); j += 1) {
+    const { v } = toks[j];
+    nomes.add(j - i);
+    if (casaPrefixoDeFlag(v, "-encodedcommand") || casaPrefixoDeFlag(v, "-command") || /^-(?:ec|cwa|f|fi|fil|file)$/i.test(v)) break;
+    if (PWSH_PARAMS_COM_VALOR.some((nome) => casaPrefixoDeFlag(v, nome))) { j += 1; valores.add(j - i); }
+  }
+  return { valores, nomes };
+}
 // As opções que o `powershell` e o `pwsh` conhecem os dois. Diante de outra, o `powershell` lê
 // dali em diante como comando, e o `-File` que vier depois não é mais opção (`-wd -File x.ps1 '; gh ...'`, #898).
 // Abreviação curta demais (`-n`) também é desconhecida: cada nome traz o menor prefixo aceito.
@@ -1244,14 +1270,21 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
         // Variável fora de aspas o bash divide: `-ep $X` pode trazer um `-Command` junto. Entre aspas só passa onde o
         // valor é um caminho: quem chama pode ter posto entre aspas a palavra mista (`By"pass"$X`). E só a variável
         // simples: `"$@"` e `"${A[@]}"` viram várias palavras mesmo entre aspas.
-        const [bruto] = /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/.exec(atual.resto);
+        // No bash, aspa depois de contrabarra é texto; no PowerShell a contrabarra é literal e a aspa abre.
+        const [bruto] = (ferramenta === "PowerShell" ? /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/ : /^\s*(?:\\["']?|"[^"]*"|'[^']*'|[^\s"'\\])*/).exec(atual.resto);
         const soLiteral = !PWSH_OPCAO_DE_CAMINHO.test(atual.tok);
         // `$` no fim é o começo de `${X}`, que o segmentador do gate de Issue parte na chave.
         if (/\$$/.test(bruto) || contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) return { interno: null, ilegivel: true };
         // Avança pela palavra inteira: em `'./a'/sub -Command x` o `/sub` era lido como posicional (#900).
-        atual = extrairPrimeiroToken(atual.resto.slice(bruto.length));
+        const depoisDoValor = atual.resto.slice(bruto.length);
+        // `a\ b` chega partido de quem tokeniza sem contrabarra: o resto da palavra não é o próximo argumento.
+        const partida = ferramenta !== "PowerShell" && (/\\"$/.test(bruto) || (/\\$/.test(bruto) && depoisDoValor.trim() !== ""));
+        if (partida || /^["']/.test(depoisDoValor)) return { interno: null, ilegivel: true };
+        atual = extrairPrimeiroToken(depoisDoValor);
         continue;
       }
+      // `\-wd` e `-\wd` são `-wd` para o bash; quem tokeniza sem contrabarra não os reconhece.
+      if (ferramenta !== "PowerShell" && /^(?:\\+-|-[^\s]*\\)/.test(atual.tok)) return { interno: null, ilegivel: true };
       if (!atual.tok.startsWith("-")) break;
       // Variável colada no nome da opção (`-NoProfile$X`): o bash a divide, e ela pode trazer um `-Command` (#900).
       // No PowerShell, `-NoProfile:$false` é valor literal do próprio switch.

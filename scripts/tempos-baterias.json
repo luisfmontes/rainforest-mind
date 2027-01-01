@@ -12,6 +12,7 @@
   "hooks/testa-caminho-real.sh": 5,
   "hooks/testa-cli-externo.sh": 0,
   "hooks/testa-colapso-continuacao.cjs": 0,
+  "hooks/testa-valor-do-pwsh.cjs": 1,
   "hooks/testa-config.sh": 10,
   "hooks/testa-conta-aviso-sessao.cjs": 3,
   "hooks/testa-contexto-sessao.sh": 44,

@@ -4929,6 +4929,11 @@ caso_ferr i900-24 2 Bash 'pwsh -NoProfile${X} -File ./a.ps1'
 caso_ferr i900-25 0 Bash 'pwsh -WorkingDirectory "${X}" -File ./a.ps1'
 caso_ferr i900-26 0 PowerShell 'powershell -NoProfile:$false -File ./a.ps1'
 caso_ferr i900-27 2 Bash 'powershell -NoProfile:$false -File ./a.ps1'
+caso_ferr i900-28 2 Bash "pwsh -WorkingDirectory a\\'b -Command 'gh issue close 12'"
+caso_ferr i900-29 2 Bash 'pwsh -WorkingDirectory \"x -Command "gh issue close 12"'
+caso_ferr i900-30 2 Bash "pwsh -ep a\\'b -Command 'gh issue close 12'"
+caso_ferr i900-31 2 Bash 'pwsh -WorkingDirectory "a\"b" -Command "gh issue close 12"'
+caso_ferr i900-32 0 Bash "pwsh -WorkingDirectory \"it's\" -File ./a.ps1"
 caso_ferr i898-20 0 Bash 'powershell -nop -noni -ep Bypass -wi Hidden -File $S/a.ps1 "$T"'
 caso_ferr r14v4-10 2 Bash $'echo a;(#x\\\ngh issue close 12)'
 caso_ferr r14v4-11 0 Bash 'powershell x.ps1'

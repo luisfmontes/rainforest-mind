@@ -1612,9 +1612,10 @@ const GIT_DE_LEITURA = new Set(["log", "show", "diff", "status", "rev-parse", "l
 // Opcoes cujo valor e texto de mensagem em `git`/`gh` (D4).
 const OPCOES_DE_TEXTO = new Set(["-m", "--message", "--body", "--title", "-t"]);
 // Caminho absoluto no texto: `C:\...`, `C:/...`, e no Bash a forma MSYS `/c/...`.
-// #902: a letra que fecha o esquema de um endereco ("http://x") nao e unidade; em "C://x", "of=C://x" e na
-// opcao colada ("-IC://x", "/FoC://x") e. O teto de letras do esquema evita leitura quadratica.
-const CAMINHO_WINDOWS = /(?:[A-Za-z]:(?!\/\/)[\\/]|(?<!(?:^|[^-\w\\/.+])(?!(?!ws)[wr][A-Za-z]:)[A-Za-z][A-Za-z0-9.+]{0,15})[A-Za-z]:\/\/)[^\s'"`;|&<>(){},]*/g;
+// #902: a letra que fecha o esquema de um endereco ("http://x") nao e unidade. So os esquemas desta lista: letra
+// solta antes da unidade tambem e opcao colada ("-IC://x") ou o w do sed ("gwC://x"), e ali o caminho conta.
+const ESQUEMAS = "https?|wss?|ftps?|sftp|ssh|git|svn|file|data|blob|s3|gs|postgres|postgresql|mysql|mariadb|mssql|sqlserver|sqlite|mongodb|redis|rediss|amqps?|mqtts?|kafka|nats|ldaps?|smtps?|imaps?|tcp|udp|unix|docker|oci|chrome|chrome-extension|vscode|content|app|package";
+const CAMINHO_WINDOWS = new RegExp("(?:[A-Za-z]:(?!//)[\\\\/]|[A-Za-z](?<!(?:^|[^-\\w\\\\/.+])(?:[a-z]{2,10}\\+)?(?:" + ESQUEMAS + ")(?:\\+srv)?):\\/\\/)[^\\s'\"`;|&<>(){},]*", "gi");
 const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]{1,8}))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
 // Componente `..` (D5): o token inteiro que o contem, tambem colado na opcao curta (`-C../x`).
 // O limite de letras na opcao evita leitura quadratica em texto longo sem espaco.
