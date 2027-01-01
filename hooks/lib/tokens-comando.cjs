@@ -1233,10 +1233,11 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
       if (PWSH_PARAMS_COM_VALOR.some((nome) => casaPrefixoDeFlag(atual.tok, nome))) {
         const valor = extrairPrimeiroToken(atual.resto);
         // Variável fora de aspas o bash divide: `-ep $X` pode trazer um `-Command` junto. Entre aspas só passa onde o
-        // valor é um caminho: quem chama pode ter posto entre aspas a palavra mista (`By"pass"$X`).
+        // valor é um caminho: quem chama pode ter posto entre aspas a palavra mista (`By"pass"$X`). E só a variável
+        // simples: `"$@"` e `"${A[@]}"` viram várias palavras mesmo entre aspas.
         const [bruto] = /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/.exec(atual.resto);
-        const soLiteral = /^-(?:e|wi)/i.test(atual.tok);
-        if (contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"[^"]*"|'[^']*'/g, ""))) return { interno: null, ilegivel: true };
+        const soLiteral = !/^-(?:wo|wd|se|configurationf|cu|ps)/i.test(atual.tok);
+        if (contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) return { interno: null, ilegivel: true };
         atual = valor ? extrairPrimeiroToken(valor.resto) : null;
         continue;
       }
