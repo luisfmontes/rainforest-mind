@@ -773,6 +773,7 @@ gate "PowerShell git add {1,2} -A barra"                 2 "$(p "git add {1,2} -
 gate "PowerShell & git commit -m {1,2} -a barra"         2 "$(p "& git commit -m {1,2} -a")"
 gate "pwsh -Command com git commit -m {1,2} -a barra"    2 "$(b "pwsh -Command \"git commit -m {1,2} -a\"")"
 gate "powershell -Command com git add {1,2} -u barra"    2 "$(b "powershell -Command 'git add {1,2} -u'")"
+gate "powershell -ep Bypass -Command com git add -A barra (#898)" 2 "$(b "powershell -ep Bypass -Command 'git add -A'")"
 
 # D4, propriedade: o que a base de antes do #736 (e9d2b14e) barra, o head barra, e o
 # head nunca sai 1 (exit 1 nao bloqueia). Amostra com semente fixa, gates

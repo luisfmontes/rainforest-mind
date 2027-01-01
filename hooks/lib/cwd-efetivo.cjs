@@ -989,6 +989,9 @@ function pushdFalha(palavras, estado) {
   try { return !fs.statSync(path.resolve(estado.atual, caminho)).isDirectory(); } catch { return true; }
 }
 
+// Número da pilha. O bash lê o que vem depois do primeiro sinal com `legal_number`, que aceita outro sinal e espaços:
+// `++0` é `+0`, `-+1` é `-1`, e `+-1` é negativo e falha (#897).
+const NUMERO_DA_PILHA = /^[-+]\s*[-+]?\d+\s*$/;
 // Um argumento de `popd` ou `pushd`.
 const PALAVRA_DA_PILHA = /[ \t]+(?:"([^"]+)"|'([^']+)'|([^\s;&|#"'][^\s;&|]*))/y;
 /**
@@ -1012,16 +1015,16 @@ function mexeNaPilha(seg, estado) {
   }
   if (!/^[ \t]*(?:[ \t]#.*)?$/.test(seg.slice(fim))) return false;
   let i = 0;
-  while (i < palavras.length && /^(?:-n|[-+]\d+)$/.test(palavras[i])) i += 1;
+  while (i < palavras.length && (palavras[i] === "-n" || NUMERO_DA_PILHA.test(palavras[i]))) i += 1;
   const opcoes = palavras.slice(0, i);
   const separador = palavras[i] === "--";
   const resto = palavras.slice(separador ? i + 1 : i);
   const semMover = opcoes.includes("-n");
   const numero = opcoes.filter((o) => o !== "-n").pop();
   // Sem `--`, o `popd` falha com qualquer palavra e o `pushd` com opção que não conhece. O `pushd` falha também se
-  // um dos números, mesmo o que não vale, passa do fundo da pilha. Com número ele ignora a pasta; com `-n`, empilha
-  // a primeira sem conferir.
-  const passa = (o) => o !== "-n" && Number(o.slice(1)) > estado.pilhaPushd.length;
+  // um dos números, mesmo o que não vale, é negativo ou passa do fundo da pilha. Com número ele ignora a pasta; com
+  // `-n`, empilha a primeira sem conferir.
+  const passa = (o) => o !== "-n" && !(Number(o.slice(1)) >= 0 && Number(o.slice(1)) <= estado.pilhaPushd.length);
   let falha = (!separador && resto.length > 0 && (Boolean(m[1]) || /^[-+]./.test(resto[0]))) || (!m[1] && opcoes.some(passa));
   const destino = !m[1] && !numero && resto[0];
   if (!falha && destino && !semMover) {

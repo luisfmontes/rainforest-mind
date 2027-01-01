@@ -1335,9 +1335,9 @@ function checarMemoria() {
   }
 
   // Tentar abrir o banco somente-leitura
-  let abrirBancoSomenteLeitura;
+  let abrirBancoSomenteLeitura, capturaParada;
   try {
-    ({ abrirBancoSomenteLeitura } = require('../scripts/memoria.cjs'));
+    ({ abrirBancoSomenteLeitura, capturaParada } = require('../scripts/memoria.cjs'));
   } catch {
     return; // não consegui carregar adaptador: nada a checar
   }
@@ -1378,33 +1378,12 @@ function checarMemoria() {
       problemas.push(`erro ao verificar indice vivo: ${e.message}`);
     }
 
-    // Verificação 3: pendência de marca d'água com >48h
-    // Offset visto > offset processado = há trabalho parado
-    // Se parado há mais de 48h, avisa. Menos de 48h não acusa (Q3).
-    //
-    // Tarefa 14 (D9): a pendência relevante para "há quanto tempo a captura está
-    // parada" é a mais ANTIGA por `processada_em`, não a primeira que o SCAN do
-    // SQLite devolve. Sem `ORDER BY`, a ordem de varredura segue `rowid` — que no
-    // banco real diverge de `processada_em` em pelo menos um par medido (ids
-    // 2515/2516, ver achado da Tarefa 14) — e um `ORDER BY`/índice futuro, um
-    // `VACUUM` ou outra versão do SQLite podem mudar essa ordem sem aviso. Tornar a
-    // seleção da mais antiga EXPLÍCITA (não uma coincidência de ordem de scan).
+    // Verificação 3: captura parada há mais de 48h, pela mesma conta da abertura
+    // (`capturaParada`, em memoria.cjs). Menos de 48h não acusa (Q3).
     try {
-      // Sem LIMIT 1: marca cujo transcrito sumiu (worktree removido) nunca
-      // avanca o offset e congelava o aviso na pendencia mais antiga.
-      const marca = db.prepare(`
-        SELECT processada_em, offset, offset_processado, arquivo
-        FROM marca_dagua
-        WHERE offset > COALESCE(offset_processado, 0)
-          AND processada_em IS NOT NULL AND processada_em <> ''
-        ORDER BY processada_em ASC
-      `).all().find((m) => m.arquivo && fs.existsSync(m.arquivo));
-
-      if (marca) {
-        const tempoPassado = Date.now() - Date.parse(marca.processada_em);
-        if (tempoPassado > QUARENTA_E_OITO_HORAS_MS) {
-          problemas.push(`pipeline parado ha mais de 48h (marca: ${marca.processada_em})`);
-        }
+      const parada = capturaParada(db);
+      if (parada && parada.horas * 60 * 60 * 1000 > QUARENTA_E_OITO_HORAS_MS) {
+        problemas.push(`pipeline parado ha mais de 48h (marca: ${parada.desde})`);
       }
     } catch (e) {
       problemas.push(`erro ao verificar marca dagua: ${e.message}`);

@@ -1524,16 +1524,41 @@ fi
 echo
 echo "  21.e — a seleção da marca mais antiga é EXPLÍCITA (ORDER BY processada_em ASC), não a ordem de varredura"
 # Mesma prova de forma da tarefa 14 (scripts/saude.cjs, verificação 3): o
-# ORDER BY explícito tem que estar no fonte do hook, não só "funcionar por
+# ORDER BY explícito tem que estar na conta que o hook usa (capturaParada), não só "funcionar por
 # acaso" na ordem que o SQLite devolve. Sem checar mais "LIMIT 1": o conserto
 # do aviso de captura parada (2026-09-23) tirou o LIMIT 1 da consulta —
 # precisa varrer as pendências ordenadas e pular as com arquivo órfão
 # (worktree removido) até achar a mais antiga que ainda existe em disco.
-if grep -q "ORDER BY processada_em ASC" "$HOOK"; then
+if grep -q "capturaParada(conexao)" "$HOOK" && grep -q "ORDER BY processada_em ASC" "$SRC/scripts/memoria.cjs"; then
   ok=$((ok+1)); echo "  ok    21.e hook usa ORDER BY processada_em ASC explícito"
 else
   falhou=$((falhou+1)); echo "  FALHA 21.e hook não tem a seleção explícita da marca mais antiga"
 fi
+
+echo
+echo "  21.i — sobra antiga ou folga com a captura gravando nao avisa; 60h de uso sem captura avisa"
+# nome|horas da ultima observacao capturada|horas das marcas pendentes|linhas esperadas
+for linha in "sobra-antiga|1|200,100,0|0" "volta-de-folga|70|200,69.9|0" "volta-com-sessao-nova|65|200,0.1|0" "volta-com-sobra-e-sessoes|65|64.9,2,0.1|0" "parou-de-gravar|61|200,40,20,1|1" "parou-e-teve-folga|150|140,120,100,2|1"; do
+  IFS='|' read -r nome obs marcas quer <<< "$linha"
+  CAIXA_I="$(novo_sandbox)"
+  RFM_ROOT="$CAIXA_I" node "$SRC/scripts/memoria.cjs" iniciar > /dev/null 2>&1
+  RFM_ROOT="$CAIXA_I" OBS="$obs" MARCAS="$marcas" node <<'SETUP_I'
+const fs = require('fs'), path = require('path');
+const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync(process.env.RFM_ROOT + '/rainforest.db');
+const ha = (h) => new Date(Date.now() - Number(h) * 3600000).toISOString();
+const arquivo = path.join(process.env.RFM_ROOT, 'arq1.jsonl');
+fs.writeFileSync(arquivo, '');
+db.prepare('INSERT INTO observacoes (projeto, conteudo, criada_em, origem) VALUES (?,?,?,?)').run('projx', 'x', ha(process.env.OBS), 'sessao:s0:offset:9');
+process.env.MARCAS.split(',').forEach((h, i) => db.prepare('INSERT INTO marca_dagua (projeto, sessao, arquivo, offset, offset_processado, processada_em) VALUES (?,?,?,?,?,?)')
+  .run('projx', 'sessao' + i, arquivo, 10, 5, ha(h)));
+db.close();
+SETUP_I
+  PAYLOAD_I='{"hook_event_name":"SessionStart","source":"startup","session_id":"11111111-1111-1111-1111-111111111111","cwd":"'"$CAIXA_I"'","transcript_path":"'"$CAIXA_I"'/t.jsonl"}'
+  VEIO="$(printf '%s' "$PAYLOAD_I" | RFM_ROOT="$CAIXA_I" node "$HOOK" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).hookSpecificOutput.additionalContext;console.log(t.split("\n").filter(x=>/captura/i.test(x)&&x.includes("observar.cjs")).length)})')"
+  if [ "$VEIO" = "$quer" ]; then ok=$((ok+1)); echo "  ok    21.i $nome"
+  else falhou=$((falhou+1)); echo "  FALHA 21.i $nome: esperava $quer linha(s), veio '$VEIO'"; fi
+done
 
 echo
 echo "  21.f — FALSIFICAÇÃO: bloco cheio (corta observação) + marca parada: o aviso NÃO some"
@@ -1565,16 +1590,18 @@ for (let i = 0; i < 20; i++) {
 // arquivo real (nao so nome placeholder) — ver comentario da fixture 21.a acima.
 const arquivo = path.join(process.env.RFM_ROOT, 'arq1.jsonl');
 fs.writeFileSync(arquivo, '');
-const sessenta = new Date(Date.now() - 60 * 60 * 60 * 1000).toISOString();
-db.prepare('INSERT INTO marca_dagua (projeto, sessao, arquivo, offset, offset_processado, processada_em) VALUES (?,?,?,?,?,?)')
-  .run('projx', 'sessao1', arquivo, 10, 5, sessenta);
+for (const h of [60, 40, 20]) {
+  db.prepare('INSERT INTO marca_dagua (projeto, sessao, arquivo, offset, offset_processado, processada_em) VALUES (?,?,?,?,?,?)')
+    .run('projx', 'sessao' + h, arquivo, 10, 5, new Date(Date.now() - h * 60 * 60 * 1000).toISOString());
+}
 db.close();
 SETUP_CHEIO
 
 PAYLOAD_CHEIO='{"hook_event_name":"SessionStart","source":"startup","session_id":"11111111-1111-1111-1111-111111111111","cwd":"'"$CAIXA_CHEIO"'","transcript_path":"'"$CAIXA_CHEIO"'/t.jsonl"}'
 SAIDA_CHEIO="$(printf '%s' "$PAYLOAD_CHEIO" | RFM_ROOT="$CAIXA_CHEIO" CLAUDE_PROJECT_DIR="$CAIXA_CHEIO_WIN" node "$HOOK" 2>/dev/null)"
 echo "$SAIDA_CHEIO" > "$CAIXA_CHEIO/saida-cheio.json"
-RESULT_CHEIO="$(cat "$CAIXA_CHEIO/saida-cheio.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).hookSpecificOutput.additionalContext;const l=t.split("\n").filter(x=>/captura/i.test(x)&&/60/.test(x)&&x.includes("observar.cjs"));console.log(l.length, Buffer.byteLength(t,"utf8")<=3000)})')"
+# Da ultima observacao (agosto) ate a marca de 20h: 24 (teto do intervalo) + 20 + 20 = 64h.
+RESULT_CHEIO="$(cat "$CAIXA_CHEIO/saida-cheio.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s).hookSpecificOutput.additionalContext;const l=t.split("\n").filter(x=>/captura/i.test(x)&&x.includes("64h")&&x.includes("observar.cjs"));console.log(l.length, Buffer.byteLength(t,"utf8")<=3000)})')"
 echo "  comando: printf '%s' '<payload>' | RFM_ROOT=<sandbox com 20 obs grandes + marca parada> node hooks/memoria-session-start.cjs | node -e '...'"
 echo "  saida: $RESULT_CHEIO"
 if [ "$RESULT_CHEIO" = "1 true" ]; then

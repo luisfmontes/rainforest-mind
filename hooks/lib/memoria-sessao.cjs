@@ -497,9 +497,7 @@ function montarLegendaMemoria(o) {
  * pra agir — que está parado, há quantas horas, e o comando que religa. Sem
  * uma das três ela não serve pra decidir nada.
  *
- * @param {number} horasParada horas desde a marca d'água mais antiga pendente
- *   (mesma seleção EXPLÍCITA de `scripts/saude.cjs`, verificação 3:
- *   `ORDER BY processada_em ASC LIMIT 1` — nunca a ordem de varredura do SQLite)
+ * @param {number} horasParada as `horas` de `capturaParada` (scripts/memoria.cjs), a mesma conta do /saude
  * @param {{falhou: boolean, quando: string, horasDesde: number}|null} [ultimaManutencao]
  *   contexto da última passada de manutenção registrada no log — recebido
  *   pra manter a mesma assinatura de quem chama os dois avisos, mas NÃO

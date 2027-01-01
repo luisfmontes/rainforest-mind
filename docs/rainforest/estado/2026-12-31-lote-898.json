@@ -1,0 +1,27 @@
+{
+  "slug": "2026-12-31-lote-898",
+  "titulo": "fluxo/lote-898",
+  "criado_em": "2026-12-31",
+  "leve": {
+    "motivo": "Issues #898 e #897, mais o aviso falso de captura parada: seis consertos pequenos e independentes",
+    "data": "2026-12-31"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "a3b9a7ed4a0e0c4a4",
+        "veredito": "reprovado",
+        "em": "2026-12-31",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-a3b9a7ed4a0e0c4a4.jsonl"
+      },
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ac49bccad9904f0c1",
+        "veredito": "ok",
+        "em": "2026-12-31",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-ac49bccad9904f0c1.jsonl"
+      }
+    ]
+  }
+}

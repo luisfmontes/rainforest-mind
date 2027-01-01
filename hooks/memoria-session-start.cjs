@@ -10,7 +10,7 @@ const path = require('path');
 const { montarMemoriaComIds, montarLegendaMemoria, avisoDePipeline, avisoDeManutencaoFalhou } = require('./lib/memoria-sessao.cjs');
 const { tituloDoFocoAtivo } = require('./lib/contexto-sessao.cjs');
 const { resolverRaiz } = require('./lib/raiz.cjs');
-const { abrirBanco, abrirBancoSomenteLeitura, resolverCaminhos, filtroVivas } = require(path.join(__dirname, '..', 'scripts', 'memoria.cjs'));
+const { abrirBanco, abrirBancoSomenteLeitura, capturaParada, resolverCaminhos, filtroVivas } = require(path.join(__dirname, '..', 'scripts', 'memoria.cjs'));
 
 // Nome canônico de projeto (#435, D3): toda comparação de `projeto` do hook passa por aqui, sem
 // diferenciar caixa (caminho no Windows não diferencia, e o drive pode chegar em outra caixa).
@@ -341,31 +341,15 @@ function readSafe(p) {
   try { return fs.readFileSync(p, 'utf8').trim(); } catch { return ''; }
 }
 
-// Tarefa 6 (D8): quantas horas a CAPTURA está com pendência acumulada.
-// Mesma consulta, com a MESMA seleção explícita, de `scripts/saude.cjs`
-// (verificação 3) — `ORDER BY processada_em ASC LIMIT 1`, nunca a ordem de
-// varredura do SQLite: sem o ORDER BY explícito, a ordem segue `rowid`, que
-// no banco real já divergiu de `processada_em` num par medido (ids 2515/2516,
-// achado da Tarefa 14 de outro plano). Retorna 0 (sem pendência/erro/banco
-// ausente) até o número de horas da pendência mais ANTIGA.
+// Tarefa 6 (D8): há quantas horas a CAPTURA está parada, pela mesma conta do /saude (`capturaParada`).
+// Retorna 0 sem parada, sem banco ou com erro.
 function horasDeCapturaParada(caminhoDb) {
   if (!fs.existsSync(caminhoDb)) return 0;
   const conexao = abrirBancoSomenteLeitura(caminhoDb);
   if (!conexao) return 0;
   try {
-    // Sem LIMIT 1: marca cujo transcrito sumiu (worktree removido) nunca
-    // avanca o offset e congelava o aviso na pendencia mais antiga.
-    const marca = conexao.prepare(`
-      SELECT processada_em, offset, offset_processado, arquivo
-      FROM marca_dagua
-      WHERE offset > COALESCE(offset_processado, 0)
-        AND processada_em IS NOT NULL AND processada_em <> ''
-      ORDER BY processada_em ASC
-    `).all().find((m) => m.arquivo && fs.existsSync(m.arquivo));
-    if (!marca) return 0;
-    const decorridoMs = Date.now() - Date.parse(marca.processada_em);
-    if (!Number.isFinite(decorridoMs)) return 0;
-    return decorridoMs / (1000 * 60 * 60);
+    const parada = capturaParada(conexao);
+    return parada ? parada.horas : 0;
   } catch (e) {
     return 0;
   } finally {

@@ -169,7 +169,7 @@ const SEM_SAIDA = "(?:[ \\t]+(?:[12]?>[ \\t]*/dev/null|2>&1))*[ \\t]*";
 const CD_COM_PASTA = "cd(?=(?:[ \\t]+-[\\w-]+)*[ \\t]+(?![-~])" + PALAVRA_LITERAL + "(?:[\\s;&]|$))";
 const MOVE_OU_GIT = "(?:" + CD_COM_PASTA + "|pushd|popd|" + GIT_SIMPLES + ")(?:[ \\t]+" + PALAVRA_LITERAL + ")*" + SEM_SAIDA;
 const PILHA_CERTA = new RegExp("^\\s*(?:" + MOVE_OU_GIT + "[;\\n]\\s*)*(?:" + MOVE_OU_GIT + "&&\\s*)?" +
-  "(?:popd[ \\t]+-n(?:[ \\t]+[-+]\\d+)?" + SEM_SAIDA + "(?:;|\\n|&&|$))?");
+  "(?:popd[ \\t]+-n(?:[ \\t]+[-+]{1,2}\\d+)?" + SEM_SAIDA + "(?:;|\\n|&&|$))?");
 // Comando a comando: uma regex só, que ande até o `-n`, fica quadrática em `popd popd popd…`.
 const temPopdSemMover = (texto) => texto.split(/[;|&\n]/).some((c) => {
   const onde = c.search(/\bpopd[ \t]/);
