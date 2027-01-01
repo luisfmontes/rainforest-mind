@@ -1186,5 +1186,11 @@ gate "#855 comentario com crase, fora de crase, passa"        0 "$(b "echo a # u
 gate "#855 comentario com crase e apostrofo nao esconde a linha de baixo" 2 "$(b "ls # \`x\` don't
 git add {x} -A")"
 
+echo "== #900: o -Command depois de um caminho com aspas so em parte =="
+gate '#900 "$D"/sub antes do -Command barra'        2 "$(b 'pwsh -WorkingDirectory "$D"/sub -Command "git add -A"')"
+gate '#900 "."/sub antes do -EncodedCommand barra'  2 "$(b 'pwsh -WorkingDirectory "."/sub -EncodedCommand ZwBpAHQAIABhAGQAZAAgAC0AQQA=')"
+gate "#900 './a'/sub antes do -Command barra"       2 "$(b "pwsh -WorkingDirectory './a'/sub -Command \"git add -A\"")"
+gate "#900 './a'/sub com comando por caminho passa" 0 "$(b "pwsh -WorkingDirectory './a'/sub -Command \"git add a.txt\"")"
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

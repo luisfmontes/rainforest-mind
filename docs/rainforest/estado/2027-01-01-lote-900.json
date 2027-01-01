@@ -5,5 +5,16 @@
   "leve": {
     "motivo": "Issues #900, #901 e #902: três consertos pequenos e independentes",
     "data": "2027-01-01"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "ad862d292a0a396c8",
+        "veredito": "reprovado",
+        "em": "2027-01-01",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/6148e9c1-35c4-4d0c-933f-46e010b033c5/subagents/agent-ad862d292a0a396c8.jsonl"
+      }
+    ]
   }
 }

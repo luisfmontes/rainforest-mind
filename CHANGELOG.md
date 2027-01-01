@@ -15,6 +15,8 @@ entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 - **Endereço com `http://` ou `https://` não barra mais o agente no worktree.** O gate lia o `p://` do fim como unidade do Windows e, com variável ou regex por perto, concluía que o "caminho" podia cair no checkout principal. `C://x` e a opção colada `-IC:/x` continuam lidos como caminho.
 - **O `conferir-mutacao` mede bateria que roda por `node_modules/.bin`.** Na cópia temporária o link virava arquivo comum e o `require('./...')` dele quebrava, com `baseline NAO-VERDE` numa bateria que passa. Link para arquivo de dentro do projeto agora continua link.
 - **`pwsh -WorkingDirectory "."$X` e `pwsh -NoProfile$X` são barrados no gate de Issue.** A variável fora das aspas é dividida pelo bash e pode trazer um `-Command`. `-WorkingDirectory "$D"` e `"$D"/sub` continuam passando.
+- **`pwsh -WorkingDirectory './a'/sub -Command ...` tem o `-Command` lido.** O caminho com aspas só em parte era cortado no meio, e o gate de staging deixava passar o comando que vinha depois.
+- **O `conferir-mutacao` não altera mais o arquivo original por um link de pasta.** Link para pasta de dentro do projeto aponta para a cópia. `--arquivo` que leva para fora da cópia, por link ou caminho absoluto, é recusado antes de qualquer gravação.
 
 ## 2.49.12 — 2026-12-31
 

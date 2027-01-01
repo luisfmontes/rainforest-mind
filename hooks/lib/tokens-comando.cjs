@@ -46,6 +46,7 @@ function tokensComAspas(cmd, opcoes = {}) {
   // meio (`"echo"' " x "; gh issue close 12'` virava `"echo "`, e o gh sumia). So a
   // mistura com aspa simples: `"$P"/x.sh` segue remontada como `"$P/x.sh"` (testa-gate-staging-total).
   let inicioTok = 0;
+  let expansaoSolta = false;
   const empurra = (fim) => {
     const t = { v: atual, q: citado, aspa: primeiraAspa };
     // Posição do token no texto recebido (#726, revisão 2 do portaria-publicacao): quem precisa
@@ -53,9 +54,10 @@ function tokensComAspas(cmd, opcoes = {}) {
     // ou serializa tokens.
     Object.defineProperty(t, "ini", { value: inicioTok });
     Object.defineProperty(t, "fim", { value: fim });
+    // Tem variável ou crase fora das aspas (#900): o bash divide o que ela traz.
+    Object.defineProperty(t, "solta", { value: expansaoSolta });
     if (modos.size > 1) {
       t.mista = true;
-      Object.defineProperty(t, "cru", { value: cmd.slice(inicioTok, fim) });
       // Também a palavra mista com contrabarra: sem a opção `contrabarra`, `"gh"\`
       // e `"eval \"gh` eram remontadas como `"gh\"` e `"eval \gh"`, e o `eval` ou
       // o `bash -c` liam outro texto (revisão 5 da zerar-issues-14).
@@ -88,9 +90,10 @@ function tokensComAspas(cmd, opcoes = {}) {
       if (primeiraAspa === null) primeiraAspa = c;
     } else if (/\s/.test(c)) {
       if (temAlgo) empurra(i);
-      atual = ""; temAlgo = false; citado = false; primeiraAspa = null; modos = new Set();
+      atual = ""; temAlgo = false; citado = false; primeiraAspa = null; modos = new Set(); expansaoSolta = false;
     } else {
       atual += c; temAlgo = true;
+      if (c === "$" || c === "\x60") expansaoSolta = true;
       modos.add("nu");
     }
   }
@@ -368,11 +371,11 @@ function textoAPartir(toks, i) {
   // (`'/tmp/$'"'"/bash`; revisão de segurança do a0e4336a).
   const nomeFinal = (v) => v.split(/[\\/]/).pop();
   const exeComAspa = (t) => t.q && /["']/.test(t.v) && nomeFinal(t.v) !== "" && !/["'\\\s$\x60]/.test(nomeFinal(t.v));
-  // #900: o valor de uma opção de caminho do pwsh sai como foi escrito. Remontado, `"."$X` virava `".$X"`, e a
-  // variável que o bash divide parecia estar entre aspas.
+  // #900: o valor de uma opção de caminho do pwsh com variável fora das aspas sai como palavra nua, sem aspa nem
+  // espaço. Remontado entre aspas, `"."$X` e `a\ b$X` pareciam ter a variável protegida.
   const ehPwsh = i < toks.length && /^(?:pwsh|powershell)$/.test(normalizarNomeExecutavel(toks[i].v));
-  const valorDeCaminho = (t, k) => ehPwsh && k > 1 && t.cru !== undefined && PWSH_OPCAO_DE_CAMINHO.test(toks[i + k - 1].v);
-  return toks.slice(i).map((t, k) => (valorDeCaminho(t, k) ? t.cru : k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
+  const caminhoSolto = (t, k) => ehPwsh && k > 1 && t.solta && PWSH_OPCAO_DE_CAMINHO.test(toks[i + k - 1].v);
+  return toks.slice(i).map((t, k) => (caminhoSolto(t, k) ? t.v.replace(/[\s"'\\]/g, "_") : k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
 }
 
 // --- Wrapper de STRING (T2, rodada 11, lote 3, 2026-09-04) -----------------
@@ -1238,19 +1241,22 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
         return { interno, ilegivel: contemConstrucaoIlegivel(interno) };
       }
       if (PWSH_PARAMS_COM_VALOR.some((nome) => casaPrefixoDeFlag(atual.tok, nome))) {
-        const valor = extrairPrimeiroToken(atual.resto);
         // Variável fora de aspas o bash divide: `-ep $X` pode trazer um `-Command` junto. Entre aspas só passa onde o
         // valor é um caminho: quem chama pode ter posto entre aspas a palavra mista (`By"pass"$X`). E só a variável
         // simples: `"$@"` e `"${A[@]}"` viram várias palavras mesmo entre aspas.
         const [bruto] = /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/.exec(atual.resto);
         const soLiteral = !PWSH_OPCAO_DE_CAMINHO.test(atual.tok);
-        if (contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) return { interno: null, ilegivel: true };
-        atual = valor ? extrairPrimeiroToken(valor.resto) : null;
+        // `$` no fim é o começo de `${X}`, que o segmentador do gate de Issue parte na chave.
+        if (/\$$/.test(bruto) || contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) return { interno: null, ilegivel: true };
+        // Avança pela palavra inteira: em `'./a'/sub -Command x` o `/sub` era lido como posicional (#900).
+        atual = extrairPrimeiroToken(atual.resto.slice(bruto.length));
         continue;
       }
       if (!atual.tok.startsWith("-")) break;
       // Variável colada no nome da opção (`-NoProfile$X`): o bash a divide, e ela pode trazer um `-Command` (#900).
-      if (contemConstrucaoIlegivel(atual.tok)) return { interno: null, ilegivel: true };
+      // No PowerShell, `-NoProfile:$false` é valor literal do próprio switch.
+      const nomeDaOpcao = ferramenta === "PowerShell" ? atual.tok.replace(/:\$(?:true|false)$/i, "") : atual.tok;
+      if (/\$$/.test(nomeDaOpcao) || contemConstrucaoIlegivel(nomeDaOpcao)) return { interno: null, ilegivel: true };
       atual = extrairPrimeiroToken(atual.resto);
     }
     // Sem -Command o `powershell.exe` roda o texto posicional como comando. Falha

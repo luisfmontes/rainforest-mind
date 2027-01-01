@@ -1447,6 +1447,32 @@ else
   printf '  --    sem privilegio para criar link para arquivo: caso nao medido aqui\n'
 fi
 
+# Pasta de dentro da raiz por junction (nao pede privilegio): a mutacao fica na copia e e a que a bateria le.
+RC="$S/raizc"; WRC="$W/raizc"
+mkdir -p "$RC/lib" "$S/forac"
+echo 'module.exports = 1' > "$RC/lib/alvo.js"; echo 'module.exports = 1' > "$S/forac/alvo.js"
+node -e "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')" "$WRC/lib" "$WRC/atalho"
+node -e "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')" "$W/forac" "$WRC/fora"
+node "$SCRIPT" --raiz "$WRC" --arquivo atalho/alvo.js --de 'exports = 1' --para 'exports = 2' \
+  --bateria 'node -e "process.exit(require(process.cwd()+String.fromCharCode(47)+\"lib/alvo.js\")-1)"' > "$SAIDA" 2>&1
+GOTC=$?
+if [ "$GOTC" -eq 0 ] && [ "$(cat "$RC/lib/alvo.js")" = 'module.exports = 1' ]; then
+  ok=$((ok+1)); printf '  ok    mutar por link de pasta interna fica na copia\n'
+else
+  falhou=$((falhou+1)); printf '  FALHA mutar por link de pasta interna fica na copia: exit=%s, original=%s\n' "$GOTC" "$(cat "$RC/lib/alvo.js")"
+  sed 's/^/        | /' "$SAIDA" | tail -8
+fi
+# Estado DURANTE a bateria: o original de fora nao pode ser tocado nem por instantes, entao recusa antes.
+for A in fora/alvo.js "$WRC/lib/alvo.js"; do
+  node "$SCRIPT" --raiz "$WRC" --arquivo "$A" --de 'exports = 1' --para 'exports = 2' --bateria 'node -e 0' > "$SAIDA" 2>&1
+  GOTC=$?
+  if [ "$GOTC" -eq 1 ] && grep -q 'para fora da c' "$SAIDA" && [ "$(cat "$S/forac/alvo.js" "$RC/lib/alvo.js" | sort -u)" = 'module.exports = 1' ]; then
+    ok=$((ok+1)); printf '  ok    --arquivo que sai da copia e recusado\n'
+  else
+    falhou=$((falhou+1)); printf '  FALHA --arquivo que sai da copia e recusado (%s): exit=%s\n' "$A" "$GOTC"
+  fi
+done
+
 echo
 echo "== 27. junction quebrada na raiz: bloqueio de ambiente, nao stack trace (Issue #378) =="
 RQ="$S/raizq"; WRQ="$W/raizq"

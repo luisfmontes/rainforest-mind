@@ -1004,16 +1004,19 @@ function toplevelDe(dir) {
 // `node_modules/.bin` acha os módulos vizinhos pela pasta do alvo, e virar arquivo comum quebrava o
 // `require('./...')` dele. Aponta para o alvo DA CÓPIA, nunca para o original. `false` quando o alvo está
 // fora, não foi copiado ou o sistema não deixa criar o link (Windows sem privilégio): quem chama copia.
-function religarNaCopia(origemReal, copia, real, destino) {
+function religarNaCopia(origemReal, copia, real, destino, ehPasta) {
   const rel = path.relative(origemReal, fs.realpathSync.native(real));
-  if (rel === '' || rel.split(path.sep)[0] === '..' || path.isAbsolute(rel)) return false;
+  if ((rel === '' && !ehPasta) || rel.split(path.sep)[0] === '..' || path.isAbsolute(rel)) return false;
   const alvo = path.join(copia, rel);
   if (!fs.existsSync(alvo)) return false;
   try {
-    fs.symlinkSync(path.relative(path.dirname(destino), alvo), destino, 'file');
+    if (ehPasta) fs.symlinkSync(alvo, destino, 'junction');
+    else fs.symlinkSync(path.relative(path.dirname(destino), alvo), destino, 'file');
     return true;
   } catch { return false; }
 }
+
+let pastaDaCopia = null;
 
 function copiarRaiz(raiz) {
   // D7 (#609): com `raiz` dentro de um repositório git, copia o TOPO inteiro e a
@@ -1026,6 +1029,7 @@ function copiarRaiz(raiz) {
   // fora — `.git` aninhado em alguma fixture não é excluído (D5, Issue #266).
   const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'conferir-mutacao-'));
   armarLimpeza(copia);
+  pastaDaCopia = copia;
   //
   // Link simbolico/junction (tipicamente `node_modules` de worktree, Issue
   // #378): `cpSync` o recriaria com `symlinkSync` sem tipo, e no Windows isso
@@ -1050,8 +1054,10 @@ function copiarRaiz(raiz) {
     for (const p of links) {
       const destino = path.join(copia, path.relative(origemReal, p));
       const real = fs.realpathSync(p);
-      if (fs.statSync(real).isDirectory()) fs.symlinkSync(real, destino, 'junction');
-      else if (!religarNaCopia(origemReal, copia, real, destino)) fs.copyFileSync(real, destino);
+      const ehPasta = fs.statSync(real).isDirectory();
+      if (religarNaCopia(origemReal, copia, real, destino, ehPasta)) continue;
+      if (ehPasta) fs.symlinkSync(real, destino, 'junction');
+      else fs.copyFileSync(real, destino);
     }
   } catch (e) {
     // Ambiente, nao conteudo (regra 14): nao ha bateria para medir, entao sai
@@ -1141,6 +1147,14 @@ function main() {
   }
 
   if (noLugar) conferirNoLugar(raizExecucao, alvo);
+  else {
+    // Link para pasta de fora da raiz (`node_modules` do repo principal) segue apontando para o original:
+    // mutar por ele, ou por caminho absoluto, gravaria no arquivo real.
+    const dentro = path.relative(fs.realpathSync.native(pastaDaCopia), fs.realpathSync.native(alvo));
+    if (dentro.split(path.sep)[0] === '..' || path.isAbsolute(dentro)) {
+      erroUso('--arquivo leva para fora da cópia (link ou caminho absoluto): a mutação gravaria no arquivo original');
+    }
+  }
 
   const original = fs.readFileSync(alvo);
   const texto = original.toString('utf8');
