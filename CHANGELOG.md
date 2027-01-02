@@ -10,6 +10,12 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.13 — 2027-01-02
+
+- **Endereço com `http://` ou `https://` não barra mais o agente no worktree.** O gate lia o `p://` do fim como unidade do Windows e, com variável ou regex por perto, concluía que o "caminho" podia cair no checkout principal. `C://x` e a opção colada `-IC:/x` continuam lidos como caminho. No Windows, um caminho do checkout principal dentro do endereço (`file:///C:/repo/f`, `?file=C:/repo/f`) passa a ser lido e barra.
+- **O `conferir-mutacao` mede bateria que roda por `node_modules/.bin`.** Na cópia temporária o link virava arquivo comum e o `require('./...')` dele quebrava, com `baseline NAO-VERDE` numa bateria que passa. Link para arquivo de dentro do projeto agora continua link; no Windows sem privilégio para criar link, continua virando cópia.
+- **O `conferir-mutacao` não altera mais o arquivo original por um link de pasta.** Link para pasta de dentro do projeto aponta para a cópia. `--arquivo` que leva para fora da cópia, por link ou caminho absoluto, é recusado antes de qualquer gravação.
+
 ## 2.49.12 — 2026-12-31
 
 Sete consertos, quatro deles do uso do fluxo num projeto Flutter.

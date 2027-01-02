@@ -1416,6 +1416,65 @@ else
 fi
 
 echo
+echo "== 26b. executavel de node_modules/.bin por link simbolico (Issue #901) =="
+# O link virava arquivo comum na copia, e o require('./lib.js') dele apontava para .bin/.
+# Criar link para arquivo no Windows exige privilegio: sem ele o caso nao se mede.
+RB="$S/raizb"; WRB="$W/raizb"
+mkdir -p "$RB/node_modules/.bin" "$RB/node_modules/ferramenta" "$RB/src"
+echo 'module.exports = 1' > "$RB/node_modules/ferramenta/lib.js"
+echo 'const n = require("./lib.js"); const v = require(process.cwd() + "/src/alvo.js"); process.exit(v === n ? 0 : 1)' > "$RB/node_modules/ferramenta/cli.js"
+echo 'module.exports = 1' > "$RB/src/alvo.js"
+if node -e "require('fs').symlinkSync('../ferramenta/cli.js', process.argv[1], 'file')" "$WRB/node_modules/.bin/ferramenta" 2>/dev/null; then
+  node "$SCRIPT" --raiz "$WRB" --arquivo src/alvo.js --de 'exports = 1' --para 'exports = 2' \
+    --bateria 'node node_modules/.bin/ferramenta' > "$SAIDA" 2>&1
+  GOTB=$?
+  if [ "$GOTB" -eq 0 ]; then
+    ok=$((ok+1)); printf '  ok    executavel por link em .bin mede e sai 0\n'
+  else
+    falhou=$((falhou+1)); printf '  FALHA executavel por link em .bin mede e sai 0: veio exit=%s\n' "$GOTB"
+    sed 's/^/        | /' "$SAIDA" | tail -8
+  fi
+  # A mutacao de um fonte citado por link atinge a copia, nunca o original.
+  node -e "require('fs').symlinkSync('alvo.js', process.argv[1], 'file')" "$WRB/src/atalho.js"
+  node "$SCRIPT" --raiz "$WRB" --arquivo src/atalho.js --de 'exports = 1' --para 'exports = 2' \
+    --bateria 'node node_modules/.bin/ferramenta' > "$SAIDA" 2>&1
+  GOTB=$?
+  if [ "$GOTB" -eq 0 ] && [ "$(cat "$RB/src/alvo.js")" = 'module.exports = 1' ]; then
+    ok=$((ok+1)); printf '  ok    mutar por link mede na copia e nao toca o arquivo original\n'
+  else
+    falhou=$((falhou+1)); printf '  FALHA mutar por link mede na copia e nao toca o arquivo original: veio exit=%s\n' "$GOTB"
+  fi
+else
+  printf '  --    sem privilegio para criar link para arquivo: caso nao medido aqui\n'
+fi
+
+# Pasta de dentro da raiz por junction (nao pede privilegio): a mutacao fica na copia e e a que a bateria le.
+RC="$S/raizc"; WRC="$W/raizc"
+mkdir -p "$RC/lib" "$S/forac"
+echo 'module.exports = 1' > "$RC/lib/alvo.js"; echo 'module.exports = 1' > "$S/forac/alvo.js"
+node -e "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')" "$WRC/lib" "$WRC/atalho"
+node -e "require('fs').symlinkSync(process.argv[1], process.argv[2], 'junction')" "$W/forac" "$WRC/fora"
+node "$SCRIPT" --raiz "$WRC" --arquivo atalho/alvo.js --de 'exports = 1' --para 'exports = 2' \
+  --bateria 'node -e "process.exit(require(process.cwd()+String.fromCharCode(47)+\"lib/alvo.js\")-1)"' > "$SAIDA" 2>&1
+GOTC=$?
+if [ "$GOTC" -eq 0 ] && [ "$(cat "$RC/lib/alvo.js")" = 'module.exports = 1' ]; then
+  ok=$((ok+1)); printf '  ok    mutar por link de pasta interna fica na copia\n'
+else
+  falhou=$((falhou+1)); printf '  FALHA mutar por link de pasta interna fica na copia: exit=%s, original=%s\n' "$GOTC" "$(cat "$RC/lib/alvo.js")"
+  sed 's/^/        | /' "$SAIDA" | tail -8
+fi
+# Estado DURANTE a bateria: o original de fora nao pode ser tocado nem por instantes, entao recusa antes.
+for A in fora/alvo.js "$WRC/lib/alvo.js"; do
+  node "$SCRIPT" --raiz "$WRC" --arquivo "$A" --de 'exports = 1' --para 'exports = 2' --bateria 'node -e 0' > "$SAIDA" 2>&1
+  GOTC=$?
+  if [ "$GOTC" -eq 1 ] && grep -q 'para fora da c' "$SAIDA" && [ "$(cat "$S/forac/alvo.js" "$RC/lib/alvo.js" | sort -u)" = 'module.exports = 1' ]; then
+    ok=$((ok+1)); printf '  ok    --arquivo que sai da copia e recusado\n'
+  else
+    falhou=$((falhou+1)); printf '  FALHA --arquivo que sai da copia e recusado (%s): exit=%s\n' "$A" "$GOTC"
+  fi
+done
+
+echo
 echo "== 27. junction quebrada na raiz: bloqueio de ambiente, nao stack trace (Issue #378) =="
 RQ="$S/raizq"; WRQ="$W/raizq"
 ALVOQ="$S/alvo-apagado"; WALVOQ="$W/alvo-apagado"

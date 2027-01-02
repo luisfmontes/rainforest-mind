@@ -2727,5 +2727,44 @@ gate "(#860) commit -C HEAD no principal BARRA" 2 "$(b "git commit -C HEAD" "$R"
 gate "(#860) mensagem que cita -C <worktree>, no principal, BARRA" 2 "$(b "git commit -m 'x -C $WT y'" "$R")"
 gate "(#860) -C .. a partir de uma pasta do worktree PASSA" 0 "$(b "mkdir -p sub && cd sub && git -C .. commit -m x" "$WT")"
 
+echo "-- #902: o fim de http:// nao e unidade do Windows"
+# So reprova fora do Windows e com o worktree DENTRO do principal: ali `p://x` vira pasta relativa, e a expansao
+# ao lado falha fechado. No Windows `p:` e outra unidade, e no worktree vizinho o caminho nao cai no principal.
+IN902="$R/.claude/worktrees/w902"; git -C "$R" worktree add -q -b a902 "$IN902" >/dev/null 2>&1
+gate "(#902) heredoc com http://localhost e cifrao, no worktree, PASSA" 0 "$(b "$(printf '%s\n' "cat > a.ts <<'EOF'" "const u = 'http://localhost\$'" EOF)" "$IN902")"
+gate "(#902) node -e com http:// e expansao, no worktree, PASSA" 0 "$(b "$(cat <<'EOC'
+node -e 'console.log(/^[.\x27]+$/.test(1), "http://"+1)'
+EOC
+)" "$IN902")"
+gate "(#902) curl -d com https://host e variavel, no worktree, PASSA" 0 "$(b 'curl -d @a https://cliente.x.test/$ID > out.json' "$IN902")"
+case "$R" in [A-Za-z]:/*)
+  R902="$(printf '%s' "$R" | sed 's,:/,://,')"
+  gate "(#902) touch com barra dobrada na unidade do principal BARRA" 2 "$(b "touch $R902/f" "$WT")"
+  gate "(#902) opcao colada com barra dobrada no principal BARRA" 2 "$(b "tar -xf x.tar -C$R902" "$WT")"
+  gate "(#902) opcao colada de varias letras BARRA" 2 "$(b "tar -xfC$R902" "$WT")"
+  gate "(#902) dd of= com barra dobrada no principal BARRA" 2 "$(b "dd if=a of=$R902/f" "$WT")"
+  gate "(#902) comando w do sed com barra dobrada BARRA" 2 "$(b "sed -n 'w$R902/f' a" "$WT")"
+  gate "(#902) opcoes do s antes do w do sed BARRA" 2 "$(b "sed 's|a|b|gw$R902/f' a" "$WT")"
+  gate "(#902) caminho do principal depois de uma URL BARRA" 2 "$(b "foo http://x $R/f" "$WT")"
+  gate "(#902) caminho do principal dentro de file:/// BARRA" 2 "$(b "foo file:///$R/f" "$WT")";;
+esac
+# A expressao sozinha, para valer em qualquer sistema e em unidade que a maquina nao tem (S:, P:).
+if node - "$GATE" <<'EOC'
+const t = require("fs").readFileSync(process.argv[2], "utf8");
+const re = new Function(t.match(/^const ESQUEMAS = .*$/m)[0] + t.match(/^const CAMINHO_WINDOWS = .*$/m)[0] + "return CAMINHO_WINDOWS")();
+const casos = [
+  ["sed -n 'wS://r/f' a", "S://r/f"], ["sed 's|a|b|gwS://r/f' a", "S://r/f"], ["sed '$wS://r/f' a", "S://r/f"],
+  ["tar -xfS://r", "S://r"], ["cc -IP://r", "P://r"], ["cc -IC:/r", "C:/r"], ["dd of=S://r/f", "S://r/f"], ["touch S://r/f", "S://r/f"],
+  ["cc -Ihttp://r", "p://r"], ["a/http://r", "p://r"], ["foo file:///C:/r/f", "C:/r/f"], ["foo http://x?a=C:/r/f", "C:/r/f"],
+  ["curl http://x/$Y", ""], ["curl https://x", ""], ["u='ws://x'", ""], ["git+ssh://x", ""], ["mongodb+srv://x", ""], ["psql postgres://x", ""],
+];
+const erros = casos.filter(([c, e]) => (c.match(re) || []).join("|") !== e);
+for (const [c, e] of erros) console.log("         " + c + ": esperava [" + e + "], veio " + JSON.stringify(c.match(re)));
+process.exit(erros.length ? 1 : 0);
+EOC
+then ok=$((ok+1)); echo "  ok   (#902) o que a expressao le como caminho e como endereco"
+else falhou=$((falhou+1)); echo "  FALHA (#902) o que a expressao le como caminho e como endereco"; fi
+git -C "$R" worktree remove --force "$IN902" >/dev/null 2>&1; git -C "$R" branch -q -D a902 >/dev/null 2>&1
+
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]
