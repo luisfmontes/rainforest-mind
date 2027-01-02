@@ -1,0 +1,17 @@
+const c=[];const p=(gs,cmd,tool)=>gs.split(",").forEach(g=>c.push({id:c.length,gate:g,cmd,tool:tool||"Bash"}));
+const W="worktree",ST="staging-total",FI="fechar-issue",GH="subagente-sem-gh",INS="subagente-sem-instalar",MSG="mensagem-commit",BT="bateria-sem-timeout",K="matar-por-nome";
+p(W,'pwsh -Command "git -C (Get-Location) checkout main"');
+p([ST,W].join(),"powershell -wd 'x; g`it add -A'");p([ST,W].join(),"powershell -wd 'x; g`it add `-A'");p([ST,W].join(),"powershell -wd 'x; `git add -A'");
+p([FI,GH].join(),"powershell -wd 'x; g`h issue close 5'");
+p([FI,GH].join(),`powershell -wd 'x "; gh issue close 5; " y' -Command "ls"`);
+p([ST,W].join(),`powershell -wd "x; git -c user.name='a b' add -A\necho y" -Command "ls"`);
+for(const t of["Bash","PowerShell"])p([ST,W].join(),`powershell -wd "x; git -c user.name='a b' ${"commit -m x"}; cd C:\\" -Command "ls"`,t),p(ST,`powershell -wd "x; git -c user.name='a b' add -A; cd C:\\" -Command "ls"`,t);
+p(W,`powershell -wd "x; git -c user.name='a b' commit -m x; echo \\"c d\\"" -Command "ls"`);
+p(W,`powershell -wd "x; git -c user.name='a b' commit -m x"y -Command "ls"`);
+p(BT,`bash -c "echo 'rodando'; bash hooks/testa-x.sh $ARGS"`);
+c.push({id:c.length,gate:"-",cmd:"-- abertos na base --"});
+p(FI,'pwsh -WorkingDirectory "."$X -File ./a.ps1');p(FI,'pwsh -NoProfile$X');p(ST,'git add -A;');p(W,'git stash;');
+p(W,'bash -c "git status; git checkout main"');p(W,`bash -c "ls; bash -c 'git checkout main'"`);
+p([ST,FI].join(),`pwsh -WorkingDirectory './a'/sub -Command "git add -A; gh issue close 5"`);p([ST,FI].join(),`pwsh -WorkingDirectory a\\'b -Command "git add -A; gh issue close 5"`);p([ST,FI].join(),`pwsh -wd x -Command "git add -A; gh issue close 5"`);
+p(K,'powershell Stop-Process -Name node -c y');p(INS,'powershell pip install -r r.txt -c c.txt');
+require("fs").writeFileSync(process.argv[2],JSON.stringify(c.filter(x=>x.gate!=="-")));
