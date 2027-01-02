@@ -257,6 +257,11 @@ for (const v of ["C:/it\\'s", '"C:\\\\a\\\\"', "C:\\\\a\\\\"]) {
   r = rodar(`pwsh -WorkingDirectory ${v} -Command "bash hooks/testa-x.sh"`);
   caso(`pwsh -WorkingDirectory ${v} -Command "bash hooks/testa-x.sh" sem timeout → 2`, r.status, 2);
 }
+// Cada comando do texto interno conta, e o apóstrofo dentro de aspas duplas é texto.
+for (const cmd of [`bash -c "ls 'a'; bash hooks/testa-x.sh"`, `bash -c "ls; bash -c 'bash hooks/testa-x.sh'"`]) {
+  const r = rodar(cmd);
+  caso(`${cmd} sem timeout → 2`, r.status, 2);
+}
 
 // Caso 6p: bash -c "bash hooks/testa-x.sh" com timeout 600000 → 0 (string desempacotada legível)
 r = rodar("bash -c \"bash hooks/testa-x.sh\"", { timeout: 600000 });

@@ -225,9 +225,13 @@ function bloqueia(razao, visto) {
 const RAZAO_INSTALAR = "subagente não pode instalar pacotes. Instalação é da janela principal, com a palavra do usuário.";
 const RAZAO_VARIAVEL = "subagente não pode definir `RAINFOREST_GATE_OFF`.";
 
+// Segmento já lido com a mesma folga de profundidade ou mais: `pwsh -c` aninhado o traria duas vezes por nível.
+const lidos = new Map();
+
 /** Um segmento: desce em `bash -c`/`eval`/`pwsh -Command`, depois decide. */
 function processarSegmento(segmento, profundidade) {
-  if (profundidade > 8) return;
+  if (profundidade > 8 || lidos.get(segmento.trim()) <= profundidade) return;
+  lidos.set(segmento.trim(), profundidade);
   let toks = tokensComAspas(segmento);
   // Operador de chamada do PowerShell (`& npm install`, `. npm install`): o
   // comando é o token seguinte (revisão 2 da zerar-issues-16).

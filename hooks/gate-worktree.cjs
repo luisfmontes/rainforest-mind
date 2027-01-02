@@ -174,7 +174,10 @@ function subcomandoGit(cmd, ferramenta, profundidade = 0) {
     const chave = interno + "\0" + ferr;
     if (internosVistos.has(chave)) return;
     internosVistos.add(chave);
-    if (profundidade < 4) achados.push(...subcomandoGit(interno, ferr, profundidade + 1));
+    // Um segmento por vez, e todos contam: em `git status; git checkout main` o que mexe é o segundo.
+    if (profundidade < 4) {
+      for (const seg of segmentosComAspas(interno, ferr === "PowerShell")) achados.push(...subcomandoGit(seg, ferr, profundidade + 1));
+    }
     if (profundidade >= 4) achados.push(SUB_ANINHADO);
   });
   const vistos = new Set();
@@ -240,7 +243,8 @@ function ferramentaDoInterno(segmento, ferramenta) {
 
 /** Primeiro verbo de git da linha inteira que caia no conjunto dado, ou null. */
 function verboNaLinha(comando, conjunto, ferramenta) {
-  for (const seg of comando.split(SEPARADORES)) {
+  // O corte cru parte `bash -c "git checkout main; x"` no meio da aspa; o segundo, por aspas, lê o texto inteiro.
+  for (const seg of [...comando.split(SEPARADORES), ...segmentosComAspas(comando, ferramenta === "PowerShell")]) {
     // #530 rodada extra: qualquer leitura do git que der verbo no conjunto barra.
     const s = subcomandoGit(seg, ferramenta).find((x) => x.incerto || conjunto.has(x.verbo));
     if (s) return s.incerto ? SUB_ANINHADO.verbo : s.verbo;

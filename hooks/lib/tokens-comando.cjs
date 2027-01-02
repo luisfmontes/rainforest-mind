@@ -384,7 +384,12 @@ function textoAPartir(toks, i) {
     // Lido sem a opção `contrabarra`, `\'` virou aspa que abre e o token já engoliu o que vem depois.
     if (!t.comEscape && t.raw !== undefined && /\\["']/.test(t.raw)) return "$_";
     // A contrabarra final fica: no PowerShell é fim de pasta, no bash junta com o que vem depois. Decide quem sabe a ferramenta.
-    // Valor com separador pode ser comando (ver SEPARADOR_NO_VALOR): sai legível, só sem aspa nem contrabarra.
+    // Valor com separador pode ser comando (ver SEPARADOR_NO_VALOR): sai legível. Inteiro entre aspas, guarda as de dentro
+    // (`"x; git -c user.name='a b' add -A"`), na aspa que ele não usa; senão, sai sem aspa nem contrabarra.
+    if (t.q && !t.solta && !t.mista && !/[\r\n]|\\$/.test(t.v) && SEPARADOR_NO_VALOR.test(semX86(t.v))) {
+      const fora = [t.aspa, '"', "'"].find((a) => a && !t.v.includes(a));
+      if (fora) return fora + t.v + fora;
+    }
     const limpo = !t.solta && SEPARADOR_NO_VALOR.test(semX86(t.v)) ? t.v.replace(/[\r\n]+/g, ";").replace(/["'\\]/g, (c, k) => (k === t.v.length - 1 ? "_" : "")) : t.v.replace(/[\s"'\\]/g, "_");
     const v = limpo.replace(/_$/, (u) => (!t.comEscape && t.v.endsWith("\\") ? "\\" : u));
     const aspa = t.solta || (!t.q && v.endsWith("\\")) ? "" : t.aspa === "'" && !t.mista ? "'" : '"';
@@ -1195,6 +1200,15 @@ function textosDoCommand(toks, pos) {
   return [toks.slice(i + 1).map((t) => t.v).join(" "), ...valores];
 }
 
+// O valor de uma opção de caminho lido como comando. As aspas de dentro ficam (`"x; git -c user.name='a b' add -A"`); aspa ou
+// crase sem par, e contrabarra no fim, engoliriam a linha seguinte: aí saem todas. Um `<#` ou `<<` aberto faria o mesmo.
+function valorComoComando(bruto) {
+  const cru = bruto.trim();
+  const dentro = /^"(?:[^"\\]|\\[\s\S])*"$|^'[^']*'$/.test(cru) ? desempacota(cru) : null;
+  const inteiro = dentro !== null && !/\\$/.test(dentro) && !/["'`]/.test(dentro.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, ""));
+  return (inteiro ? dentro : cru.replace(/["'\\`]/g, "")).replace(/[<#]/g, " ").trim();
+}
+
 function desempacotarWrapperDeString(segmento, opcoes = {}) {
   const { ferramenta } = opcoes;
   const p1 = extrairPrimeiroToken(segmento);
@@ -1305,8 +1319,8 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     while (atual) {
       // `-ec` é apelido de -EncodedCommand e não prefixo dele (revisão 2).
       if (casaPrefixoDeFlag(atual.tok, "-encodedcommand") || /^[-/]ec$/i.test(atual.tok)) {
-        // Com valor a conferir, vai junto a chamada sem as opções, que volta a ser ilegível na leitura de dentro.
-        return valoresLidos.length ? fim(`${exe} -EncodedCommand${atual.resto}`, false) : { interno: null, ilegivel: true };
+        // Com valor a conferir (ou que não se leu), vai a chamada sem as opções, que volta a ser ilegível na leitura de dentro.
+        return valoresLidos.length || opcaoIlegivel ? fim(`${exe} -EncodedCommand${atual.resto}`, false) : { interno: null, ilegivel: true };
       }
       if (!viuFile && /^-f(i(l(e)?)?)?$/i.test(atual.tok)) {
         viuFile = true;
@@ -1326,8 +1340,7 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
         const soLiteral = !PWSH_OPCAO_DE_CAMINHO.test(atual.tok);
         // `$` no fim é o começo de `${X}`, que o segmentador do gate de Issue parte na chave.
         if (/\$$/.test(bruto) || contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) opcaoIlegivel = true;
-        // Sem `<` nem `#`: um `<#` ou `<<` aberto no valor esconderia a linha seguinte.
-        if (SEPARADOR_NO_VALOR.test(semX86(bruto))) valoresLidos.push(bruto.replace(/["'\\`]/g, "").replace(/[<#]/g, " ").trim());
+        if (SEPARADOR_NO_VALOR.test(semX86(bruto))) valoresLidos.push(valorComoComando(bruto));
         // Avança pela palavra inteira: em `'./a'/sub -Command x` o `/sub` era lido como posicional (#900).
         const depoisDoValor = atual.resto.slice(bruto.length);
         // `a\ b` chega partido de quem tokeniza sem contrabarra: o resto da palavra não é o próximo argumento.

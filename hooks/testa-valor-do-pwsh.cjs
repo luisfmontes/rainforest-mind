@@ -74,6 +74,13 @@ for (const exe of ["powershell", "pwsh"]) for (const v of ["'x; git add -A'", '"
     confere(`${exe} -wd ${v}${fim} traz o valor`, (r.interno || "").includes("git add -A"), JSON.stringify(r));
   }
 }
+// As aspas de dentro do valor ficam: sem elas, `user.name='a b'` virava duas palavras e o `add -A` deixava de ser o subcomando.
+for (const [v, espera] of [[`"x; git -c user.name='a b' add -A"`, "git -c user.name='a b' add -A"], [`'x; git -c user.name="a b" add -A'`, 'git -c user.name="a b" add -A']]) {
+  for (const fim of ["", ' -Command "ls"', " -File a.ps1", " -ec ZQBjAGgAbwA="]) for (const contrabarra of [false, true]) {
+    const r = le(`powershell -wd ${v}${fim}`, contrabarra);
+    confere(`aspas de dentro: ${v}${fim}, contrabarra=${contrabarra}`, (r.interno || "").includes(espera), JSON.stringify(r));
+  }
+}
 // O valor não altera a leitura do comando de verdade: ele sai inteiro e em primeiro lugar.
 for (const v of ['"x;#"', "'x;('", "'(#'", "'x;<<E'", "'x|'", "'x&&'", "'x;{'", "'x; echo `'"]) {
   const r = le(`pwsh -WorkingDirectory ${v} -Command "git add -A"`, false);

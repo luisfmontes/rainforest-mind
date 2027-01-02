@@ -72,8 +72,8 @@ function segmentosComAspasESubcomandos(cmd) {
       continue;
     }
 
-    if (c === "'") {
-      // Abrir aspas simples
+    if (c === "'" && estado === "fora") {
+      // Abrir aspas simples (dentro de aspas duplas o `'` é texto)
       estado = "simples";
       atual += c;
       continue;
@@ -227,8 +227,10 @@ function analisaSegmento(segmento) {
   // Tenta desempacotador de string (bash -c "...", eval, etc)
   for (const interno of internosDoWrapper(toks, posCmd, segmento, { soLegivel: true })) {
     // String desempacotada e legível: analisa recursivamente
-    const subAnalise = analisaSegmento(interno);
-    if (subAnalise.ehBateria) return subAnalise;
+    for (const sub of segmentosComAspas(interno)) {
+      const subAnalise = analisaSegmento(sub);
+      if (subAnalise.ehBateria) return subAnalise;
+    }
     // Senão, continua com o resto
   }
 

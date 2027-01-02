@@ -303,12 +303,20 @@ function formaDoComando(trecho, profundidade) {
   return formaDoComandoSimples(exe, c.args);
 }
 
+const lidos = new Map();
+
 /**
  * Nome da forma de "matar por nome" que o comando casa, ou `null`. Devolve uma
  * string como "taskkill /IM" ou "pgrep | xargs kill".
  */
 function formaPorNome(comando, profundidade = 0) {
   if (typeof comando !== "string" || profundidade > 8) return null;
+  // Texto já lido nesta chamada, com a mesma folga de profundidade ou mais, não tinha forma nenhuma. Sem isto, `pwsh -c`
+  // aninhado é lido duas vezes por nível.
+  if (profundidade === 0) lidos.clear();
+  const chave = comando.trim();
+  if (lidos.get(chave) <= profundidade) return null;
+  lidos.set(chave, profundidade);
   for (const dentro of conteudoDeSubstituicao(mascararLiteral(comando))) {
     const forma = formaPorNome(dentro, profundidade + 1);
     if (forma) return forma;
