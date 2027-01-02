@@ -1438,10 +1438,11 @@ if node -e "require('fs').symlinkSync('../ferramenta/cli.js', process.argv[1], '
   node -e "require('fs').symlinkSync('alvo.js', process.argv[1], 'file')" "$WRB/src/atalho.js"
   node "$SCRIPT" --raiz "$WRB" --arquivo src/atalho.js --de 'exports = 1' --para 'exports = 2' \
     --bateria 'node node_modules/.bin/ferramenta' > "$SAIDA" 2>&1
-  if [ "$(cat "$RB/src/alvo.js")" = 'module.exports = 1' ]; then
-    ok=$((ok+1)); printf '  ok    mutar por link nao toca o arquivo original\n'
+  GOTB=$?
+  if [ "$GOTB" -eq 0 ] && [ "$(cat "$RB/src/alvo.js")" = 'module.exports = 1' ]; then
+    ok=$((ok+1)); printf '  ok    mutar por link mede na copia e nao toca o arquivo original\n'
   else
-    falhou=$((falhou+1)); printf '  FALHA mutar por link mudou o arquivo original\n'
+    falhou=$((falhou+1)); printf '  FALHA mutar por link mede na copia e nao toca o arquivo original: veio exit=%s\n' "$GOTB"
   fi
 else
   printf '  --    sem privilegio para criar link para arquivo: caso nao medido aqui\n'

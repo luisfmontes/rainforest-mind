@@ -2748,6 +2748,22 @@ case "$R" in [A-Za-z]:/*)
   gate "(#902) caminho do principal depois de uma URL BARRA" 2 "$(b "foo http://x $R/f" "$WT")"
   gate "(#902) caminho do principal dentro de file:/// BARRA" 2 "$(b "foo file:///$R/f" "$WT")";;
 esac
+# A expressao sozinha, para valer em qualquer sistema e em unidade que a maquina nao tem (S:, P:).
+if node - "$GATE" <<'EOC'
+const t = require("fs").readFileSync(process.argv[2], "utf8");
+const re = new Function(t.match(/^const ESQUEMAS = .*$/m)[0] + t.match(/^const CAMINHO_WINDOWS = .*$/m)[0] + "return CAMINHO_WINDOWS")();
+const casos = [
+  ["sed -n 'wS://r/f' a", "S://r/f"], ["sed 's|a|b|gwS://r/f' a", "S://r/f"], ["sed '$wS://r/f' a", "S://r/f"],
+  ["tar -xfS://r", "S://r"], ["cc -IP://r", "P://r"], ["cc -IC:/r", "C:/r"], ["dd of=S://r/f", "S://r/f"], ["touch S://r/f", "S://r/f"],
+  ["cc -Ihttp://r", "p://r"], ["a/http://r", "p://r"], ["foo file:///C:/r/f", "C:/r/f"], ["foo http://x?a=C:/r/f", "C:/r/f"],
+  ["curl http://x/$Y", ""], ["curl https://x", ""], ["u='ws://x'", ""], ["git+ssh://x", ""], ["mongodb+srv://x", ""], ["psql postgres://x", ""],
+];
+const erros = casos.filter(([c, e]) => (c.match(re) || []).join("|") !== e);
+for (const [c, e] of erros) console.log("         " + c + ": esperava [" + e + "], veio " + JSON.stringify(c.match(re)));
+process.exit(erros.length ? 1 : 0);
+EOC
+then ok=$((ok+1)); echo "  ok   (#902) o que a expressao le como caminho e como endereco"
+else falhou=$((falhou+1)); echo "  FALHA (#902) o que a expressao le como caminho e como endereco"; fi
 git -C "$R" worktree remove --force "$IN902" >/dev/null 2>&1; git -C "$R" branch -q -D a902 >/dev/null 2>&1
 
 echo "== resultado: $ok ok, $falhou falha(s) =="

@@ -5,5 +5,16 @@
   "leve": {
     "motivo": "Issues #901 e #902: dois consertos independentes, separados do PR #903",
     "data": "2027-01-02"
+  },
+  "revisar": {
+    "vereditos": [
+      {
+        "agente": "rainforest-mind:revisor",
+        "agente_id": "add5d04707d1e73f2",
+        "veredito": "reprovado",
+        "em": "2027-01-02",
+        "transcrito": "~/.claude/projects/C--Projetos-rainforest-mind/a61a9b3d-e33e-49ee-ba30-d9ae80870547/subagents/agent-add5d04707d1e73f2.jsonl"
+      }
+    ]
   }
 }
