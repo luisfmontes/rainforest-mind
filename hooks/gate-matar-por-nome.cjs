@@ -58,7 +58,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  tokensComAspas, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
+  tokensComAspas, posicaoDeComando, internosDoWrapper, textosDoCommand,
 } = require("./lib/tokens-comando.cjs");
 const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
@@ -285,18 +285,25 @@ function formaDoComando(trecho, profundidade) {
   if (exe === "pwsh" || exe === "powershell") {
     // Flags ANTES do -Command (`-NoProfile -Command "..."`): o desempacotador
     // compartilhado só reconhece o -Command logo depois do nome.
-    const i = toks.findIndex((t, k) => k > pos && !t.q && /^-(c|command)$/i.test(t.v));
-    if (i !== -1) return formaPorNome(toks.slice(i + 1).map((t) => t.v).join(" "), profundidade + 1);
+    const textos = textosDoCommand(toks, pos);
+    const forma = textos && textos.map((t) => formaPorNome(t, profundidade + 1)).find(Boolean);
+    if (forma) return forma;
   }
   if (exe === "cmd") {
     // `cmd.exe //c "taskkill …"`: o helper compartilhado só lê `/c` e `/k`, não a barra dupla.
     const i = toks.findIndex((t, k) => k > pos && !t.q && /^\/\/?[ck]$/i.test(t.v));
     if (i !== -1) return formaPorNome(toks.slice(i + 1).map((t) => t.v).join(" "), profundidade + 1);
   }
-  const { interno } = desempacotarWrapperDeString(textoAPartir(toks, pos));
-  if (interno !== null) return formaPorNome(interno, profundidade + 1);
+  const internos = internosDoWrapper(toks, pos, trecho);
+  for (const interno of internos) {
+    const forma = formaPorNome(interno, profundidade + 1);
+    if (forma) return forma;
+  }
+  if (internos.length) return null;
   return formaDoComandoSimples(exe, c.args);
 }
+
+const lidos = new Map();
 
 /**
  * Nome da forma de "matar por nome" que o comando casa, ou `null`. Devolve uma
@@ -304,6 +311,12 @@ function formaDoComando(trecho, profundidade) {
  */
 function formaPorNome(comando, profundidade = 0) {
   if (typeof comando !== "string" || profundidade > 8) return null;
+  // Texto já lido nesta chamada, com a mesma folga de profundidade ou mais, não tinha forma nenhuma. Sem isto, `pwsh -c`
+  // aninhado é lido duas vezes por nível.
+  if (profundidade === 0) lidos.clear();
+  const chave = comando.trim();
+  if (lidos.get(chave) <= profundidade) return null;
+  lidos.set(chave, profundidade);
   for (const dentro of conteudoDeSubstituicao(mascararLiteral(comando))) {
     const forma = formaPorNome(dentro, profundidade + 1);
     if (forma) return forma;

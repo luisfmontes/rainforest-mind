@@ -77,7 +77,7 @@ const {
   CD, PUSHD, SET_LOCATION, PUSH_LOCATION,
 } = require("./lib/cwd-efetivo.cjs");
 const {
-  tokensComAspas, ehComando, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
+  tokensComAspas, ehComando, posicaoDeComando, internosDoWrapper,
 } = require("./lib/tokens-comando.cjs");
 const { mascararCorposDeHeredoc, tetoDoAnalisado, mensagemDoTeto } = require("./lib/heredoc.cjs");
 
@@ -133,12 +133,12 @@ function analisaSegmentoCommit(segTexto, ferramenta, dialeto = ferramenta === "P
   if (g) return g;
   const pos = posicaoDeComando(toks);
   if (pos === null) return null;
-  const { interno, ilegivel } = desempacotarWrapperDeString(textoAPartir(toks, pos), { ferramenta });
-  if (ilegivel || interno === null) return null;
   const dInterno = dialetoDoWrapper(toks[pos].v, dialeto);
-  for (const sub of segmentosComAspas(interno, dInterno === "powershell" && !emLeituraAntiga(), { dialeto: dInterno })) {
-    const r = analisaSegmentoCommit(sub, ferramenta, dInterno);
-    if (r) return r;
+  for (const interno of internosDoWrapper(toks, pos, segTexto, { ferramenta, soLegivel: true })) {
+    for (const sub of segmentosComAspas(interno, dInterno === "powershell" && !emLeituraAntiga(), { dialeto: dInterno })) {
+      const r = analisaSegmentoCommit(sub, ferramenta, dInterno);
+      if (r) return r;
+    }
   }
   return null;
 }

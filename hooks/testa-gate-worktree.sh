@@ -80,6 +80,17 @@ gate "subagente escreve no repo principal"        2 "$(j Write file_path "$R/nov
 gate "subagente edita arquivo do repo principal"  2 "$(j Edit file_path "$R/a.txt")"
 gate "subagente usa MultiEdit no principal"       2 "$(j MultiEdit file_path "$R/a.txt")"
 gate "subagente roda git stash no principal (N1)" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "git stash push -u")"
+gate "subagente: powershell -wd com git reset no valor, e -ec" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "powershell -wd 'x; git reset --hard;' -ec ZQBjAGgAbwA=")"
+gate "subagente: powershell -wd com git reset no valor, e -File" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "powershell -wd 'x; git reset --hard;' -File a.ps1")"
+gate "subagente: powershell -wd com aspas dentro do valor" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "powershell -wd \"x; git -c user.name='a b' commit -m x\"")"
+gate "subagente: powershell com opção ilegível e git checkout no valor" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "powershell -ep \$X -wd 'x; git checkout main;' -File a.ps1")"
+gate "subagente: pwsh com opção ilegível e escrita no principal" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "powershell -ep \$X -Command \"echo x > $R/z.txt\"")"
+gate "subagente: git dentro do segundo comando do texto interno" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "bash -c \"ls; bash -c 'git checkout main'\"")"
+gate "subagente: git que mexe depois do que lê, no texto interno" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "bash -c 'git status; git checkout main'")"
+gate "subagente: git que mexe antes do que lê, no pwsh" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "pwsh -Command 'git checkout main; git status'")"
+gate "subagente: git que mexe antes do que lê, pela ferramenta PowerShell" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name PowerShell tool_input.command "bash -c 'git checkout main; git status'")"
+gate "subagente: só leitura no texto interno passa" 0 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "bash -c 'git status; git log -1'")"
+gate "subagente roda git stash; no principal" 2 "$(pj agent_id ag-1 agent_type executor cwd "$R" tool_name Bash tool_input.command "git stash;")"
 gate "subagente roda git checkout no principal"   2 "$(pj agent_id ag-1 tool_name Bash cwd "$R" tool_input.command "git checkout main")"
 
 echo
@@ -2726,6 +2737,25 @@ gate "(#860) commit -C HEAD no worktree PASSA" 0 "$(b "git commit -C HEAD" "$WT"
 gate "(#860) commit -C HEAD no principal BARRA" 2 "$(b "git commit -C HEAD" "$R")"
 gate "(#860) mensagem que cita -C <worktree>, no principal, BARRA" 2 "$(b "git commit -m 'x -C $WT y'" "$R")"
 gate "(#860) -C .. a partir de uma pasta do worktree PASSA" 0 "$(b "mkdir -p sub && cd sub && git -C .. commit -m x" "$WT")"
+
+echo "-- #902: o fim de http:// nao e unidade do Windows"
+gate "(#902) heredoc com http://localhost e cifrao, no worktree, PASSA" 0 "$(b "$(printf '%s\n' "cat > a.ts <<'EOF'" "const u = 'http://localhost\$'" EOF)" "$WT")"
+gate "(#902) node -e com http:// e expansao, no worktree, PASSA" 0 "$(b "$(cat <<'EOC'
+node -e 'console.log(/^[.\x27]+$/.test(1), "http://"+1)'
+EOC
+)" "$WT")"
+gate "(#902) curl -d com https://host e variavel, no worktree, PASSA" 0 "$(b 'curl -d @a https://cliente.x.test/$ID > out.json' "$WT")"
+case "$R" in [A-Za-z]:/*)
+  R902="$(printf '%s' "$R" | sed 's,:/,://,')"
+  gate "(#902) touch com barra dobrada na unidade do principal BARRA" 2 "$(b "touch $R902/f" "$WT")"
+  gate "(#902) opcao colada com barra dobrada no principal BARRA" 2 "$(b "tar -xf x.tar -C$R902" "$WT")"
+  gate "(#902) opcao colada de varias letras BARRA" 2 "$(b "tar -xfC$R902" "$WT")"
+  gate "(#902) dd of= com barra dobrada no principal BARRA" 2 "$(b "dd if=a of=$R902/f" "$WT")"
+  gate "(#902) comando w do sed com barra dobrada BARRA" 2 "$(b "sed -n 'w$R902/f' a" "$WT")"
+  gate "(#902) opcoes do s antes do w do sed BARRA" 2 "$(b "sed 's|a|b|gw$R902/f' a" "$WT")"
+  gate "(#902) caminho do principal depois de uma URL BARRA" 2 "$(b "foo http://x $R/f" "$WT")"
+  gate "(#902) caminho do principal dentro de file:/// BARRA" 2 "$(b "foo file:///$R/f" "$WT")";;
+esac
 
 echo "== resultado: $ok ok, $falhou falha(s) =="
 [ "$falhou" = 0 ]

@@ -46,6 +46,7 @@ function tokensComAspas(cmd, opcoes = {}) {
   // meio (`"echo"' " x "; gh issue close 12'` virava `"echo "`, e o gh sumia). So a
   // mistura com aspa simples: `"$P"/x.sh` segue remontada como `"$P/x.sh"` (testa-gate-staging-total).
   let inicioTok = 0;
+  let expansaoSolta = false;
   const empurra = (fim) => {
     const t = { v: atual, q: citado, aspa: primeiraAspa };
     // Posição do token no texto recebido (#726, revisão 2 do portaria-publicacao): quem precisa
@@ -53,6 +54,9 @@ function tokensComAspas(cmd, opcoes = {}) {
     // ou serializa tokens.
     Object.defineProperty(t, "ini", { value: inicioTok });
     Object.defineProperty(t, "fim", { value: fim });
+    // Tem variável ou crase fora das aspas (#900): o bash divide o que ela traz.
+    Object.defineProperty(t, "solta", { value: expansaoSolta });
+    Object.defineProperty(t, "comEscape", { value: Boolean(opcoes.contrabarra) });
     if (modos.size > 1) {
       t.mista = true;
       // Também a palavra mista com contrabarra: sem a opção `contrabarra`, `"gh"\`
@@ -87,9 +91,10 @@ function tokensComAspas(cmd, opcoes = {}) {
       if (primeiraAspa === null) primeiraAspa = c;
     } else if (/\s/.test(c)) {
       if (temAlgo) empurra(i);
-      atual = ""; temAlgo = false; citado = false; primeiraAspa = null; modos = new Set();
+      atual = ""; temAlgo = false; citado = false; primeiraAspa = null; modos = new Set(); expansaoSolta = false;
     } else {
       atual += c; temAlgo = true;
+      if (c === "$" || c === "\x60") expansaoSolta = true;
       modos.add("nu");
     }
   }
@@ -367,7 +372,30 @@ function textoAPartir(toks, i) {
   // (`'/tmp/$'"'"/bash`; revisão de segurança do a0e4336a).
   const nomeFinal = (v) => v.split(/[\\/]/).pop();
   const exeComAspa = (t) => t.q && /["']/.test(t.v) && nomeFinal(t.v) !== "" && !/["'\\\s$\x60]/.test(nomeFinal(t.v));
-  return toks.slice(i).map((t, k) => (k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
+  // #900: o valor de uma opção do pwsh sai numa forma só, sem aspa, espaço nem contrabarra dentro: ela não interessa
+  // ao gate, e remontada como as outras palavras fazia `"."$X` parecer protegida ou engolia o `-Command` seguinte
+  // (`a\'b`). Com variável fora das aspas sai nua, e o desempacotador a recusa.
+  const ehPwsh = i < toks.length && /^(?:pwsh|powershell)$/.test(normalizarNomeExecutavel(toks[i].v));
+  const { valores, nomes } = ehPwsh ? opcoesDoPwsh(toks, i) : { valores: new Set(), nomes: new Set() };
+  // Nome de opção com aspas no meio (`-'w'd`) sai limpo, para o desempacotador o reconhecer.
+  const nomeDoPwsh = (t, k) => nomes.has(k) && t.q && !/["'\s\\]/.test(t.v);
+  const remontaValor = (t) => {
+    if (!t.q && /^[\w.\\/:~-]*[\w./:~-]$/.test(t.v)) return t.v;
+    // Lido sem a opção `contrabarra`, `\'` virou aspa que abre e o token já engoliu o que vem depois.
+    if (!t.comEscape && t.raw !== undefined && /\\["']/.test(t.raw)) return "$_";
+    // A contrabarra final fica: no PowerShell é fim de pasta, no bash junta com o que vem depois. Decide quem sabe a ferramenta.
+    // Valor com separador pode ser comando (ver SEPARADOR_NO_VALOR): sai legível. Inteiro entre aspas, guarda as de dentro
+    // (`"x; git -c user.name='a b' add -A"`), na aspa que ele não usa; senão, sai sem aspa nem contrabarra.
+    if (t.q && !t.solta && !t.mista && !/[\r\n]|\\$/.test(t.v) && SEPARADOR_NO_VALOR.test(semX86(t.v))) {
+      const fora = [t.aspa, '"', "'"].find((a) => a && !t.v.includes(a));
+      if (fora) return fora + t.v + fora;
+    }
+    const limpo = !t.solta && SEPARADOR_NO_VALOR.test(semX86(t.v)) ? t.v.replace(/[\r\n]+/g, ";").replace(/["'\\]/g, (c, k) => (k === t.v.length - 1 ? "_" : "")) : t.v.replace(/[\s"'\\]/g, "_");
+    const v = limpo.replace(/_$/, (u) => (!t.comEscape && t.v.endsWith("\\") ? "\\" : u));
+    const aspa = t.solta || (!t.q && v.endsWith("\\")) ? "" : t.aspa === "'" && !t.mista ? "'" : '"';
+    return aspa + v + aspa;
+  };
+  return toks.slice(i).map((t, k) => (valores.has(k) ? remontaValor(t) : nomeDoPwsh(t, k) ? t.v : k === 0 && exeComAspa(t) ? nomeFinal(t.v) : t.raw !== undefined && k > 0 ? t.raw : t.q ? (t.aspa === "'" ? `'${t.v}'` : `"${t.v}"`) : (/\s/.test(t.v) ? '"' + t.v.replace(/[\\"$\x60]/g, "\\$&") + '"' : t.v))).join(" ");
 }
 
 // --- Wrapper de STRING (T2, rodada 11, lote 3, 2026-09-04) -----------------
@@ -1115,8 +1143,28 @@ function temGhComoPalavra(texto) {
 const PWSH_PARAMS_COM_VALOR = [
   "-configurationname", "-configurationfile", "-custompipename", "-executionpolicy",
   "-inputformat", "-outputformat", "-settingsfile", "-windowstyle", "-workingdirectory",
-  "-version", "-psconsolefile", "-ep",
+  "-version", "-psconsolefile", "-ep", "-wd", "-if", "-of",
 ];
+// As que recebem um caminho: o valor pode ter variável simples entre aspas (`-WorkingDirectory "$D"`).
+const PWSH_OPCAO_DE_CAMINHO = /^-(?:wo|wd|se|configurationf|cu|ps)/i;
+
+// O `powershell` que não conhece a opção (`-wd`, `-WorkingDirectory` em versão antiga) lê dali em diante como comando, e
+// `-wd 'x; gh ...'` roda o `gh`. Valor com separador é lido também como comando; em pasta de verdade (`R&D`) não dá em nada.
+const SEPARADOR_NO_VALOR = /[;|&(\r\n]/;
+const semX86 = (v) => v.replace(/\(x86\)/gi, "");
+
+// Anda pelas opções do pwsh na ordem, como `desempacotarWrapperDeString`, e para na que traz o comando ou o arquivo: dali em
+// diante `-S "git add -A"` é argumento do comando interno, não opção do pwsh. Devolve as posições relativas a `i`.
+function opcoesDoPwsh(toks, i) {
+  const valores = new Set(), nomes = new Set();
+  for (let j = i + 1; j < toks.length && toks[j].v.startsWith("-"); j += 1) {
+    const { v } = toks[j];
+    nomes.add(j - i);
+    if (casaPrefixoDeFlag(v, "-encodedcommand") || casaPrefixoDeFlag(v, "-command") || /^-(?:ec|cwa|f|fi|fil|file)$/i.test(v)) break;
+    if (PWSH_PARAMS_COM_VALOR.some((nome) => casaPrefixoDeFlag(v, nome))) { j += 1; valores.add(j - i); }
+  }
+  return { valores, nomes };
+}
 // As opções que o `powershell` e o `pwsh` conhecem os dois. Diante de outra, o `powershell` lê
 // dali em diante como comando, e o `-File` que vier depois não é mais opção (`-wd -File x.ps1 '; gh ...'`, #898).
 // Abreviação curta demais (`-n`) também é desconhecida: cada nome traz o menor prefixo aceito.
@@ -1124,6 +1172,42 @@ const PWSH_OPCOES_DOS_DOIS = [
   ["-nop", "-noprofile"], ["-nol", "-nologo"], ["-noni", "-noninteractive"], ["-sta", "-sta"], ["-mta", "-mta"],
   ["-ex", "-executionpolicy"], ["-ep", "-ep"], ["-wi", "-windowstyle"],
 ];
+
+// Para os gates que não barram por ilegibilidade: os textos que o wrapper pode rodar. Com opção do pwsh que não se lê, a
+// contrabarra (`a\'b`, `"C:\\a\\"`) pode ter escondido o `-Command` de quem tokeniza sem ela. O segmento é lido também com os
+// pares de contrabarra trocados por `_`, como o bash os junta, e cru, sem aspa nenhuma.
+// `soLegivel`: o interno ilegível por ele mesmo (`-Command "$X"`) não volta.
+// Com mais de 40 `-c` no segmento seguem só as leituras que não voltam a se dividir: `pwsh` dentro de `pwsh`,
+// cada um com a opção ilegível, multiplicaria os textos até o hook estourar o tempo e deixar passar.
+function internosDoWrapper(toks, pos, segmento, { ferramenta, soLegivel = false } = {}) {
+  const le = (palavras, i) => (i === null ? {} : desempacotarWrapperDeString(textoAPartir(palavras, i), { ferramenta }));
+  const { interno, ilegivel, tentativa } = le(toks, pos);
+  if (interno !== null) return ilegivel && soLegivel ? [] : [interno];
+  if (tentativa === undefined) return [];
+  const comPares = tokensComAspas(segmento.replace(/\\["'\\]/g, "_"));
+  const doBash = le(comPares, posicaoDeComando(comPares));
+  const cru = segmento.replace(/["'\\]+/g, " ").split(/\s-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?(?=\s)/i);
+  const inteiras = [tentativa, doBash.interno ?? doBash.tentativa];
+  if (cru.length > 41) return [...new Set([...inteiras.filter((t) => t && !/pwsh|powershell/i.test(t)), ...cru].map((t) => t.trim()).filter(Boolean))];
+  return [...new Set([...inteiras, ...cru.slice(1)].map((t) => (t || "").trim()).filter(Boolean))];
+}
+
+// O texto do `-Command`/`-c` sem aspas de um `pwsh`, mais os valores de opção que podem ser comando; `null` sem ele.
+function textosDoCommand(toks, pos) {
+  const i = toks.findIndex((t, k) => k > pos && !t.q && /^-(c|command)$/i.test(t.v));
+  if (i === -1) return null;
+  const valores = toks.slice(pos + 1, i).map((t) => t.v).filter((v) => SEPARADOR_NO_VALOR.test(semX86(v)));
+  return [toks.slice(i + 1).map((t) => t.v).join(" "), ...valores];
+}
+
+// O valor de uma opção de caminho lido como comando. As aspas de dentro ficam (`"x; git -c user.name='a b' add -A"`); aspa ou
+// crase sem par, e contrabarra no fim, engoliriam a linha seguinte: aí saem todas. Um `<#` ou `<<` aberto faria o mesmo.
+function valorComoComando(bruto) {
+  const cru = bruto.trim();
+  const dentro = /^"(?:[^"\\]|\\[\s\S])*"$|^'[^']*'$/.test(cru) ? desempacota(cru) : null;
+  const inteiro = dentro !== null && !/\\$/.test(dentro) && !/["'`]/.test(dentro.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, ""));
+  return (inteiro ? dentro : cru.replace(/["'\\`]/g, "")).replace(/[<#]/g, " ").trim();
+}
 
 function desempacotarWrapperDeString(segmento, opcoes = {}) {
   const { ferramenta } = opcoes;
@@ -1218,9 +1302,26 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     let viuFile = false;
     let depoisDoFile = null;
     let soConhecidas = true;
+    // Opção que não se lê deixa o comando ilegível, mas o passeio segue: quem não barra por ilegibilidade
+    // (`gate-matar-por-nome`, `gate-subagente-sem-instalar`) confere o que der para ler em `tentativa`.
+    let opcaoIlegivel = false;
+    const valoresLidos = [];
+    const fim = (interno, ilegivel) => {
+      // O comando vem primeiro e cada valor na sua linha: `'x;#'` ou `'x;('` antes dele o comentaria ou o deixaria dentro do grupo.
+      // Com `-File` o interno é nulo para o gate ler o script do disco. Havendo valor a conferir, vai a chamada do script
+      // sem as opções, que o gate lê do mesmo jeito.
+      if (valoresLidos.length && interno === null) interno = `${exe} -File "${atual.tok}"${atual.resto}`;
+      // Aspa sem par no comando (`Write-Output it's`) engoliria as linhas de baixo: aí os valores vêm antes.
+      const aspaAberta = /["']/.test((interno || "").replace(/"[^"]*"|'[^']*'/g, ""));
+      if (valoresLidos.length && interno !== null) interno = (aspaAberta ? [...valoresLidos, interno] : [interno, ...valoresLidos]).join("\n");
+      return opcaoIlegivel ? { interno: null, ilegivel: true, tentativa: interno } : { interno, ilegivel };
+    };
     while (atual) {
       // `-ec` é apelido de -EncodedCommand e não prefixo dele (revisão 2).
-      if (casaPrefixoDeFlag(atual.tok, "-encodedcommand") || /^[-/]ec$/i.test(atual.tok)) return { interno: null, ilegivel: true };
+      if (casaPrefixoDeFlag(atual.tok, "-encodedcommand") || /^[-/]ec$/i.test(atual.tok)) {
+        // Com valor a conferir (ou que não se leu), vai a chamada sem as opções, que volta a ser ilegível na leitura de dentro.
+        return valoresLidos.length || opcaoIlegivel ? fim(`${exe} -EncodedCommand${atual.resto}`, false) : { interno: null, ilegivel: true };
+      }
       if (!viuFile && /^-f(i(l(e)?)?)?$/i.test(atual.tok)) {
         viuFile = true;
         if (soConhecidas) depoisDoFile = atual.resto;
@@ -1228,20 +1329,37 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
       soConhecidas = soConhecidas && PWSH_OPCOES_DOS_DOIS.some(([menor, nome]) => atual.tok.length >= menor.length && casaPrefixoDeFlag(atual.tok, nome));
       if (casaPrefixoDeFlag(atual.tok, "-command")) {
         const interno = desempacota(atual.resto);
-        return { interno, ilegivel: contemConstrucaoIlegivel(interno) };
+        return fim(interno, contemConstrucaoIlegivel(interno));
       }
       if (PWSH_PARAMS_COM_VALOR.some((nome) => casaPrefixoDeFlag(atual.tok, nome))) {
-        const valor = extrairPrimeiroToken(atual.resto);
         // Variável fora de aspas o bash divide: `-ep $X` pode trazer um `-Command` junto. Entre aspas só passa onde o
         // valor é um caminho: quem chama pode ter posto entre aspas a palavra mista (`By"pass"$X`). E só a variável
         // simples: `"$@"` e `"${A[@]}"` viram várias palavras mesmo entre aspas.
-        const [bruto] = /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/.exec(atual.resto);
-        const soLiteral = !/^-(?:wo|wd|se|configurationf|cu|ps)/i.test(atual.tok);
-        if (contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) return { interno: null, ilegivel: true };
-        atual = valor ? extrairPrimeiroToken(valor.resto) : null;
+        // No bash, aspa depois de contrabarra é texto; no PowerShell a contrabarra é literal e a aspa abre.
+        const [bruto] = (ferramenta === "PowerShell" ? /^\s*(?:"[^"]*"|'[^']*'|[^\s"'])*/ : /^\s*(?:\\["']?|"[^"]*"|'[^']*'|[^\s"'\\])*/).exec(atual.resto);
+        const soLiteral = !PWSH_OPCAO_DE_CAMINHO.test(atual.tok);
+        // `$` no fim é o começo de `${X}`, que o segmentador do gate de Issue parte na chave.
+        if (/\$$/.test(bruto) || contemConstrucaoIlegivel(soLiteral ? bruto : bruto.replace(/"([^"]*)"|'[^']*'/g, (_, dentro) => (dentro || "").replace(VARIAVEL_SIMPLES, "")))) opcaoIlegivel = true;
+        if (SEPARADOR_NO_VALOR.test(semX86(bruto))) valoresLidos.push(valorComoComando(bruto));
+        // Avança pela palavra inteira: em `'./a'/sub -Command x` o `/sub` era lido como posicional (#900).
+        const depoisDoValor = atual.resto.slice(bruto.length);
+        // `a\ b` chega partido de quem tokeniza sem contrabarra: o resto da palavra não é o próximo argumento.
+        const partida = ferramenta !== "PowerShell" && (/\\"$/.test(bruto) || (/\\$/.test(bruto) && depoisDoValor.trim() !== ""));
+        if (partida || /^["']/.test(depoisDoValor)) opcaoIlegivel = true;
+        atual = extrairPrimeiroToken(depoisDoValor);
+        continue;
+      }
+      // `\-wd` e `-\wd` são `-wd` para o bash; quem tokeniza sem contrabarra não os reconhece.
+      if (ferramenta !== "PowerShell" && /^(?:\\+-|-[^\s]*\\)/.test(atual.tok)) {
+        opcaoIlegivel = true;
+        atual = { ...atual, tok: atual.tok.split("\\").join("") };
         continue;
       }
       if (!atual.tok.startsWith("-")) break;
+      // Variável colada no nome da opção (`-NoProfile$X`): o bash a divide, e ela pode trazer um `-Command` (#900).
+      // No PowerShell, `-NoProfile:$false` é valor literal do próprio switch.
+      const nomeDaOpcao = ferramenta === "PowerShell" ? atual.tok.replace(/:\$(?:true|false)$/i, "") : atual.tok;
+      if (/\$$/.test(nomeDaOpcao) || contemConstrucaoIlegivel(nomeDaOpcao)) opcaoIlegivel = true;
       atual = extrairPrimeiroToken(atual.resto);
     }
     // Sem -Command o `powershell.exe` roda o texto posicional como comando. Falha
@@ -1251,7 +1369,7 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     // vai para o segmentador, e construção ilegível nele barra.
     const posicional = atual ? `${atual.tok} ${atual.resto}`.trim() : "";
     const ghColado = temGhComoPalavra(p1.resto) || /(^|[\s;&|(){}"'`])gh(\.exe)?([\s;&|(){}"'`]|$)/i.test(p1.resto);
-    if (posicional === "") return { interno: null, ilegivel: ghColado };
+    if (posicional === "") return fim(valoresLidos.length ? "" : null, ghColado);
     // `-File x.ps1` e `pwsh x.ps1` rodam um ARQUIVO: interno nulo, para o gate
     // ler o script do disco como fazia na base (revisão 2: `x.ps1` relativo passava).
     // Só uma palavra sem espaço nem separador terminada em `.ps1` é caminho de
@@ -1265,10 +1383,10 @@ function desempacotarWrapperDeString(segmento, opcoes = {}) {
     const ehCaminhoPs1 = /^(["']?)[\w.\\\/:~-]+\.ps1\1$/i.test(atual.tok);
     if (viuFile) {
       const texto = opcoes.scriptComVariavel === 'desconhecido' && depoisDoFile !== null ? semVariaveisDoFile(depoisDoFile) : posicional;
-      return { interno: null, ilegivel: ghColado || contemConstrucaoIlegivel(texto) };
+      return fim(null, ghColado || contemConstrucaoIlegivel(texto));
     }
-    if (ehCaminhoPs1 && (exe === "pwsh" || atual.resto.trim() === "")) return { interno: null, ilegivel: ghColado || contemConstrucaoIlegivel(posicional) };
-    return { interno: desempacota(posicional), ilegivel: ghColado || contemConstrucaoIlegivel(posicional) };
+    if (ehCaminhoPs1 && (exe === "pwsh" || atual.resto.trim() === "")) return fim(null, ghColado || contemConstrucaoIlegivel(posicional));
+    return fim(desempacota(posicional), ghColado || contemConstrucaoIlegivel(posicional));
   }
 
   if (exe === "cmd") {
@@ -1388,6 +1506,8 @@ module.exports = {
   textoAPartir,
   WRAPPERS_DE_COMANDO,
   desempacotarWrapperDeString,
+  internosDoWrapper,
+  textosDoCommand,
   reduzEscapeAspasDuplas,
   contemConstrucaoIlegivel,
   colapsaContinuacaoDeLinha,

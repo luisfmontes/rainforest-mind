@@ -404,6 +404,7 @@ const casosRevisao = [
   ["./m.ps1", 2, "(revisão) ./m.ps1 (caminho direto)"],
   ['pwsh -Command "gh issue close 12"', 2, "(revisão) pwsh -Command com gh issue close"],
   // zerar-issues-14, revisão 2: .ps1 relativo, -ec, here-string de dado, regex com $' e $IFS.
+  ['pwsh -wd "C:/R&D" -File m.ps1', 2, "(#900) o valor da opção não esconde o script do -File"],
   ["pwsh -File m.ps1", 2, "(r14 rev 2) pwsh -File <.ps1 relativo>"],
   ["pwsh m.ps1", 2, "(r14 rev 2) pwsh <.ps1 relativo>"],
   ["pwsh -nop -ec Z2ggaXNzdWUgY2xvc2UgMTI=", 2, "(r14 rev 2) pwsh -ec (apelido de -EncodedCommand)"],

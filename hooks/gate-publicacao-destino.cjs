@@ -1578,7 +1578,8 @@ function conferirGhLeitura(ev, cmd, cwdDoEvento, agente) {
         let w = null;
         try { w = desempacotarWrapperDeString(s.trim(), { ferramenta: ev.tool_name }); } catch {}
         // `bash -c "gh ..."`, `sh -c`, `eval`, `powershell -Command`
-        if (w && w.interno) empilhar(w.interno, profundidade + 1, locais, ehPs(s));
+        const internoLido = w && (w.interno || w.tentativa);
+        if (internoLido) empilhar(internoLido, profundidade + 1, locais, ehPs(s));
       }
     };
     empilhar(cmd, 0);

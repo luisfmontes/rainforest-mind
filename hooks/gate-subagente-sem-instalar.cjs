@@ -31,7 +31,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const {
-  tokensComAspas, posicaoDeComando, textoAPartir, desempacotarWrapperDeString,
+  tokensComAspas, posicaoDeComando, internosDoWrapper, textosDoCommand,
 } = require("./lib/tokens-comando.cjs");
 const { segmentosParaGate } = require("./gate-subagente-sem-gh.cjs");
 
@@ -225,9 +225,13 @@ function bloqueia(razao, visto) {
 const RAZAO_INSTALAR = "subagente não pode instalar pacotes. Instalação é da janela principal, com a palavra do usuário.";
 const RAZAO_VARIAVEL = "subagente não pode definir `RAINFOREST_GATE_OFF`.";
 
+// Segmento já lido com a mesma folga de profundidade ou mais: `pwsh -c` aninhado o traria duas vezes por nível.
+const lidos = new Map();
+
 /** Um segmento: desce em `bash -c`/`eval`/`pwsh -Command`, depois decide. */
 function processarSegmento(segmento, profundidade) {
-  if (profundidade > 8) return;
+  if (profundidade > 8 || lidos.get(segmento.trim()) <= profundidade) return;
+  lidos.set(segmento.trim(), profundidade);
   let toks = tokensComAspas(segmento);
   // Operador de chamada do PowerShell (`& npm install`, `. npm install`): o
   // comando é o token seguinte (revisão 2 da zerar-issues-16).
@@ -247,19 +251,17 @@ function processarSegmento(segmento, profundidade) {
   // o desempacotador compartilhado só reconhece o `-Command` logo depois do
   // nome. O texto depois do `-Command`/`-c` é o comando.
   if (exe === "pwsh" || exe === "powershell") {
-    const i = toks.findIndex((t, k) => k > pos && !t.q && /^-(c|command)$/i.test(t.v));
-    if (i !== -1) {
-      const texto = toks.slice(i + 1).map((t) => t.v).join(" ");
-      for (const sub of segmentosParaGate(texto)) processarSegmento(sub, profundidade + 1);
-      return;
+    const textos = textosDoCommand(toks, pos);
+    if (textos) {
+      for (const texto of textos) for (const sub of segmentosParaGate(texto)) processarSegmento(sub, profundidade + 1);
     }
   }
 
-  const { interno } = desempacotarWrapperDeString(textoAPartir(toks, pos));
-  if (interno !== null) {
+  const internos = internosDoWrapper(toks, pos, segmento);
+  for (const interno of internos) {
     for (const sub of segmentosParaGate(interno)) processarSegmento(sub, profundidade + 1);
-    return;
   }
+  if (internos.length) return;
 
   const args = toks.slice(pos + 1).map((t) => t.v);
   if (instalacaoNoComando(exe, args)) bloqueia(RAZAO_INSTALAR, segmento);

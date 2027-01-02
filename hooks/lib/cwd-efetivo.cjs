@@ -547,7 +547,8 @@ function segmentosComAspas(cmd, ehPowerShell = false, opcoes = {}) {
       }
       i++;
       atual = "";
-    } else if (i + 1 < cmd.length && (
+    } else if ((i + 1 < cmd.length || c === ';') && (
+      // O `;` que fecha a linha também separa: em `git add -A;` ele ficava colado na opção, e o gate não a reconhecia.
       (c === '&' && cmd[i + 1] === '&') ||
       (c === '|' && cmd[i + 1] === '|') ||
       c === ';' ||

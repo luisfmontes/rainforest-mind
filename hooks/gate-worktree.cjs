@@ -167,13 +167,17 @@ function subcomandoGit(cmd, ferramenta, profundidade = 0) {
     if (k === 1 && textos[1] === textos[0]) return;
     const r = subcomandoNasPalavras(w);
     if (r.achou) { if (r.sub) achados.push(r.sub); return; }
-    const { interno, ilegivel } = desempacotarWrapperDeString(textos[k], { ferramenta });
-    if (interno === null || ilegivel) return;
+    const lido = desempacotarWrapperDeString(textos[k], { ferramenta });
+    const interno = lido.ilegivel ? lido.tentativa : lido.interno;
+    if (!interno) return;
     const ferr = ferramentaDoInterno(textos[k], ferramenta);
     const chave = interno + "\0" + ferr;
     if (internosVistos.has(chave)) return;
     internosVistos.add(chave);
-    if (profundidade < 4) achados.push(...subcomandoGit(interno, ferr, profundidade + 1));
+    // Um segmento por vez, e todos contam: em `git status; git checkout main` o que mexe é o segundo.
+    if (profundidade < 4) {
+      for (const seg of segmentosComAspas(interno, ferr === "PowerShell")) achados.push(...subcomandoGit(seg, ferr, profundidade + 1));
+    }
     if (profundidade >= 4) achados.push(SUB_ANINHADO);
   });
   const vistos = new Set();
@@ -239,7 +243,8 @@ function ferramentaDoInterno(segmento, ferramenta) {
 
 /** Primeiro verbo de git da linha inteira que caia no conjunto dado, ou null. */
 function verboNaLinha(comando, conjunto, ferramenta) {
-  for (const seg of comando.split(SEPARADORES)) {
+  // O corte cru parte `bash -c "git checkout main; x"` no meio da aspa; o segundo, por aspas, lê o texto inteiro.
+  for (const seg of [...comando.split(SEPARADORES), ...segmentosComAspas(comando, ferramenta === "PowerShell")]) {
     // #530 rodada extra: qualquer leitura do git que der verbo no conjunto barra.
     const s = subcomandoGit(seg, ferramenta).find((x) => x.incerto || conjunto.has(x.verbo));
     if (s) return s.incerto ? SUB_ANINHADO.verbo : s.verbo;
@@ -1340,8 +1345,9 @@ function alvosBashEscrita(comando, cwdInicial, ehPowerShell = false, profundidad
     // Recursao de wrapper e de substituicao so no Bash (rodada 2): no PowerShell, a base.
     const lido = textoLido(seg, ferramenta);
     if (lido.ehBash) {
-      const { interno, ilegivel } = desempacotarWrapperDeString(lido.seg, { ferramenta });
-      if (interno !== null && !ilegivel) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, semCasa));
+      const w = desempacotarWrapperDeString(lido.seg, { ferramenta });
+      const interno = w.ilegivel ? w.tentativa : w.interno;
+      if (interno) alvos.push(...alvosBashEscrita(interno, base, ferramentaDoInterno(lido.seg, ferramenta) === "PowerShell", profundidade + 1, semCasa));
       // #530 (D6): cada corpo de crase ou `$(...)` roda como comando, a partir do cwd deste segmento.
       for (const corpo of corposDeSubstituicao(seg)) {
         alvos.push(...alvosBashEscrita(corpo, base, ehPowerShell, profundidade + 1, semCasa));
@@ -1612,7 +1618,10 @@ const GIT_DE_LEITURA = new Set(["log", "show", "diff", "status", "rev-parse", "l
 // Opcoes cujo valor e texto de mensagem em `git`/`gh` (D4).
 const OPCOES_DE_TEXTO = new Set(["-m", "--message", "--body", "--title", "-t"]);
 // Caminho absoluto no texto: `C:\...`, `C:/...`, e no Bash a forma MSYS `/c/...`.
-const CAMINHO_WINDOWS = /[A-Za-z]:[\\/][^\s'"`;|&<>(){},]*/g;
+// #902: a letra que fecha o esquema de um endereco ("http://x") nao e unidade. So os esquemas desta lista: letra
+// solta antes da unidade tambem e opcao colada ("-IC://x") ou o w do sed ("gwC://x"), e ali o caminho conta.
+const ESQUEMAS = "https?|wss?|ftps?|sftp|ssh|git|svn|file|data|blob|s3|gs|postgres|postgresql|mysql|mariadb|mssql|sqlserver|sqlite|mongodb|redis|rediss|amqps?|mqtts?|kafka|nats|ldaps?|smtps?|imaps?|tcp|udp|unix|docker|oci|chrome|chrome-extension|vscode|content|app|package";
+const CAMINHO_WINDOWS = new RegExp("(?:[A-Za-z]:(?!//)[\\\\/]|[A-Za-z](?<!(?:^|[^-\\w\\\\/.+])(?:[a-z]{2,10}\\+)?(?:" + ESQUEMAS + ")(?:\\+srv)?):\\/\\/)[^\\s'\"`;|&<>(){},]*", "gi");
 const CAMINHO_MSYS = /(?:^|(?<=[\s'"=:({,])|(?<=(?:^|[\s'"({,])-[A-Za-z]{1,8}))\/[A-Za-z]\/[^\s'"`;|&<>(){},]*/g;
 // Componente `..` (D5): o token inteiro que o contem, tambem colado na opcao curta (`-C../x`).
 // O limite de letras na opcao evita leitura quadratica em texto longo sem espaco.

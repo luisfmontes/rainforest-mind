@@ -115,6 +115,16 @@ const CONTORNOS = [
   // wrappers de PowerShell
   ['pwsh -NoProfile -Command "Stop-Process -Name node"', BASH],
   ['powershell -Command "Get-Process node | Stop-Process"', BASH],
+  // #900: opção do pwsh que não se lê não esconde o comando deste gate, que não barra por ilegibilidade.
+  ['pwsh -WorkingDirectory "C:\\a\\" -comm "Stop-Process -Name node"', BASH],
+  ['pwsh -WorkingDirectory a\\"b -comm "Stop-Process -Name node"', BASH],
+  ['pwsh -NoProfile$X -comm "Stop-Process -Name node"', BASH],
+  ['powershell -wd "x; Stop-Process -Name node"', BASH],
+  ['powershell -wd "x; Stop-Process -Name node" -Command "ls"', BASH],
+  ['powershell -wd "x; Stop-Process -Name node;" -File a.ps1', BASH],
+  ["powershell Stop-Process -Name node -c y", BASH],
+  [`powershell -wd "x; Stop-Process -Name ${String.fromCharCode(92)}"node${String.fromCharCode(92)}"" -ec ZQBjAGgAbwA=`, BASH],
+  ['powershell -wd "x; Stop-Process -Name node" -EncodedCommand ZQBjAGgAbwA=', BASH],
   // barra dupla do Git Bash (`//IM`), e cmd /c com ela
   ["taskkill //IM python.exe //F", BASH],
   ["taskkill //F //IM node.exe", BASH],
@@ -277,6 +287,15 @@ caso("legitimo: tool_name Read, mesmo com pkill no comando → 0",
       env: { ...process.env, CLAUDE_PROJECT_DIR: projeto },
     }).status;
   })(), 0);
+
+// `-c` aninhado era lido duas vezes por nível: 9 níveis com cauda longa levavam 15 s. Medido no próprio processo.
+for (const [nome, gate] of [["matar", HOOK], ["instalar", path.join(__dirname, "gate-subagente-sem-instalar.cjs")]]) {
+  const p = JSON.parse(JSON.stringify(BASE));
+  p.tool_name = "Bash"; p.agent_id = "ag-1"; p.cwd = projeto;
+  p.tool_input = { command: "pwsh -c ".repeat(9) + "ls" + " x".repeat(20000) };
+  const r = spawnSync(process.execPath, [gate], { input: JSON.stringify(p), encoding: "utf8", timeout: 6000, env: { ...process.env, CLAUDE_PROJECT_DIR: projeto } });
+  caso(`legitimo: pwsh -c em 9 níveis termina a tempo (${nome})`, r.status, 0);
+}
 
 console.log("");
 if (falhou === 0) {

@@ -10,6 +10,16 @@ que existe delas é o commit de release (`git log --grep="^Versao "`), e reescre
 29 releases de memória produziria nota bonita e errada. Versão nova daqui em diante
 entra aqui no mesmo commit que sobe o `version` do `plugin.json`.
 
+## 2.49.13 — 2027-01-01
+
+- **Endereço com `http://` ou `https://` não barra mais o agente no worktree.** O gate lia o `p://` do fim como unidade do Windows e, com variável ou regex por perto, concluía que o "caminho" podia cair no checkout principal. `C://x` e a opção colada `-IC:/x` continuam lidos como caminho.
+- **O `conferir-mutacao` mede bateria que roda por `node_modules/.bin`.** Na cópia temporária o link virava arquivo comum e o `require('./...')` dele quebrava, com `baseline NAO-VERDE` numa bateria que passa. Link para arquivo de dentro do projeto agora continua link.
+- **`pwsh -WorkingDirectory "."$X` e `pwsh -NoProfile$X` são barrados no gate de Issue.** A variável fora das aspas é dividida pelo bash e pode trazer um `-Command`. `-WorkingDirectory "$D"` e `"$D"/sub` continuam passando.
+- **O `-Command` do `pwsh` é lido qualquer que seja a grafia do valor antes dele.** Caminho com aspas só em parte, aspa escapada ou o apelido `-wd` faziam os gates perderem o comando seguinte. Uma bateria nova combina essas formas em 101 mil linhas. `-wd "$D"` passa, como `-WorkingDirectory "$D"`. Os gates que não barram comando ilegível (matar por nome, instalar, bateria sem tempo e mensagem de commit) passam a ler o comando também nesses casos. `pwsh -WorkingDirectory a\ b` e, no PowerShell, `\\srv\c$` sem aspas passam a ser recusados por alguns gates: escreva o caminho entre aspas. O gate de worktree também usa essa leitura, e as aspas de dentro do valor ficam: `powershell -wd "x; git -c user.name='a b' commit"` é barrado.
+- **O gate de worktree e o de bateria leem cada comando de um texto entre aspas.** Em `bash -c "ls; bash -c 'git checkout main'"` e em `bash -c "ls 'a'; bash hooks/testa-x.sh"` só o primeiro era lido. No de worktree, `bash -c "git status; git stash"` também passava. Já era assim antes desta versão.
+- **`git add -A;` e `git stash;` são barrados.** O `;` que fecha a linha ficava colado na opção, e os gates de staging e de worktree não a reconheciam. Já era assim antes desta versão.
+- **O `conferir-mutacao` não altera mais o arquivo original por um link de pasta.** Link para pasta de dentro do projeto aponta para a cópia. `--arquivo` que leva para fora da cópia, por link ou caminho absoluto, é recusado antes de qualquer gravação.
+
 ## 2.49.12 — 2026-12-31
 
 Sete consertos, quatro deles do uso do fluxo num projeto Flutter.
